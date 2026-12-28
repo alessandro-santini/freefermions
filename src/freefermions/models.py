@@ -12,6 +12,9 @@ introduces a parity-dependent sign in the boundary term. The system
 splits into two parity sectors that should be handled separately.
 """
 
+from collections.abc import Callable
+from typing import Any
+
 import numpy as np
 
 from .core import FermionicHamiltonian
@@ -250,7 +253,7 @@ def LongRangeKitaevHamiltonian(
 
 
 def parity_sector_hamiltonians(
-    model_func, *args, **kwargs
+    model_func: Callable[..., FermionicHamiltonian], *args: Any, **kwargs: Any
 ) -> tuple[FermionicHamiltonian, FermionicHamiltonian]:
     """
     Get Hamiltonians for both parity sectors.
@@ -288,7 +291,9 @@ def _lowest_energy_with_parity(H: FermionicHamiltonian, parity: int) -> float:
     return energy
 
 
-def ground_state_energy_and_parity(model_func, *args, **kwargs) -> tuple[float, float, int]:
+def ground_state_energy_and_parity(
+    model_func: Callable[..., FermionicHamiltonian], *args: Any, **kwargs: Any
+) -> tuple[float, float, int]:
     """
     Find the ground state energy and its parity by checking both sectors.
 

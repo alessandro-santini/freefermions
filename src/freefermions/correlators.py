@@ -183,12 +183,13 @@ class CorrelationFunctions:
             vacuum. With periodic boundaries pass the parity of the sector, so
             that the state is a state of the spin chain.
         """
-        self.L = None
-        self.U = None
-        self.V = None
-        self.G = None
-        self.F = None
-        self._Gamma = None  # Majorana two-point matrix <γ_m γ_n>, built on demand
+        self.L: int
+        self.U: np.ndarray
+        self.V: np.ndarray
+        self.G: np.ndarray
+        self.F: np.ndarray
+        # Majorana two-point matrix <γ_m γ_n>, built on demand
+        self._Gamma: np.ndarray | None = None
 
         if H is not None:
             self._set_bogoliubov(*H.bogoliubov_matrices(parity))
@@ -216,7 +217,7 @@ class CorrelationFunctions:
         corr._set_bogoliubov(U, V)
         return corr
 
-    def _set_bogoliubov(self, U: np.ndarray, V: np.ndarray):
+    def _set_bogoliubov(self, U: np.ndarray, V: np.ndarray) -> None:
         """Store copies of U and V and compute the normal and anomalous correlators."""
         self.L = U.shape[0]
         self.U = U.copy()
@@ -225,9 +226,9 @@ class CorrelationFunctions:
         self.F = self.V.conj() @ self.U.T
         self._Gamma = None  # depends on G and F
 
-    def _ensure_majorana_correlator(self):
+    def _majorana_correlator(self) -> np.ndarray:
         """
-        Build the Majorana two-point matrix Γ, once, into self._Gamma.
+        The Majorana two-point matrix Γ, built once and kept in self._Gamma.
 
         For Majorana fermions a_j = c_j + c†_j, b_j = i(c†_j - c_j), Γ is
         the matrix Γ[m,n] = <γ_m γ_n> with interleaved ordering:
@@ -244,7 +245,7 @@ class CorrelationFunctions:
         <b_i a_j> = -<a_i b_j>
         """
         if self._Gamma is not None:
-            return
+            return self._Gamma
 
         # n and p above are the transpose of the stored G and minus the stored F.
         # For real states G is symmetric and the transpose is invisible; it
@@ -259,6 +260,7 @@ class CorrelationFunctions:
         Gamma[0::2, 1::2] = 1j * (I - normal - normal.T - 2 * anomalous.real)  # <a_i b_j>
         Gamma[1::2, 0::2] = 1j * (normal + normal.T - 2 * anomalous.real - I)  # <b_i a_j>
         self._Gamma = Gamma
+        return Gamma
 
     # ---------- ZZ Correlator ----------
     def zz_correlator(self, i: int, j: int) -> complex:
@@ -360,12 +362,12 @@ class CorrelationFunctions:
 
         distance = j - i
 
-        self._ensure_majorana_correlator()
+        Gamma = self._majorana_correlator()
 
         # Majorana operators (b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j).
         # With interleaved indexing γ_{2k} = a_k, γ_{2k+1} = b_k these are the
         # contiguous indices 2i+1 ... 2j, so the submatrix is a slice.
-        Gamma_sub = self._Gamma[2 * i + 1 : 2 * j + 1, 2 * i + 1 : 2 * j + 1]
+        Gamma_sub = Gamma[2 * i + 1 : 2 * j + 1, 2 * i + 1 : 2 * j + 1]
 
         # The diagonal <γ_m γ_m> = 1 is not part of the Pfaffian: keep the
         # antisymmetric part only.
@@ -386,10 +388,9 @@ class CorrelationFunctions:
         XX : np.ndarray
             Matrix where `XX[i,j] = <sigma^x_i sigma^x_j>`.
         """
-        self._ensure_majorana_correlator()
         rows, cols = np.triu_indices(self.L, 1)
         order = _fixed_permutation(rows.size)
-        return np.real_if_close(_xx_matrix(self._Gamma, rows[order], cols[order]))
+        return np.real_if_close(_xx_matrix(self._majorana_correlator(), rows[order], cols[order]))
 
     # ---------- Local magnetizations ----------
     def magnetization_z(self) -> np.ndarray:

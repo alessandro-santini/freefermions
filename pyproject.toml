@@ -41,3 +41,12 @@ ignore = [
     "E741",  # I is the natural name for the identity matrix
     "RUF001", "RUF002", "RUF003",  # Greek letters and the dagger are intended
 ]
+
+[tool.mypy]  # not a hook: run it with `uvx mypy src`
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_unused_configs = true
+disallow_incomplete_defs = true

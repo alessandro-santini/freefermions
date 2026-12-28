@@ -50,7 +50,8 @@ class FermionicHamiltonian:
         B : np.ndarray
             Pairing matrix. Must be anti-symmetric.
         auto_diagonalize : bool
-            If True, diagonalize immediately after construction.
+            If True, diagonalize immediately after construction. Otherwise the
+            diagonalization runs when one of its results is first needed.
         """
         self._validate_matrices(A, B)
 
@@ -71,18 +72,41 @@ class FermionicHamiltonian:
         self._particle_hole_swap[L:, :L] = np.eye(L)
         self._particle_hole_swap[:L, L:] = np.eye(L)
 
-        # Initialize storage for diagonalization results
-        self.energies = None
-        self.U = None
-        self.V = None
-        self.bdg_eigenvalues = None
-        self.bdg_eigenvectors = None
+        # (energies, U, V, bdg_eigenvalues, bdg_eigenvectors), set by diagonalize()
+        self._solution: tuple[np.ndarray, ...] | None = None
 
         if auto_diagonalize:
             self.diagonalize()
 
+    def _solved(self) -> tuple[np.ndarray, ...]:
+        """The diagonalization results, computed on first use."""
+        if self._solution is None:
+            self.diagonalize()
+        assert self._solution is not None
+        return self._solution
+
+    @property
+    def energies(self) -> np.ndarray:
+        return self._solved()[0]
+
+    @property
+    def U(self) -> np.ndarray:
+        return self._solved()[1]
+
+    @property
+    def V(self) -> np.ndarray:
+        return self._solved()[2]
+
+    @property
+    def bdg_eigenvalues(self) -> np.ndarray:
+        return self._solved()[3]
+
+    @property
+    def bdg_eigenvectors(self) -> np.ndarray:
+        return self._solved()[4]
+
     @staticmethod
-    def _validate_matrices(A: np.ndarray, B: np.ndarray):
+    def _validate_matrices(A: np.ndarray, B: np.ndarray) -> None:
         """Validate that A is Hermitian and B is anti-symmetric."""
         if not np.allclose(A, A.conj().T):
             raise ValueError("A must be Hermitian (A = A†)")
@@ -112,8 +136,8 @@ class FermionicHamiltonian:
 
         # Diagonalize the full BdG Hamiltonian
         eigvals, eigvecs = np.linalg.eigh(self.bdg_matrix)
-        self.bdg_eigenvalues = eigvals.copy()
-        self.bdg_eigenvectors = eigvecs.copy()
+        bdg_eigenvalues = eigvals.copy()
+        bdg_eigenvectors = eigvecs.copy()
 
         # Roll to get positive eigenvalues in first L positions
         # (eigh returns sorted eigenvalues, so negative ones come first)
@@ -125,11 +149,12 @@ class FermionicHamiltonian:
             eigvecs = self._symmetrize_zero_modes(eigvals, eigvecs)
 
         # Extract Bogoliubov matrices
-        self.energies = eigvals[:L]
-        self.U = eigvecs[:L, :L].copy()
-        self.V = eigvecs[L:, :L].copy()
+        energies = eigvals[:L]
+        U = eigvecs[:L, :L].copy()
+        V = eigvecs[L:, :L].copy()
+        self._solution = (energies, U, V, bdg_eigenvalues, bdg_eigenvectors)
 
-        return self.energies, self.U, self.V
+        return energies, U, V
 
     def _symmetrize_zero_modes(self, eigvals: np.ndarray, eigvecs: np.ndarray) -> np.ndarray:
         """
@@ -203,9 +228,7 @@ class FermionicHamiltonian:
         E0 : float
             Ground state energy.
         """
-        if self.energies is None:
-            self.diagonalize()
-        return -np.sum(np.abs(self.energies))
+        return -float(np.sum(np.abs(self.energies)))
 
     def vacuum_parity(self) -> int:
         """
@@ -217,8 +240,6 @@ class FermionicHamiltonian:
             0 if the vacuum holds an even number of fermions, 1 if odd. It is
             not meaningful when a quasiparticle has zero energy.
         """
-        if self.U is None:
-            self.diagonalize()
         # The Bogoliubov transformation has determinant +1 if its vacuum is
         # even and -1 if it is odd.
         transformation = np.block([[self.U, self.V.conj()], [self.V, self.U.conj()]])
@@ -245,8 +266,6 @@ class FermionicHamiltonian:
         U, V : np.ndarray
             Bogoliubov matrices of the state (copies).
         """
-        if self.U is None:
-            self.diagonalize()
         U, V = self.U.copy(), self.V.copy()
         if parity is not None and parity != self.vacuum_parity():
             k = np.argmin(np.abs(self.energies))

@@ -21,6 +21,10 @@
   light cone at twice the maximal group velocity, keeps two figures and no
   longer writes files.
 
+- `FermionicHamiltonian(A, B, auto_diagonalize=False)` diagonalizes when one
+  of `energies`, `U`, `V`, `bdg_eigenvalues` or `bdg_eigenvectors` is first
+  read; these attributes are never `None`. The package passes mypy.
+
 - Development: ruff also sorts imports, modernizes annotations and formats
   the code, and pre-commit runs it on every commit.
 

@@ -11,6 +11,8 @@ For a sudden quench from H0 to H1:
 where |psi_0> is the ground state of H0.
 """
 
+from typing import Any
+
 import numpy as np
 from tqdm import tqdm
 
@@ -53,12 +55,6 @@ class SuddenQuench:
             Fermion parity of the initial state: the lowest state of H0 with
             that parity. If None, it is the Bogoliubov vacuum of H0.
         """
-        # Ensure both Hamiltonians are diagonalized
-        if H0.U is None:
-            H0.diagonalize()
-        if H1.U is None:
-            H1.diagonalize()
-
         assert H0.L == H1.L, "Hamiltonians must have the same system size"
 
         self.H0 = H0
@@ -75,7 +71,7 @@ class SuddenQuench:
         # Set to t=0 state
         self.evolve_to(0.0)
 
-    def set_post_quench_hamiltonian(self, H1: FermionicHamiltonian):
+    def set_post_quench_hamiltonian(self, H1: FermionicHamiltonian) -> None:
         """
         Change the post-quench Hamiltonian.
 
@@ -87,9 +83,6 @@ class SuddenQuench:
         H1 : FermionicHamiltonian
             New final Hamiltonian.
         """
-        if H1.U is None:
-            H1.diagonalize()
-
         assert H1.L == self.L, "New Hamiltonian must have same system size"
 
         self.H1 = H1
@@ -182,7 +175,7 @@ class SuddenQuench:
         if observables is None:
             observables = ["energy", "occupation"]
 
-        results = {obs: [] for obs in observables}
+        results: dict[str, Any] = {obs: [] for obs in observables}
         results["times"] = times
 
         for t in tqdm(times, desc="time evolution", disable=not progress):

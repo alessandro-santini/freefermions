@@ -26,5 +26,3 @@ energy = H.ground_state_energy()
 xx = corr.xx_correlator_matrix()
 entropy = corr.entanglement_entropy_profile()
 ```
-
-The results are tested against exact diagonalization with QuTiP.
