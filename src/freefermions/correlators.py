@@ -251,10 +251,11 @@ class CorrelationFunctions:
         if self._Gamma is not None:
             return
 
-        # Note: The free fermion code uses F = V* U^T which has opposite sign
-        # from the physical <cc> correlator due to BdG convention differences.
-        # We negate F here to match the physical convention.
-        G, F = self.G, -self.F
+        # The formulas above are written for G_ij = <c†_i c_j> and F_ij = <c_i c_j>.
+        # The stored matrices are G = V* V^T and F = V* U^T, which are the transpose
+        # of the former and minus the latter. For real states G is symmetric and the
+        # transpose is invisible; it matters for time-evolved states.
+        G, F = self.G.T, -self.F
         I = np.eye(self.L)
 
         # Interleaved ordering (a_0, b_0, a_1, b_1, ..., a_{L-1}, b_{L-1})
@@ -490,9 +491,8 @@ class CorrelationFunctions:
         E : float
             Energy expectation value.
         """
-        # E = Tr(A * (G - (I - G*))) + Tr(B * (F† - F))
-        #   = Tr(A * (2G - I)) + Tr(B * (F† - F))
-        A_term = np.einsum('ij,ij->', -H.A, self.G - (np.eye(self.L) - self.G.conj()))
-        B_term = np.einsum('ij,ij->', H.B, self.F.conj().T - self.F)
+        # E = sum_ij A_ij (G - (I - G*))_ij + sum_ij B_ij (F - F†)_ij
+        A_term = np.einsum('ij,ij->', H.A, self.G - (np.eye(self.L) - self.G.conj()))
+        B_term = np.einsum('ij,ij->', H.B, self.F - self.F.conj().T)
 
         return float(np.real_if_close(A_term + B_term))
