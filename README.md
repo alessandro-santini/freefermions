@@ -1,5 +1,3 @@
-![Free Fermions](docs/images/cover.jpg)
-
 # freefermions
 
 [![CI](https://github.com/alessandro-santini/FreeFermions/actions/workflows/ci.yml/badge.svg)](https://github.com/alessandro-santini/FreeFermions/actions/workflows/ci.yml)
