@@ -1,22 +1,33 @@
 [project]
-name = "FreeFermions"
-version = "0.2.0"
-description = "A library for free fermion quantum systems"
+name = "freefermions"
+version = "0.3.0"
+description = "Ground states, correlations and quench dynamics of free-fermion spin chains"
 readme = "README.md"
+license = "MIT"
+authors = [{ name = "Alessandro Santini" }]
 requires-python = ">=3.12"
 dependencies = [
     "numpy",
-    "qutip",
     "tqdm",
 ]
 
 [project.optional-dependencies]
 fast = ["numba", "scipy"]  # compiled, multithreaded XX correlators and entropy profiles
 
+[project.urls]
+Repository = "https://github.com/alessandro-santini/FreeFermions"
+
+[dependency-groups]
+dev = ["pytest", "qutip", "ruff"]
+examples = ["matplotlib", "qutip", "nbconvert", "ipykernel"]
+
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools.packages.find]
-where = [".."]
-include = ["FreeFermions*"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E741"]  # l and I are the natural names for a subsystem size and the identity

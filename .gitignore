@@ -1,1 +1,12 @@
 __pycache__/
+.ipynb_checkpoints/
+.venv/
+.ruff_cache/
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+
+# written by the examples
+examples/*.png
+examples/*.npz
