@@ -8,12 +8,12 @@ Demonstrates:
 3. Excited states analysis
 4. Correlation functions verification
 
-Run with: uv run FreeFermions/examples/example_small_system.py
+Run with: uv run --group examples python examples/example_small_system.py
 """
 
 import numpy as np
 import qutip as qt
-from FreeFermions import (
+from freefermions import (
     IsingHamiltonian,
     CorrelationFunctions,
     both_parity_sectors,
@@ -63,7 +63,7 @@ def main():
     H_qt = build_qutip_ising(L, Jx, hz, pbc=True)
     energies_qt, states_qt = H_qt.eigenstates()
 
-    print(f"Full spectrum (first 10 levels):")
+    print("Full spectrum (first 10 levels):")
     for i in range(min(10, len(energies_qt))):
         print(f"  E_{i} = {energies_qt[i]:.6f}")
 
@@ -84,7 +84,7 @@ def main():
     print(f"Odd parity sector ground state: E = {E0_odd:.6f}")
 
     # Single-particle spectrum
-    print(f"\nSingle-particle energies (even sector):")
+    print("\nSingle-particle energies (even sector):")
     for i, eps in enumerate(H_even.eigs[:5]):
         print(f"  ε_{i} = {eps:.6f}")
 
@@ -139,13 +139,12 @@ def main():
 
     # Build some excited state energies from single-particle spectrum
     eps_even = H_even.eigs
-    eps_odd = H_odd.eigs
 
-    print(f"\nEven sector excitations (ε_k):")
+    print("\nEven sector excitations (ε_k):")
     for k in range(min(4, len(eps_even))):
         print(f"  ε_{k} = {eps_even[k]:.6f}")
 
-    print(f"\nFirst few many-body energies from free fermions:")
+    print("\nFirst few many-body energies from free fermions:")
     # Ground state
     print(f"  GS: E = {E0_ff:.6f} (parity {gs_parity})")
     # First excitation in each sector

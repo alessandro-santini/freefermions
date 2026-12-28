@@ -8,12 +8,12 @@ Demonstrates:
 3. Entanglement entropy
 4. Quench dynamics
 
-Run with: uv run FreeFermions/examples/example_ising.py
+Run with: uv run --group examples python examples/example_ising.py
 """
 
 import numpy as np
 import matplotlib.pyplot as plt
-from FreeFermions import (
+from freefermions import (
     IsingHamiltonian,
     CorrelationFunctions,
     SuddenQuench,
@@ -132,7 +132,7 @@ def main():
 
     plt.tight_layout()
     plt.savefig('ising_example.png', dpi=150)
-    print(f"\nPlot saved to 'ising_example.png'")
+    print("\nPlot saved to 'ising_example.png'")
     plt.show()
 
 
