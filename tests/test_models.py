@@ -48,6 +48,49 @@ def test_parity_label_is_the_fermion_parity_of_the_exact_ground_state(L, hz):
     assert np.isclose(qt.expect(parity_operator, psi), (-1) ** parity)
 
 
+# (L, Jx, Jy, hz): in several of these a Bogoliubov vacuum has the wrong parity
+# for its sector, and the lowest state of the sector holds one quasiparticle.
+SECTOR_CASES = [
+    (5, -1.0, 0.0, 0.5),
+    (6, 1.0, 0.0, 1.5),
+    (6, 1.0, 1.0, 3.0),
+    (7, 0.7, -0.3, 0.4),
+    (4, 1.0, 0.5, 0.2),
+    (6, -1.0, 0.4, 0.8),
+    (2, 1.0, 0.3, 0.5),
+]
+
+
+@pytest.mark.parametrize("pbc", [True, False])
+@pytest.mark.parametrize("L, Jx, Jy, hz", SECTOR_CASES)
+def test_energies_of_both_parity_sectors_match_exact_diagonalization(L, Jx, Jy, hz, pbc):
+    E0, E_other, parity = ground_state_energy_and_parity(XYHamiltonian, L, Jx, Jy, hz, pbc=pbc)
+
+    sector_energies = exact.lowest_energy_by_parity(exact.xy_hamiltonian(L, Jx, Jy, hz, pbc), L)
+
+    assert np.isclose(E0, min(sector_energies))
+    assert np.isclose(E_other, max(sector_energies))
+    assert np.isclose(sector_energies[parity], min(sector_energies))
+
+
+@pytest.mark.parametrize("kac_normalize", [True, False])
+@pytest.mark.parametrize("pbc", [True, False])
+@pytest.mark.parametrize("alpha", [0.5, 1.5])
+@pytest.mark.parametrize("L", [5, 6])
+def test_long_range_kitaev_matches_the_equivalent_spin_chain(L, alpha, pbc, kac_normalize):
+    hz, J = 0.7, 0.9
+    E0, E_other, parity = ground_state_energy_and_parity(
+        LongRangeKitaevHamiltonian, L, hz, alpha, J=J, pbc=pbc, kac_normalize=kac_normalize
+    )
+
+    reference = exact.kitaev_cluster_hamiltonian(L, hz, alpha, J, pbc, kac_normalize)
+    sector_energies = exact.lowest_energy_by_parity(reference, L)
+
+    assert np.isclose(E0, min(sector_energies))
+    assert np.isclose(E_other, max(sector_energies))
+    assert np.isclose(sector_energies[parity], min(sector_energies))
+
+
 @pytest.mark.parametrize("parity", [0, 1])
 def test_kitaev_and_xy_label_the_parity_sectors_in_the_same_way(parity):
     L, hz = 10, 0.7

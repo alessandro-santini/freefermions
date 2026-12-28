@@ -65,7 +65,7 @@ print(result["xx"].shape)                      # (51, 32, 32)
   The couplings can be numbers or arrays of length L.
 - **Long-range Kitaev chain**, `LongRangeKitaevHamiltonian(L, hz, alpha)`:
   H = - sum_{i<j} J_ij X_i X_j - hz sum_i Z_i with J_ij = J / |i-j|^alpha,
-  optionally Kac-normalized. The Jordan-Wigner strings are dropped, so this is a
+  Kac-normalized by default. The Jordan-Wigner strings are dropped, so this is a
   free-fermion approximation of the long-range spin chain; it is exact only for
   nearest-neighbour couplings.
 - **General quadratic Hamiltonian**, `FermionicHamiltonian(A, B)`:
@@ -73,9 +73,10 @@ print(result["xx"].shape)                      # (51, 32, 32)
   with A Hermitian and B antisymmetric.
 - **Periodic boundaries**: the fermionic Hamiltonian depends on the fermion
   parity. `ground_state_energy_and_parity(XYHamiltonian, L, Jx, Jy, hz, pbc=True)`
-  compares the Bogoliubov vacua of the two sectors and returns the lower
-  energy, the other one, and the sector of the lower one. It does not check that
-  each vacuum has the parity of its sector.
+  returns the ground state energy, the lowest energy of the other sector, and
+  the parity of the ground state. `CorrelationFunctions(H)` describes the
+  Bogoliubov vacuum of `H`, which is not the lowest state of the sector when it
+  has the other parity.
 - **Time evolution**: `SuddenQuench(H0, H1).evolve_to(t)` describes
   exp(-i H1 t) applied to the ground state of H0, with hbar = 1; `t` is the
   absolute time since the quench. `RampEvolution(H0, H1, total_time).evolve(dt, num_steps)`

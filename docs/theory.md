@@ -66,7 +66,7 @@ H = -\sum_{i<j} J_{ij} \sigma^x_i \sigma^x_j - \sum_i h_i \sigma^z_i ,
 J_{ij} = \frac{J}{d_{ij}^{\alpha}} ,
 $$
 
-where $d_{ij} = |i-j|$ with open boundaries and $d_{ij} = \min(|i-j|, L-|i-j|)$ with periodic boundaries. With `kac_normalize=True` the couplings are divided by $\sum_{j \neq 0} d_{0j}^{-\alpha}$.
+where $d_{ij} = |i-j|$ with open boundaries and $d_{ij} = \min(|i-j|, L-|i-j|)$ with periodic boundaries. With `kac_normalize=True`, the default, the couplings are divided by $\sum_{j \neq 0} d_{0j}^{-\alpha}$.
 
 For $j > i+1$ the product $\sigma^x_i \sigma^x_j$ contains the string $\prod_{i<k<j} \sigma^z_k$. The library drops the string and uses $(c^\dagger_i - c_i)(c^\dagger_j + c_j)$. The fermionic model is therefore exact only for nearest-neighbour couplings.
 
@@ -86,7 +86,7 @@ In the long-range Kitaev chain every coupling whose shorter path crosses the bou
 
 !!! warning "Parity sector"
 
-    The Hamiltonian built with a given `parity` coincides with the spin Hamiltonian only on the states of that parity. `ground_state_energy_and_parity` compares the Bogoliubov vacua of the two sectors and does not check that each vacuum has the parity of its sector.
+    The Hamiltonian built with a given `parity` coincides with the spin Hamiltonian only on the states of that parity. When its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the quasiparticle of lowest energy. `ground_state_energy_and_parity` takes this into account, while `ground_state_energy` and `CorrelationFunctions` always describe the vacuum.
 
 <!-- TODO: derive the boundary term and the allowed momenta in each sector -->
 

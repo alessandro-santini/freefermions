@@ -13,6 +13,9 @@
 - The quench notebook draws the light cone at twice the maximal group
   velocity, keeps two figures and no longer writes files.
 
+- The logo, the icon and the social preview use the olive accent of
+  <https://alessandrosantini.dev> instead of the red.
+
 ### Fixed
 
 - The general form of the Hamiltonian in the README and the docstrings had the
@@ -20,6 +23,18 @@
   term was written as `c†_i c_j - c_i c†_j`, which holds only for real `A`; it
   is `c†_i c_j - c_j c†_i`. The Jordan-Wigner form of `X_i X_{i+1}` and
   `Y_i Y_{i+1}` in the model docstrings was also wrong. The code is unchanged.
+
+- `ground_state_energy_and_parity` compared the Bogoliubov vacua of the two
+  sectors without checking their parity, and returned wrong energies when a
+  vacuum had the parity of the other sector. It now returns the lowest energy
+  among the states of each parity. With open boundaries it no longer returns
+  the same energy twice and parity 0.
+
+- `CorrelationFunctions.energy` was wrong for a complex `A` and raised
+  `TypeError` for a complex `B`.
+
+- `XYHamiltonian` with `L=2` and periodic boundaries kept only the boundary
+  bond; it now has both bonds.
 
 - `LongRangeKitaevHamiltonian` with periodic boundaries was wrong in both
   parity sectors. Couplings that wrap around the boundary had the pairing term

@@ -5,6 +5,7 @@ import exact
 from freefermions import (
     RampEvolution,
     CorrelationFunctions,
+    FermionicHamiltonian,
     XYHamiltonian,
     SuddenQuench,
 )
@@ -72,6 +73,24 @@ def test_entropy_matches_exact_evolution():
 def test_energy_of_the_ground_state_is_the_ground_state_energy():
     H0, _, _ = make_quench()
     assert np.isclose(CorrelationFunctions(H0).energy(H0), H0.ground_state_energy())
+
+
+def test_energy_with_complex_matrices_matches_exact_diagonalization():
+    rng = np.random.default_rng(0)
+    n = 4
+
+    def random_hamiltonian():
+        M = rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))
+        N = rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))
+        return FermionicHamiltonian(M + M.conj().T, N - N.T)
+
+    H0, H1 = random_hamiltonian(), random_hamiltonian()
+    E0_exact, psi = exact.ground_state(exact.quadratic_hamiltonian(H0.A, H0.B))
+    corr = CorrelationFunctions(H0)
+
+    assert np.isclose(H0.ground_state_energy(), E0_exact)
+    assert np.isclose(corr.energy(H0), E0_exact)
+    assert np.isclose(corr.energy(H1), qt.expect(exact.quadratic_hamiltonian(H1.A, H1.B), psi))
 
 
 def test_slow_ramp_follows_the_ground_state():

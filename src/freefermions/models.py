@@ -106,7 +106,7 @@ def XYHamiltonian(
     A -= 0.5 * np.diag(J_plus[:-1], k=-1)
 
     # Build the B matrix (pairing)
-    # H_pair = -J_- (c†_i c†_{i+1} - h.c.) corresponds to B_{i,i+1} = -J_-/2
+    # H_pair = -J_- (c†_i c†_{i+1} + h.c.) corresponds to B_{i,i+1} = -J_-/2
     B = np.zeros((L, L), dtype=complex)
     B -= 0.5 * np.diag(J_minus[:-1], k=1)
     B += 0.5 * np.diag(J_minus[:-1], k=-1)
@@ -114,12 +114,13 @@ def XYHamiltonian(
     # Periodic boundary conditions with parity
     if pbc:
         parity_sign = (-1) ** parity
+        # The boundary bond is added: for L = 2 it joins the same sites as the bulk bond.
         # Boundary hopping
-        A[0, -1] = 0.5 * parity_sign * J_plus[-1]
-        A[-1, 0] = 0.5 * parity_sign * J_plus[-1]
+        A[0, -1] += 0.5 * parity_sign * J_plus[-1]
+        A[-1, 0] += 0.5 * parity_sign * J_plus[-1]
         # Boundary pairing
-        B[-1, 0] = 0.5 * parity_sign * J_minus[-1]
-        B[0, -1] = -0.5 * parity_sign * J_minus[-1]
+        B[-1, 0] += 0.5 * parity_sign * J_minus[-1]
+        B[0, -1] -= 0.5 * parity_sign * J_minus[-1]
 
     return FermionicHamiltonian(A, B)
 
@@ -180,7 +181,6 @@ def LongRangeKitaevHamiltonian(
     the periodic boundary gives a sign depending on total fermion number:
     couplings whose shorter path crosses the boundary are antiperiodic in the
     even sector (parity=0) and periodic in the odd one, as in XYHamiltonian.
-    The physical ground state is typically in the even parity sector.
     """
     # Convert scalar hz to array
     if isinstance(hz, (float, int)):
@@ -205,7 +205,7 @@ def LongRangeKitaevHamiltonian(
 
     # Normalization (Kac prescription)
     if kac_normalize:
-        # Sum over half the chain (avoid double counting)
+        # Sum of the couplings of site 0 with all the other sites
         if pbc:
             norm_factor = np.sum(couplings[0, :])
         else:
@@ -288,17 +288,31 @@ def parity_sector_hamiltonians(
     return H_even, H_odd
 
 
+def _lowest_energy_with_parity(H: FermionicHamiltonian, parity: int) -> float:
+    """Lowest energy of H among the states with the given fermion parity."""
+    # The Bogoliubov transformation has determinant +1 if its vacuum is even
+    # and -1 if it is odd.
+    transformation = np.block([[H.U, H.V.conj()], [H.V, H.U.conj()]])
+    vacuum_parity = 0 if np.linalg.det(transformation).real > 0 else 1
+
+    energy = H.ground_state_energy()
+    if vacuum_parity != parity:
+        energy += 2 * np.min(np.abs(H.energies))
+    return energy
+
+
 def ground_state_energy_and_parity(
     model_func,
     *args,
     **kwargs
 ) -> Tuple[float, float, int]:
     """
-    Compare the Bogoliubov vacuum energies of the two parity sectors.
+    Find the ground state energy and its parity by checking both sectors.
 
-    The function does not check that each vacuum has the parity of its
-    sector. When it does not, the vacuum is not a state of the spin chain and
-    the returned values are not energies of the spin chain.
+    The Hamiltonian of a sector describes the spin chain only on the states of
+    that parity. When its Bogoliubov vacuum has the other parity, the lowest
+    state of the sector holds the quasiparticle of lowest energy.
+    `CorrelationFunctions(H)` describes the vacuum in every case.
 
     Parameters
     ----------
@@ -310,16 +324,17 @@ def ground_state_energy_and_parity(
     Returns
     -------
     E0 : float
-        The lower of the two vacuum energies.
+        Ground state energy (minimum of both sectors).
     E_other : float
-        Vacuum energy of the other sector.
+        Lowest energy of the other parity sector.
     gs_parity : int
-        Sector of the lower vacuum (0 or 1).
+        Parity of the ground state (0 or 1). It is not meaningful when the two
+        energies coincide within numerical precision.
     """
     H_even, H_odd = parity_sector_hamiltonians(model_func, *args, **kwargs)
 
-    E_even = H_even.ground_state_energy()
-    E_odd = H_odd.ground_state_energy()
+    E_even = _lowest_energy_with_parity(H_even, 0)
+    E_odd = _lowest_energy_with_parity(H_odd, 1)
 
     if E_even <= E_odd:
         return E_even, E_odd, 0

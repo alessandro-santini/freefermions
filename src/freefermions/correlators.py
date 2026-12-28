@@ -469,8 +469,8 @@ class CorrelationFunctions:
         E : float
             Energy expectation value.
         """
-        # E = sum_ij A_ij (G - (I - G*))_ij + sum_ij B_ij (F - F†)_ij
-        A_term = np.einsum('ij,ij->', H.A, self.G - (np.eye(self.L) - self.G.conj()))
-        B_term = np.einsum('ij,ij->', H.B, self.F - self.F.conj().T)
+        # <c†_i c_j> = G[j, i] and <c†_i c†_j> = F[i, j]*
+        hopping = 2 * np.einsum('ij,ji->', H.A, self.G) - np.trace(H.A)
+        pairing = 2 * np.einsum('ij,ij->', H.B, self.F.conj())
 
-        return float(np.real_if_close(A_term + B_term))
+        return float(np.real(hopping + pairing))

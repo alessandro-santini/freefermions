@@ -122,14 +122,13 @@ def main():
         zz_ff = ZZ[0, j].real
         print(f"  {j} | {zz_qt:7.4f} | {zz_ff:11.4f} | {abs(zz_qt - zz_ff):.2e}")
 
-    print("\nXX correlations <σ^x_0 σ^x_j> (NN only reliable):")
+    print("\nXX correlations <σ^x_0 σ^x_j>:")
     print("  j | QuTiP | FreeFermion | Error")
     for j in range(min(3, L)):  # Only show first few
         xx_qt = qt.expect(spin_op(sx, 0) * spin_op(sx, j), psi0)
         xx_ff = corr.xx_correlator(0, j).real
         status = "✓" if abs(xx_qt - xx_ff) < 0.01 else "~"
         print(f"  {j} | {xx_qt:7.4f} | {xx_ff:11.4f} | {abs(xx_qt - xx_ff):.2e} {status}")
-    print("  Note: XX correlator exact for NN, approximate for longer distances")
 
     # ============ Excited States Analysis ============
     print("\n--- Excited States (Parity Sectors) ---")
@@ -147,8 +146,8 @@ def main():
     print("\nFirst few many-body energies from free fermions:")
     # Ground state
     print(f"  GS: E = {E0_ff:.6f} (parity {gs_parity})")
-    # First excitation in each sector
-    print(f"  Even sector 1st exc: E = {E_even + 2*eps_even[0]:.6f}")
+    # A state of the even sector holds an even number of quasiparticles
+    print(f"  Even sector, two quasiparticles: E = {E_even + 2*(eps_even[0] + eps_even[1]):.6f}")
     print(f"  Odd sector GS: E = {E_odd:.6f}")
 
     print("\nQuTiP many-body spectrum (first 6):")

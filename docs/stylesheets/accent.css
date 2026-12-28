@@ -1,7 +1,9 @@
 [data-md-color-scheme="default"] {
   --md-accent-fg-color: #6B7A00;
+  --md-accent-fg-color--transparent: #6B7A001A;
 }
 
 [data-md-color-scheme="slate"] {
   --md-accent-fg-color: #B8C46A;
+  --md-accent-fg-color--transparent: #B8C46A1A;
 }
