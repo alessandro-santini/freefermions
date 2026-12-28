@@ -6,13 +6,12 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "numpy",
-    "scipy",
     "qutip",
     "tqdm",
 ]
 
 [project.optional-dependencies]
-fast = ["numba"]  # compiled, multithreaded XX correlators and entropy profiles
+fast = ["numba", "scipy"]  # compiled, multithreaded XX correlators and entropy profiles
 
 [build-system]
 requires = ["setuptools>=61"]

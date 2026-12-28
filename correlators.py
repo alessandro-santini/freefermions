@@ -16,7 +16,8 @@ from typing import Optional, Tuple, Union
 from .core import FermionicHamiltonian
 
 
-try:  # optional accelerator: pip install numba
+try:  # optional accelerator: pip install numba scipy
+    import scipy  # noqa: F401  numba needs scipy's LAPACK and aborts without it
     from numba import njit, prange
     HAVE_NUMBA = True
 except ImportError:
