@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `LongRangeKitaevHamiltonian` with periodic boundaries was wrong in both
+  parity sectors. Couplings that wrap around the boundary had the pairing term
+  oriented the wrong way, so hopping and pairing carried opposite boundary
+  conditions, and the `parity` labels were swapped with respect to
+  `XYHamiltonian`. The model is now translation invariant, agrees with
+  `XYHamiltonian` for a large exponent, and `parity=0` is the even sector.
+  Open boundaries were not affected.
+
 ## 0.4.0 - 2026-12-28
 
 ### Changed

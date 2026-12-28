@@ -28,12 +28,13 @@ def XYHamiltonian(
     """
     Create the XY chain Hamiltonian (the transverse-field Ising chain for Jy = 0).
 
-    H = -sum_i [Jx_i X_i X_{i+1} + Jy_i Y_i Y_{i+1}] - sum_i hz_i Z_i
+        H = -sum_i [Jx_i X_i X_{i+1} + Jy_i Y_i Y_{i+1}] - sum_i hz_i Z_i
 
     After Jordan-Wigner transformation:
-    X_i X_{i+1} -> (c†_i + c_i)(c†_{i+1} + c_{i+1})
-    Y_i Y_{i+1} -> (c†_i - c_i)(c†_{i+1} - c_{i+1})
-    Z_i -> 1 - 2c†_i c_i
+
+        X_i X_{i+1} = (c†_i - c_i)(c†_{i+1} + c_{i+1})
+        Y_i Y_{i+1} = -(c†_i + c_i)(c†_{i+1} - c_{i+1})
+        Z_i = 1 - 2c†_i c_i
 
     Parameters
     ----------
@@ -58,14 +59,17 @@ def XYHamiltonian(
 
     Notes
     -----
-    For PBC, the boundary term X_L X_1 (or Y_L Y_1) involves a Jordan-Wigner
-    string across the whole chain, giving a sign (-1)^N_f where N_f is the
-    total fermion number. The parity parameter selects which sector to use.
+    For PBC, the boundary term `X_{L-1} X_0` (or `Y_{L-1} Y_0`) involves a
+    Jordan-Wigner string across the whole chain: it equals `-P` times the bulk
+    form, where `P = prod_i Z_i` is the fermion parity. The parity parameter
+    selects the sector: the fermions are antiperiodic for parity=0 (even) and
+    periodic for parity=1 (odd).
 
     Special cases:
-    - Jx = J, Jy = 0: Transverse-field Ising model
-    - Jx = Jy = J: XX model (free fermion hopping)
-    - Jx = -Jy = J: XY model in rotating frame
+
+    - `Jx = J, Jy = 0`: Transverse-field Ising model
+    - `Jx = Jy = J`: XX model (free fermion hopping)
+    - `Jx = -Jy = J`: XY model in rotating frame
     """
     # Convert scalar parameters to arrays
     if isinstance(Jx, (float, int)):
@@ -132,13 +136,14 @@ def LongRangeKitaevHamiltonian(
     """
     Create the long-range Kitaev chain Hamiltonian.
 
-    H = -sum_{i<j} J_{ij} X_i X_j - hz sum_i Z_i
+        H = -sum_{i<j} J_{ij} X_i X_j - hz sum_i Z_i
 
-    where J_{ij} = J / |i-j|^α (with optional Kac normalization).
+    where `J_{ij} = J / |i-j|^α` (with optional Kac normalization).
 
     After Jordan-Wigner transformation and discarding the string operator
-    (mean-field / free-fermion approximation):
-    X_i X_j -> (c†_i + c_i)(c†_j + c_j)
+    (mean-field / free-fermion approximation), for `i < j`:
+
+        X_i X_j -> (c†_i - c_i)(c†_j + c_j)
 
     Parameters
     ----------
@@ -156,10 +161,10 @@ def LongRangeKitaevHamiltonian(
         Fermion parity sector (0 = even, 1 = odd).
     pbc : bool
         If True, use periodic boundary conditions.
-        For PBC, distance is minimum of |i-j| and L-|i-j|.
+        For PBC, distance is minimum of `|i-j|` and `L-|i-j|`.
     kac_normalize : bool
         If True, normalize couplings by Kac prescription:
-        J_{ij} -> J_{ij} / (sum_{j>0} J_{0j})
+        `J_{ij} -> J_{ij} / (sum_{j>0} J_{0j})`
 
     Returns
     -------
@@ -168,12 +173,13 @@ def LongRangeKitaevHamiltonian(
 
     Notes
     -----
-    The "discarding the string" approximation is exact in the thermodynamic
-    limit for alpha > 1, where the string contributions vanish. For smaller
-    alpha, this becomes a mean-field approximation.
+    Since the string is discarded, the fermionic model coincides with the spin
+    chain only for nearest-neighbour couplings.
 
     The parity sectors arise because the Jordan-Wigner string wrapping around
-    the periodic boundary gives a sign depending on total fermion number.
+    the periodic boundary gives a sign depending on total fermion number:
+    couplings whose shorter path crosses the boundary are antiperiodic in the
+    even sector (parity=0) and periodic in the odd one, as in XYHamiltonian.
     The physical ground state is typically in the even parity sector.
     """
     # Convert scalar hz to array
@@ -210,36 +216,41 @@ def LongRangeKitaevHamiltonian(
     couplings = J * couplings
 
     # Build A and B matrices
-    # X_i X_j = (c†_i + c_i)(c†_j + c_j)
-    #         = c†_i c_j + c†_j c_i + c†_i c†_j + c_j c_i
-    # This gives hopping A_{ij} = -J_{ij}/2 and pairing B_{ij} = -J_{ij}/2 (antisymmetrized)
-
+    # X_i X_j -> (c†_i - c_i)(c†_j + c_j)
+    #          = c†_i c_j + c†_j c_i + c†_i c†_j + c_j c_i
+    # A bond from a left site to a right site gives hopping
+    # A_{left,right} = A_{right,left} = -J_{ij}/2 and pairing
+    # B_{left,right} = -J_{ij}/2, B_{right,left} = +J_{ij}/2.
+    #
+    # With PBC a coupling whose short path crosses the boundary is a bond from
+    # j to i (j is on its left along that path), and its Jordan-Wigner string
+    # gives a factor -(-1)^N_f: the fermions are antiperiodic in the even
+    # sector and periodic in the odd one, as in XYHamiltonian. For two sites at
+    # equal distance along both paths (even L) the coupling is split equally
+    # between the two bonds, which keeps the Hamiltonian translation invariant.
     A = np.diag(hz).astype(complex)
-    A -= couplings / 2
-
-    # B must be antisymmetric: B_{ij} = -B_{ji}
-    # The pairing term c†_i c†_j + c_j c_i with coefficient -J_{ij}
     B = np.zeros((L, L), dtype=complex)
-    B -= np.triu(couplings / 2, k=1)
-    B += np.tril(couplings / 2, k=-1)
+    boundary_sign = -((-1) ** parity)
 
-    # Handle parity for PBC
-    # The parity affects the boundary terms in the long-range coupling
-    if pbc and parity == 1:
-        # For odd parity, we need to flip the sign of couplings that
-        # wrap around the boundary. In the long-range case, this affects
-        # all couplings where the "short path" goes through the boundary.
-        for i in range(L):
-            for j in range(i + 1, L):
-                dist_direct = j - i
-                dist_wrap = L - dist_direct
+    for i in range(L):
+        for j in range(i + 1, L):
+            dist_direct = j - i
+            dist_wrap = L - dist_direct
 
-                if dist_wrap < dist_direct:
-                    # This coupling wraps around
-                    A[i, j] *= -1
-                    A[j, i] *= -1
-                    B[i, j] *= -1
-                    B[j, i] *= -1
+            # (left site, right site, weight) of the bonds carrying this coupling
+            if not pbc or dist_direct < dist_wrap:
+                bonds = [(i, j, 1.0)]
+            elif dist_wrap < dist_direct:
+                bonds = [(j, i, boundary_sign)]
+            else:
+                bonds = [(i, j, 0.5), (j, i, 0.5 * boundary_sign)]
+
+            for left, right, weight in bonds:
+                half = weight * couplings[i, j] / 2
+                A[left, right] -= half
+                A[right, left] -= half
+                B[left, right] -= half
+                B[right, left] += half
 
     return FermionicHamiltonian(A, B)
 
@@ -283,7 +294,11 @@ def ground_state_energy_and_parity(
     **kwargs
 ) -> Tuple[float, float, int]:
     """
-    Find the ground state energy and its parity by checking both sectors.
+    Compare the Bogoliubov vacuum energies of the two parity sectors.
+
+    The function does not check that each vacuum has the parity of its
+    sector. When it does not, the vacuum is not a state of the spin chain and
+    the returned values are not energies of the spin chain.
 
     Parameters
     ----------
@@ -295,11 +310,11 @@ def ground_state_energy_and_parity(
     Returns
     -------
     E0 : float
-        Ground state energy (minimum of both sectors).
+        The lower of the two vacuum energies.
     E_other : float
-        Lowest energy of the other parity sector.
+        Vacuum energy of the other sector.
     gs_parity : int
-        Parity of the ground state (0 or 1).
+        Sector of the lower vacuum (0 or 1).
     """
     H_even, H_odd = parity_sector_hamiltonians(model_func, *args, **kwargs)
 

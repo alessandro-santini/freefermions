@@ -1,7 +1,14 @@
 import numpy as np
 import pytest
+import qutip as qt
 
-from freefermions import XYHamiltonian, LongRangeKitaevHamiltonian, parity_sector_hamiltonians
+import exact
+from freefermions import (
+    LongRangeKitaevHamiltonian,
+    XYHamiltonian,
+    ground_state_energy_and_parity,
+    parity_sector_hamiltonians,
+)
 
 
 @pytest.mark.parametrize("kac_normalize", [True, False])
@@ -29,3 +36,48 @@ def test_parity_sectors_differ_only_with_periodic_boundaries():
 
     even, odd = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5, pbc=False)
     assert np.allclose(even.A, odd.A) and np.allclose(even.B, odd.B)
+
+
+@pytest.mark.parametrize("hz", [0.5, 1.5], ids=["ordered", "disordered"])
+@pytest.mark.parametrize("L", [6, 7])
+def test_parity_label_is_the_fermion_parity_of_the_exact_ground_state(L, hz):
+    # (-1)^N_f = prod_i Z_i, since n_i = (1 - Z_i) / 2.
+    _, _, parity = ground_state_energy_and_parity(XYHamiltonian, L, 1.0, 0.0, hz, pbc=True)
+    _, psi = exact.ground_state(exact.xy_hamiltonian(L, 1.0, 0.0, hz, pbc=True))
+    parity_operator = qt.tensor([qt.sigmaz()] * L)
+    assert np.isclose(qt.expect(parity_operator, psi), (-1) ** parity)
+
+
+@pytest.mark.parametrize("parity", [0, 1])
+def test_kitaev_and_xy_label_the_parity_sectors_in_the_same_way(parity):
+    L, hz = 10, 0.7
+    kitaev = LongRangeKitaevHamiltonian(
+        L, hz, alpha=60.0, parity=parity, pbc=True, kac_normalize=False
+    )
+    xy = XYHamiltonian(L, 1.0, 0.0, hz, parity=parity, pbc=True)
+    assert np.allclose(kitaev.A, xy.A, atol=1e-12)
+    assert np.allclose(kitaev.B, xy.B, atol=1e-12)
+
+
+def test_kitaev_with_periodic_boundaries_matches_exact_diagonalization_at_large_exponent():
+    # For a very large exponent only nearest neighbours couple and the model
+    # is the transverse-field Ising chain, where the free-fermion map is exact.
+    L, hz = 8, 0.6
+    E0, _, parity = ground_state_energy_and_parity(
+        LongRangeKitaevHamiltonian, L, hz, 60.0, pbc=True, kac_normalize=False
+    )
+    E0_exact, psi = exact.ground_state(exact.xy_hamiltonian(L, 1.0, 0.0, hz, pbc=True))
+    assert np.isclose(E0, E0_exact, rtol=1e-10)
+    assert np.isclose(qt.expect(qt.tensor([qt.sigmaz()] * L), psi), (-1) ** parity)
+
+
+@pytest.mark.parametrize("L", [9, 10])
+@pytest.mark.parametrize("parity", [0, 1])
+def test_kitaev_with_periodic_boundaries_is_translation_invariant(L, parity):
+    H = LongRangeKitaevHamiltonian(L, 0.7, 1.5, parity=parity, pbc=True)
+    # Shift by one site; the fermion that crosses the boundary picks up the
+    # boundary sign (antiperiodic in the even sector, periodic in the odd one).
+    shift = np.roll(np.eye(L), 1, axis=0)
+    shift[0, -1] *= -((-1) ** parity)
+    assert np.allclose(shift @ H.A @ shift.T, H.A)
+    assert np.allclose(shift @ H.B @ shift.T, H.B)
