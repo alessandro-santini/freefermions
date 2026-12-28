@@ -18,8 +18,8 @@ jobs:
           python-version: "3.12"
       - name: Install
         run: uv sync --locked --only-group docs
-      - name: Convert the example notebook from its stored outputs
-        run: uv run --no-sync jupyter nbconvert --to markdown examples/quench_correlations.ipynb --output-dir docs/example
+      - name: Convert the example notebooks from their stored outputs
+        run: uv run --no-sync jupyter nbconvert --to markdown examples/*.ipynb --output-dir docs/example
       - name: Build
         run: uv run --no-sync zensical build --strict
       - name: Upload the site

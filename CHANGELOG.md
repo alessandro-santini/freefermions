@@ -8,6 +8,13 @@
   <https://alessandrosantini.dev/freefermions/>: theory and conventions,
   an example generated from the quench notebook, and the API reference.
 
+- `freefermions.visualization`: the colours and the matplotlib style of the
+  documentation figures (`PAPER`, `INK`, `GREY`, `RULE`, the `olive` colormap
+  and `use_style()`). It needs matplotlib, which the new `plot` extra installs.
+
+- A second example notebook, on the critical ground state: the entanglement
+  entropy and the correlations compared with conformal field theory.
+
 - `CorrelationFunctions`, `SuddenQuench` and `RampEvolution` take a `parity`
   argument and then describe the lowest state of the Hamiltonian with that
   fermion parity, which holds one quasiparticle when the Bogoliubov vacuum has
@@ -16,10 +23,10 @@
 
 ### Changed
 
-- The quench notebook shows a quench inside the ordered phase, from h = 0.2
-  to h = 0.6, in the colours of <https://alessandrosantini.dev>. It draws the
-  light cone at twice the maximal group velocity, keeps two figures and no
-  longer writes files.
+- The quench notebook shows a quench to the critical point, from h = 1.5 to
+  h = 1, in the colours of <https://alessandrosantini.dev>. It draws the light
+  cone of the connected ZZ correlations at twice the maximal group velocity,
+  keeps two figures and no longer writes files.
 
 - `FermionicHamiltonian(A, B, auto_diagonalize=False)` diagonalizes when one
   of `energies`, `U`, `V`, `bdg_eigenvalues` or `bdg_eigenvectors` is first

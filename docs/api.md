@@ -15,3 +15,5 @@
 ::: freefermions.SuddenQuench
 
 ::: freefermions.RampEvolution
+
+::: freefermions.visualization

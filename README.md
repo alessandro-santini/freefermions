@@ -103,8 +103,10 @@ a second or two.
 
 ## Examples
 
-`examples/` contains two scripts and a notebook on correlation spreading after a
-quench. They need a few extra packages:
+`examples/` contains two scripts and two notebooks: correlation spreading after a
+quench, and the entanglement entropy and correlations of the critical ground
+state. The notebooks take their colours from `freefermions.visualization`,
+which needs matplotlib (the `plot` extra). They need a few extra packages:
 
 ```bash
 uv sync --group examples
@@ -127,7 +129,7 @@ Build the documentation:
 
 ```bash
 uv sync --group docs
-uv run jupyter nbconvert --to markdown examples/quench_correlations.ipynb --output-dir docs/example
+uv run jupyter nbconvert --to markdown examples/*.ipynb --output-dir docs/example
 uv run zensical build --strict   # or: uv run zensical serve
 ```
 
