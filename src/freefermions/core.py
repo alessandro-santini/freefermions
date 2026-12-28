@@ -10,7 +10,6 @@ The Bogoliubov-de Gennes formalism is used for diagonalization.
 """
 
 import numpy as np
-from typing import Optional, Tuple
 
 
 class FermionicHamiltonian:
@@ -61,14 +60,14 @@ class FermionicHamiltonian:
         self.B = B.copy()
 
         # Build the BdG Hamiltonian
-        self.bdg_matrix = np.zeros((2*L, 2*L), dtype=complex)
+        self.bdg_matrix = np.zeros((2 * L, 2 * L), dtype=complex)
         self.bdg_matrix[:L, :L] = A
         self.bdg_matrix[:L, L:] = B
         self.bdg_matrix[L:, :L] = -B.conj()
         self.bdg_matrix[L:, L:] = -A.conj()
 
         # Matrix exchanging the particle and hole blocks
-        self._particle_hole_swap = np.zeros((2*L, 2*L))
+        self._particle_hole_swap = np.zeros((2 * L, 2 * L))
         self._particle_hole_swap[L:, :L] = np.eye(L)
         self._particle_hole_swap[:L, L:] = np.eye(L)
 
@@ -92,7 +91,7 @@ class FermionicHamiltonian:
         if A.shape != B.shape:
             raise ValueError(f"A and B must have same shape, got {A.shape} and {B.shape}")
 
-    def diagonalize(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def diagonalize(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """
         Diagonalize the BdG Hamiltonian.
 
@@ -180,9 +179,11 @@ class FermionicHamiltonian:
 
         if residual > 1e-10 or residual_partner > 1e-10:
             import warnings
+
             warnings.warn(
                 f"Zero-mode redefinition may be inaccurate. "
-                f"Residuals: {residual:.2e}, {residual_partner:.2e}"
+                f"Residuals: {residual:.2e}, {residual_partner:.2e}",
+                stacklevel=2,
             )
 
         return eigvecs
@@ -223,7 +224,7 @@ class FermionicHamiltonian:
         transformation = np.block([[self.U, self.V.conj()], [self.V, self.U.conj()]])
         return 0 if np.linalg.det(transformation).real > 0 else 1
 
-    def bogoliubov_matrices(self, parity: Optional[int] = None) -> Tuple[np.ndarray, np.ndarray]:
+    def bogoliubov_matrices(self, parity: int | None = None) -> tuple[np.ndarray, np.ndarray]:
         """
         Bogoliubov matrices of the lowest state with a given fermion parity.
 
@@ -252,6 +253,6 @@ class FermionicHamiltonian:
             U[:, k], V[:, k] = self.V[:, k].conj(), self.U[:, k].conj()
         return U, V
 
-    def copy(self) -> 'FermionicHamiltonian':
+    def copy(self) -> "FermionicHamiltonian":
         """Create a deep copy of the Hamiltonian."""
         return FermionicHamiltonian(self.A.copy(), self.B.copy())

@@ -19,7 +19,7 @@ Repository = "https://github.com/alessandro-santini/freefermions"
 Documentation = "https://alessandrosantini.dev/freefermions/"
 
 [dependency-groups]
-dev = ["pytest", "qutip", "ruff"]
+dev = ["pre-commit", "pytest", "qutip", "ruff"]
 examples = ["matplotlib", "qutip", "nbconvert", "ipykernel"]
 docs = ["zensical==0.1.8", "mkdocstrings-python", "nbconvert"]
 
@@ -30,6 +30,14 @@ build-backend = "setuptools.build_meta"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]
-ignore = ["E741"]  # I is the natural name for the identity matrix
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF"]
+ignore = [
+    "E501",  # line length is handled by the formatter
+    "E741",  # I is the natural name for the identity matrix
+    "RUF001", "RUF002", "RUF003",  # Greek letters and the dagger are intended
+]

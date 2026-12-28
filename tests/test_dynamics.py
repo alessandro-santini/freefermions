@@ -1,13 +1,13 @@
+import exact
 import numpy as np
 import qutip as qt
 
-import exact
 from freefermions import (
-    RampEvolution,
     CorrelationFunctions,
     FermionicHamiltonian,
-    XYHamiltonian,
+    RampEvolution,
     SuddenQuench,
+    XYHamiltonian,
 )
 
 L = 6

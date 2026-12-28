@@ -13,11 +13,12 @@ Run with: uv run --group examples python examples/example_small_system.py
 
 import numpy as np
 import qutip as qt
+
 from freefermions import (
-    XYHamiltonian,
     CorrelationFunctions,
-    parity_sector_hamiltonians,
+    XYHamiltonian,
     ground_state_energy_and_parity,
+    parity_sector_hamiltonians,
 )
 
 
@@ -91,9 +92,7 @@ def main():
     # ============ Comparison ============
     print("\n--- Comparison ---")
 
-    E0_ff, E_other_ff, gs_parity = ground_state_energy_and_parity(
-        XYHamiltonian, L, Jx, 0, hz, pbc=True
-    )
+    E0_ff, _, gs_parity = ground_state_energy_and_parity(XYHamiltonian, L, Jx, 0, hz, pbc=True)
 
     print(f"QuTiP ground state energy: {E0_qt:.10f}")
     print(f"Free fermion ground state energy: {E0_ff:.10f}")
@@ -147,7 +146,7 @@ def main():
     # Ground state
     print(f"  GS: E = {E0_ff:.6f} (parity {gs_parity})")
     # A state of the even sector holds an even number of quasiparticles
-    print(f"  Even sector, two quasiparticles: E = {E_even + 2*(eps_even[0] + eps_even[1]):.6f}")
+    print(f"  Even sector, two quasiparticles: E = {E_even + 2 * (eps_even[0] + eps_even[1]):.6f}")
     print(f"  Odd sector GS: E = {E_odd:.6f}")
 
     print("\nQuTiP many-body spectrum (first 6):")
@@ -163,9 +162,7 @@ def main():
     print("\nEnergy gap vs transverse field:")
     print("  h   | Gap")
     for h in h_values:
-        E0, E_other, _ = ground_state_energy_and_parity(
-            XYHamiltonian, L, Jx, 0, h, pbc=True
-        )
+        E0, E_other, _ = ground_state_energy_and_parity(XYHamiltonian, L, Jx, 0, h, pbc=True)
         gap = E_other - E0
         gaps.append(gap)
         if abs(h - 1.0) < 0.1:  # Near critical point

@@ -1,8 +1,8 @@
+import exact
 import numpy as np
 import pytest
 import qutip as qt
 
-import exact
 from freefermions import (
     CorrelationFunctions,
     LongRangeKitaevHamiltonian,
@@ -84,7 +84,9 @@ ONE_QUASIPARTICLE_CASES = [
 
 
 @pytest.mark.parametrize("L, Jx, Jy, hz, parity", ONE_QUASIPARTICLE_CASES)
-def test_correlations_of_the_lowest_state_of_a_sector_match_exact_diagonalization(L, Jx, Jy, hz, parity):
+def test_correlations_of_the_lowest_state_of_a_sector_match_exact_diagonalization(
+    L, Jx, Jy, hz, parity
+):
     H = XYHamiltonian(L, Jx, Jy, hz, parity=parity, pbc=True)
     assert H.vacuum_parity() != parity
 
@@ -97,7 +99,11 @@ def test_correlations_of_the_lowest_state_of_a_sector_match_exact_diagonalizatio
     assert np.isclose(corr.energy(H), qt.expect(H_exact, psi))
     assert np.allclose(corr.zz_correlator_matrix(), ZZ_exact, atol=1e-10)
     assert np.allclose(corr.xx_correlator_matrix(), XX_exact, atol=1e-10)
-    assert np.allclose(corr.entanglement_entropy_profile(), [exact.entropy(psi, ell) for ell in range(1, L)], atol=1e-8)
+    assert np.allclose(
+        corr.entanglement_entropy_profile(),
+        [exact.entropy(psi, ell) for ell in range(1, L)],
+        atol=1e-8,
+    )
 
 
 def test_requesting_the_parity_of_the_vacuum_gives_the_vacuum():

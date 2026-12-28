@@ -11,12 +11,13 @@ Demonstrates:
 Run with: uv run --group examples python examples/example_ising.py
 """
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+
 from freefermions import (
-    XYHamiltonian,
     CorrelationFunctions,
     SuddenQuench,
+    XYHamiltonian,
     ground_state_energy_and_parity,
 )
 
@@ -38,11 +39,9 @@ def main():
     print(f"Phase: {'Ferromagnetic (h < J)' if h < J else 'Paramagnetic (h > J)'}")
 
     # Get ground state energy from both parity sectors
-    E0, E_other, gs_parity = ground_state_energy_and_parity(
-        XYHamiltonian, L, J, 0, h, pbc=True
-    )
+    E0, _, gs_parity = ground_state_energy_and_parity(XYHamiltonian, L, J, 0, h, pbc=True)
     print(f"\nGround state energy: E_0 = {E0:.6f}")
-    print(f"Energy per site: E_0/L = {E0/L:.6f}")
+    print(f"Energy per site: E_0/L = {E0 / L:.6f}")
     print(f"Ground state parity sector: {gs_parity}")
 
     # Create Hamiltonian in ground state sector
@@ -57,7 +56,7 @@ def main():
 
     # ZZ correlation function
     ZZ = corr.zz_correlator_matrix()
-    print(f"ZZ correlation <σ^z_0 σ^z_1> = {ZZ[0,1]:.6f}")
+    print(f"ZZ correlation <σ^z_0 σ^z_1> = {ZZ[0, 1]:.6f}")
 
     # XX correlation (nearest-neighbor)
     XX_nn = corr.xx_correlator(0, 1)
@@ -82,56 +81,55 @@ def main():
 
     # Time evolution
     times = np.linspace(0, 10, 50)
-    results = quench.time_series(times, observables=['energy', 'mz'])
+    results = quench.time_series(times, observables=["energy", "mz"])
 
     print(f"Initial energy: {results['energy'][0]:.6f}")
     print(f"Final energy (t=10): {results['energy'][-1]:.6f}")
     print(f"Target GS energy: {H1.ground_state_energy():.6f}")
 
     # ============ Plotting ============
-    fig, axes = plt.subplots(2, 2, figsize=(12, 10))
+    _, axes = plt.subplots(2, 2, figsize=(12, 10))
 
     # Plot 1: ZZ correlation vs distance
     ax = axes[0, 0]
     distances = np.arange(1, L // 2)
     zz_vs_dist = [ZZ[0, d] for d in distances]
-    ax.plot(distances, zz_vs_dist, 'b.-')
-    ax.set_xlabel('Distance r')
-    ax.set_ylabel(r'$\langle\sigma^z_0 \sigma^z_r\rangle$')
-    ax.set_title('ZZ Correlation Function')
+    ax.plot(distances, zz_vs_dist, "b.-")
+    ax.set_xlabel("Distance r")
+    ax.set_ylabel(r"$\langle\sigma^z_0 \sigma^z_r\rangle$")
+    ax.set_title("ZZ Correlation Function")
     ax.grid(True, alpha=0.3)
 
     # Plot 2: Entanglement entropy profile
     ax = axes[0, 1]
     subsystem_sizes = np.arange(1, L)
-    ax.plot(subsystem_sizes, entropy, 'g.-')
-    ax.set_xlabel('Subsystem size l')
-    ax.set_ylabel('Entanglement entropy S(l)')
-    ax.set_title('Entanglement Entropy Profile')
+    ax.plot(subsystem_sizes, entropy, "g.-")
+    ax.set_xlabel("Subsystem size l")
+    ax.set_ylabel("Entanglement entropy S(l)")
+    ax.set_title("Entanglement Entropy Profile")
     ax.grid(True, alpha=0.3)
 
     # Plot 3: Energy after quench
     ax = axes[1, 0]
-    ax.plot(times, results['energy'], 'b-', linewidth=2)
-    ax.axhline(y=H1.ground_state_energy(), color='r', linestyle='--',
-               label='GS energy of H₁')
-    ax.set_xlabel('Time t')
-    ax.set_ylabel('Energy ⟨H₁⟩')
-    ax.set_title('Energy After Quench')
+    ax.plot(times, results["energy"], "b-", linewidth=2)
+    ax.axhline(y=H1.ground_state_energy(), color="r", linestyle="--", label="GS energy of H₁")
+    ax.set_xlabel("Time t")
+    ax.set_ylabel("Energy ⟨H₁⟩")
+    ax.set_title("Energy After Quench")
     ax.legend()
     ax.grid(True, alpha=0.3)
 
     # Plot 4: Magnetization after quench
     ax = axes[1, 1]
-    avg_mz = np.mean(results['mz'], axis=1)
-    ax.plot(times, avg_mz, 'm-', linewidth=2)
-    ax.set_xlabel('Time t')
-    ax.set_ylabel(r'$\langle\sigma^z\rangle$')
-    ax.set_title('Average Magnetization After Quench')
+    avg_mz = np.mean(results["mz"], axis=1)
+    ax.plot(times, avg_mz, "m-", linewidth=2)
+    ax.set_xlabel("Time t")
+    ax.set_ylabel(r"$\langle\sigma^z\rangle$")
+    ax.set_title("Average Magnetization After Quench")
     ax.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    plt.savefig('ising_example.png', dpi=150)
+    plt.savefig("ising_example.png", dpi=150)
     print("\nPlot saved to 'ising_example.png'")
     plt.show()
 

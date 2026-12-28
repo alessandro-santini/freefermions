@@ -1,7 +1,7 @@
+import exact
 import numpy as np
 import pytest
 
-import exact
 from freefermions import (
     CorrelationFunctions,
     XYHamiltonian,

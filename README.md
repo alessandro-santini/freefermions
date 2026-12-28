@@ -48,14 +48,14 @@ H = XYHamiltonian(L=32, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
 print(H.ground_state_energy())
 
 corr = CorrelationFunctions(H)
-xx = corr.xx_correlator_matrix()               # <X_i X_j>, shape (32, 32)
-zz = corr.zz_correlator_matrix()               # <Z_i Z_j>
+xx = corr.xx_correlator_matrix()  # <X_i X_j>, shape (32, 32)
+zz = corr.zz_correlator_matrix()  # <Z_i Z_j>
 entropy = corr.entanglement_entropy_profile()  # S(l) for l = 1 .. 31, in nats
 
 # Quench the field from 2.0 to 0.5 and follow the state in time
 quench = SuddenQuench(XYHamiltonian(32, 1.0, 0.0, 2.0, pbc=False), H)
 result = quench.time_series(np.linspace(0, 5, 51), observables=["mz", "entropy", "xx"])
-print(result["xx"].shape)                      # (51, 32, 32)
+print(result["xx"].shape)  # (51, 32, 32)
 ```
 
 ## Conventions
@@ -115,8 +115,9 @@ uv run python examples/example_ising.py
 
 ```bash
 uv sync               # library, test and lint tools (numpy code path)
+uv run pre-commit install   # once: lint and format on every commit
 uv run pytest
-uv run ruff check
+uv run ruff check && uv run ruff format --check
 uv sync --extra fast  # switch to the numba code path, then run pytest again
 ```
 

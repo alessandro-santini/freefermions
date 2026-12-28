@@ -13,17 +13,17 @@ splits into two parity sectors that should be handled separately.
 """
 
 import numpy as np
-from typing import Union, Tuple
+
 from .core import FermionicHamiltonian
 
 
 def XYHamiltonian(
     L: int,
-    Jx: Union[float, np.ndarray],
-    Jy: Union[float, np.ndarray],
-    hz: Union[float, np.ndarray],
+    Jx: float | np.ndarray,
+    Jy: float | np.ndarray,
+    hz: float | np.ndarray,
     parity: int = 0,
-    pbc: bool = True
+    pbc: bool = True,
 ) -> FermionicHamiltonian:
     """
     Create the XY chain Hamiltonian (the transverse-field Ising chain for Jy = 0).
@@ -127,12 +127,12 @@ def XYHamiltonian(
 
 def LongRangeKitaevHamiltonian(
     L: int,
-    hz: Union[float, np.ndarray],
+    hz: float | np.ndarray,
     alpha: float,
     J: float = 1.0,
     parity: int = 0,
     pbc: bool = True,
-    kac_normalize: bool = True
+    kac_normalize: bool = True,
 ) -> FermionicHamiltonian:
     """
     Create the long-range Kitaev chain Hamiltonian.
@@ -193,11 +193,8 @@ def LongRangeKitaevHamiltonian(
 
     for i in range(L):
         for j in range(i + 1, L):
-            if pbc:
-                # Use chord distance for PBC
-                dist = min(j - i, L - (j - i))
-            else:
-                dist = j - i
+            # With PBC the distance is the shorter way around the ring
+            dist = min(j - i, L - (j - i)) if pbc else j - i
 
             if dist > 0:
                 couplings[i, j] = dist ** (-alpha)
@@ -206,10 +203,7 @@ def LongRangeKitaevHamiltonian(
     # Normalization (Kac prescription)
     if kac_normalize:
         # Sum of the couplings of site 0 with all the other sites
-        if pbc:
-            norm_factor = np.sum(couplings[0, :])
-        else:
-            norm_factor = np.sum(couplings[0, 1:])
+        norm_factor = np.sum(couplings[0, :]) if pbc else np.sum(couplings[0, 1:])
         if norm_factor > 0:
             couplings = couplings / norm_factor
 
@@ -256,10 +250,8 @@ def LongRangeKitaevHamiltonian(
 
 
 def parity_sector_hamiltonians(
-    model_func,
-    *args,
-    **kwargs
-) -> Tuple[FermionicHamiltonian, FermionicHamiltonian]:
+    model_func, *args, **kwargs
+) -> tuple[FermionicHamiltonian, FermionicHamiltonian]:
     """
     Get Hamiltonians for both parity sectors.
 
@@ -279,8 +271,8 @@ def parity_sector_hamiltonians(
     """
     kwargs_even = kwargs.copy()
     kwargs_odd = kwargs.copy()
-    kwargs_even['parity'] = 0
-    kwargs_odd['parity'] = 1
+    kwargs_even["parity"] = 0
+    kwargs_odd["parity"] = 1
 
     H_even = model_func(*args, **kwargs_even)
     H_odd = model_func(*args, **kwargs_odd)
@@ -296,11 +288,7 @@ def _lowest_energy_with_parity(H: FermionicHamiltonian, parity: int) -> float:
     return energy
 
 
-def ground_state_energy_and_parity(
-    model_func,
-    *args,
-    **kwargs
-) -> Tuple[float, float, int]:
+def ground_state_energy_and_parity(model_func, *args, **kwargs) -> tuple[float, float, int]:
     """
     Find the ground state energy and its parity by checking both sectors.
 

@@ -12,13 +12,13 @@ accounts for the Jordan-Wigner string.
 """
 
 import numpy as np
-from typing import Optional
-from .core import FermionicHamiltonian
 
+from .core import FermionicHamiltonian
 
 try:  # optional accelerator: pip install numba scipy
     import scipy  # noqa: F401  numba needs scipy's LAPACK and aborts without it
     from numba import njit, prange
+
     HAVE_NUMBA = True
 except ImportError:
     HAVE_NUMBA = False
@@ -35,7 +35,7 @@ def _pfaffian_numpy(A):
         return 0j
     pf = 1.0 + 0j
     for k in range(0, n - 1, 2):
-        pivot = k + 1 + np.abs(A[k + 1:, k]).argmax()
+        pivot = k + 1 + np.abs(A[k + 1 :, k]).argmax()
         if pivot != k + 1:  # swap rows and columns k+1 <-> pivot, flips the sign
             A[[k + 1, pivot], :] = A[[pivot, k + 1], :]
             A[:, [k + 1, pivot]] = A[:, [pivot, k + 1]]
@@ -44,9 +44,9 @@ def _pfaffian_numpy(A):
             return 0j
         pf *= A[k, k + 1]
         if k + 2 < n:
-            tau = A[k, k + 2:] / A[k, k + 1]
-            col = A[k + 2:, k + 1]
-            A[k + 2:, k + 2:] += np.outer(tau, col) - np.outer(col, tau)
+            tau = A[k, k + 2 :] / A[k, k + 1]
+            col = A[k + 2 :, k + 1]
+            A[k + 2 :, k + 2 :] += np.outer(tau, col) - np.outer(col, tau)
     return pf
 
 
@@ -71,11 +71,11 @@ def _pfaffian_loops(A):
         if A[k + 1, k] == 0:
             return 0j
         pf *= A[k, k + 1]
-        tau = A[k, k + 2:] / A[k, k + 1]
-        col = A[k + 2:, k + 1].copy()
+        tau = A[k, k + 2 :] / A[k, k + 1]
+        col = A[k + 2 :, k + 1].copy()
         n_rest = n - k - 2
         for r in range(n_rest):  # rank-2 update of the upper triangle ...
-            row = A[k + 2 + r, k + 2:]
+            row = A[k + 2 + r, k + 2 :]
             for c in range(r + 1, n_rest):
                 row[c] += tau[r] * col[c] - col[r] * tau[c]
         for r in range(n_rest):  # ... mirrored into the lower one
@@ -100,7 +100,7 @@ def _xx_matrix(Gamma, rows, cols):
     for p in prange(rows.size):
         i, j = rows[p], cols[p]
         # operators (b_i, a_{i+1}, b_{i+1}, ..., a_j): contiguous indices 2i+1..2j
-        Gamma_sub = Gamma[2 * i + 1:2 * j + 1, 2 * i + 1:2 * j + 1]
+        Gamma_sub = Gamma[2 * i + 1 : 2 * j + 1, 2 * i + 1 : 2 * j + 1]
         value = (-1j) ** (j - i) * _pfaffian_inplace((Gamma_sub - Gamma_sub.T) / 2)
         XX[i, j] = value
         XX[j, i] = value
@@ -122,9 +122,7 @@ def _entropy(G, F, ell):
     # Eigenvalues of i*cov give the entanglement spectrum; clip to avoid log(0)
     occupations = (1 + np.linalg.eigvalsh(1j * cov)[ell:]) / 2
     occupations = np.minimum(np.maximum(occupations, 1e-15), 1 - 1e-15)
-    return -np.sum(
-        occupations * np.log(occupations) + (1 - occupations) * np.log(1 - occupations)
-    )
+    return -np.sum(occupations * np.log(occupations) + (1 - occupations) * np.log(1 - occupations))
 
 
 @njit(parallel=True, cache=True)
@@ -173,7 +171,7 @@ class CorrelationFunctions:
         Anomalous correlation matrix, `F[i, j] = <c_j c_i>`.
     """
 
-    def __init__(self, H: Optional[FermionicHamiltonian] = None, parity: Optional[int] = None):
+    def __init__(self, H: FermionicHamiltonian | None = None, parity: int | None = None):
         """
         Parameters
         ----------
@@ -197,13 +195,13 @@ class CorrelationFunctions:
 
     @classmethod
     def from_hamiltonian(
-        cls, H: FermionicHamiltonian, parity: Optional[int] = None
-    ) -> 'CorrelationFunctions':
+        cls, H: FermionicHamiltonian, parity: int | None = None
+    ) -> "CorrelationFunctions":
         """Correlation functions of the lowest state of H with the given parity (see the constructor)."""
         return cls(H, parity)
 
     @classmethod
-    def from_bogoliubov(cls, U: np.ndarray, V: np.ndarray) -> 'CorrelationFunctions':
+    def from_bogoliubov(cls, U: np.ndarray, V: np.ndarray) -> "CorrelationFunctions":
         """
         Correlation functions of the state defined by Bogoliubov matrices.
 
@@ -255,11 +253,11 @@ class CorrelationFunctions:
         I = np.eye(self.L)
 
         # Interleaved ordering (a_0, b_0, a_1, b_1, ..., a_{L-1}, b_{L-1})
-        Gamma = np.empty((2*self.L, 2*self.L), dtype=complex)
-        Gamma[0::2, 0::2] = normal - normal.T + 2j*anomalous.imag + I      # <a_i a_j>
-        Gamma[1::2, 1::2] = normal - normal.T - 2j*anomalous.imag + I      # <b_i b_j>
-        Gamma[0::2, 1::2] = 1j*(I - normal - normal.T - 2*anomalous.real)  # <a_i b_j>
-        Gamma[1::2, 0::2] = 1j*(normal + normal.T - 2*anomalous.real - I)  # <b_i a_j>
+        Gamma = np.empty((2 * self.L, 2 * self.L), dtype=complex)
+        Gamma[0::2, 0::2] = normal - normal.T + 2j * anomalous.imag + I  # <a_i a_j>
+        Gamma[1::2, 1::2] = normal - normal.T - 2j * anomalous.imag + I  # <b_i b_j>
+        Gamma[0::2, 1::2] = 1j * (I - normal - normal.T - 2 * anomalous.real)  # <a_i b_j>
+        Gamma[1::2, 0::2] = 1j * (normal + normal.T - 2 * anomalous.real - I)  # <b_i a_j>
         self._Gamma = Gamma
 
     # ---------- ZZ Correlator ----------
@@ -290,13 +288,13 @@ class CorrelationFunctions:
         G_ij = self.G[i, j]
         F_ij = self.F[i, j]
 
-        mz_i = 1 - 2*G_ii  # <sigma^z_i>
-        mz_j = 1 - 2*G_jj  # <sigma^z_j>
+        mz_i = 1 - 2 * G_ii  # <sigma^z_i>
+        mz_j = 1 - 2 * G_jj  # <sigma^z_j>
 
         # Connected correlator from Wick's theorem:
         # <n_i n_j> = G_ii G_jj - |G_ij|² + |F_ij|²
         # So: <σ^z_i σ^z_j> = <σ^z_i><σ^z_j> + 4(|F_ij|² - |G_ij|²)
-        connected = 4*(np.abs(F_ij)**2 - np.abs(G_ij)**2)
+        connected = 4 * (np.abs(F_ij) ** 2 - np.abs(G_ij) ** 2)
 
         return mz_i * mz_j + connected
 
@@ -312,11 +310,11 @@ class CorrelationFunctions:
         L = self.L
         ZZ = np.zeros((L, L), dtype=complex)
 
-        mz = np.diag(1 - 2*self.G)  # <sigma^z>
+        mz = np.diag(1 - 2 * self.G)  # <sigma^z>
         disconnected = np.outer(mz, mz)  # <sigma^z_i><sigma^z_j>
 
         # Connected part: 4*(|F_ij|² - |G_ij|²)
-        connected = 4*(np.abs(self.F)**2 - np.abs(self.G)**2)
+        connected = 4 * (np.abs(self.F) ** 2 - np.abs(self.G) ** 2)
 
         ZZ = disconnected + connected
         np.fill_diagonal(ZZ, 1.0)  # <sigma^z_i sigma^z_i> = 1
@@ -367,7 +365,7 @@ class CorrelationFunctions:
         # Majorana operators (b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j).
         # With interleaved indexing γ_{2k} = a_k, γ_{2k+1} = b_k these are the
         # contiguous indices 2i+1 ... 2j, so the submatrix is a slice.
-        Gamma_sub = self._Gamma[2*i + 1:2*j + 1, 2*i + 1:2*j + 1]
+        Gamma_sub = self._Gamma[2 * i + 1 : 2 * j + 1, 2 * i + 1 : 2 * j + 1]
 
         # The diagonal <γ_m γ_m> = 1 is not part of the Pfaffian: keep the
         # antisymmetric part only.
@@ -403,7 +401,7 @@ class CorrelationFunctions:
         mz : np.ndarray
             Array of local z-magnetizations.
         """
-        return np.real_if_close(1 - 2*np.diag(self.G))
+        return np.real_if_close(1 - 2 * np.diag(self.G))
 
     def magnetization_x(self) -> np.ndarray:
         """
@@ -475,7 +473,7 @@ class CorrelationFunctions:
             Energy expectation value.
         """
         # <c†_i c_j> = G[j, i] and <c†_i c†_j> = F[i, j]*
-        hopping = 2 * np.einsum('ij,ji->', H.A, self.G) - np.trace(H.A)
-        pairing = 2 * np.einsum('ij,ij->', H.B, self.F.conj())
+        hopping = 2 * np.einsum("ij,ji->", H.A, self.G) - np.trace(H.A)
+        pairing = 2 * np.einsum("ij,ij->", H.B, self.F.conj())
 
         return float(np.real(hopping + pairing))

@@ -12,8 +12,8 @@ where |psi_0> is the ground state of H0.
 """
 
 import numpy as np
-from typing import Optional, List
 from tqdm import tqdm
+
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions
 
@@ -40,10 +40,7 @@ class SuddenQuench:
     """
 
     def __init__(
-        self,
-        H0: FermionicHamiltonian,
-        H1: FermionicHamiltonian,
-        parity: Optional[int] = None
+        self, H0: FermionicHamiltonian, H1: FermionicHamiltonian, parity: int | None = None
     ):
         """
         Parameters
@@ -130,12 +127,12 @@ class SuddenQuench:
             phases[:, None] * (self._eigvecs1.conj().T @ self._amplitudes0)
         )
 
-        U_t = amplitudes_t[:self.L, :]
-        V_t = amplitudes_t[self.L:, :]
+        U_t = amplitudes_t[: self.L, :]
+        V_t = amplitudes_t[self.L :, :]
         self.correlations = CorrelationFunctions.from_bogoliubov(U_t, V_t)
         return self.correlations
 
-    def energy(self, H: Optional[FermionicHamiltonian] = None) -> float:
+    def energy(self, H: FermionicHamiltonian | None = None) -> float:
         """
         Compute energy expectation value at current time.
 
@@ -154,10 +151,7 @@ class SuddenQuench:
         return self.correlations.energy(H)
 
     def time_series(
-        self,
-        times: np.ndarray,
-        observables: Optional[List[str]] = None,
-        progress: bool = True
+        self, times: np.ndarray, observables: list[str] | None = None, progress: bool = True
     ) -> dict:
         """
         Compute time series of observables.
@@ -186,32 +180,32 @@ class SuddenQuench:
             Each value has shape (len(times), ...) where ... depends on the observable.
         """
         if observables is None:
-            observables = ['energy', 'occupation']
+            observables = ["energy", "occupation"]
 
         results = {obs: [] for obs in observables}
-        results['times'] = times
+        results["times"] = times
 
         for t in tqdm(times, desc="time evolution", disable=not progress):
             self.evolve_to(t)
 
-            if 'energy' in observables:
-                results['energy'].append(self.energy())
+            if "energy" in observables:
+                results["energy"].append(self.energy())
 
-            if 'occupation' in observables:
-                results['occupation'].append(np.diag(self.correlations.G).real.copy())
+            if "occupation" in observables:
+                results["occupation"].append(np.diag(self.correlations.G).real.copy())
 
-            if 'entropy' in observables:
-                results['entropy'].append(self.correlations.entanglement_entropy_profile())
+            if "entropy" in observables:
+                results["entropy"].append(self.correlations.entanglement_entropy_profile())
 
-            if 'mz' in observables:
-                results['mz'].append(self.correlations.magnetization_z())
+            if "mz" in observables:
+                results["mz"].append(self.correlations.magnetization_z())
 
-            if 'xx' in observables:
-                results['xx'].append(self.correlations.xx_correlator_matrix())
+            if "xx" in observables:
+                results["xx"].append(self.correlations.xx_correlator_matrix())
 
         # Convert lists to arrays
         for key in results:
-            if key != 'times':
+            if key != "times":
                 results[key] = np.array(results[key])
 
         return results
@@ -231,8 +225,8 @@ class RampEvolution:
         H0: FermionicHamiltonian,
         H1: FermionicHamiltonian,
         total_time: float,
-        schedule: str = 'linear',
-        parity: Optional[int] = None
+        schedule: str = "linear",
+        parity: int | None = None,
     ):
         """
         Parameters
@@ -268,9 +262,9 @@ class RampEvolution:
         s = t / self.total_time
         s = np.clip(s, 0, 1)
 
-        if self.schedule == 'linear':
+        if self.schedule == "linear":
             return s
-        elif self.schedule == 'cosine':
+        elif self.schedule == "cosine":
             return (1 - np.cos(np.pi * s)) / 2
         else:
             raise ValueError(f"Unknown schedule: {self.schedule}")
@@ -285,7 +279,7 @@ class RampEvolution:
     def _update_correlations(self):
         """Update correlation functions from current state."""
         self.correlations = CorrelationFunctions.from_bogoliubov(
-            self._amplitudes[:self.L, :], self._amplitudes[self.L:, :]
+            self._amplitudes[: self.L, :], self._amplitudes[self.L :, :]
         )
 
     def evolve(self, dt: float, num_steps: int = 1) -> CorrelationFunctions:

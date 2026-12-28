@@ -25,6 +25,6 @@ jobs:
       - name: Check that the intended code path is active
         run: uv run --no-sync python -c "import freefermions.correlators as c; assert c.HAVE_NUMBA == ${{ matrix.numba && 'True' || 'False' }}, c.HAVE_NUMBA"
       - name: Lint
-        run: uv run --no-sync ruff check
+        run: uv run --no-sync ruff check && uv run --no-sync ruff format --check
       - name: Test
         run: uv run --no-sync pytest

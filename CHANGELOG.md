@@ -21,6 +21,9 @@
   light cone at twice the maximal group velocity, keeps two figures and no
   longer writes files.
 
+- Development: ruff also sorts imports, modernizes annotations and formats
+  the code, and pre-commit runs it on every commit.
+
 - The logo, the icon and the social preview use the olive accent of
   <https://alessandrosantini.dev> instead of the red.
 
