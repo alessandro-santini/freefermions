@@ -1,6 +1,6 @@
 site_name: freefermions
 site_url: https://alessandrosantini.dev/freefermions/
-copyright: <a href="https://alessandrosantini.dev">alessandrosantini.dev</a>
+copyright: <a href="https://alessandrosantini.dev">Alessandro Santini</a>. <a href="https://github.com/alessandro-santini/freefermions/blob/main/LICENSE">MIT License</a>.
 
 nav:
   - Home: index.md

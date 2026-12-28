@@ -10,8 +10,10 @@
 
 ### Changed
 
-- The quench notebook draws the light cone at twice the maximal group
-  velocity, keeps two figures and no longer writes files.
+- The quench notebook shows a quench inside the ordered phase, from h = 0.2
+  to h = 0.6, in the colours of <https://alessandrosantini.dev>. It draws the
+  light cone at twice the maximal group velocity, keeps two figures and no
+  longer writes files.
 
 - The logo, the icon and the social preview use the olive accent of
   <https://alessandrosantini.dev> instead of the red.
