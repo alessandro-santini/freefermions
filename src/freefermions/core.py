@@ -10,7 +10,7 @@ The Bogoliubov-de Gennes formalism is used for diagonalization.
 """
 
 import numpy as np
-from typing import Optional, Tuple
+from typing import Tuple
 
 
 class FermionicHamiltonian:

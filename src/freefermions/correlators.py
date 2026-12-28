@@ -12,7 +12,7 @@ accounts for the Jordan-Wigner string.
 """
 
 import numpy as np
-from typing import Optional, Tuple, Union
+from typing import Optional
 from .core import FermionicHamiltonian
 
 

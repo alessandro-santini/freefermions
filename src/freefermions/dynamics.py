@@ -12,7 +12,7 @@ where |psi_0> is the ground state of H0.
 """
 
 import numpy as np
-from typing import Optional, Union, List
+from typing import Optional, List
 from tqdm import tqdm
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions
