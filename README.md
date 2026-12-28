@@ -105,8 +105,8 @@ a second or two.
 
 `examples/` contains two scripts and two notebooks: correlation spreading after a
 quench, and the entanglement entropy and correlations of the critical ground
-state. The notebooks take their colours from `freefermions.visualization`,
-which needs matplotlib (the `plot` extra). They need a few extra packages:
+state. The notebooks take their colours from `freefermions.visualization`.
+They need a few extra packages:
 
 ```bash
 uv sync --group examples

@@ -4,8 +4,6 @@ Plot style of the documentation: the colours of alessandrosantini.dev.
 `PAPER`, `INK`, `GREY` and `RULE` are the background, the text, the tick labels
 and the grid lines. `olive` is a sequential colormap from the background to a
 dark olive. `use_style` applies them to matplotlib.
-
-This module needs matplotlib, which the `plot` extra installs.
 """
 
 import matplotlib.pyplot as plt

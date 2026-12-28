@@ -390,6 +390,7 @@ name = "freefermions"
 version = "0.4.0"
 source = { editable = "." }
 dependencies = [
+    { name = "matplotlib" },
     { name = "numpy" },
     { name = "tqdm" },
 ]
@@ -399,13 +400,9 @@ fast = [
     { name = "numba" },
     { name = "scipy" },
 ]
-plot = [
-    { name = "matplotlib" },
-]
 
 [package.dev-dependencies]
 dev = [
-    { name = "matplotlib" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "qutip" },
@@ -418,24 +415,22 @@ docs = [
 ]
 examples = [
     { name = "ipykernel" },
-    { name = "matplotlib" },
     { name = "nbconvert" },
     { name = "qutip" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "matplotlib", marker = "extra == 'plot'" },
+    { name = "matplotlib" },
     { name = "numba", marker = "extra == 'fast'" },
     { name = "numpy" },
     { name = "scipy", marker = "extra == 'fast'" },
     { name = "tqdm" },
 ]
-provides-extras = ["fast", "plot"]
+provides-extras = ["fast"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "matplotlib" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "qutip" },
@@ -448,7 +443,6 @@ docs = [
 ]
 examples = [
     { name = "ipykernel" },
-    { name = "matplotlib" },
     { name = "nbconvert" },
     { name = "qutip" },
 ]

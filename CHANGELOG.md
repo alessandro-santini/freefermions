@@ -10,7 +10,7 @@
 
 - `freefermions.visualization`: the colours and the matplotlib style of the
   documentation figures (`PAPER`, `INK`, `GREY`, `RULE`, the `olive` colormap
-  and `use_style()`). It needs matplotlib, which the new `plot` extra installs.
+  and `use_style()`). matplotlib is now a dependency of the package.
 
 - A second example notebook, on the critical ground state: the entanglement
   entropy and the correlations compared with conformal field theory.
