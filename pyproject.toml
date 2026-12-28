@@ -1,6 +1,6 @@
 [project]
 name = "freefermions"
-version = "0.4.2"
+version = "0.4.3"
 description = "Ground states, correlations and quench dynamics of free-fermion spin chains"
 readme = "README.md"
 license = "MIT"

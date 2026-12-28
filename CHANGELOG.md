@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.3 - 2026-12-28
+
+### Fixed
+
+- States of Hamiltonians with several zero-energy modes, or with one
+  almost-zero mode, could be wrong in 0.4.2 and earlier: the Bogoliubov
+  matrices `U` and `V` were not always a unitary transformation. Examples are
+  the XX chain `XYHamiltonian(6, 1.0, 1.0, 0.0)` and open Ising chains in the
+  ordered phase. The energies were correct, and the result could depend on
+  the LAPACK library in use. The modes of the zero-energy subspace are now
+  rebuilt as exact particle-hole pairs.
+
 ## 0.4.2 - 2026-12-28
 
 ### Added

@@ -67,11 +67,6 @@ class FermionicHamiltonian:
         self.bdg_matrix[L:, :L] = -B.conj()
         self.bdg_matrix[L:, L:] = -A.conj()
 
-        # Matrix exchanging the particle and hole blocks
-        self._particle_hole_swap = np.zeros((2 * L, 2 * L))
-        self._particle_hole_swap[L:, :L] = np.eye(L)
-        self._particle_hole_swap[:L, L:] = np.eye(L)
-
         # (energies, U, V, bdg_eigenvalues, bdg_eigenvectors), set by diagonalize()
         self._solution: tuple[np.ndarray, ...] | None = None
 
@@ -144,9 +139,13 @@ class FermionicHamiltonian:
         eigvals = np.roll(eigvals, L)
         eigvecs = np.roll(eigvecs, L, axis=1)
 
-        # Handle degenerate zero-energy states (critical point physics)
-        if np.isclose(eigvals[0], eigvals[-1], atol=1e-10):
-            eigvecs = self._symmetrize_zero_modes(eigvals, eigvecs)
+        # Within a (nearly) degenerate zero-energy subspace eigh returns vectors
+        # that are not particle-hole partners: rebuild them as exact pairs.
+        num_zero = int(np.sum(eigvals[:L] <= 1e-6 * eigvals[L - 1]))
+        if num_zero:
+            eigvals[:num_zero], eigvecs[:, :num_zero] = self._pair_zero_modes(
+                np.hstack([eigvecs[:, :num_zero], eigvecs[:, 2 * L - num_zero :]])
+            )
 
         # Extract Bogoliubov matrices
         energies = eigvals[:L]
@@ -156,62 +155,41 @@ class FermionicHamiltonian:
 
         return energies, U, V
 
-    def _symmetrize_zero_modes(self, eigvals: np.ndarray, eigvecs: np.ndarray) -> np.ndarray:
+    def _pair_zero_modes(self, subspace: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """
-        Replace degenerate zero-energy eigenvectors by a particle-hole pair.
+        Particle-hole pairs spanning a subspace of 2m near-zero eigenvectors.
 
-        At critical points (e.g., h=J in Ising), there can be zero-energy modes
-        that need special treatment to ensure proper fermionic anticommutation.
+        In the Majorana basis the subspace is spanned by 2m real vectors, and
+        the BdG matrix restricted to it is i times a real antisymmetric K. Each
+        pair of real vectors with K x = e y, K y = -e x gives the mode
+        (x + iy) / sqrt(2) of energy e >= 0, orthogonal to its hole.
 
-        Parameters
-        ----------
-        eigvals : np.ndarray
-            Eigenvalues (already rolled).
-        eigvecs : np.ndarray
-            Eigenvectors (already rolled).
-
-        Returns
-        -------
-        eigvecs : np.ndarray
-            Modified eigenvector matrix.
+        Returns the m energies, ascending, and the modes as columns (2L x m).
         """
         L = self.L
-        swap = self._particle_hole_swap
-        mode_plus = eigvecs[:, 0]
-        mode_minus = eigvecs[:, -1]
+        I = np.eye(L)
+        majorana = np.block([[I, 1j * I], [I, -1j * I]]) / np.sqrt(2)
+        coords = majorana.conj().T @ subspace
+        # the projector on the subspace is real in this basis
+        basis = np.linalg.eigh((coords @ coords.conj().T).real)[1][:, -subspace.shape[1] :]
+        bdg = majorana.conj().T @ self.bdg_matrix @ majorana
 
-        # Combinations that are even and odd under particle-hole exchange
-        ph_even = np.dot(swap, mode_plus + mode_minus) + (mode_plus + mode_minus)
-        ph_odd = np.dot(swap, mode_plus - mode_minus) - (mode_plus - mode_minus)
-
-        ph_even_norm = np.linalg.norm(ph_even)
-        ph_odd_norm = np.linalg.norm(ph_odd)
-
-        if ph_even_norm < 1e-10 or ph_odd_norm < 1e-10:
-            return eigvecs  # Cannot construct proper eigenstates
-
-        ph_even = (ph_even / ph_even_norm)[:L]
-        ph_odd = (ph_odd / ph_odd_norm)[:L]
-
-        zero_mode = np.concatenate([ph_even + ph_odd, ph_even - ph_odd]) / np.sqrt(2)
-        partner = swap @ zero_mode
-        eigvecs[:, 0] = zero_mode
-        eigvecs[:, -1] = partner
-
-        # Verify the construction
-        residual = np.linalg.norm(self.bdg_matrix @ zero_mode - eigvals[0] * zero_mode)
-        residual_partner = np.linalg.norm(self.bdg_matrix @ partner - eigvals[-1] * partner)
-
-        if residual > 1e-10 or residual_partner > 1e-10:
-            import warnings
-
-            warnings.warn(
-                f"Zero-mode redefinition may be inaccurate. "
-                f"Residuals: {residual:.2e}, {residual_partner:.2e}",
-                stacklevel=2,
-            )
-
-        return eigvecs
+        energies: list[float] = []
+        modes: list[np.ndarray] = []
+        while basis.shape[1]:
+            K = basis.T @ bdg.imag @ basis
+            K = (K - K.T) / 2
+            _, vecs = np.linalg.eigh(K.T @ K)
+            x = vecs[:, 0]  # smallest energy first
+            y = K @ x
+            y -= x * (x @ y)
+            e = float(np.linalg.norm(y))
+            y = y / e if e > 1e-14 else vecs[:, 1]
+            energies.append(e if e > 1e-14 else 0.0)
+            modes.append(majorana @ basis @ (x + 1j * y) / np.sqrt(2))
+            rest = np.linalg.svd(np.column_stack([x, y]))[0][:, 2:]
+            basis = basis @ rest
+        return np.array(energies), np.column_stack(modes)
 
     def ground_state_energy(self) -> float:
         """
