@@ -6,41 +6,41 @@ correlation functions, entanglement, and time evolution after quenches.
 
 Modules:
 - core: FermionicHamiltonian, a general quadratic Hamiltonian
-- models: Ising/XY and Kitaev long-range chains
+- models: XY (Ising) and long-range Kitaev chains
 - correlators: XX and ZZ correlations, entanglement entropy, energy
-- dynamics: sudden quenches and adiabatic evolution
+- dynamics: sudden quenches and ramps
 
 Example:
-    from freefermions import IsingHamiltonian, CorrelationFunctions
+    from freefermions import XYHamiltonian, CorrelationFunctions
 
-    H = IsingHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=0.5)
+    H = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=0.5)
     corr = CorrelationFunctions(H)
     xx = corr.xx_correlator_matrix()
     zz = corr.zz_correlator_matrix()
     entropy = corr.entanglement_entropy_profile()
 """
 
-from importlib.metadata import version
+from importlib.metadata import version as _version
 
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions
-from .dynamics import AdiabaticEvolution, SuddenQuench
+from .dynamics import RampEvolution, SuddenQuench
 from .models import (
-    IsingHamiltonian,
-    KitaevLongRange,
-    both_parity_sectors,
-    ground_state_energy_both_sectors,
+    LongRangeKitaevHamiltonian,
+    XYHamiltonian,
+    ground_state_energy_and_parity,
+    parity_sector_hamiltonians,
 )
 
-__version__ = version("freefermions")
+__version__ = _version("freefermions")
 
 __all__ = [
-    "AdiabaticEvolution",
     "CorrelationFunctions",
     "FermionicHamiltonian",
-    "IsingHamiltonian",
-    "KitaevLongRange",
+    "LongRangeKitaevHamiltonian",
+    "RampEvolution",
     "SuddenQuench",
-    "both_parity_sectors",
-    "ground_state_energy_both_sectors",
+    "XYHamiltonian",
+    "ground_state_energy_and_parity",
+    "parity_sector_hamiltonians",
 ]

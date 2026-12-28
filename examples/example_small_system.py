@@ -14,10 +14,10 @@ Run with: uv run --group examples python examples/example_small_system.py
 import numpy as np
 import qutip as qt
 from freefermions import (
-    IsingHamiltonian,
+    XYHamiltonian,
     CorrelationFunctions,
-    both_parity_sectors,
-    ground_state_energy_both_sectors,
+    parity_sector_hamiltonians,
+    ground_state_energy_and_parity,
 )
 
 
@@ -75,24 +75,24 @@ def main():
     print("\n--- Free Fermion Calculation ---")
 
     # Both parity sectors
-    H_even, H_odd = both_parity_sectors(IsingHamiltonian, L, Jx, 0, hz, pbc=True)
+    H_even, H_odd = parity_sector_hamiltonians(XYHamiltonian, L, Jx, 0, hz, pbc=True)
 
-    E0_even = H_even.ground_state_energy()
-    E0_odd = H_odd.ground_state_energy()
+    E_even = H_even.ground_state_energy()
+    E_odd = H_odd.ground_state_energy()
 
-    print(f"Even parity sector ground state: E = {E0_even:.6f}")
-    print(f"Odd parity sector ground state: E = {E0_odd:.6f}")
+    print(f"Even parity sector ground state: E = {E_even:.6f}")
+    print(f"Odd parity sector ground state: E = {E_odd:.6f}")
 
     # Single-particle spectrum
     print("\nSingle-particle energies (even sector):")
-    for i, eps in enumerate(H_even.eigs[:5]):
+    for i, eps in enumerate(H_even.energies[:5]):
         print(f"  ε_{i} = {eps:.6f}")
 
     # ============ Comparison ============
     print("\n--- Comparison ---")
 
-    E0_ff, E1_ff, gs_parity = ground_state_energy_both_sectors(
-        IsingHamiltonian, L, Jx, 0, hz, pbc=True
+    E0_ff, E_other_ff, gs_parity = ground_state_energy_and_parity(
+        XYHamiltonian, L, Jx, 0, hz, pbc=True
     )
 
     print(f"QuTiP ground state energy: {E0_qt:.10f}")
@@ -111,7 +111,7 @@ def main():
         return qt.tensor(ops)
 
     # Free fermion correlations
-    H_ff = IsingHamiltonian(L, Jx, 0, hz, parity=gs_parity, pbc=True)
+    H_ff = XYHamiltonian(L, Jx, 0, hz, parity=gs_parity, pbc=True)
     corr = CorrelationFunctions(H_ff)
 
     print("\nZZ correlations <σ^z_0 σ^z_j>:")
@@ -138,7 +138,7 @@ def main():
     print("E_n = E_0 + sum of excitation energies")
 
     # Build some excited state energies from single-particle spectrum
-    eps_even = H_even.eigs
+    eps_even = H_even.energies
 
     print("\nEven sector excitations (ε_k):")
     for k in range(min(4, len(eps_even))):
@@ -148,8 +148,8 @@ def main():
     # Ground state
     print(f"  GS: E = {E0_ff:.6f} (parity {gs_parity})")
     # First excitation in each sector
-    print(f"  Even sector 1st exc: E = {E0_even + 2*eps_even[0]:.6f}")
-    print(f"  Odd sector GS: E = {E0_odd:.6f}")
+    print(f"  Even sector 1st exc: E = {E_even + 2*eps_even[0]:.6f}")
+    print(f"  Odd sector GS: E = {E_odd:.6f}")
 
     print("\nQuTiP many-body spectrum (first 6):")
     for i in range(min(6, len(energies_qt))):
@@ -164,10 +164,10 @@ def main():
     print("\nEnergy gap vs transverse field:")
     print("  h   | Gap")
     for h in h_values:
-        E0, E1, _ = ground_state_energy_both_sectors(
-            IsingHamiltonian, L, Jx, 0, h, pbc=True
+        E0, E_other, _ = ground_state_energy_and_parity(
+            XYHamiltonian, L, Jx, 0, h, pbc=True
         )
-        gap = E1 - E0
+        gap = E_other - E0
         gaps.append(gap)
         if abs(h - 1.0) < 0.1:  # Near critical point
             print(f"  {h:.1f} | {gap:.6f} <- near critical point")

@@ -3,7 +3,7 @@ Correlation functions for free fermion systems.
 
 This module computes various correlation functions from the Bogoliubov
 transformation matrices, including:
-- Fermionic correlators: G = <c†c>, F = <cc>
+- Fermionic correlators: the normal (G) and anomalous (F) correlation matrices
 - Spin correlators: <σ^x σ^x>, <σ^z σ^z>
 - Entanglement entropy
 
@@ -35,10 +35,10 @@ def _pfaffian_numpy(A):
         return 0j
     pf = 1.0 + 0j
     for k in range(0, n - 1, 2):
-        kp = k + 1 + np.abs(A[k + 1:, k]).argmax()
-        if kp != k + 1:  # swap rows and columns k+1 <-> kp, flips the sign
-            A[[k + 1, kp], :] = A[[kp, k + 1], :]
-            A[:, [k + 1, kp]] = A[:, [kp, k + 1]]
+        pivot = k + 1 + np.abs(A[k + 1:, k]).argmax()
+        if pivot != k + 1:  # swap rows and columns k+1 <-> pivot, flips the sign
+            A[[k + 1, pivot], :] = A[[pivot, k + 1], :]
+            A[:, [k + 1, pivot]] = A[:, [pivot, k + 1]]
             pf = -pf
         if A[k + 1, k] == 0:
             return 0j
@@ -58,28 +58,28 @@ def _pfaffian_loops(A):
         return 0j
     pf = 1.0 + 0j
     for k in range(0, n - 1, 2):
-        kp = k + 1
+        pivot = k + 1
         for r in range(k + 2, n):
-            if abs(A[r, k]) > abs(A[kp, k]):
-                kp = r
-        if kp != k + 1:
-            for m in range(n):
-                A[k + 1, m], A[kp, m] = A[kp, m], A[k + 1, m]
-            for m in range(n):
-                A[m, k + 1], A[m, kp] = A[m, kp], A[m, k + 1]
+            if abs(A[r, k]) > abs(A[pivot, k]):
+                pivot = r
+        if pivot != k + 1:
+            for idx in range(n):
+                A[k + 1, idx], A[pivot, idx] = A[pivot, idx], A[k + 1, idx]
+            for idx in range(n):
+                A[idx, k + 1], A[idx, pivot] = A[idx, pivot], A[idx, k + 1]
             pf = -pf
         if A[k + 1, k] == 0:
             return 0j
         pf *= A[k, k + 1]
         tau = A[k, k + 2:] / A[k, k + 1]
         col = A[k + 2:, k + 1].copy()
-        m = n - k - 2
-        for r in range(m):  # rank-2 update of the upper triangle ...
+        n_rest = n - k - 2
+        for r in range(n_rest):  # rank-2 update of the upper triangle ...
             row = A[k + 2 + r, k + 2:]
-            for c in range(r + 1, m):
+            for c in range(r + 1, n_rest):
                 row[c] += tau[r] * col[c] - col[r] * tau[c]
-        for r in range(m):  # ... mirrored into the lower one
-            for c in range(r + 1, m):
+        for r in range(n_rest):  # ... mirrored into the lower one
+            for c in range(r + 1, n_rest):
                 A[k + 2 + c, k + 2 + r] = -A[k + 2 + r, k + 2 + c]
     return pf
 
@@ -87,42 +87,44 @@ def _pfaffian_loops(A):
 _pfaffian_inplace = _pfaffian_loops if HAVE_NUMBA else _pfaffian_numpy
 
 
-def _shuffled(n):
+def _fixed_permutation(n):
     # prange hands each thread one contiguous chunk, but the cost per item grows
-    # like size^3: a fixed shuffle spreads the expensive items over all threads.
+    # like size^3: a fixed (seeded) shuffle spreads the expensive items over all threads.
     return np.random.default_rng(0).permutation(n)
 
 
 @njit(parallel=True, cache=True)
-def _xx_matrix(Gamma, I, J):
-    """<sigma^x_i sigma^x_j> for the site pairs (I[p], J[p]), I[p] < J[p]."""
+def _xx_matrix(Gamma, rows, cols):
+    """<sigma^x_i sigma^x_j> for the site pairs (rows[p], cols[p]), rows[p] < cols[p]."""
     XX = np.eye(Gamma.shape[0] // 2, dtype=np.complex128)
-    for p in prange(I.size):
-        i, j = I[p], J[p]
+    for p in prange(rows.size):
+        i, j = rows[p], cols[p]
         # operators (b_i, a_{i+1}, b_{i+1}, ..., a_j): contiguous indices 2i+1..2j
-        M = Gamma[2 * i + 1:2 * j + 1, 2 * i + 1:2 * j + 1]
-        xx = (-1j) ** (j - i) * _pfaffian_inplace((M - M.T) / 2)
-        XX[i, j] = xx
-        XX[j, i] = xx
+        Gamma_sub = Gamma[2 * i + 1:2 * j + 1, 2 * i + 1:2 * j + 1]
+        value = (-1j) ** (j - i) * _pfaffian_inplace((Gamma_sub - Gamma_sub.T) / 2)
+        XX[i, j] = value
+        XX[j, i] = value
     return XX
 
 
 @njit(cache=True)
-def _entropy(G, F, l):
-    """Entanglement entropy of sites [0, l) from the correlators G, F."""
-    Gs, Fs, I = G[:l, :l], F[:l, :l], np.eye(l)
+def _entropy(G, F, ell):
+    """Entanglement entropy of sites [0, ell) from the stored correlators G, F."""
+    G_sub, F_sub, I = G[:ell, :ell], F[:ell, :ell], np.eye(ell)
 
-    # 2l x 2l Majorana covariance matrix of the subsystem
-    A = np.empty((2 * l, 2 * l), dtype=np.complex128)
-    A[:l, :l] = -1j * (Gs - Gs.T + Fs - Fs.conj())
-    A[:l, l:] = -I + Gs + Gs.T - Fs - Fs.conj()
-    A[l:, :l] = I - Gs - Gs.T - Fs - Fs.conj()
-    A[l:, l:] = -1j * (Gs - Gs.T - Fs + Fs.conj())
+    # 2 ell x 2 ell Majorana covariance matrix of the subsystem
+    cov = np.empty((2 * ell, 2 * ell), dtype=np.complex128)
+    cov[:ell, :ell] = -1j * (G_sub - G_sub.T + F_sub - F_sub.conj())
+    cov[:ell, ell:] = -I + G_sub + G_sub.T - F_sub - F_sub.conj()
+    cov[ell:, :ell] = I - G_sub - G_sub.T - F_sub - F_sub.conj()
+    cov[ell:, ell:] = -1j * (G_sub - G_sub.T - F_sub + F_sub.conj())
 
-    # Eigenvalues of i*A give the entanglement spectrum; clip to avoid log(0)
-    Pq = (1 + np.linalg.eigvalsh(1j * A)[l:]) / 2
-    Pq = np.minimum(np.maximum(Pq, 1e-15), 1 - 1e-15)
-    return -np.sum(Pq * np.log(Pq) + (1 - Pq) * np.log(1 - Pq))
+    # Eigenvalues of i*cov give the entanglement spectrum; clip to avoid log(0)
+    occupations = (1 + np.linalg.eigvalsh(1j * cov)[ell:]) / 2
+    occupations = np.minimum(np.maximum(occupations, 1e-15), 1 - 1e-15)
+    return -np.sum(
+        occupations * np.log(occupations) + (1 - occupations) * np.log(1 - occupations)
+    )
 
 
 @njit(parallel=True, cache=True)
@@ -146,13 +148,14 @@ def pfaffian(A: np.ndarray) -> complex:
 
 class CorrelationFunctions:
     """
-    Compute and store correlation functions for free fermion ground states.
+    Compute and store correlation functions of a free fermion state.
 
-    The correlation functions are parametrized by two matrices:
-    - G_{ij} = <c†_i c_j> : Normal Green's function
-    - F_{ij} = <c_i c_j>  : Anomalous (pairing) correlator
+    The state (a ground state or a time-evolved state) is described by its
+    normal and anomalous correlation matrices, stored as
+    - G_{ij} = <c†_j c_i> : normal correlation matrix
+    - F_{ij} = <c_j c_i>  : anomalous (pairing) correlation matrix
 
-    For the ground state of a quadratic Hamiltonian:
+    For the vacuum of the Bogoliubov quasiparticles defined by U and V:
     G = V* V^T
     F = V* U^T
 
@@ -160,51 +163,44 @@ class CorrelationFunctions:
     ----------
     L : int
         System size.
+    U, V : np.ndarray
+        Bogoliubov matrices of the state.
     G : np.ndarray
-        Normal correlation matrix <c†_i c_j>.
+        Normal correlation matrix, G[i, j] = <c†_j c_i>.
     F : np.ndarray
-        Anomalous correlation matrix <c_i c_j>.
+        Anomalous correlation matrix, F[i, j] = <c_j c_i>.
     """
 
-    def __init__(self, hamiltonian: Optional[FermionicHamiltonian] = None):
+    def __init__(self, H: Optional[FermionicHamiltonian] = None):
         """
         Initialize correlation functions.
 
         Parameters
         ----------
-        hamiltonian : FermionicHamiltonian, optional
-            If provided, compute correlations from ground state.
+        H : FermionicHamiltonian, optional
+            If provided, compute the correlations of its ground state.
         """
         self.L = None
         self.U = None
         self.V = None
         self.G = None
         self.F = None
-        self._Gamma = None  # Covariance matrix for Pfaffian calculations
+        self._Gamma = None  # Majorana two-point matrix <γ_m γ_n>, built on demand
 
-        if hamiltonian is not None:
-            self.from_hamiltonian(hamiltonian)
+        if H is not None:
+            if H.U is None:
+                H.diagonalize()
+            self._set_bogoliubov(H.U, H.V)
 
-    def from_hamiltonian(self, H: FermionicHamiltonian):
+    @classmethod
+    def from_hamiltonian(cls, H: FermionicHamiltonian) -> 'CorrelationFunctions':
+        """Correlation functions of the ground state of H."""
+        return cls(H)
+
+    @classmethod
+    def from_bogoliubov(cls, U: np.ndarray, V: np.ndarray) -> 'CorrelationFunctions':
         """
-        Initialize from a diagonalized Hamiltonian (ground state).
-
-        Parameters
-        ----------
-        H : FermionicHamiltonian
-            Diagonalized Hamiltonian.
-        """
-        if H.U is None:
-            H.diagonalize()
-
-        self.L = H.L
-        self.U = H.U.copy()
-        self.V = H.V.copy()
-        self._compute_fermionic_correlators()
-
-    def from_UV(self, U: np.ndarray, V: np.ndarray):
-        """
-        Initialize from Bogoliubov transformation matrices.
+        Correlation functions of the state defined by Bogoliubov matrices.
 
         Parameters
         ----------
@@ -213,57 +209,52 @@ class CorrelationFunctions:
         V : np.ndarray
             Hole component (L x L).
         """
+        corr = cls()
+        corr._set_bogoliubov(U, V)
+        return corr
+
+    def _set_bogoliubov(self, U: np.ndarray, V: np.ndarray):
+        """Store copies of U and V and compute the normal and anomalous correlators."""
         self.L = U.shape[0]
         self.U = U.copy()
         self.V = V.copy()
-        self._compute_fermionic_correlators()
-
-    def _compute_fermionic_correlators(self):
-        """
-        Compute G and F from U and V matrices.
-
-        For the ground state (vacuum of Bogoliubov quasiparticles):
-        G_{ij} = <c†_i c_j> = (V* V^T)_{ij}
-        F_{ij} = <c_i c_j> = (V* U^T)_{ij}
-        """
         self.G = self.V.conj() @ self.V.T
         self.F = self.V.conj() @ self.U.T
-        self._Gamma = None  # Reset covariance matrix
+        self._Gamma = None  # depends on G and F
 
-    def _build_majorana_correlator_matrix(self):
+    def _ensure_majorana_correlator(self):
         """
-        Build the full Majorana two-point correlator matrix.
+        Build the Majorana two-point matrix Γ, once, into self._Gamma.
 
-        For Majorana fermions a_j = c_j + c†_j, b_j = i(c†_j - c_j), we compute
-        the matrix M where M[m,n] = <γ_m γ_n> with interleaved ordering:
+        For Majorana fermions a_j = c_j + c†_j, b_j = i(c†_j - c_j), Γ is
+        the matrix Γ[m,n] = <γ_m γ_n> with interleaved ordering:
         γ_{2j} = a_j, γ_{2j+1} = b_j
 
         This matrix is used for computing XX correlators via Pfaffian.
-        The off-diagonal part is antisymmetric (M[m,n] = -M[n,m] for m≠n)
-        while M[m,m] = 1 (Majorana normalization).
+        The off-diagonal part is antisymmetric (Γ[m,n] = -Γ[n,m] for m≠n)
+        while Γ[m,m] = 1 (Majorana normalization).
 
-        From the fermion correlators G = <c†c> and F = <cc>:
-        <a_i a_j> = G_ij - G_ji + 2i*Im(F_ij) + δ_ij
-        <b_i b_j> = G_ij - G_ji - 2i*Im(F_ij) + δ_ij
-        <a_i b_j> = i[δ_ij - G_ij - G_ji - 2*Re(F_ij)]
+        With n_ij = <c†_i c_j> (normal) and p_ij = <c_i c_j> (anomalous):
+        <a_i a_j> = n_ij - n_ji + 2i*Im(p_ij) + δ_ij
+        <b_i b_j> = n_ij - n_ji - 2i*Im(p_ij) + δ_ij
+        <a_i b_j> = i[δ_ij - n_ij - n_ji - 2*Re(p_ij)]
         <b_i a_j> = -<a_i b_j>
         """
         if self._Gamma is not None:
             return
 
-        # The formulas above are written for G_ij = <c†_i c_j> and F_ij = <c_i c_j>.
-        # The stored matrices are G = V* V^T and F = V* U^T, which are the transpose
-        # of the former and minus the latter. For real states G is symmetric and the
-        # transpose is invisible; it matters for time-evolved states.
-        G, F = self.G.T, -self.F
+        # n and p above are the transpose of the stored G and minus the stored F.
+        # For real states G is symmetric and the transpose is invisible; it
+        # matters for time-evolved states.
+        normal, anomalous = self.G.T, -self.F
         I = np.eye(self.L)
 
         # Interleaved ordering (a_0, b_0, a_1, b_1, ..., a_{L-1}, b_{L-1})
         Gamma = np.empty((2*self.L, 2*self.L), dtype=complex)
-        Gamma[0::2, 0::2] = G - G.T + 2j*F.imag + I            # <a_i a_j>
-        Gamma[1::2, 1::2] = G - G.T - 2j*F.imag + I            # <b_i b_j>
-        Gamma[0::2, 1::2] = 1j*(I - G - G.T - 2*F.real)        # <a_i b_j>
-        Gamma[1::2, 0::2] = 1j*(G + G.T - 2*F.real - I)        # <b_i a_j>
+        Gamma[0::2, 0::2] = normal - normal.T + 2j*anomalous.imag + I      # <a_i a_j>
+        Gamma[1::2, 1::2] = normal - normal.T - 2j*anomalous.imag + I      # <b_i b_j>
+        Gamma[0::2, 1::2] = 1j*(I - normal - normal.T - 2*anomalous.real)  # <a_i b_j>
+        Gamma[1::2, 0::2] = 1j*(normal + normal.T - 2*anomalous.real - I)  # <b_i a_j>
         self._Gamma = Gamma
 
     # ---------- ZZ Correlator ----------
@@ -273,7 +264,7 @@ class CorrelationFunctions:
 
         Using sigma^z = 1 - 2n = 1 - 2c†c and Wick's theorem:
         <sigma^z_i sigma^z_j> = (1 - 2<n_i>)(1 - 2<n_j>) + 4*(<c†_i c_j><c_i c†_j> - <c†_i c†_j><c_i c_j>)
-                              = (1 - 2G_ii)(1 - 2G_jj) + 4*(|G_ij|² - |F_ij|²)   for i != j
+                              = (1 - 2G_ii)(1 - 2G_jj) + 4*(|F_ij|² - |G_ij|²)   for i != j
 
         Parameters
         ----------
@@ -288,17 +279,17 @@ class CorrelationFunctions:
         if i == j:
             return 1.0 + 0j
 
-        Gii, Gjj = self.G[i, i], self.G[j, j]
-        Gij = self.G[i, j]
-        Fij = self.F[i, j]
+        G_ii, G_jj = self.G[i, i], self.G[j, j]
+        G_ij = self.G[i, j]
+        F_ij = self.F[i, j]
 
-        mz_i = 1 - 2*Gii  # <sigma^z_i>
-        mz_j = 1 - 2*Gjj  # <sigma^z_j>
+        mz_i = 1 - 2*G_ii  # <sigma^z_i>
+        mz_j = 1 - 2*G_jj  # <sigma^z_j>
 
         # Connected correlator from Wick's theorem:
         # <n_i n_j> = G_ii G_jj - |G_ij|² + |F_ij|²
         # So: <σ^z_i σ^z_j> = <σ^z_i><σ^z_j> + 4(|F_ij|² - |G_ij|²)
-        connected = 4*(np.abs(Fij)**2 - np.abs(Gij)**2)
+        connected = 4*(np.abs(F_ij)**2 - np.abs(G_ij)**2)
 
         return mz_i * mz_j + connected
 
@@ -315,12 +306,12 @@ class CorrelationFunctions:
         ZZ = np.zeros((L, L), dtype=complex)
 
         mz = np.diag(1 - 2*self.G)  # <sigma^z>
-        mz_outer = np.outer(mz, mz)  # <sigma^z_i><sigma^z_j>
+        disconnected = np.outer(mz, mz)  # <sigma^z_i><sigma^z_j>
 
         # Connected part: 4*(|F_ij|² - |G_ij|²)
         connected = 4*(np.abs(self.F)**2 - np.abs(self.G)**2)
 
-        ZZ = mz_outer + connected
+        ZZ = disconnected + connected
         np.fill_diagonal(ZZ, 1.0)  # <sigma^z_i sigma^z_i> = 1
 
         return np.real_if_close(ZZ)
@@ -335,12 +326,12 @@ class CorrelationFunctions:
 
         where a_k = c_k + c†_k are Majorana fermions. Using σ^z_k = -i a_k b_k,
         this becomes:
-        <σ^x_i σ^x_j> = (-i)^n <b_i a_{i+1} b_{i+1} ... a_{j-1} b_{j-1} a_j>
+        <σ^x_i σ^x_j> = (-i)^d <b_i a_{i+1} b_{i+1} ... a_{j-1} b_{j-1} a_j>
 
-        where n = j - i. By Wick's theorem for Majorana fermions, this is:
-        <σ^x_i σ^x_j> = (-i)^n × Pf(M_sub)
+        where d = j - i is the distance. By Wick's theorem for Majorana fermions:
+        <σ^x_i σ^x_j> = (-i)^d × Pf(Γ_sub)
 
-        where M_sub is the 2n × 2n antisymmetric matrix of Majorana correlators
+        where Γ_sub is the 2d × 2d antisymmetric matrix of Majorana correlators
         for the operators (b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j).
 
         Parameters
@@ -359,28 +350,20 @@ class CorrelationFunctions:
         if i == j:
             return 1.0 + 0j
 
-        n = j - i  # Distance
+        distance = j - i
 
-        # Build the Majorana correlator matrix if not already done
-        self._build_majorana_correlator_matrix()
+        self._ensure_majorana_correlator()
 
         # Majorana operators (b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j).
         # With interleaved indexing γ_{2k} = a_k, γ_{2k+1} = b_k these are the
-        # contiguous indices 2i+1 ... 2j, so the 2n × 2n submatrix is a slice.
-        M_sub = self._Gamma[2*i + 1:2*j + 1, 2*i + 1:2*j + 1]
+        # contiguous indices 2i+1 ... 2j, so the submatrix is a slice.
+        Gamma_sub = self._Gamma[2*i + 1:2*j + 1, 2*i + 1:2*j + 1]
 
-        # Make it antisymmetric (the off-diagonal parts already are)
-        # The diagonal of <γ_m γ_m> = 1, but for Pfaffian we need antisymmetric matrix
-        # So we use (M - M.T) / 2 for the antisymmetric part
-        M_antisym = (M_sub - M_sub.T) / 2
+        # The diagonal <γ_m γ_m> = 1 is not part of the Pfaffian: keep the
+        # antisymmetric part only.
+        Gamma_antisym = (Gamma_sub - Gamma_sub.T) / 2
 
-        # Compute Pfaffian
-        pf = pfaffian(M_antisym)
-
-        # Multiply by (-i)^n
-        result = ((-1j) ** n) * pf
-
-        return result
+        return ((-1j) ** distance) * pfaffian(Gamma_antisym)
 
     def xx_correlator_matrix(self) -> np.ndarray:
         """
@@ -395,10 +378,10 @@ class CorrelationFunctions:
         XX : np.ndarray
             Matrix where XX[i,j] = <sigma^x_i sigma^x_j>.
         """
-        self._build_majorana_correlator_matrix()
-        I, J = np.triu_indices(self.L, 1)
-        order = _shuffled(I.size)
-        return np.real_if_close(_xx_matrix(self._Gamma, I[order], J[order]))
+        self._ensure_majorana_correlator()
+        rows, cols = np.triu_indices(self.L, 1)
+        order = _fixed_permutation(rows.size)
+        return np.real_if_close(_xx_matrix(self._Gamma, rows[order], cols[order]))
 
     # ---------- Local magnetizations ----------
     def magnetization_z(self) -> np.ndarray:
@@ -414,30 +397,21 @@ class CorrelationFunctions:
 
     def magnetization_x(self) -> np.ndarray:
         """
-        Compute local x-magnetization <sigma^x_i>.
+        Local x-magnetization <sigma^x_i>: identically zero.
 
-        For translationally invariant ground states, this is typically zero
-        unless there is symmetry breaking.
+        sigma^x_i is odd under fermion parity (it is a product of an odd number
+        of Majorana operators), and every state this class can represent has a
+        definite parity, so the expectation value vanishes on every site, also
+        in the ordered phase. To measure the order parameter use the
+        long-distance limit of the XX correlator,
+        m_x^2 = lim_{|i-j| -> inf} <sigma^x_i sigma^x_j>.
 
         Returns
         -------
         mx : np.ndarray
-            Array of local x-magnetizations.
+            Array of L zeros.
         """
-        # <sigma^x_i> = <c_i + c†_i> = 0 for number-conserving states
-        # For BCS-type states with pairing, this can be non-zero
-        # It's related to the anomalous correlator
-        L = self.L
-        mx = np.zeros(L, dtype=complex)
-
-        for i in range(L):
-            # <sigma^x_i> involves a Pfaffian of a 2x2 matrix at site i
-            # which simplifies to a determinant
-            # Actually for a single site: <sigma^x_i> = <c_i + c†_i>
-            # This is typically 0 by fermion number parity unless in a coherent state
-            mx[i] = 0  # Zero for standard ground states
-
-        return np.real_if_close(mx)
+        return np.zeros(self.L)
 
     # ---------- Entanglement Entropy ----------
     def entanglement_entropy(self, subsystem_size: int) -> float:
@@ -457,12 +431,11 @@ class CorrelationFunctions:
         S : float
             von Neumann entanglement entropy.
         """
-        l = subsystem_size
-        if l <= 0 or l >= self.L:
+        if subsystem_size <= 0 or subsystem_size >= self.L:
             return 0.0
 
         G, F = self.G.astype(complex), self.F.astype(complex)
-        return float(_entropy(G, F, l))
+        return float(_entropy(G, F, subsystem_size))
 
     def entanglement_entropy_profile(self) -> np.ndarray:
         """
@@ -474,7 +447,7 @@ class CorrelationFunctions:
             Array of entanglement entropies for subsystem sizes 1 to L-1.
         """
         G, F = self.G.astype(complex), self.F.astype(complex)
-        return _entropy_profile(G, F, 1 + _shuffled(self.L - 1))
+        return _entropy_profile(G, F, 1 + _fixed_permutation(self.L - 1))
 
     # ---------- Energy ----------
     def energy(self, H: FermionicHamiltonian) -> float:

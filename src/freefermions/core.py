@@ -29,12 +29,16 @@ class FermionicHamiltonian:
         Hopping matrix (Hermitian).
     B : np.ndarray
         Pairing matrix (anti-symmetric).
-    H : np.ndarray
+    bdg_matrix : np.ndarray
         Full BdG Hamiltonian matrix (2L x 2L).
-    eigs : np.ndarray
-        Single-particle energies (L positive eigenvalues).
+    energies : np.ndarray
+        Single-particle energies (the L positive eigenvalues).
     U, V : np.ndarray
         Bogoliubov transformation matrices.
+    bdg_eigenvalues : np.ndarray
+        All 2L eigenvalues of the BdG matrix, in ascending order.
+    bdg_eigenvectors : np.ndarray
+        The corresponding eigenvectors, as columns (2L x 2L).
     """
 
     def __init__(self, A: np.ndarray, B: np.ndarray, auto_diagonalize: bool = True):
@@ -58,23 +62,23 @@ class FermionicHamiltonian:
         self.B = B.copy()
 
         # Build the BdG Hamiltonian
-        self.H = np.zeros((2*L, 2*L), dtype=complex)
-        self.H[:L, :L] = A
-        self.H[:L, L:] = B
-        self.H[L:, :L] = -B.conj()
-        self.H[L:, L:] = -A.conj()
+        self.bdg_matrix = np.zeros((2*L, 2*L), dtype=complex)
+        self.bdg_matrix[:L, :L] = A
+        self.bdg_matrix[:L, L:] = B
+        self.bdg_matrix[L:, :L] = -B.conj()
+        self.bdg_matrix[L:, L:] = -A.conj()
 
-        # Swap matrix for particle-hole symmetry operations
-        self._Swap = np.zeros((2*L, 2*L))
-        self._Swap[L:, :L] = np.eye(L)
-        self._Swap[:L, L:] = np.eye(L)
+        # Matrix exchanging the particle and hole blocks
+        self._particle_hole_swap = np.zeros((2*L, 2*L))
+        self._particle_hole_swap[L:, :L] = np.eye(L)
+        self._particle_hole_swap[:L, L:] = np.eye(L)
 
         # Initialize storage for diagonalization results
-        self.eigs = None
-        self.eigs_complete = None
+        self.energies = None
         self.U = None
         self.V = None
-        self.W = None
+        self.bdg_eigenvalues = None
+        self.bdg_eigenvectors = None
 
         if auto_diagonalize:
             self.diagonalize()
@@ -99,7 +103,7 @@ class FermionicHamiltonian:
 
         Returns
         -------
-        eigs : np.ndarray
+        energies : np.ndarray
             Single-particle energies (positive eigenvalues).
         U : np.ndarray
             Particle component of Bogoliubov transformation.
@@ -109,83 +113,80 @@ class FermionicHamiltonian:
         L = self.L
 
         # Diagonalize the full BdG Hamiltonian
-        eig, W = np.linalg.eigh(self.H)
-        self.eigs_complete = eig.copy()
-        self.W_complete = W.copy()
+        eigvals, eigvecs = np.linalg.eigh(self.bdg_matrix)
+        self.bdg_eigenvalues = eigvals.copy()
+        self.bdg_eigenvectors = eigvecs.copy()
 
         # Roll to get positive eigenvalues in first L positions
         # (eigh returns sorted eigenvalues, so negative ones come first)
-        eig = np.roll(eig, L)
-        W = np.roll(W, L, axis=1)
+        eigvals = np.roll(eigvals, L)
+        eigvecs = np.roll(eigvecs, L, axis=1)
 
         # Handle degenerate zero-energy states (critical point physics)
-        if np.isclose(eig[0], eig[-1], atol=1e-10):
-            W = self._handle_zero_modes(eig, W)
+        if np.isclose(eigvals[0], eigvals[-1], atol=1e-10):
+            eigvecs = self._symmetrize_zero_modes(eigvals, eigvecs)
 
         # Extract Bogoliubov matrices
-        self.eigs = eig[:L]
-        self.U = W[:L, :L].copy()
-        self.V = W[L:, :L].copy()
+        self.energies = eigvals[:L]
+        self.U = eigvecs[:L, :L].copy()
+        self.V = eigvecs[L:, :L].copy()
 
-        # Store combined transformation matrix
-        self.W = np.zeros((2*L, L), dtype=complex)
-        self.W[:L, :] = self.U
-        self.W[L:, :] = self.V
+        return self.energies, self.U, self.V
 
-        return self.eigs, self.U, self.V
-
-    def _handle_zero_modes(self, eig: np.ndarray, W: np.ndarray) -> np.ndarray:
+    def _symmetrize_zero_modes(self, eigvals: np.ndarray, eigvecs: np.ndarray) -> np.ndarray:
         """
-        Handle degenerate zero-energy eigenstates.
+        Replace degenerate zero-energy eigenvectors by a particle-hole pair.
 
         At critical points (e.g., h=J in Ising), there can be zero-energy modes
         that need special treatment to ensure proper fermionic anticommutation.
 
         Parameters
         ----------
-        eig : np.ndarray
+        eigvals : np.ndarray
             Eigenvalues (already rolled).
-        W : np.ndarray
+        eigvecs : np.ndarray
             Eigenvectors (already rolled).
 
         Returns
         -------
-        W : np.ndarray
+        eigvecs : np.ndarray
             Modified eigenvector matrix.
         """
         L = self.L
-        state1 = W[:, 0]
-        state2 = W[:, -1]
+        swap = self._particle_hole_swap
+        mode_plus = eigvecs[:, 0]
+        mode_minus = eigvecs[:, -1]
 
-        # Construct proper linear combinations satisfying particle-hole
-        a = np.dot(self._Swap, state1 + state2) + (state1 + state2)
-        b = np.dot(self._Swap, state1 - state2) - (state1 - state2)
+        # Combinations that are even and odd under particle-hole exchange
+        ph_even = np.dot(swap, mode_plus + mode_minus) + (mode_plus + mode_minus)
+        ph_odd = np.dot(swap, mode_plus - mode_minus) - (mode_plus - mode_minus)
 
-        a_norm = np.linalg.norm(a)
-        b_norm = np.linalg.norm(b)
+        ph_even_norm = np.linalg.norm(ph_even)
+        ph_odd_norm = np.linalg.norm(ph_odd)
 
-        if a_norm < 1e-10 or b_norm < 1e-10:
-            return W  # Cannot construct proper eigenstates
+        if ph_even_norm < 1e-10 or ph_odd_norm < 1e-10:
+            return eigvecs  # Cannot construct proper eigenstates
 
-        a = (a / a_norm)[:L]
-        b = (b / b_norm)[:L]
+        ph_even = (ph_even / ph_even_norm)[:L]
+        ph_odd = (ph_odd / ph_odd_norm)[:L]
 
-        w = np.concatenate([a + b, a - b]) / np.sqrt(2)
-        W[:, 0] = w
-        W[:, -1] = self._Swap @ w
+        zero_mode = np.concatenate([ph_even + ph_odd, ph_even - ph_odd]) / np.sqrt(2)
+        partner = swap @ zero_mode
+        eigvecs[:, 0] = zero_mode
+        eigvecs[:, -1] = partner
 
         # Verify the construction
-        res_1 = np.linalg.norm(self.H @ w - eig[0] * w)
-        res_2 = np.linalg.norm(self.H @ (self._Swap @ w) - eig[-1] * (self._Swap @ w))
+        residual = np.linalg.norm(self.bdg_matrix @ zero_mode - eigvals[0] * zero_mode)
+        residual_partner = np.linalg.norm(self.bdg_matrix @ partner - eigvals[-1] * partner)
 
-        if res_1 > 1e-10 or res_2 > 1e-10:
+        if residual > 1e-10 or residual_partner > 1e-10:
             import warnings
             warnings.warn(
                 f"Zero-mode redefinition may be inaccurate. "
-                f"Residuals: {res_1:.2e}, {res_2:.2e}"
+                f"Residuals: {residual:.2e}, {residual_partner:.2e}"
             )
 
-        return W
+        return eigvecs
 
     def ground_state_energy(self) -> float:
         """
@@ -201,9 +202,9 @@ class FermionicHamiltonian:
         E0 : float
             Ground state energy.
         """
-        if self.eigs is None:
+        if self.energies is None:
             self.diagonalize()
-        return -np.sum(np.abs(self.eigs))
+        return -np.sum(np.abs(self.energies))
 
     def copy(self) -> 'FermionicHamiltonian':
         """Create a deep copy of the Hamiltonian."""

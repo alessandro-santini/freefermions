@@ -4,8 +4,8 @@ Model Hamiltonians for free fermion systems.
 This module provides factory functions for common spin chain models
 that can be mapped to free fermions via Jordan-Wigner transformation:
 
-- Ising model: H = -Jx XX - Jy YY - hz Z
-- Kitaev long-range: H = -sum_{i<j} J/|i-j|^α X_i X_j - h Z
+- XY chain (transverse-field Ising for Jy = 0): H = -Jx XX - Jy YY - hz Z
+- Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i X_j - hz Z
 
 For periodic boundary conditions, the Jordan-Wigner transformation
 introduces a parity-dependent sign in the boundary term. The system
@@ -17,7 +17,7 @@ from typing import Union, Tuple
 from .core import FermionicHamiltonian
 
 
-def IsingHamiltonian(
+def XYHamiltonian(
     L: int,
     Jx: Union[float, np.ndarray],
     Jy: Union[float, np.ndarray],
@@ -26,7 +26,7 @@ def IsingHamiltonian(
     pbc: bool = True
 ) -> FermionicHamiltonian:
     """
-    Create the XY model Hamiltonian (generalized Ising).
+    Create the XY chain Hamiltonian (the transverse-field Ising chain for Jy = 0).
 
     H = -sum_i [Jx_i X_i X_{i+1} + Jy_i Y_i Y_{i+1}] - sum_i hz_i Z_i
 
@@ -90,51 +90,51 @@ def IsingHamiltonian(
         Jx[-1] = 0.0
         Jy[-1] = 0.0
 
-    # Jp = Jx + Jy (symmetric combination)
-    # Jm = Jx - Jy (antisymmetric combination)
-    Jp = Jx + Jy
-    Jm = Jx - Jy
+    # J_plus = Jx + Jy (symmetric combination)
+    # J_minus = Jx - Jy (antisymmetric combination)
+    J_plus = Jx + Jy
+    J_minus = Jx - Jy
 
     # Build the A matrix (hopping)
     # H_hop = -J_+ (c†_i c_{i+1} + h.c.) corresponds to A_{i,i+1} = -J_+/2
     A = np.diag(hz, k=0).astype(complex)
-    A -= 0.5 * np.diag(Jp[:-1], k=1)
-    A -= 0.5 * np.diag(Jp[:-1], k=-1)
+    A -= 0.5 * np.diag(J_plus[:-1], k=1)
+    A -= 0.5 * np.diag(J_plus[:-1], k=-1)
 
     # Build the B matrix (pairing)
     # H_pair = -J_- (c†_i c†_{i+1} - h.c.) corresponds to B_{i,i+1} = -J_-/2
     B = np.zeros((L, L), dtype=complex)
-    B -= 0.5 * np.diag(Jm[:-1], k=1)
-    B += 0.5 * np.diag(Jm[:-1], k=-1)
+    B -= 0.5 * np.diag(J_minus[:-1], k=1)
+    B += 0.5 * np.diag(J_minus[:-1], k=-1)
 
     # Periodic boundary conditions with parity
     if pbc:
         parity_sign = (-1) ** parity
         # Boundary hopping
-        A[0, -1] = 0.5 * parity_sign * Jp[-1]
-        A[-1, 0] = 0.5 * parity_sign * Jp[-1]
+        A[0, -1] = 0.5 * parity_sign * J_plus[-1]
+        A[-1, 0] = 0.5 * parity_sign * J_plus[-1]
         # Boundary pairing
-        B[-1, 0] = 0.5 * parity_sign * Jm[-1]
-        B[0, -1] = -0.5 * parity_sign * Jm[-1]
+        B[-1, 0] = 0.5 * parity_sign * J_minus[-1]
+        B[0, -1] = -0.5 * parity_sign * J_minus[-1]
 
     return FermionicHamiltonian(A, B)
 
 
-def KitaevLongRange(
+def LongRangeKitaevHamiltonian(
     L: int,
-    h: Union[float, np.ndarray],
+    hz: Union[float, np.ndarray],
     alpha: float,
     J: float = 1.0,
     parity: int = 0,
     pbc: bool = True,
-    normalize: bool = True
+    kac_normalize: bool = True
 ) -> FermionicHamiltonian:
     """
-    Create the Kitaev long-range Hamiltonian.
+    Create the long-range Kitaev chain Hamiltonian.
 
-    H = -sum_{i<j} J_{ij} X_i X_j - h sum_i Z_i
+    H = -sum_{i<j} J_{ij} X_i X_j - hz sum_i Z_i
 
-    where J_{ij} = J / |i-j|^α (with optional normalization).
+    where J_{ij} = J / |i-j|^α (with optional Kac normalization).
 
     After Jordan-Wigner transformation and discarding the string operator
     (mean-field / free-fermion approximation):
@@ -144,7 +144,7 @@ def KitaevLongRange(
     ----------
     L : int
         Number of sites.
-    h : float or np.ndarray
+    hz : float or np.ndarray
         Transverse field strength(s).
     alpha : float
         Power-law exponent for the long-range coupling.
@@ -157,7 +157,7 @@ def KitaevLongRange(
     pbc : bool
         If True, use periodic boundary conditions.
         For PBC, distance is minimum of |i-j| and L-|i-j|.
-    normalize : bool
+    kac_normalize : bool
         If True, normalize couplings by Kac prescription:
         J_{ij} -> J_{ij} / (sum_{j>0} J_{0j})
 
@@ -176,14 +176,14 @@ def KitaevLongRange(
     the periodic boundary gives a sign depending on total fermion number.
     The physical ground state is typically in the even parity sector.
     """
-    # Convert scalar h to array
-    if isinstance(h, (float, int)):
-        h = np.ones(L) * h
-    h = np.asarray(h, dtype=float)
-    assert h.size == L, f"h must have length {L}"
+    # Convert scalar hz to array
+    if isinstance(hz, (float, int)):
+        hz = np.ones(L) * hz
+    hz = np.asarray(hz, dtype=float)
+    assert hz.size == L, f"hz must have length {L}"
 
     # Build the coupling matrix J_{ij}
-    V = np.zeros((L, L), dtype=float)
+    couplings = np.zeros((L, L), dtype=float)
 
     for i in range(L):
         for j in range(i + 1, L):
@@ -194,34 +194,34 @@ def KitaevLongRange(
                 dist = j - i
 
             if dist > 0:
-                V[i, j] = dist ** (-alpha)
-                V[j, i] = V[i, j]
+                couplings[i, j] = dist ** (-alpha)
+                couplings[j, i] = couplings[i, j]
 
     # Normalization (Kac prescription)
-    if normalize:
+    if kac_normalize:
         # Sum over half the chain (avoid double counting)
         if pbc:
-            norm_factor = np.sum(V[0, :])
+            norm_factor = np.sum(couplings[0, :])
         else:
-            norm_factor = np.sum(V[0, 1:])
+            norm_factor = np.sum(couplings[0, 1:])
         if norm_factor > 0:
-            V = V / norm_factor
+            couplings = couplings / norm_factor
 
-    V = J * V
+    couplings = J * couplings
 
     # Build A and B matrices
     # X_i X_j = (c†_i + c_i)(c†_j + c_j)
     #         = c†_i c_j + c†_j c_i + c†_i c†_j + c_j c_i
-    # This gives hopping A_{ij} = -V_{ij}/2 and pairing B_{ij} = -V_{ij}/2 (antisymmetrized)
+    # This gives hopping A_{ij} = -J_{ij}/2 and pairing B_{ij} = -J_{ij}/2 (antisymmetrized)
 
-    A = np.diag(h).astype(complex)
-    A -= V / 2
+    A = np.diag(hz).astype(complex)
+    A -= couplings / 2
 
     # B must be antisymmetric: B_{ij} = -B_{ji}
-    # The pairing term c†_i c†_j + c_j c_i with coefficient -V_{ij}
+    # The pairing term c†_i c†_j + c_j c_i with coefficient -J_{ij}
     B = np.zeros((L, L), dtype=complex)
-    B -= np.triu(V / 2, k=1)
-    B += np.tril(V / 2, k=-1)
+    B -= np.triu(couplings / 2, k=1)
+    B += np.tril(couplings / 2, k=-1)
 
     # Handle parity for PBC
     # The parity affects the boundary terms in the long-range coupling
@@ -244,7 +244,7 @@ def KitaevLongRange(
     return FermionicHamiltonian(A, B)
 
 
-def both_parity_sectors(
+def parity_sector_hamiltonians(
     model_func,
     *args,
     **kwargs
@@ -255,7 +255,7 @@ def both_parity_sectors(
     Parameters
     ----------
     model_func : callable
-        Model function (IsingHamiltonian or KitaevLongRange).
+        Model function (XYHamiltonian or LongRangeKitaevHamiltonian).
     *args, **kwargs
         Arguments to pass to model_func.
 
@@ -277,18 +277,18 @@ def both_parity_sectors(
     return H_even, H_odd
 
 
-def ground_state_energy_both_sectors(
+def ground_state_energy_and_parity(
     model_func,
     *args,
     **kwargs
 ) -> Tuple[float, float, int]:
     """
-    Find the true ground state energy by checking both parity sectors.
+    Find the ground state energy and its parity by checking both sectors.
 
     Parameters
     ----------
     model_func : callable
-        Model function (IsingHamiltonian or KitaevLongRange).
+        Model function (XYHamiltonian or LongRangeKitaevHamiltonian).
     *args, **kwargs
         Arguments to pass to model_func.
 
@@ -296,12 +296,12 @@ def ground_state_energy_both_sectors(
     -------
     E0 : float
         Ground state energy (minimum of both sectors).
-    E1 : float
-        First excited state energy (from the other sector).
+    E_other : float
+        Lowest energy of the other parity sector.
     gs_parity : int
         Parity of the ground state (0 or 1).
     """
-    H_even, H_odd = both_parity_sectors(model_func, *args, **kwargs)
+    H_even, H_odd = parity_sector_hamiltonians(model_func, *args, **kwargs)
 
     E_even = H_even.ground_state_energy()
     E_odd = H_odd.ground_state_energy()

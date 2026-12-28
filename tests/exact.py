@@ -14,7 +14,7 @@ def site_ops(op, L):
     return ops
 
 
-def ising_hamiltonian(L, Jx, Jy, hz, pbc):
+def xy_hamiltonian(L, Jx, Jy, hz, pbc):
     """H = -sum_i [Jx X_i X_{i+1} + Jy Y_i Y_{i+1}] - hz sum_i Z_i."""
     X, Y, Z = (site_ops(op, L) for op in (qt.sigmax(), qt.sigmay(), qt.sigmaz()))
     bonds = [(i, i + 1) for i in range(L - 1)]
@@ -42,9 +42,9 @@ def correlators(psi, L):
     return XX, ZZ
 
 
-def entropy(psi, l):
-    """Von Neumann entropy (natural log) of the first l sites."""
-    return qt.entropy_vn(psi.ptrace(list(range(l))))
+def entropy(psi, ell):
+    """Von Neumann entropy (natural log) of the first ell sites."""
+    return qt.entropy_vn(psi.ptrace(list(range(ell))))
 
 
 def evolve(H, psi, t):

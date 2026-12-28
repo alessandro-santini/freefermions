@@ -1,6 +1,6 @@
 [project]
 name = "freefermions"
-version = "0.3.0"
+version = "0.4.0"
 description = "Ground states, correlations and quench dynamics of free-fermion spin chains"
 readme = "README.md"
 license = "MIT"
@@ -30,4 +30,4 @@ testpaths = ["tests"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]
-ignore = ["E741"]  # l and I are the natural names for a subsystem size and the identity
+ignore = ["E741"]  # I is the natural name for the identity matrix

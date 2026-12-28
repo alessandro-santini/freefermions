@@ -1,11 +1,51 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-28
+
+### Changed
+
+Names were reviewed for clarity and consistency. These renames break existing
+code; there are no aliases for the old names.
+
+| Old | New |
+|---|---|
+| `IsingHamiltonian` | `XYHamiltonian` |
+| `KitaevLongRange` | `LongRangeKitaevHamiltonian` |
+| `KitaevLongRange(h=..., normalize=...)` | `LongRangeKitaevHamiltonian(hz=..., kac_normalize=...)` |
+| `both_parity_sectors` | `parity_sector_hamiltonians` |
+| `ground_state_energy_both_sectors` | `ground_state_energy_and_parity` |
+| `AdiabaticEvolution(H_initial, H_final, ...)` | `RampEvolution(H0, H1, ...)` |
+| `SuddenQuench.evolve(t)` | `SuddenQuench.evolve_to(t)` |
+| `FermionicHamiltonian.H` | `FermionicHamiltonian.bdg_matrix` |
+| `FermionicHamiltonian.eigs` | `FermionicHamiltonian.energies` |
+| `FermionicHamiltonian.eigs_complete`, `.W_complete` | `.bdg_eigenvalues`, `.bdg_eigenvectors` |
+| `CorrelationFunctions(hamiltonian=...)` | `CorrelationFunctions(H=...)` |
+| `corr.from_UV(U, V)` (in place) | `CorrelationFunctions.from_bogoliubov(U, V)` (returns a new object) |
+| `corr.from_hamiltonian(H)` (in place) | `CorrelationFunctions.from_hamiltonian(H)` (returns a new object) |
+
+- `SuddenQuench.evolve_to` and `RampEvolution.evolve` return a new
+  `CorrelationFunctions` object on every call instead of updating one in place.
+- `CorrelationFunctions.magnetization_x` returns real zeros and documents why
+  the value vanishes for every state the class can represent.
 
 ### Added
 
 - A project logo in `docs/images/`, with light and dark variants, shown at the
   top of the README and of the documentation index.
+- Tests for the documented index convention of `G` and `F`.
+
+### Fixed
+
+- Docstrings stated the wrong index convention for the normal and anomalous
+  correlation matrices. They are stored as `G[i, j] = <c†_j c_i>` and
+  `F[i, j] = <c_j c_i>`; the numbers are unchanged.
+- The docstring of `zz_correlator` had the sign of the connected part reversed.
+- `ground_state_energy_and_parity` documented its second return value as the
+  first excited state energy; it is the lowest energy of the other parity sector.
+
+### Removed
+
+- `FermionicHamiltonian.W`, which was written and never read.
 
 ## 0.3.0 - 2026-12-28
 

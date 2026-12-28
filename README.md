@@ -12,7 +12,7 @@ chains that map to free fermions. Everything is computed from L x L matrices,
 so chains of hundreds of sites take seconds instead of the 2^L cost of exact
 diagonalization.
 
-- **Models**: the XY / transverse-field Ising chain, the Kitaev long-range
+- **Models**: the XY / transverse-field Ising chain, the long-range Kitaev
   chain, and any quadratic Hamiltonian through `FermionicHamiltonian(A, B)`.
 - **Observables**: energy, magnetization, ZZ and XX correlations, entanglement
   entropy.
@@ -39,10 +39,10 @@ uv add "freefermions[fast] @ git+https://github.com/alessandro-santini/freefermi
 
 ```python
 import numpy as np
-from freefermions import CorrelationFunctions, IsingHamiltonian, SuddenQuench
+from freefermions import CorrelationFunctions, XYHamiltonian, SuddenQuench
 
 # Transverse-field Ising chain with open boundaries
-H = IsingHamiltonian(L=32, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
+H = XYHamiltonian(L=32, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
 print(H.ground_state_energy())
 
 corr = CorrelationFunctions(H)
@@ -51,18 +51,18 @@ zz = corr.zz_correlator_matrix()               # <Z_i Z_j>
 entropy = corr.entanglement_entropy_profile()  # S(l) for l = 1 .. 31, in nats
 
 # Quench the field from 2.0 to 0.5 and follow the state in time
-quench = SuddenQuench(IsingHamiltonian(32, 1.0, 0.0, 2.0, pbc=False), H)
+quench = SuddenQuench(XYHamiltonian(32, 1.0, 0.0, 2.0, pbc=False), H)
 result = quench.time_series(np.linspace(0, 5, 51), observables=["mz", "entropy", "xx"])
 print(result["xx"].shape)                      # (51, 32, 32)
 ```
 
 ## Conventions
 
-- **Ising / XY chain**, `IsingHamiltonian(L, Jx, Jy, hz)`:
+- **XY chain** (transverse-field Ising for `Jy = 0`), `XYHamiltonian(L, Jx, Jy, hz)`:
   H = - sum_i (Jx X_i X_{i+1} + Jy Y_i Y_{i+1}) - sum_i hz Z_i.
   The couplings can be numbers or arrays of length L.
-- **Kitaev long-range chain**, `KitaevLongRange(L, h, alpha)`:
-  H = - sum_{i<j} J_ij X_i X_j - h sum_i Z_i with J_ij = J / |i-j|^alpha,
+- **Long-range Kitaev chain**, `LongRangeKitaevHamiltonian(L, hz, alpha)`:
+  H = - sum_{i<j} J_ij X_i X_j - hz sum_i Z_i with J_ij = J / |i-j|^alpha,
   optionally Kac-normalized. The Jordan-Wigner strings are dropped, so this is a
   free-fermion approximation of the long-range spin chain; it is exact only for
   nearest-neighbour couplings.
@@ -70,12 +70,17 @@ print(result["xx"].shape)                      # (51, 32, 32)
   H = sum_ij A_ij (c†_i c_j - c_i c†_j) + sum_ij (B_ij c†_i c†_j + B*_ij c_i c_j),
   with A Hermitian and B antisymmetric.
 - **Periodic boundaries**: the fermionic Hamiltonian depends on the fermion
-  parity. `ground_state_energy_both_sectors(IsingHamiltonian, L, Jx, Jy, hz, pbc=True)`
+  parity. `ground_state_energy_and_parity(XYHamiltonian, L, Jx, Jy, hz, pbc=True)`
   returns the ground state energy, the lowest energy of the other sector, and
   the parity to pass as `parity=`.
-- **Time evolution**: `SuddenQuench(H0, H1).evolve(t)` describes
-  exp(-i H1 t) applied to the ground state of H0, with hbar = 1.
-- **Entropy** is the von Neumann entropy in nats, for the first l sites.
+- **Time evolution**: `SuddenQuench(H0, H1).evolve_to(t)` describes
+  exp(-i H1 t) applied to the ground state of H0, with hbar = 1; `t` is the
+  absolute time since the quench. `RampEvolution(H0, H1, total_time).evolve(dt, num_steps)`
+  instead advances step by step under a Hamiltonian ramped from H0 to H1.
+- **Correlation matrices**: `corr.G[i, j]` is the normal correlator <c†_j c_i> and
+  `corr.F[i, j]` the anomalous one <c_j c_i>.
+- **Entropy** is the von Neumann entropy in nats, of a block of sites at the
+  left end of the chain.
 
 ## Performance
 

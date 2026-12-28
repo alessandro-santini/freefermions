@@ -14,10 +14,10 @@ Run with: uv run --group examples python examples/example_ising.py
 import numpy as np
 import matplotlib.pyplot as plt
 from freefermions import (
-    IsingHamiltonian,
+    XYHamiltonian,
     CorrelationFunctions,
     SuddenQuench,
-    ground_state_energy_both_sectors,
+    ground_state_energy_and_parity,
 )
 
 
@@ -38,15 +38,15 @@ def main():
     print(f"Phase: {'Ferromagnetic (h < J)' if h < J else 'Paramagnetic (h > J)'}")
 
     # Get ground state energy from both parity sectors
-    E_even, E_odd, gs_parity = ground_state_energy_both_sectors(
-        IsingHamiltonian, L, J, 0, h, pbc=True
+    E0, E_other, gs_parity = ground_state_energy_and_parity(
+        XYHamiltonian, L, J, 0, h, pbc=True
     )
-    print(f"\nGround state energy: E_0 = {E_even:.6f}")
-    print(f"Energy per site: E_0/L = {E_even/L:.6f}")
+    print(f"\nGround state energy: E_0 = {E0:.6f}")
+    print(f"Energy per site: E_0/L = {E0/L:.6f}")
     print(f"Ground state parity sector: {gs_parity}")
 
     # Create Hamiltonian in ground state sector
-    H = IsingHamiltonian(L, Jx=J, Jy=0, hz=h, parity=gs_parity, pbc=True)
+    H = XYHamiltonian(L, Jx=J, Jy=0, hz=h, parity=gs_parity, pbc=True)
 
     # Compute correlations
     corr = CorrelationFunctions(H)
@@ -74,9 +74,9 @@ def main():
     print("=" * 60)
 
     # Initial state: ground state of paramagnetic Hamiltonian
-    H0 = IsingHamiltonian(L, Jx=J, Jy=0, hz=10.0, parity=0, pbc=True)
+    H0 = XYHamiltonian(L, Jx=J, Jy=0, hz=10.0, parity=0, pbc=True)
     # Final Hamiltonian: critical point
-    H1 = IsingHamiltonian(L, Jx=J, Jy=0, hz=1.0, parity=0, pbc=True)
+    H1 = XYHamiltonian(L, Jx=J, Jy=0, hz=1.0, parity=0, pbc=True)
 
     quench = SuddenQuench(H0, H1)
 

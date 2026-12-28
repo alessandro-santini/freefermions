@@ -62,22 +62,17 @@ class SuddenQuench:
         self.H1 = H1
         self.L = H0.L
 
-        # Store the complete eigendata from H1 for time evolution
-        self._eigs1 = H1.eigs_complete  # Full spectrum (2L eigenvalues)
-        self._W1 = H1.W_complete  # Full eigenvector matrix
+        # Full BdG eigendata of H1 for time evolution
+        self._eigvals1 = H1.bdg_eigenvalues  # all 2L eigenvalues
+        self._eigvecs1 = H1.bdg_eigenvectors  # 2L x 2L
 
-        # Initial Bogoliubov amplitudes (ground state of H0)
-        self._w0 = np.zeros((2*self.L, self.L), dtype=complex)
-        self._w0[:self.L, :] = H0.U
-        self._w0[self.L:, :] = H0.V
-
-        # Initialize correlation functions
-        self.correlations = CorrelationFunctions()
-        self.correlations.L = self.L
+        # Initial Bogoliubov amplitudes (U; V) of the ground state of H0
+        self._amplitudes0 = np.zeros((2*self.L, self.L), dtype=complex)
+        self._amplitudes0[:self.L, :] = H0.U
+        self._amplitudes0[self.L:, :] = H0.V
 
         # Set to t=0 state
-        self.current_time = 0.0
-        self._evolve_to(0.0)
+        self.evolve_to(0.0)
 
     def set_post_quench_hamiltonian(self, H1: FermionicHamiltonian):
         """
@@ -97,50 +92,44 @@ class SuddenQuench:
         assert H1.L == self.L, "New Hamiltonian must have same system size"
 
         self.H1 = H1
-        self._eigs1 = H1.eigs_complete
-        self._W1 = H1.W_complete
+        self._eigvals1 = H1.bdg_eigenvalues
+        self._eigvecs1 = H1.bdg_eigenvectors
 
-    def evolve(self, t: float) -> CorrelationFunctions:
+    def evolve_to(self, t: float) -> CorrelationFunctions:
         """
-        Evolve to time t and return correlation functions.
+        Set the state to time t after the quench and return its correlations.
+
+        The time t is absolute (measured from the quench), not an increment:
+        the state at any time is obtained directly, without stepping. The
+        Bogoliubov amplitudes (U; V) evolve as
+
+        amplitudes(t) = W1 exp(-2i diag(E1) t) W1† amplitudes(0)
+
+        where W1 and E1 are the eigenvectors and eigenvalues of the BdG matrix
+        of H1.
 
         Parameters
         ----------
         t : float
-            Evolution time.
+            Time since the quench.
 
         Returns
         -------
         correlations : CorrelationFunctions
-            Correlation functions at time t.
-        """
-        self._evolve_to(t)
-        return self.correlations
-
-    def _evolve_to(self, t: float):
-        """
-        Internal method to perform time evolution.
-
-        The time evolution of the Bogoliubov amplitudes is:
-        w(t) = W1 @ exp(-2i * diag(E1) * t) @ W1† @ w(0)
-
-        where W1 are the eigenvectors of H1 and E1 are the eigenvalues.
+            Correlation functions at time t (a new object on every call).
         """
         self.current_time = t
 
-        # Time evolution: |w(t)> = U(t) |w(0)> where U = W @ e^{-iEt} @ W†
         # The factor of 2 comes from the BdG doubling
-        phases = np.exp(-1j * 2.0 * self._eigs1 * t)
-        wt = self._W1 @ (phases[:, None] * (self._W1.conj().T @ self._w0))
+        phases = np.exp(-1j * 2.0 * self._eigvals1 * t)
+        amplitudes_t = self._eigvecs1 @ (
+            phases[:, None] * (self._eigvecs1.conj().T @ self._amplitudes0)
+        )
 
-        # Extract U(t) and V(t)
-        Ut = wt[:self.L, :]
-        Vt = wt[self.L:, :]
-
-        # Update correlation functions
-        self.correlations.U = Ut
-        self.correlations.V = Vt
-        self.correlations._compute_fermionic_correlators()
+        U_t = amplitudes_t[:self.L, :]
+        V_t = amplitudes_t[self.L:, :]
+        self.correlations = CorrelationFunctions.from_bogoliubov(U_t, V_t)
+        return self.correlations
 
     def energy(self, H: Optional[FermionicHamiltonian] = None) -> float:
         """
@@ -197,7 +186,7 @@ class SuddenQuench:
         results['times'] = times
 
         for t in tqdm(times, desc="time evolution", disable=not progress):
-            self._evolve_to(t)
+            self.evolve_to(t)
 
             if 'energy' in observables:
                 results['energy'].append(self.energy())
@@ -222,58 +211,58 @@ class SuddenQuench:
         return results
 
 
-class AdiabaticEvolution:
+class RampEvolution:
     """
-    Adiabatic (slow) quench dynamics.
+    Evolution under a Hamiltonian ramped from H0 to H1 over a time T.
 
-    The Hamiltonian changes slowly from H(0) to H(T) over time T.
-    This can be used to prepare ground states or study adiabatic protocols.
+    The Hamiltonian is H(t) = (1 - s) H0 + s H1 with s going from 0 to 1.
+    For large T the ramp is adiabatic and can be used to prepare ground
+    states; for short T it interpolates towards a sudden quench.
     """
 
     def __init__(
         self,
-        H_initial: FermionicHamiltonian,
-        H_final: FermionicHamiltonian,
+        H0: FermionicHamiltonian,
+        H1: FermionicHamiltonian,
         total_time: float,
         schedule: str = 'linear'
     ):
         """
-        Initialize adiabatic evolution.
+        Initialize the ramp.
 
         Parameters
         ----------
-        H_initial : FermionicHamiltonian
-            Initial Hamiltonian at t=0.
-        H_final : FermionicHamiltonian
+        H0 : FermionicHamiltonian
+            Initial Hamiltonian at t=0. The state starts in its ground state.
+        H1 : FermionicHamiltonian
             Final Hamiltonian at t=T.
         total_time : float
-            Total evolution time T.
+            Total ramp time T.
         schedule : str
             Interpolation schedule: 'linear' or 'cosine'.
         """
-        assert H_initial.L == H_final.L
+        assert H0.L == H1.L
 
-        self.H_initial = H_initial
-        self.H_final = H_final
+        self.H0 = H0
+        self.H1 = H1
         self.total_time = total_time
         self.schedule = schedule
-        self.L = H_initial.L
+        self.L = H0.L
 
-        # Initialize from ground state of H_initial
-        if H_initial.U is None:
-            H_initial.diagonalize()
+        # Initialize from ground state of H0
+        if H0.U is None:
+            H0.diagonalize()
 
-        self._w = np.zeros((2*self.L, self.L), dtype=complex)
-        self._w[:self.L, :] = H_initial.U
-        self._w[self.L:, :] = H_initial.V
+        # Bogoliubov amplitudes (U; V) of the current state
+        self._amplitudes = np.zeros((2*self.L, self.L), dtype=complex)
+        self._amplitudes[:self.L, :] = H0.U
+        self._amplitudes[self.L:, :] = H0.V
 
         self.current_time = 0.0
-        self.correlations = CorrelationFunctions()
-        self.correlations.L = self.L
         self._update_correlations()
 
-    def _interpolation_param(self, t: float) -> float:
-        """Get interpolation parameter s(t) in [0, 1]."""
+    def _schedule_value(self, t: float) -> float:
+        """Get the interpolation parameter s(t) in [0, 1]."""
         s = t / self.total_time
         s = np.clip(s, 0, 1)
 
@@ -286,20 +275,22 @@ class AdiabaticEvolution:
 
     def _hamiltonian_at(self, t: float) -> FermionicHamiltonian:
         """Get interpolated Hamiltonian at time t."""
-        s = self._interpolation_param(t)
-        A = (1 - s) * self.H_initial.A + s * self.H_final.A
-        B = (1 - s) * self.H_initial.B + s * self.H_final.B
+        s = self._schedule_value(t)
+        A = (1 - s) * self.H0.A + s * self.H1.A
+        B = (1 - s) * self.H0.B + s * self.H1.B
         return FermionicHamiltonian(A, B)
 
     def _update_correlations(self):
         """Update correlation functions from current state."""
-        self.correlations.U = self._w[:self.L, :]
-        self.correlations.V = self._w[self.L:, :]
-        self.correlations._compute_fermionic_correlators()
+        self.correlations = CorrelationFunctions.from_bogoliubov(
+            self._amplitudes[:self.L, :], self._amplitudes[self.L:, :]
+        )
 
     def evolve(self, dt: float, num_steps: int = 1) -> CorrelationFunctions:
         """
-        Evolve the system by time dt using Trotter decomposition.
+        Advance the state by num_steps steps of length dt (incremental).
+
+        Each step evolves under the Hamiltonian at the midpoint of the step.
 
         Parameters
         ----------
@@ -319,9 +310,9 @@ class AdiabaticEvolution:
             H_mid = self._hamiltonian_at(t_mid)
 
             # Evolve by dt under H(t_mid)
-            phases = np.exp(-1j * 2.0 * H_mid.eigs_complete * dt)
-            self._w = H_mid.W_complete @ (
-                phases[:, None] * (H_mid.W_complete.conj().T @ self._w)
+            phases = np.exp(-1j * 2.0 * H_mid.bdg_eigenvalues * dt)
+            self._amplitudes = H_mid.bdg_eigenvectors @ (
+                phases[:, None] * (H_mid.bdg_eigenvectors.conj().T @ self._amplitudes)
             )
 
             self.current_time += dt
