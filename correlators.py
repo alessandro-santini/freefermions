@@ -12,10 +12,135 @@ accounts for the Jordan-Wigner string.
 """
 
 import numpy as np
-from scipy.special import xlogy
-from pfapack.pfaffian import pfaffian
 from typing import Optional, Tuple, Union
 from .core import FermionicHamiltonian
+
+
+try:  # optional accelerator: pip install numba
+    from numba import njit, prange
+    HAVE_NUMBA = True
+except ImportError:
+    HAVE_NUMBA = False
+    prange = range
+
+    def njit(*args, **kwargs):
+        return lambda f: f
+
+
+def _pfaffian_numpy(A):
+    """In-place Parlett-Reid Pfaffian with numpy slice operations."""
+    n = A.shape[0]
+    if n % 2:
+        return 0j
+    pf = 1.0 + 0j
+    for k in range(0, n - 1, 2):
+        kp = k + 1 + np.abs(A[k + 1:, k]).argmax()
+        if kp != k + 1:  # swap rows and columns k+1 <-> kp, flips the sign
+            A[[k + 1, kp], :] = A[[kp, k + 1], :]
+            A[:, [k + 1, kp]] = A[:, [kp, k + 1]]
+            pf = -pf
+        if A[k + 1, k] == 0:
+            return 0j
+        pf *= A[k, k + 1]
+        if k + 2 < n:
+            tau = A[k, k + 2:] / A[k, k + 1]
+            col = A[k + 2:, k + 1]
+            A[k + 2:, k + 2:] += np.outer(tau, col) - np.outer(col, tau)
+    return pf
+
+
+@njit(cache=True)
+def _pfaffian_loops(A):
+    """Same algorithm as _pfaffian_numpy with explicit loops, for numba."""
+    n = A.shape[0]
+    if n % 2:
+        return 0j
+    pf = 1.0 + 0j
+    for k in range(0, n - 1, 2):
+        kp = k + 1
+        for r in range(k + 2, n):
+            if abs(A[r, k]) > abs(A[kp, k]):
+                kp = r
+        if kp != k + 1:
+            for m in range(n):
+                A[k + 1, m], A[kp, m] = A[kp, m], A[k + 1, m]
+            for m in range(n):
+                A[m, k + 1], A[m, kp] = A[m, kp], A[m, k + 1]
+            pf = -pf
+        if A[k + 1, k] == 0:
+            return 0j
+        pf *= A[k, k + 1]
+        tau = A[k, k + 2:] / A[k, k + 1]
+        col = A[k + 2:, k + 1].copy()
+        m = n - k - 2
+        for r in range(m):  # rank-2 update of the upper triangle ...
+            row = A[k + 2 + r, k + 2:]
+            for c in range(r + 1, m):
+                row[c] += tau[r] * col[c] - col[r] * tau[c]
+        for r in range(m):  # ... mirrored into the lower one
+            for c in range(r + 1, m):
+                A[k + 2 + c, k + 2 + r] = -A[k + 2 + r, k + 2 + c]
+    return pf
+
+
+_pfaffian_inplace = _pfaffian_loops if HAVE_NUMBA else _pfaffian_numpy
+
+
+def _shuffled(n):
+    # prange hands each thread one contiguous chunk, but the cost per item grows
+    # like size^3: a fixed shuffle spreads the expensive items over all threads.
+    return np.random.default_rng(0).permutation(n)
+
+
+@njit(parallel=True, cache=True)
+def _xx_matrix(Gamma, I, J):
+    """<sigma^x_i sigma^x_j> for the site pairs (I[p], J[p]), I[p] < J[p]."""
+    XX = np.eye(Gamma.shape[0] // 2, dtype=np.complex128)
+    for p in prange(I.size):
+        i, j = I[p], J[p]
+        # operators (b_i, a_{i+1}, b_{i+1}, ..., a_j): contiguous indices 2i+1..2j
+        M = Gamma[2 * i + 1:2 * j + 1, 2 * i + 1:2 * j + 1]
+        xx = (-1j) ** (j - i) * _pfaffian_inplace((M - M.T) / 2)
+        XX[i, j] = xx
+        XX[j, i] = xx
+    return XX
+
+
+@njit(cache=True)
+def _entropy(G, F, l):
+    """Entanglement entropy of sites [0, l) from the correlators G, F."""
+    Gs, Fs, I = G[:l, :l], F[:l, :l], np.eye(l)
+
+    # 2l x 2l Majorana covariance matrix of the subsystem
+    A = np.empty((2 * l, 2 * l), dtype=np.complex128)
+    A[:l, :l] = -1j * (Gs - Gs.T + Fs - Fs.conj())
+    A[:l, l:] = -I + Gs + Gs.T - Fs - Fs.conj()
+    A[l:, :l] = I - Gs - Gs.T - Fs - Fs.conj()
+    A[l:, l:] = -1j * (Gs - Gs.T - Fs + Fs.conj())
+
+    # Eigenvalues of i*A give the entanglement spectrum; clip to avoid log(0)
+    Pq = (1 + np.linalg.eigvalsh(1j * A)[l:]) / 2
+    Pq = np.minimum(np.maximum(Pq, 1e-15), 1 - 1e-15)
+    return -np.sum(Pq * np.log(Pq) + (1 - Pq) * np.log(1 - Pq))
+
+
+@njit(parallel=True, cache=True)
+def _entropy_profile(G, F, sizes):
+    S = np.empty(sizes.size)
+    for p in prange(sizes.size):
+        S[sizes[p] - 1] = _entropy(G, F, sizes[p])
+    return S
+
+
+def pfaffian(A: np.ndarray) -> complex:
+    """
+    Pfaffian of an antisymmetric matrix, O(n^3).
+
+    Parlett-Reid tridiagonalization with partial pivoting (Wimmer,
+    arXiv:1102.3440): each step eliminates one 2x2 block and contributes
+    a factor A[k, k+1]; each row/column swap flips the sign.
+    """
+    return _pfaffian_inplace(np.array(A, dtype=np.complex128))  # copy
 
 
 class CorrelationFunctions:
@@ -125,48 +250,19 @@ class CorrelationFunctions:
         if self._Gamma is not None:
             return
 
-        L = self.L
-        # Matrix is 2L × 2L with ordering (a_0, b_0, a_1, b_1, ..., a_{L-1}, b_{L-1})
-        self._Gamma = np.zeros((2*L, 2*L), dtype=complex)
+        # Note: The free fermion code uses F = V* U^T which has opposite sign
+        # from the physical <cc> correlator due to BdG convention differences.
+        # We negate F here to match the physical convention.
+        G, F = self.G, -self.F
+        I = np.eye(self.L)
 
-        for ii in range(L):
-            for jj in range(L):
-                # Compute the four correlators from G = <c†c> and F = <cc>
-                # Note: The free fermion code uses F = V* U^T which has opposite sign
-                # from the physical <cc> correlator due to BdG convention differences.
-                # We negate F here to match the physical convention.
-                Gij = self.G[ii, jj]
-                Gji = self.G[jj, ii]
-                Fij = -self.F[ii, jj]  # Sign flip to match physical convention
-
-                # <a_i a_j> = <(c_i + c†_i)(c_j + c†_j)>
-                #   = F_ij + (δ_ij - G_ji) + G_ij + (-F*_ij)
-                #   = G_ij - G_ji + (F_ij - F*_ij) + δ_ij
-                #   = G_ij - G_ji + 2i*Im(F_ij) + δ_ij
-                aa = Gij - Gji + 2j * np.imag(Fij)
-                if ii == jj:
-                    aa += 1
-
-                # <b_i b_j> = G_ij - G_ji - 2i*Im(F_ij) + δ_ij
-                bb = Gij - Gji - 2j * np.imag(Fij)
-                if ii == jj:
-                    bb += 1
-
-                # <a_i b_j> = i[δ_ij - G_ij - G_ji - 2*Re(F_ij)]
-                ab = 1j * (-Gij - Gji - 2 * np.real(Fij))
-                if ii == jj:
-                    ab += 1j
-
-                # <b_i a_j> = i[G_ij + G_ji - 2*Re(F_ij) - δ_ij]
-                ba = 1j * (Gij + Gji - 2 * np.real(Fij))
-                if ii == jj:
-                    ba -= 1j
-
-                # Store with interleaved indexing: γ_{2k} = a_k, γ_{2k+1} = b_k
-                self._Gamma[2*ii, 2*jj] = aa      # <a_i a_j>
-                self._Gamma[2*ii+1, 2*jj+1] = bb  # <b_i b_j>
-                self._Gamma[2*ii, 2*jj+1] = ab    # <a_i b_j>
-                self._Gamma[2*ii+1, 2*jj] = ba    # <b_i a_j>
+        # Interleaved ordering (a_0, b_0, a_1, b_1, ..., a_{L-1}, b_{L-1})
+        Gamma = np.empty((2*self.L, 2*self.L), dtype=complex)
+        Gamma[0::2, 0::2] = G - G.T + 2j*F.imag + I            # <a_i a_j>
+        Gamma[1::2, 1::2] = G - G.T - 2j*F.imag + I            # <b_i b_j>
+        Gamma[0::2, 1::2] = 1j*(I - G - G.T - 2*F.real)        # <a_i b_j>
+        Gamma[1::2, 0::2] = 1j*(G + G.T - 2*F.real - I)        # <b_i a_j>
+        self._Gamma = Gamma
 
     # ---------- ZZ Correlator ----------
     def zz_correlator(self, i: int, j: int) -> complex:
@@ -266,19 +362,10 @@ class CorrelationFunctions:
         # Build the Majorana correlator matrix if not already done
         self._build_majorana_correlator_matrix()
 
-        # Extract indices for the Majorana operators:
-        # (b_i, a_{i+1}, b_{i+1}, a_{i+2}, ..., b_{j-1}, a_j)
-        # With interleaved indexing γ_{2k} = a_k, γ_{2k+1} = b_k:
-        # b_i = 2i+1, a_{i+1} = 2(i+1), b_{i+1} = 2(i+1)+1, ..., a_j = 2j
-        indices = []
-        indices.append(2*i + 1)  # b_i
-        for k in range(i + 1, j):
-            indices.append(2*k)      # a_k
-            indices.append(2*k + 1)  # b_k
-        indices.append(2*j)  # a_j
-
-        # Extract the 2n × 2n submatrix
-        M_sub = self._Gamma[np.ix_(indices, indices)]
+        # Majorana operators (b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j).
+        # With interleaved indexing γ_{2k} = a_k, γ_{2k+1} = b_k these are the
+        # contiguous indices 2i+1 ... 2j, so the 2n × 2n submatrix is a slice.
+        M_sub = self._Gamma[2*i + 1:2*j + 1, 2*i + 1:2*j + 1]
 
         # Make it antisymmetric (the off-diagonal parts already are)
         # The diagonal of <γ_m γ_m> = 1, but for Pfaffian we need antisymmetric matrix
@@ -298,23 +385,18 @@ class CorrelationFunctions:
         Compute the full XX correlation matrix.
 
         This computes <sigma^x_i sigma^x_j> for all pairs i, j.
-        Note: This is O(L³) due to Pfaffian computations.
+        Note: one O(n³) Pfaffian per pair, O(L⁵) in total. Compiled and
+        run in parallel over the pairs when numba is installed.
 
         Returns
         -------
         XX : np.ndarray
             Matrix where XX[i,j] = <sigma^x_i sigma^x_j>.
         """
-        L = self.L
-        XX = np.zeros((L, L), dtype=complex)
-
-        for i in range(L):
-            XX[i, i] = 1.0
-            for j in range(i+1, L):
-                XX[i, j] = self.xx_correlator(i, j)
-                XX[j, i] = XX[i, j]  # Symmetric
-
-        return np.real_if_close(XX)
+        self._build_majorana_correlator_matrix()
+        I, J = np.triu_indices(self.L, 1)
+        order = _shuffled(I.size)
+        return np.real_if_close(_xx_matrix(self._Gamma, I[order], J[order]))
 
     # ---------- Local magnetizations ----------
     def magnetization_z(self) -> np.ndarray:
@@ -377,26 +459,8 @@ class CorrelationFunctions:
         if l <= 0 or l >= self.L:
             return 0.0
 
-        # Build the 2l x 2l correlation matrix for the subsystem
-        A = np.zeros((2*l, 2*l), dtype=complex)
-
-        G_sub = self.G[:l, :l]
-        F_sub = self.F[:l, :l]
-
-        A[:l, :l] = -1j*(G_sub - G_sub.T + F_sub - F_sub.conj())
-        A[:l, l:] = -np.eye(l) + G_sub + G_sub.T - F_sub - F_sub.conj()
-        A[l:, :l] = np.eye(l) - G_sub - G_sub.T - F_sub - F_sub.conj()
-        A[l:, l:] = -1j*(G_sub - G_sub.T - F_sub + F_sub.conj())
-
-        # Eigenvalues of i*A give the entanglement spectrum
-        Lambda = np.linalg.eigvalsh(1j * A)[l:]
-
-        # Entanglement entropy
-        Pq = (1 + Lambda) / 2
-        # Avoid log(0) issues
-        Pq = np.clip(Pq, 1e-15, 1 - 1e-15)
-
-        return float(-np.sum(xlogy(Pq, Pq) + xlogy(1 - Pq, 1 - Pq)))
+        G, F = self.G.astype(complex), self.F.astype(complex)
+        return float(_entropy(G, F, l))
 
     def entanglement_entropy_profile(self) -> np.ndarray:
         """
@@ -407,7 +471,8 @@ class CorrelationFunctions:
         S : np.ndarray
             Array of entanglement entropies for subsystem sizes 1 to L-1.
         """
-        return np.array([self.entanglement_entropy(l) for l in range(1, self.L)])
+        G, F = self.G.astype(complex), self.F.astype(complex)
+        return _entropy_profile(G, F, 1 + _shuffled(self.L - 1))
 
     # ---------- Energy ----------
     def energy(self, H: FermionicHamiltonian) -> float:
