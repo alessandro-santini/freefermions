@@ -112,7 +112,7 @@ def main():
 
     # Free fermion correlations
     H_ff = XYHamiltonian(L, Jx, 0, hz, parity=gs_parity, pbc=True)
-    corr = CorrelationFunctions(H_ff)
+    corr = CorrelationFunctions(H_ff, parity=gs_parity)
 
     print("\nZZ correlations <σ^z_0 σ^z_j>:")
     print("  j | QuTiP | FreeFermion | Error")

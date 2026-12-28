@@ -49,7 +49,7 @@ def main():
     H = XYHamiltonian(L, Jx=J, Jy=0, hz=h, parity=gs_parity, pbc=True)
 
     # Compute correlations
-    corr = CorrelationFunctions(H)
+    corr = CorrelationFunctions(H, parity=gs_parity)
 
     # Local magnetization
     mz = corr.magnetization_z()

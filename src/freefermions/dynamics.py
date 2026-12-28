@@ -39,7 +39,12 @@ class SuddenQuench:
         Current evolution time.
     """
 
-    def __init__(self, H0: FermionicHamiltonian, H1: FermionicHamiltonian):
+    def __init__(
+        self,
+        H0: FermionicHamiltonian,
+        H1: FermionicHamiltonian,
+        parity: Optional[int] = None
+    ):
         """
         Parameters
         ----------
@@ -47,6 +52,9 @@ class SuddenQuench:
             Initial Hamiltonian (defines initial state).
         H1 : FermionicHamiltonian
             Final Hamiltonian (governs time evolution).
+        parity : int, optional
+            Fermion parity of the initial state: the lowest state of H0 with
+            that parity. If None, it is the Bogoliubov vacuum of H0.
         """
         # Ensure both Hamiltonians are diagonalized
         if H0.U is None:
@@ -64,10 +72,8 @@ class SuddenQuench:
         self._eigvals1 = H1.bdg_eigenvalues  # all 2L eigenvalues
         self._eigvecs1 = H1.bdg_eigenvectors  # 2L x 2L
 
-        # Initial Bogoliubov amplitudes (U; V) of the ground state of H0
-        self._amplitudes0 = np.zeros((2*self.L, self.L), dtype=complex)
-        self._amplitudes0[:self.L, :] = H0.U
-        self._amplitudes0[self.L:, :] = H0.V
+        # Initial Bogoliubov amplitudes (U; V) of the initial state
+        self._amplitudes0 = np.vstack(H0.bogoliubov_matrices(parity)).astype(complex)
 
         # Set to t=0 state
         self.evolve_to(0.0)
@@ -225,7 +231,8 @@ class RampEvolution:
         H0: FermionicHamiltonian,
         H1: FermionicHamiltonian,
         total_time: float,
-        schedule: str = 'linear'
+        schedule: str = 'linear',
+        parity: Optional[int] = None
     ):
         """
         Parameters
@@ -238,6 +245,9 @@ class RampEvolution:
             Total ramp time T.
         schedule : str
             Interpolation schedule: 'linear' or 'cosine'.
+        parity : int, optional
+            Fermion parity of the initial state: the lowest state of H0 with
+            that parity. If None, it is the Bogoliubov vacuum of H0.
         """
         assert H0.L == H1.L
 
@@ -247,14 +257,8 @@ class RampEvolution:
         self.schedule = schedule
         self.L = H0.L
 
-        # Initialize from ground state of H0
-        if H0.U is None:
-            H0.diagonalize()
-
         # Bogoliubov amplitudes (U; V) of the current state
-        self._amplitudes = np.zeros((2*self.L, self.L), dtype=complex)
-        self._amplitudes[:self.L, :] = H0.U
-        self._amplitudes[self.L:, :] = H0.V
+        self._amplitudes = np.vstack(H0.bogoliubov_matrices(parity)).astype(complex)
 
         self.current_time = 0.0
         self._update_correlations()

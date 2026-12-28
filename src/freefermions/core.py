@@ -10,7 +10,7 @@ The Bogoliubov-de Gennes formalism is used for diagonalization.
 """
 
 import numpy as np
-from typing import Tuple
+from typing import Optional, Tuple
 
 
 class FermionicHamiltonian:
@@ -205,6 +205,52 @@ class FermionicHamiltonian:
         if self.energies is None:
             self.diagonalize()
         return -np.sum(np.abs(self.energies))
+
+    def vacuum_parity(self) -> int:
+        """
+        Fermion parity of the Bogoliubov vacuum.
+
+        Returns
+        -------
+        parity : int
+            0 if the vacuum holds an even number of fermions, 1 if odd. It is
+            not meaningful when a quasiparticle has zero energy.
+        """
+        if self.U is None:
+            self.diagonalize()
+        # The Bogoliubov transformation has determinant +1 if its vacuum is
+        # even and -1 if it is odd.
+        transformation = np.block([[self.U, self.V.conj()], [self.V, self.U.conj()]])
+        return 0 if np.linalg.det(transformation).real > 0 else 1
+
+    def bogoliubov_matrices(self, parity: Optional[int] = None) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        Bogoliubov matrices of the lowest state with a given fermion parity.
+
+        The lowest state is the Bogoliubov vacuum if it has the requested
+        parity. Otherwise it holds the quasiparticle of lowest energy, and it
+        is the vacuum of the transformation in which that quasiparticle is
+        exchanged with its hole. If the lowest energy is degenerate, the state
+        is one of the degenerate lowest states.
+
+        Parameters
+        ----------
+        parity : int, optional
+            Fermion parity of the state (0 = even, 1 = odd). If None, the
+            vacuum is returned.
+
+        Returns
+        -------
+        U, V : np.ndarray
+            Bogoliubov matrices of the state (copies).
+        """
+        if self.U is None:
+            self.diagonalize()
+        U, V = self.U.copy(), self.V.copy()
+        if parity is not None and parity != self.vacuum_parity():
+            k = np.argmin(np.abs(self.energies))
+            U[:, k], V[:, k] = self.V[:, k].conj(), self.U[:, k].conj()
+        return U, V
 
     def copy(self) -> 'FermionicHamiltonian':
         """Create a deep copy of the Hamiltonian."""

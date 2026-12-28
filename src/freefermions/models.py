@@ -290,13 +290,8 @@ def parity_sector_hamiltonians(
 
 def _lowest_energy_with_parity(H: FermionicHamiltonian, parity: int) -> float:
     """Lowest energy of H among the states with the given fermion parity."""
-    # The Bogoliubov transformation has determinant +1 if its vacuum is even
-    # and -1 if it is odd.
-    transformation = np.block([[H.U, H.V.conj()], [H.V, H.U.conj()]])
-    vacuum_parity = 0 if np.linalg.det(transformation).real > 0 else 1
-
     energy = H.ground_state_energy()
-    if vacuum_parity != parity:
+    if H.vacuum_parity() != parity:
         energy += 2 * np.min(np.abs(H.energies))
     return energy
 
@@ -312,7 +307,8 @@ def ground_state_energy_and_parity(
     The Hamiltonian of a sector describes the spin chain only on the states of
     that parity. When its Bogoliubov vacuum has the other parity, the lowest
     state of the sector holds the quasiparticle of lowest energy.
-    `CorrelationFunctions(H)` describes the vacuum in every case.
+    `CorrelationFunctions(H, parity=gs_parity)` describes that state;
+    `CorrelationFunctions(H)` describes the vacuum.
 
     Parameters
     ----------

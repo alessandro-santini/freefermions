@@ -74,9 +74,10 @@ print(result["xx"].shape)                      # (51, 32, 32)
 - **Periodic boundaries**: the fermionic Hamiltonian depends on the fermion
   parity. `ground_state_energy_and_parity(XYHamiltonian, L, Jx, Jy, hz, pbc=True)`
   returns the ground state energy, the lowest energy of the other sector, and
-  the parity of the ground state. `CorrelationFunctions(H)` describes the
-  Bogoliubov vacuum of `H`, which is not the lowest state of the sector when it
-  has the other parity.
+  the parity of the ground state. `CorrelationFunctions(H, parity=parity)`
+  gives the correlations of the lowest state of `H` with that parity; without
+  `parity` it describes the Bogoliubov vacuum of `H`, which is not a state of
+  the spin chain when it has the other parity.
 - **Time evolution**: `SuddenQuench(H0, H1).evolve_to(t)` describes
   exp(-i H1 t) applied to the ground state of H0, with hbar = 1; `t` is the
   absolute time since the quench. `RampEvolution(H0, H1, total_time).evolve(dt, num_steps)`

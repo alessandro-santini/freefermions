@@ -93,6 +93,15 @@ def kitaev_cluster_hamiltonian(L, hz, alpha, J, pbc, kac_normalize):
     return H
 
 
+def lowest_state_by_parity(H, L, parity):
+    """Lowest eigenstate of H in the even (parity=0) or odd (parity=1) sector of P = prod_i Z_i."""
+    sector = qt.tensor([qt.sigmaz()] * L).diag().real == (-1) ** parity
+    _, vectors = np.linalg.eigh(H.full()[np.ix_(sector, sector)])
+    amplitudes = np.zeros(2**L, dtype=complex)
+    amplitudes[sector] = vectors[:, 0]
+    return qt.Qobj(amplitudes, dims=[[2] * L, [1] * L])
+
+
 def ground_state(H):
     """Ground state energy and state vector."""
     energies, states = H.eigenstates(eigvals=1)

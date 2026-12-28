@@ -8,6 +8,12 @@
   <https://alessandrosantini.dev/freefermions/>: theory and conventions,
   an example generated from the quench notebook, and the API reference.
 
+- `CorrelationFunctions`, `SuddenQuench` and `RampEvolution` take a `parity`
+  argument and then describe the lowest state of the Hamiltonian with that
+  fermion parity, which holds one quasiparticle when the Bogoliubov vacuum has
+  the other parity. `FermionicHamiltonian` gains `vacuum_parity()` and
+  `bogoliubov_matrices(parity)`.
+
 ### Changed
 
 - The quench notebook shows a quench inside the ordered phase, from h = 0.2

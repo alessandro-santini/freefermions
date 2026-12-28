@@ -173,12 +173,17 @@ class CorrelationFunctions:
         Anomalous correlation matrix, `F[i, j] = <c_j c_i>`.
     """
 
-    def __init__(self, H: Optional[FermionicHamiltonian] = None):
+    def __init__(self, H: Optional[FermionicHamiltonian] = None, parity: Optional[int] = None):
         """
         Parameters
         ----------
         H : FermionicHamiltonian, optional
             If provided, compute the correlations of its ground state.
+        parity : int, optional
+            Fermion parity of the state (0 = even, 1 = odd): the state is the
+            lowest state of H with that parity. If None, it is the Bogoliubov
+            vacuum. With periodic boundaries pass the parity of the sector, so
+            that the state is a state of the spin chain.
         """
         self.L = None
         self.U = None
@@ -188,14 +193,14 @@ class CorrelationFunctions:
         self._Gamma = None  # Majorana two-point matrix <γ_m γ_n>, built on demand
 
         if H is not None:
-            if H.U is None:
-                H.diagonalize()
-            self._set_bogoliubov(H.U, H.V)
+            self._set_bogoliubov(*H.bogoliubov_matrices(parity))
 
     @classmethod
-    def from_hamiltonian(cls, H: FermionicHamiltonian) -> 'CorrelationFunctions':
-        """Correlation functions of the ground state of H."""
-        return cls(H)
+    def from_hamiltonian(
+        cls, H: FermionicHamiltonian, parity: Optional[int] = None
+    ) -> 'CorrelationFunctions':
+        """Correlation functions of the lowest state of H with the given parity (see the constructor)."""
+        return cls(H, parity)
 
     @classmethod
     def from_bogoliubov(cls, U: np.ndarray, V: np.ndarray) -> 'CorrelationFunctions':

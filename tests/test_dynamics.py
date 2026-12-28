@@ -75,6 +75,23 @@ def test_energy_of_the_ground_state_is_the_ground_state_energy():
     assert np.isclose(CorrelationFunctions(H0).energy(H0), H0.ground_state_energy())
 
 
+def test_quench_from_the_lowest_state_of_a_sector_matches_exact_evolution():
+    # In the odd sector at hz > Jx the vacuum is even: the initial state holds one quasiparticle.
+    n, parity, t = 6, 1, 0.7
+    H0 = XYHamiltonian(n, 1.0, 0.0, 1.5, parity=parity, pbc=True)
+    H1 = XYHamiltonian(n, 1.0, 0.3, 0.6, parity=parity, pbc=True)
+    assert H0.vacuum_parity() != parity
+
+    corr = SuddenQuench(H0, H1, parity=parity).evolve_to(t)
+
+    psi0 = exact.lowest_state_by_parity(exact.xy_hamiltonian(n, 1.0, 0.0, 1.5, pbc=True), n, parity)
+    psi = exact.evolve(exact.xy_hamiltonian(n, 1.0, 0.3, 0.6, pbc=True), psi0, t)
+    XX_exact, ZZ_exact = exact.correlators(psi, n)
+
+    assert np.allclose(corr.zz_correlator_matrix(), ZZ_exact, atol=1e-10)
+    assert np.allclose(corr.xx_correlator_matrix(), XX_exact, atol=1e-10)
+
+
 def test_energy_with_complex_matrices_matches_exact_diagonalization():
     rng = np.random.default_rng(0)
     n = 4
@@ -91,6 +108,14 @@ def test_energy_with_complex_matrices_matches_exact_diagonalization():
     assert np.isclose(H0.ground_state_energy(), E0_exact)
     assert np.isclose(corr.energy(H0), E0_exact)
     assert np.isclose(corr.energy(H1), qt.expect(exact.quadratic_hamiltonian(H1.A, H1.B), psi))
+
+
+def test_ramp_starts_from_the_lowest_state_of_the_requested_parity():
+    H0 = XYHamiltonian(6, 1.0, 0.0, 1.5, parity=1, pbc=True)
+    H1 = XYHamiltonian(6, 1.0, 0.0, 2.0, parity=1, pbc=True)
+    ramp = RampEvolution(H0, H1, total_time=1.0, parity=1)
+    assert np.allclose(ramp.correlations.G, CorrelationFunctions(H0, parity=1).G)
+    assert not np.allclose(ramp.correlations.G, CorrelationFunctions(H0).G)
 
 
 def test_slow_ramp_follows_the_ground_state():

@@ -4,6 +4,7 @@ import qutip as qt
 
 import exact
 from freefermions import (
+    CorrelationFunctions,
     LongRangeKitaevHamiltonian,
     XYHamiltonian,
     ground_state_energy_and_parity,
@@ -71,6 +72,38 @@ def test_energies_of_both_parity_sectors_match_exact_diagonalization(L, Jx, Jy, 
     assert np.isclose(E0, min(sector_energies))
     assert np.isclose(E_other, max(sector_energies))
     assert np.isclose(sector_energies[parity], min(sector_energies))
+
+
+# (L, Jx, Jy, hz, parity): the vacuum of the sector has the other parity, and the
+# quasiparticle of lowest energy is not degenerate.
+ONE_QUASIPARTICLE_CASES = [
+    (6, 1.0, 0.0, 1.5, 1),
+    (5, -1.0, 0.0, 0.5, 0),
+    (6, 1.0, 0.4, 2.0, 1),
+]
+
+
+@pytest.mark.parametrize("L, Jx, Jy, hz, parity", ONE_QUASIPARTICLE_CASES)
+def test_correlations_of_the_lowest_state_of_a_sector_match_exact_diagonalization(L, Jx, Jy, hz, parity):
+    H = XYHamiltonian(L, Jx, Jy, hz, parity=parity, pbc=True)
+    assert H.vacuum_parity() != parity
+
+    corr = CorrelationFunctions(H, parity=parity)
+
+    H_exact = exact.xy_hamiltonian(L, Jx, Jy, hz, pbc=True)
+    psi = exact.lowest_state_by_parity(H_exact, L, parity)
+    XX_exact, ZZ_exact = exact.correlators(psi, L)
+
+    assert np.isclose(corr.energy(H), qt.expect(H_exact, psi))
+    assert np.allclose(corr.zz_correlator_matrix(), ZZ_exact, atol=1e-10)
+    assert np.allclose(corr.xx_correlator_matrix(), XX_exact, atol=1e-10)
+    assert np.allclose(corr.entanglement_entropy_profile(), [exact.entropy(psi, ell) for ell in range(1, L)], atol=1e-8)
+
+
+def test_requesting_the_parity_of_the_vacuum_gives_the_vacuum():
+    H = XYHamiltonian(6, 1.0, 0.0, 0.5, parity=0, pbc=True)
+    assert H.vacuum_parity() == 0
+    assert np.allclose(CorrelationFunctions(H, parity=0).G, CorrelationFunctions(H).G)
 
 
 @pytest.mark.parametrize("kac_normalize", [True, False])
