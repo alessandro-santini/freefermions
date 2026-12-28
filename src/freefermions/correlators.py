@@ -152,12 +152,14 @@ class CorrelationFunctions:
 
     The state (a ground state or a time-evolved state) is described by its
     normal and anomalous correlation matrices, stored as
-    - G_{ij} = <c†_j c_i> : normal correlation matrix
-    - F_{ij} = <c_j c_i>  : anomalous (pairing) correlation matrix
+
+    - `G[i, j] = <c†_j c_i>`: normal correlation matrix
+    - `F[i, j] = <c_j c_i>`: anomalous (pairing) correlation matrix
 
     For the vacuum of the Bogoliubov quasiparticles defined by U and V:
-    G = V* V^T
-    F = V* U^T
+
+        G = V* V^T
+        F = V* U^T
 
     Attributes
     ----------
@@ -166,15 +168,13 @@ class CorrelationFunctions:
     U, V : np.ndarray
         Bogoliubov matrices of the state.
     G : np.ndarray
-        Normal correlation matrix, G[i, j] = <c†_j c_i>.
+        Normal correlation matrix, `G[i, j] = <c†_j c_i>`.
     F : np.ndarray
-        Anomalous correlation matrix, F[i, j] = <c_j c_i>.
+        Anomalous correlation matrix, `F[i, j] = <c_j c_i>`.
     """
 
     def __init__(self, H: Optional[FermionicHamiltonian] = None):
         """
-        Initialize correlation functions.
-
         Parameters
         ----------
         H : FermionicHamiltonian, optional
@@ -260,11 +260,13 @@ class CorrelationFunctions:
     # ---------- ZZ Correlator ----------
     def zz_correlator(self, i: int, j: int) -> complex:
         """
-        Compute <sigma^z_i sigma^z_j>.
+        Compute `<sigma^z_i sigma^z_j>`.
 
-        Using sigma^z = 1 - 2n = 1 - 2c†c and Wick's theorem:
-        <sigma^z_i sigma^z_j> = (1 - 2<n_i>)(1 - 2<n_j>) + 4*(<c†_i c_j><c_i c†_j> - <c†_i c†_j><c_i c_j>)
-                              = (1 - 2G_ii)(1 - 2G_jj) + 4*(|F_ij|² - |G_ij|²)   for i != j
+        Using `sigma^z = 1 - 2n = 1 - 2c†c` and Wick's theorem, for `i != j`:
+
+            <sigma^z_i sigma^z_j>
+                = (1 - 2<n_i>)(1 - 2<n_j>) + 4*(<c†_i c_j><c_i c†_j> - <c†_i c†_j><c_i c_j>)
+                = (1 - 2G_ii)(1 - 2G_jj) + 4*(|F_ij|² - |G_ij|²)
 
         Parameters
         ----------
@@ -300,7 +302,7 @@ class CorrelationFunctions:
         Returns
         -------
         ZZ : np.ndarray
-            Matrix where ZZ[i,j] = <sigma^z_i sigma^z_j>.
+            Matrix where `ZZ[i,j] = <sigma^z_i sigma^z_j>`.
         """
         L = self.L
         ZZ = np.zeros((L, L), dtype=complex)
@@ -319,20 +321,23 @@ class CorrelationFunctions:
     # ---------- XX Correlator ----------
     def xx_correlator(self, i: int, j: int) -> complex:
         """
-        Compute <sigma^x_i sigma^x_j> using the Pfaffian of Majorana correlators.
+        Compute `<sigma^x_i sigma^x_j>` using the Pfaffian of Majorana correlators.
 
         For free fermions after Jordan-Wigner transformation:
-        σ^x_i σ^x_j = a_i (∏_{k=i}^{j-1} σ^z_k) a_j
 
-        where a_k = c_k + c†_k are Majorana fermions. Using σ^z_k = -i a_k b_k,
+            σ^x_i σ^x_j = a_i (∏_{k=i}^{j-1} σ^z_k) a_j
+
+        where `a_k = c_k + c†_k` are Majorana fermions. Using `σ^z_k = -i a_k b_k`,
         this becomes:
-        <σ^x_i σ^x_j> = (-i)^d <b_i a_{i+1} b_{i+1} ... a_{j-1} b_{j-1} a_j>
 
-        where d = j - i is the distance. By Wick's theorem for Majorana fermions:
-        <σ^x_i σ^x_j> = (-i)^d × Pf(Γ_sub)
+            <σ^x_i σ^x_j> = (-i)^d <b_i a_{i+1} b_{i+1} ... a_{j-1} b_{j-1} a_j>
 
-        where Γ_sub is the 2d × 2d antisymmetric matrix of Majorana correlators
-        for the operators (b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j).
+        where `d = j - i` is the distance. By Wick's theorem for Majorana fermions:
+
+            <σ^x_i σ^x_j> = (-i)^d × Pf(Γ_sub)
+
+        where `Γ_sub` is the 2d × 2d antisymmetric matrix of Majorana correlators
+        for the operators `(b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j)`.
 
         Parameters
         ----------
@@ -369,14 +374,14 @@ class CorrelationFunctions:
         """
         Compute the full XX correlation matrix.
 
-        This computes <sigma^x_i sigma^x_j> for all pairs i, j.
-        Note: one O(n³) Pfaffian per pair, O(L⁵) in total. Compiled and
-        run in parallel over the pairs when numba is installed.
+        This computes `<sigma^x_i sigma^x_j>` for all pairs i, j.
+        It needs one O(n³) Pfaffian per pair, O(L⁵) in total. The loop over the
+        pairs is compiled and run in parallel when numba is installed.
 
         Returns
         -------
         XX : np.ndarray
-            Matrix where XX[i,j] = <sigma^x_i sigma^x_j>.
+            Matrix where `XX[i,j] = <sigma^x_i sigma^x_j>`.
         """
         self._ensure_majorana_correlator()
         rows, cols = np.triu_indices(self.L, 1)
@@ -386,7 +391,7 @@ class CorrelationFunctions:
     # ---------- Local magnetizations ----------
     def magnetization_z(self) -> np.ndarray:
         """
-        Compute local z-magnetization <sigma^z_i> = 1 - 2<n_i>.
+        Compute local z-magnetization `<sigma^z_i> = 1 - 2<n_i>`.
 
         Returns
         -------
@@ -397,14 +402,14 @@ class CorrelationFunctions:
 
     def magnetization_x(self) -> np.ndarray:
         """
-        Local x-magnetization <sigma^x_i>: identically zero.
+        Local x-magnetization `<sigma^x_i>`: identically zero.
 
-        sigma^x_i is odd under fermion parity (it is a product of an odd number
+        `sigma^x_i` is odd under fermion parity (it is a product of an odd number
         of Majorana operators), and every state this class can represent has a
         definite parity, so the expectation value vanishes on every site, also
         in the ordered phase. To measure the order parameter use the
         long-distance limit of the XX correlator,
-        m_x^2 = lim_{|i-j| -> inf} <sigma^x_i sigma^x_j>.
+        `m_x^2 = lim_{|i-j| -> inf} <sigma^x_i sigma^x_j>`.
 
         Returns
         -------

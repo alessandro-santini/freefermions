@@ -1,12 +1,30 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg">
-  <img src="images/logo-light.svg" alt="freefermions" width="480">
-</picture>
+---
+title: Home
+---
 
-# freefermions documentation
+# ![freefermions](images/logo-light.svg#only-light){ width="480" }![freefermions](images/logo-dark.svg#only-dark){ width="480" }
 
-Placeholder. The API reference will be generated from the docstrings in
-`src/freefermions/`, which are written in numpy style.
+freefermions computes ground states, correlation functions, entanglement entropy and quench dynamics of spin chains that map to free fermions. Every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites.
 
-Until then, see the [README](../README.md) for installation, a quick start and
-the conventions, and `examples/` for complete scripts.
+## Install
+
+```bash
+pip install "freefermions @ git+https://github.com/alessandro-santini/freefermions"
+```
+
+The `fast` extra, `freefermions[fast]`, installs numba, which compiles the XX correlations and the entropy profile.
+
+## Example
+
+```python
+from freefermions import CorrelationFunctions, XYHamiltonian
+
+H = XYHamiltonian(L=32, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
+corr = CorrelationFunctions(H)
+
+energy = H.ground_state_energy()
+xx = corr.xx_correlator_matrix()
+entropy = corr.entanglement_entropy_profile()
+```
+
+The results are tested against exact diagonalization with QuTiP.

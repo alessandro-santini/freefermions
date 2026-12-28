@@ -4,7 +4,7 @@ Core module for free fermion Hamiltonians.
 This module provides the FermionicHamiltonian class for quadratic fermionic
 Hamiltonians of the form:
 
-H = sum_{ij} A_{ij} (c†_i c_j - c_i c†_j) + sum_{ij} B_{ij} c†_i c†_j + B*_{ij} c_i c_j
+H = sum_{ij} A_{ij} (c†_i c_j - c_j c†_i) + sum_{ij} (B_{ij} c†_i c†_j + B*_{ij} c_j c_i)
 
 The Bogoliubov-de Gennes formalism is used for diagonalization.
 """
@@ -18,6 +18,7 @@ class FermionicHamiltonian:
     General quadratic fermionic Hamiltonian.
 
     The Hamiltonian is parametrized by two matrices:
+
     - A: Hermitian matrix (hopping terms)
     - B: Anti-symmetric matrix (pairing terms)
 
@@ -43,8 +44,6 @@ class FermionicHamiltonian:
 
     def __init__(self, A: np.ndarray, B: np.ndarray, auto_diagonalize: bool = True):
         """
-        Initialize the fermionic Hamiltonian.
-
         Parameters
         ----------
         A : np.ndarray
@@ -192,10 +191,11 @@ class FermionicHamiltonian:
         """
         Compute the ground state energy.
 
-        For the BdG Hamiltonian, the ground state energy is:
-        E_0 = -sum_k |epsilon_k|
+        For the BdG Hamiltonian, the ground state energy is
 
-        where epsilon_k are the positive single-particle energies.
+            E_0 = -sum_k |epsilon_k|
+
+        where `epsilon_k` are the positive single-particle energies.
 
         Returns
         -------

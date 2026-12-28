@@ -1,0 +1,57 @@
+site_name: freefermions
+site_url: https://alessandrosantini.dev/freefermions/
+copyright: <a href="https://alessandrosantini.dev">alessandrosantini.dev</a>
+
+nav:
+  - Home: index.md
+  - Theory: theory.md
+  - Example: example/quench_correlations.md
+  - API: api.md
+
+theme:
+  logo: images/icon.svg
+  favicon: images/icon.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      accent: custom
+      toggle:
+        icon: lucide/moon
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      accent: custom
+      toggle:
+        icon: lucide/sun
+        name: Switch to light mode
+
+extra_css:
+  - stylesheets/accent.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - toc:
+      permalink: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_root_heading: true
+            show_root_full_path: false
+            show_source: false
+            members_order: source
+            merge_init_into_class: true

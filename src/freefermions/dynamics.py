@@ -41,8 +41,6 @@ class SuddenQuench:
 
     def __init__(self, H0: FermionicHamiltonian, H1: FermionicHamiltonian):
         """
-        Initialize the quench dynamics.
-
         Parameters
         ----------
         H0 : FermionicHamiltonian
@@ -103,7 +101,7 @@ class SuddenQuench:
         the state at any time is obtained directly, without stepping. The
         Bogoliubov amplitudes (U; V) evolve as
 
-        amplitudes(t) = W1 exp(-2i diag(E1) t) W1† amplitudes(0)
+            amplitudes(t) = W1 exp(-2i diag(E1) t) W1† amplitudes(0)
 
         where W1 and E1 are the eigenvectors and eigenvalues of the BdG matrix
         of H1.
@@ -164,11 +162,13 @@ class SuddenQuench:
             Array of times to compute observables at.
         observables : list of str, optional
             List of observables to compute. Options:
-            - 'energy': Energy <H1>
-            - 'occupation': Site occupation <n_i>
+
+            - 'energy': Energy `<H1>`
+            - 'occupation': Site occupation `<n_i>`
             - 'entropy': Entanglement entropy profile
-            - 'mz': Magnetization <sigma^z_i>
-            - 'xx': Longitudinal correlation matrix <sigma^x_i sigma^x_j> (shape: n_times x L x L)
+            - 'mz': Magnetization `<sigma^z_i>`
+            - 'xx': Longitudinal correlation matrix `<sigma^x_i sigma^x_j>` (shape: n_times x L x L)
+
             Default is ['energy', 'occupation'].
         progress : bool, optional
             Whether to show a progress bar. Default is True.
@@ -228,8 +228,6 @@ class RampEvolution:
         schedule: str = 'linear'
     ):
         """
-        Initialize the ramp.
-
         Parameters
         ----------
         H0 : FermionicHamiltonian

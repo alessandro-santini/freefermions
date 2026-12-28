@@ -2,7 +2,24 @@
 
 ## Unreleased
 
+### Added
+
+- A documentation site built with Zensical and mkdocstrings, published at
+  <https://alessandrosantini.dev/freefermions/>: theory and conventions,
+  an example generated from the quench notebook, and the API reference.
+
+### Changed
+
+- The quench notebook draws the light cone at twice the maximal group
+  velocity, keeps two figures and no longer writes files.
+
 ### Fixed
+
+- The general form of the Hamiltonian in the README and the docstrings had the
+  pairing term written as `B*_ij c_i c_j`; it is `B*_ij c_j c_i`. The hopping
+  term was written as `c†_i c_j - c_i c†_j`, which holds only for real `A`; it
+  is `c†_i c_j - c_j c†_i`. The Jordan-Wigner form of `X_i X_{i+1}` and
+  `Y_i Y_{i+1}` in the model docstrings was also wrong. The code is unchanged.
 
 - `LongRangeKitaevHamiltonian` with periodic boundaries was wrong in both
   parity sectors. Couplings that wrap around the boundary had the pairing term

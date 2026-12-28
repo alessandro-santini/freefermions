@@ -16,10 +16,12 @@ fast = ["numba", "scipy"]  # compiled, multithreaded XX correlators and entropy 
 
 [project.urls]
 Repository = "https://github.com/alessandro-santini/freefermions"
+Documentation = "https://alessandrosantini.dev/freefermions/"
 
 [dependency-groups]
 dev = ["pytest", "qutip", "ruff"]
 examples = ["matplotlib", "qutip", "nbconvert", "ipykernel"]
+docs = ["zensical==0.1.8", "mkdocstrings-python", "nbconvert"]
 
 [build-system]
 requires = ["setuptools>=77"]

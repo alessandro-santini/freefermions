@@ -7,6 +7,8 @@
 
 [![CI](https://github.com/alessandro-santini/freefermions/actions/workflows/ci.yml/badge.svg)](https://github.com/alessandro-santini/freefermions/actions/workflows/ci.yml)
 
+Documentation: <https://alessandrosantini.dev/freefermions/>
+
 Ground states, correlation functions, entanglement and quench dynamics of spin
 chains that map to free fermions. Everything is computed from L x L matrices,
 so chains of hundreds of sites take seconds instead of the 2^L cost of exact
@@ -67,12 +69,13 @@ print(result["xx"].shape)                      # (51, 32, 32)
   free-fermion approximation of the long-range spin chain; it is exact only for
   nearest-neighbour couplings.
 - **General quadratic Hamiltonian**, `FermionicHamiltonian(A, B)`:
-  H = sum_ij A_ij (c†_i c_j - c_i c†_j) + sum_ij (B_ij c†_i c†_j + B*_ij c_i c_j),
+  H = sum_ij A_ij (c†_i c_j - c_j c†_i) + sum_ij (B_ij c†_i c†_j + B*_ij c_j c_i),
   with A Hermitian and B antisymmetric.
 - **Periodic boundaries**: the fermionic Hamiltonian depends on the fermion
   parity. `ground_state_energy_and_parity(XYHamiltonian, L, Jx, Jy, hz, pbc=True)`
-  returns the ground state energy, the lowest energy of the other sector, and
-  the parity to pass as `parity=`.
+  compares the Bogoliubov vacua of the two sectors and returns the lower
+  energy, the other one, and the sector of the lower one. It does not check that
+  each vacuum has the parity of its sector.
 - **Time evolution**: `SuddenQuench(H0, H1).evolve_to(t)` describes
   exp(-i H1 t) applied to the ground state of H0, with hbar = 1; `t` is the
   absolute time since the quench. `RampEvolution(H0, H1, total_time).evolve(dt, num_steps)`
@@ -116,6 +119,14 @@ uv sync --extra fast  # switch to the numba code path, then run pytest again
 ```
 
 The tests compare against exact diagonalization of small chains with QuTiP.
+
+Build the documentation:
+
+```bash
+uv sync --group docs
+uv run jupyter nbconvert --to markdown examples/quench_correlations.ipynb --output-dir docs/example
+uv run zensical build --strict   # or: uv run zensical serve
+```
 
 To release: `uv version --bump minor` (or `patch`), add an entry to
 `CHANGELOG.md`, commit, then `git tag vX.Y.Z && git push --tags`.

@@ -1,0 +1,7 @@
+[data-md-color-scheme="default"] {
+  --md-accent-fg-color: #6B7A00;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-accent-fg-color: #B8C46A;
+}
