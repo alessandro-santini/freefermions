@@ -1,6 +1,6 @@
 # freefermions
 
-[![CI](https://github.com/alessandro-santini/FreeFermions/actions/workflows/ci.yml/badge.svg)](https://github.com/alessandro-santini/FreeFermions/actions/workflows/ci.yml)
+[![CI](https://github.com/alessandro-santini/freefermions/actions/workflows/ci.yml/badge.svg)](https://github.com/alessandro-santini/freefermions/actions/workflows/ci.yml)
 
 Ground states, correlation functions, entanglement and quench dynamics of spin
 chains that map to free fermions. Everything is computed from L x L matrices,
@@ -18,16 +18,16 @@ diagonalization.
 Python 3.12 or newer.
 
 ```bash
-uv add "freefermions @ git+https://github.com/alessandro-santini/FreeFermions"
+uv add "freefermions @ git+https://github.com/alessandro-santini/freefermions"
 # or
-pip install "freefermions @ git+https://github.com/alessandro-santini/FreeFermions"
+pip install "freefermions @ git+https://github.com/alessandro-santini/freefermions"
 ```
 
 For large systems add the `fast` extra, which installs numba (see
 [Performance](#performance)):
 
 ```bash
-uv add "freefermions[fast] @ git+https://github.com/alessandro-santini/FreeFermions"
+uv add "freefermions[fast] @ git+https://github.com/alessandro-santini/freefermions"
 ```
 
 ## Quick start
