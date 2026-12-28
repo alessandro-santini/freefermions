@@ -1,7 +1,7 @@
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
-    <img src="docs/images/logo-light.svg" alt="freefermions" width="480">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/alessandro-santini/freefermions/main/docs/images/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/alessandro-santini/freefermions/main/docs/images/logo-light.svg" alt="freefermions" width="480">
   </picture>
 </h1>
 
@@ -25,16 +25,16 @@ diagonalization.
 Python 3.12 or newer.
 
 ```bash
-uv add "freefermions @ git+https://github.com/alessandro-santini/freefermions"
+uv add freefermions
 # or
-pip install "freefermions @ git+https://github.com/alessandro-santini/freefermions"
+pip install freefermions
 ```
 
 For large systems add the `fast` extra, which installs numba (see
 [Performance](#performance)):
 
 ```bash
-uv add "freefermions[fast] @ git+https://github.com/alessandro-santini/freefermions"
+uv add "freefermions[fast]"
 ```
 
 ## Quick start
@@ -134,8 +134,9 @@ uv run zensical build --strict   # or: uv run zensical serve
 ```
 
 To release: `uv version --bump minor` (or `patch`), add an entry to
-`CHANGELOG.md`, commit, then `git tag vX.Y.Z && git push --tags`.
+`CHANGELOG.md`, commit, then `git tag vX.Y.Z && git push --tags` and publish a
+GitHub release for the tag. The Publish workflow uploads it to PyPI.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](https://github.com/alessandro-santini/freefermions/blob/main/LICENSE).

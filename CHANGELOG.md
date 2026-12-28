@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.2 - 2026-12-28
+
+### Added
+
+- The package is published on PyPI: `pip install freefermions`. A workflow
+  uploads every GitHub release, with trusted publishing.
+
+### Changed
+
+- The README uses absolute URLs for the logo and the license, so that it
+  renders on PyPI, and the package metadata has keywords and classifiers.
+
 ## 0.4.1 - 2026-12-28
 
 ### Added

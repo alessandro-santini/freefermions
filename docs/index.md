@@ -9,7 +9,7 @@ freefermions computes ground states, correlation functions, entanglement entropy
 ## Install
 
 ```bash
-pip install "freefermions @ git+https://github.com/alessandro-santini/freefermions"
+pip install freefermions
 ```
 
 The `fast` extra, `freefermions[fast]`, installs numba, which compiles the XX correlations and the entropy profile.
