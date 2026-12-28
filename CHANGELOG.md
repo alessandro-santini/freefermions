@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A project logo in `docs/images/`, with light and dark variants, shown at the
+  top of the README and of the documentation index.
+
 ## 0.3.0 - 2026-12-28
 
 ### Changed
