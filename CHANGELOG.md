@@ -15,6 +15,11 @@
   `xx(state)`, `zz(state)` and `magnetization_z(state)` in
   `freefermions.correlators`. `xx` and `zz` return the matrix, or one element
   with `xx(state, i, j)`.
+- `freefermions.thermodynamics`, with `log_partition_function`, `free_energy`,
+  `internal_energy`, `entropy` and `specific_heat` of a quadratic Hamiltonian,
+  functions of `(H, beta)` for any `beta` from 0 to infinity. For periodic spin
+  chains, the same five functions with the prefix `projected_`, of
+  `(H_even, H_odd, beta)`, add the states of the two parity sectors. The formulas are derived in a new theory page.
 - The theory pages derive the covariance matrices of the thermal states and of
   the reduced states, its relation with the parity, the purity and the
   overlap, and its evolution in time.
@@ -29,6 +34,12 @@
 
 ### Changed
 
+- numba and scipy are now dependencies, so `pip install freefermions` gives the
+  compiled and parallel XX correlations and entropies. The installation is
+  larger, about 380 MB instead of 130 MB on macOS, and the first call of these
+  functions takes up to a few seconds to compile them. The extra `fast` is empty
+  and kept, so `freefermions[fast]` still installs. Without numba the same code
+  runs on numpy.
 - The colormap `freefermions.visualization.olive` starts from white. The
   figures of the examples have the standard look of matplotlib, with the data
   in olive, and the fits and the reference lines in black.
@@ -51,6 +62,18 @@
 - The docstrings of the XX correlations and of `SuddenQuench.evolve_to` use the
   notation of the theory pages: Γ is the matrix <γ_m γ_n> without its unit
   diagonal, and the eigenvectors of the post-quench Hamiltonian are R1.
+
+### Fixed
+
+- `import freefermions` failed when numba was installed but its LLVM library did
+  not load: now the numpy version runs, with a warning. This warning appears also
+  when the installed numba does not support the version of numpy.
+- `import freefermions` failed when no folder was writable for the compiled code,
+  as in some containers. Now the code is compiled in every process.
+- With numba, the process could stop on macOS when several Python threads
+  computed XX matrices or entropy profiles at the same time. These calls now run
+  one at a time. In a process started with `fork` they use one core, because the
+  threads of numba do not always work there.
 
 ## 0.4.3 - 2026-12-28
 

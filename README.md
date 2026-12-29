@@ -32,13 +32,6 @@ uv add freefermions
 pip install freefermions
 ```
 
-For large systems add the `fast` extra, which installs numba (see
-[Performance](#performance)):
-
-```bash
-uv add "freefermions[fast]"
-```
-
 ## Quick start
 
 ```python
@@ -91,17 +84,39 @@ print(result["xx"].shape)  # (51, 32, 32)
 
 ## Performance
 
-The XX correlation matrix needs one Pfaffian per pair of sites and dominates the
-cost. With the `fast` extra the Pfaffians are compiled with numba and computed
-in parallel; without it the same code runs on numpy.
+The most expensive quantities are the XX correlation matrix, which needs one
+Pfaffian per pair of sites, and the entropy profile, which needs the eigenvalues
+of one matrix per block. Both loops are compiled with
+[numba](https://numba.pydata.org) and run in parallel. The correlation of a
+single pair and the entropy of a single block are compiled too. Everything else
+is numpy.
 
 | XX matrix | numpy | numba (8 cores) |
 |---|---|---|
 | L = 64 | 0.6 s | 0.03 s |
 | L = 128 | 11.6 s | 0.8 s |
 
-The first call with numba in a new environment compiles the kernels, which takes
-a second or two.
+- **First call**: each of these functions is compiled the first time it is
+  called, which takes up to about three seconds. The compiled code is saved on
+  disk, so later sessions load it in about a tenth of a second.
+  Where no folder is writable, every new process compiles again:
+  `NUMBA_CACHE_DIR` sets another folder.
+- **Threads**: the parallel loops use all the cores. To use fewer, set the
+  environment variable `NUMBA_NUM_THREADS=4` before starting Python. Within this
+  limit, `numba.set_num_threads(2)` changes the number for the Python thread that
+  calls it. If several Python threads call the loops, they run one at a time. Do
+  not run parallel numba code of your own at the same time in another thread: on
+  macOS numba stops the process.
+- **Processes**: each worker of a `multiprocessing` pool started with `fork` uses
+  one core. On Python 3.14 this holds also for `forkserver`, if the main module
+  imports freefermions. A `fork` while another thread compiles numba code, yours
+  included, can leave the new process waiting forever: start the pool before the
+  threads, or use `spawn`.
+- **Without numba** the same code runs on numpy, with the same results within
+  rounding errors. This happens by itself when numba is missing or does not load,
+  in the second case with a warning. `freefermions.correlators.HAVE_NUMBA` tells
+  which version is running. Where numba cannot be installed, use
+  `pip install matplotlib numpy tqdm`, then `pip install --no-deps freefermions`.
 
 ## Examples
 
@@ -118,14 +133,24 @@ uv run python examples/example_ising.py
 ## Development
 
 ```bash
-uv sync               # library, test and lint tools (numpy code path)
+uv sync                     # library, test and lint tools
 uv run pre-commit install   # once: lint and format on every commit
 uv run pytest
 uv run ruff check && uv run ruff format --check
-uv sync --extra fast  # switch to the numba code path, then run pytest again
 ```
 
 The tests compare against exact diagonalization of small chains with QuTiP.
+
+These commands test the code compiled with numba. The numpy version must pass
+the same tests, in an environment without numba:
+
+```bash
+uv sync --no-install-package numba --no-install-package llvmlite
+uv run --no-sync pytest     # without --no-sync, uv installs numba again
+uv sync                     # back to numba
+```
+
+The CI runs both versions on Python 3.12 and 3.14.
 
 Build the documentation:
 
