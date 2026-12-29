@@ -170,6 +170,15 @@ def test_atol_bounds_the_error_at_the_final_time(atol):
     assert error < np.sqrt(5) * atol
 
 
+@pytest.mark.parametrize("rate", [1.0, 1e3])
+def test_a_very_long_evolution_ends(rate):
+    # the rounding errors of a long step must not make it be refused at any length
+    H, state0 = random_hamiltonian(3), GaussianState.random(3, rng=0)
+    c_ops = [(u * rate**0.5, v * rate**0.5) for u, v in random_jumps(3)]
+    state = mesolve([[H, lambda t: 1.0]], state0, [0.0, 1e10], c_ops).final_state
+    assert close(state.covariance, steadystate(H, c_ops).covariance, 1e-8)
+
+
 def test_piecewise_constant_protocol_is_exact():
     H0, H1 = random_hamiltonian(4), random_hamiltonian(4, seed=1)
     c_ops, tlist = as_pairs(random_jumps(4)), np.arange(5) * 0.3

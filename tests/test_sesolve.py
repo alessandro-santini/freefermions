@@ -48,6 +48,22 @@ def random_drive(L):
     ]
 
 
+# ---------- Order of the integrator: first, since the other tests are slow if it is wrong ----------
+def test_the_steps_are_of_fourth_order():
+    H, H_exact = random_drive(3)
+    state0 = GaussianState.random(3, rng=0)
+    rho0 = exact.gaussian_state(state0.covariance)
+    U = exact_propagators(H_exact, [0.0, 1.0], ARGS)[-1]
+    M = exact.covariance(U * rho0 * U.dag(), 3)
+    errors = []
+    for steps in (20, 40, 80):
+        options = {"max_step": 1 / steps, "atol": 1e3}  # atol is never reached: equal steps
+        state = sesolve(H, state0, [0.0, 1.0], args=ARGS, options=options).final_state
+        errors.append(np.abs(state.covariance - M).max())
+    assert 15 < errors[0] / errors[1] < 17
+    assert 15 < errors[1] / errors[2] < 17
+
+
 # ---------- Against exact evolution ----------
 @pytest.mark.parametrize("L", [1, 2, 3, 4])
 def test_random_time_dependent_hamiltonian_matches_qutip(L):
@@ -117,6 +133,13 @@ def test_constant_hamiltonian_gives_the_sudden_quench(H1_as_list):
         assert close(state.F, corr.F)
 
 
+def test_constant_hamiltonian_counts_the_time_from_the_first_point():
+    H, state0 = random_hamiltonian(3), GaussianState.random(3, rng=0)
+    expected = state0.evolve(H, 0.7).covariance
+    for form in (H, [H]):
+        assert close(sesolve(form, state0, [0.3, 1.0]).final_state.covariance, expected)
+
+
 @pytest.mark.parametrize("schedule", ["linear", "cosine"])
 def test_ramp_is_the_limit_of_the_midpoint_steps(schedule):
     L, T = 5, 1.5
@@ -136,22 +159,7 @@ def test_ramp_is_the_limit_of_the_midpoint_steps(schedule):
     assert 3.9 < errors[0] / errors[1] < 4.1  # order dt^2
 
 
-# ---------- Integrator ----------
-def test_the_steps_are_of_fourth_order():
-    H, H_exact = random_drive(3)
-    state0 = GaussianState.random(3, rng=0)
-    rho0 = exact.gaussian_state(state0.covariance)
-    U = exact_propagators(H_exact, [0.0, 1.0], ARGS)[-1]
-    M = exact.covariance(U * rho0 * U.dag(), 3)
-    errors = []
-    for steps in (20, 40, 80):
-        options = {"max_step": 1 / steps, "atol": 1e3}  # atol is never reached: equal steps
-        state = sesolve(H, state0, [0.0, 1.0], args=ARGS, options=options).final_state
-        errors.append(np.abs(state.covariance - M).max())
-    assert 15 < errors[0] / errors[1] < 17
-    assert 15 < errors[1] / errors[2] < 17
-
-
+# ---------- Length of the steps ----------
 @pytest.mark.parametrize("atol", [1e-4, 1e-7, 1e-10])
 def test_atol_bounds_the_error_at_the_final_time(atol):
     H, _ = random_drive(4)
@@ -190,6 +198,45 @@ def test_jump_that_is_not_a_point_of_tlist(jump, commuting):
     assert close(state.covariance, expected.covariance, 2e-8)
 
 
+def test_a_smooth_pulse_between_two_points_of_tlist():
+    # its width at half maximum is 0.035 of the interval
+    H0, H1 = random_hamiltonian(3), random_hamiltonian(3, seed=1)
+    state0 = GaussianState.random(3, rng=0)
+
+    def f(t):
+        return np.exp(-((t - 1.0) ** 2) / (2 * 0.03**2))
+
+    state = sesolve([H0, [H1, f]], state0, [0.0, 2.0]).final_state
+    H_exact = [exact_hamiltonian(H0), [exact_hamiltonian(H1), f]]
+    U = exact_propagators(H_exact, [0.0, 0.9, 1.0, 1.1, 2.0])[-1]
+    rho = U * exact.gaussian_state(state0.covariance) * U.dag()
+    assert close(state.covariance, exact.covariance(rho, 3), 2e-8)
+
+
+@pytest.mark.parametrize("start, stop", [(0.23, 0.33), (0.4, 0.6), (0.45, 0.55), (0.952, 0.96)])
+def test_two_jumps_between_two_points_of_tlist(start, stop):
+    H0, H1 = random_hamiltonian(3), random_hamiltonian(3, seed=1)
+    both = FermionicHamiltonian(H0.A + H1.A, H0.B + H1.B)
+    state0 = GaussianState.random(3, rng=0)
+    H = [H0, [H1, lambda t: start <= t < stop]]
+    state = sesolve(H, state0, [0.0, 1.0]).final_state
+    expected = state0.evolve(H0, start).evolve(both, stop - start).evolve(H0, 1.0 - stop)
+    assert close(state.covariance, expected.covariance, 2e-8)
+
+
+def test_the_rounding_errors_do_not_stop_the_evolution():
+    H0, H1 = random_hamiltonian(3), random_hamiltonian(3, seed=1)
+    state0 = GaussianState.random(3, rng=0)
+    # a constant function over a very long time: the phases are known up to about 1e-5
+    twice = FermionicHamiltonian(2 * H0.A, 2 * H0.B)
+    state = sesolve([H0, [H0, lambda t: 1.0]], state0, [0.0, 1e10]).final_state
+    assert close(state.covariance, state0.evolve(twice, 1e10).covariance, 1e-3)
+    # a late time, known up to 2e-6
+    late = sesolve([H0, [H1, lambda t: np.cos(t - 1e10)]], state0, [1e10, 1e10 + 1]).final_state
+    early = sesolve([H0, [H1, np.cos]], state0, [0.0, 1.0]).final_state
+    assert close(late.covariance, early.covariance, 1e-4)
+
+
 def test_a_long_evolution_stays_pure():
     H = [random_hamiltonian(2), [random_hamiltonian(2, seed=1), np.cos]]
     state0 = GaussianState.random(2, rng=0)
@@ -219,6 +266,36 @@ def test_the_forms_of_the_hamiltonian_are_equivalent():
     G = [sesolve(H, state0, [0, 1], args={"w": 2.0}).final_state.G for H in forms]
     for other in G[1:]:
         assert close(other, G[0])
+
+
+def test_each_function_receives_only_the_arguments_in_its_signature():
+    H0, H1 = random_hamiltonian(2), random_hamiltonian(2, seed=1)
+    state0 = GaussianState.random(2, rng=0)
+    received = {}
+
+    def f(t, w):
+        return np.cos(w * t)
+
+    def g(t, a, b=0.5):
+        return a * b * t
+
+    def everything(t, **kwargs):
+        received.update(kwargs)
+        return 1.0
+
+    def whole(t, w):
+        return H0 if w == 2.0 else H1
+
+    args = {"w": 2.0, "a": 0.3, "unused": 7}
+    H = [[H0, everything], [H1, f], [H1, g], [H1, np.sin]]
+    state = sesolve(H, state0, [0.0, 1.0], args=args).final_state
+    assert received == args
+    H = [H0, [H1, lambda t: np.cos(2 * t) + 0.15 * t + np.sin(t)]]
+    assert close(state.G, sesolve(H, state0, [0.0, 1.0]).final_state.G, 1e-8)
+    state = sesolve(whole, state0, [0.0, 1.0], args=args).final_state
+    assert close(state.G, state0.evolve(H0, 1.0).G)
+    with pytest.raises(TypeError, match="'w'"):
+        sesolve([[H1, f]], state0, [0.0, 1.0], args={"a": 0.3})
 
 
 def test_expectation_values_follow_the_form_of_e_ops():
@@ -323,7 +400,11 @@ def test_wrong_times(tlist, message):
         ([H2, H3], ValueError, "number of sites"),
         ([H2, [H3, np.cos]], ValueError, "number of sites"),
         (lambda t: H3, ValueError, "number of sites"),
-        (lambda t: H2.A, TypeError, "FermionicHamiltonian"),
+        (
+            lambda t: H2.A,
+            TypeError,
+            "^the function H must return a FermionicHamiltonian, got ndarray$",
+        ),
         ([[INFINITE, np.cos]], ValueError, "finite"),
         (H2.A, TypeError, "FermionicHamiltonian"),
         ([], ValueError, "empty"),
@@ -363,8 +444,10 @@ def test_wrong_observables(e_ops, error, message):
         ({"rtol": 1e-6}, "rtol"),
         ({"atol": 0.0}, "atol"),
         ({"atol": np.nan}, "atol"),
+        ({"atol": "x"}, "atol"),
         ({"max_step": -1.0}, "max_step"),
-        ({"progress_bar": "text"}, "progress_bar"),
+        ({"max_step": None}, "max_step"),
+        ({"progress_bar": "text"}, "progress_bar must be .*True.*False"),
     ],
 )
 def test_wrong_options(options, message):

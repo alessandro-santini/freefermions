@@ -148,7 +148,7 @@ Q_{dt} = e^{\Omega_2} e^{\Omega_1} ,
 r_\pm = \frac{1}{4} \pm \frac{\sqrt{3}}{6} .
 $$
 
-It is orthogonal for any $dt$. If $N(t)$ is constant during the step, $\Omega_1 = \Omega_2 = N dt / 2$ and the step is exact. This is the fourth-order commutator-free propagator with two exponentials of Alvermann and Fehske [1], eq. (38), which they write in terms of the Legendre coefficients of the generator. We derive its order by comparing the logarithms of $Q_{dt}$ and of the exact propagator of the step.
+It is orthogonal for any $dt$. If $N(t)$ is constant during the step, $\Omega_1 = \Omega_2 = N dt / 2$ and the step is exact. This is the fourth-order commutator-free propagator with two exponentials of Alvermann and Fehske [1]: eq. (38) in terms of the Legendre coefficients of the generator, and eq. (61) with the two Gauss points, where $r_\pm$ is written as $(3 \pm 2\sqrt{3})/12$. We derive its order by comparing the logarithms of $Q_{dt}$ and of the exact propagator of the step.
 
 Let $N_m$, $N'_m$ and $N''_m$ be the values of $N(t)$ and of its derivatives at $t_m$. The logarithm of the exact propagator is given by the Magnus expansion. Its first term is the integral of $N$ over the step, and the second one contains the commutators at two times:
 
@@ -197,13 +197,13 @@ $$
 = \| \tilde{Q}_2 - Q_2 \| + \| \tilde{Q}_1 - Q_1 \| .
 $$
 
-A step is accepted if its estimated error is smaller than $\mathtt{atol} \cdot dt / T$. The sum of the errors is then at most `atol`, and that of $M = Q M Q^T$ at most twice as large, because the singular values of $M$ do not exceed 1. The next length is $dt$ times $0.9 \, (\text{tolerance} / \text{error})^{1/4}$, and this factor is kept between 0.2 and 5. The first attempt is the whole interval between two points of `tlist`.
+A step is accepted if its estimated error is smaller than $\mathtt{atol} \cdot dt / T$. The sum of the errors is then at most `atol`, and that of $M = Q M Q^T$ at most twice as large, because the singular values of $M$ do not exceed 1. The next length is $dt$ times $0.9 \, (\text{tolerance} / \text{error})^{1/4}$, and this factor is kept between 0.2 and 5. No step is longer than the option `max_step`, by default $T/100$, or than the distance from the next point of `tlist`.
 
 This has three consequences:
 
-- where $H$ is constant the difference vanishes and there is a single step between two points of `tlist`. If $H$ is constant by pieces and jumps only at points of `tlist`, the evolution is exact for any `atol`;
+- where $H$ is constant the difference vanishes, and every step is accepted. If $H$ is constant by pieces and jumps only at points of `tlist`, the evolution is exact for any `atol`;
 - if $H$ jumps at another time, the steps become shorter and shorter until the jump is inside a step of negligible length. A jump between one end of a step and the nearest of its Gauss points would not change any of the values that are used. For this reason $N(t)$ is computed also next to the two ends, and compared with the polynomial of third degree through the four Gauss points of the two halves: a difference that is not small makes the step shorter;
-- a pulse shorter than the distance between the points where $N(t)$ is computed can still be missed. The option `max_step` limits the length of the steps.
+- a pulse that falls between two of the points where $N(t)$ is computed is skipped. In units of the step these points are 0, 0.106, 0.211, 0.394, 0.606, 0.789, 0.894 and 1, and the largest distance between two of them is 0.21. With the default `max_step` only pulses shorter than $0.0021 \, T$ can be skipped. Their beginning and their end should be points of `tlist`, or `max_step` not longer than the pulse.
 
 ### Rounding errors
 
@@ -214,6 +214,8 @@ Q + \frac{1}{2} Q \, (1 - Q^T Q) .
 $$
 
 If $Q = O \, (1 + S)$, with $O$ orthogonal and $S$ symmetric and small, this matrix is $O \, (1 + S) \left( 1 - S - \frac{1}{2} S^2 \right) = O \left( 1 - \frac{3}{2} S^2 - \frac{1}{2} S^3 \right)$: the deviation becomes quadratic, below the machine precision. This costs two products of matrices, out of more than 30 for one step. A pure state then stays pure for any number of steps. The other rounding errors, which rotate $Q$ and do not change the purity, still add up.
+
+The rounding errors limit also the estimate of the error of a step. Those of $N \, dt$, and those of the time $t$ in $N(t)$, are proportional to $dt$, as the largest error accepted in a step: over a very long time, or at a very late one, they would exceed it at any length. An estimate at the level of these errors is therefore taken as zero, and the step is accepted. The final error is then larger than `atol`: with couplings of order one, about $10^{-5}$ for $T = 10^{10}$.
 
 ## References
 

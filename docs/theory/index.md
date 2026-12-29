@@ -9,7 +9,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace.
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
 - [Correlations](correlations.md): Wick's theorem, spin correlations, entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
-- [Time evolution](time-evolution.md): quenches and ramps, and the evolution of the covariance matrix of any Gaussian state, and Hamiltonians that depend on time.
+- [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, and Hamiltonians that depend on time.
 - [Open systems](open-systems.md): the Lindblad equation with loss and gain of fermions, its solution and its steady state, and the decay of a spin.
 
 ## Conventions
