@@ -156,6 +156,11 @@ class FermionicHamiltonian:
         Its eigenvalues come in pairs ±ε_k. The eigenvectors with the eigenvalues
         ε_k >= 0 are the columns of the matrix with blocks U and V.
 
+        The energies are the singular values of a real L x L matrix, A - B if A and
+        B are real, and its singular vectors give the modes: see the theory page on the
+        Hamiltonians. Those below 2L times the machine precision times the largest one
+        are set to zero. The cost is O(L^3).
+
         Returns
         -------
         energies : np.ndarray

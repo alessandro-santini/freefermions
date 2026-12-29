@@ -108,6 +108,90 @@ $$
 
 are $2m$ orthonormal vectors, so that $R$ is unitary. The library builds the modes of the zero-energy subspace as such pairs.
 
+### Computing the modes
+
+The library finds the modes from a real $L \times L$ matrix, which gives them as exact pairs $w_k$, $\bar{w}_k$ also when the $\varepsilon_k$ are zero or very small. For an eigenvector $w = (u, v)$ with the eigenvalue $\varepsilon$ we define $\phi = u + v$ and $\psi = u - v$, so that $u = (\phi + \psi)/2$ and $v = (\phi - \psi)/2$. The sum and the difference of the two halves of $\mathcal{H} w = \varepsilon w$ are
+
+$$
+\begin{aligned}
+(A - B^*) u + (B - A^*) v &= \varepsilon \phi , \\
+(A + B^*) u + (B + A^*) v &= \varepsilon \psi .
+\end{aligned}
+$$
+
+We insert $u$ and $v$. In the first equation the coefficient of $\phi$ is $\frac{1}{2} (A - A^* + B - B^*) = i \, \mathrm{Im}(A + B)$, and that of $\psi$ is $\frac{1}{2} (A + A^* - B - B^*) = \mathrm{Re}(A - B)$. In the same way for the second equation, hence
+
+$$
+\begin{aligned}
+i \, \mathrm{Im}(A + B) \, \phi + \mathrm{Re}(A - B) \, \psi &= \varepsilon \phi , \\
+\mathrm{Re}(A + B) \, \phi + i \, \mathrm{Im}(A - B) \, \psi &= \varepsilon \psi .
+\end{aligned}
+$$
+
+**Real $A$ and $B$.** This is the case of all the models of the library. Then $A$ is symmetric, and with $\mathcal{C} = A - B$ we have $\mathcal{C}^T = A + B$. The two equations become
+
+$$
+\mathcal{C} \, \psi = \varepsilon \phi ,
+\qquad
+\mathcal{C}^T \phi = \varepsilon \psi .
+$$
+
+They are the equations of the singular value decomposition $\mathcal{C} = \sum_k \varepsilon_k \, \phi_k \psi_k^T$: the energies are the singular values of $\mathcal{C}$, which are not negative, and the singular vectors $\phi_k$ and $\psi_k$ are two orthonormal bases of real vectors. The modes are
+
+$$
+w_k = \frac{1}{2} \begin{pmatrix} \phi_k + \psi_k \\ \phi_k - \psi_k \end{pmatrix},
+\qquad
+\bar{w}_k = \frac{1}{2} \begin{pmatrix} \phi_k - \psi_k \\ \phi_k + \psi_k \end{pmatrix}.
+$$
+
+The partner has the same $\phi_k$ and the opposite $\psi_k$. The scalar products are
+
+$$
+w_k^\dagger w_q = \frac{1}{2} \left( \phi_k^T \phi_q + \psi_k^T \psi_q \right) = \delta_{kq} ,
+\qquad
+\bar{w}_k^\dagger w_q = \frac{1}{2} \left( \phi_k^T \phi_q - \psi_k^T \psi_q \right) = 0 ,
+$$
+
+for any value of the $\varepsilon_k$. The matrix $R$ is therefore unitary, with no special treatment of the zero modes.
+
+**Complex $A$ and $B$.** We multiply the second equation by $-i$ and write both of them for the vector $z = (\phi, -i\psi)$:
+
+$$
+i \, \mathcal{T} z = \varepsilon z ,
+\qquad
+\mathcal{T} = \begin{pmatrix} \mathrm{Im}(A + B) & \mathrm{Re}(A - B) \\ -\mathrm{Re}(A + B) & \mathrm{Im}(A - B) \end{pmatrix}.
+$$
+
+The matrix $\mathcal{T}$ is real. It is also antisymmetric, because $\mathrm{Im} \, A$ and $B$ are antisymmetric and $\mathrm{Re} \, A$ is symmetric. An orthogonal matrix $O$ brings it to the form that it has for real $A$ and $B$,
+
+$$
+O^T \mathcal{T} O = \begin{pmatrix} 0 & \mathcal{C} \\ -\mathcal{C}^T & 0 \end{pmatrix},
+$$
+
+with $\mathcal{C}$ real. To find $O$, we take one row of $\mathcal{T}$ at a time, and reflect the space of the indices that follow it so that only the first of the elements after the diagonal remains. The reflections are the matrices $1 - 2 r r^T$ with $r$ a unit vector, and they do not change the rows already treated. At the end the only elements different from zero are those between two consecutive indices, that is between an even and an odd one. With the even indices first and the odd ones after them the matrix has the form above.
+
+From the singular value decomposition $\mathcal{C} = \sum_k \varepsilon_k \, f_k g_k^T$ we obtain the eigenvectors
+
+$$
+z_k = O \begin{pmatrix} f_k \\ -i g_k \end{pmatrix},
+\qquad
+i \, \mathcal{T} z_k
+= O \begin{pmatrix} \mathcal{C} g_k \\ -i \, \mathcal{C}^T f_k \end{pmatrix}
+= \varepsilon_k z_k ,
+$$
+
+and from them $\phi_k$, $\psi_k$ and $w_k$. The partner $\bar{w} = (v^*, u^*)$ has $\phi^*$ in place of $\phi$ and $-\psi^*$ in place of $\psi$, hence $z^*$ in place of $z$. Since $w^\dagger w' = \frac{1}{2} (\phi^\dagger \phi' + \psi^\dagger \psi') = \frac{1}{2} z^\dagger z'$ and $O$ is real and orthogonal,
+
+$$
+w_k^\dagger w_q = \frac{1}{2} \left( f_k^T f_q + g_k^T g_q \right) = \delta_{kq} ,
+\qquad
+\bar{w}_k^\dagger w_q = \frac{1}{2} \left( f_k^T f_q - g_k^T g_q \right) = 0 ,
+$$
+
+again for any value of the $\varepsilon_k$.
+
+The computed energies have an error of the order of the machine precision times the largest $\varepsilon_k$. The library sets to zero those below $2L$ times this value.
+
 ## Jordan-Wigner transformation
 
 We map spins to fermions with

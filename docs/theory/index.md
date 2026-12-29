@@ -4,7 +4,7 @@ The library computes the ground states and the thermal states of spin chains tha
 
 ## Pages
 
-- [Hamiltonians](hamiltonians.md): quadratic Hamiltonians, the Bogoliubov transformation, zero modes, and the Jordan-Wigner transformation.
+- [Hamiltonians](hamiltonians.md): quadratic Hamiltonians, the Bogoliubov transformation, zero modes, the computation of the modes, and the Jordan-Wigner transformation.
 - [Models](models.md): the XY chain, the long-range Kitaev chain, periodic boundaries and parity.
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace.
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
@@ -38,6 +38,9 @@ The library computes the ground states and the thermal states of spin chains tha
 | $R$, $E$ | matrix of all the eigenvectors of $\mathcal{H}$, and diagonal matrix of its eigenvalues | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
 | $\eta_k$, $n_k$ | quasiparticle operators, and their occupations $\eta^\dagger_k \eta_k$ | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
 | $\lvert 0 \rangle$ | Bogoliubov vacuum | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
+| $\phi_k$, $\psi_k$ | sum and difference of the two halves of $w_k$ | [Hamiltonians](hamiltonians.md#computing-the-modes) |
+| $\mathcal{C}$ | real $L \times L$ matrix whose singular values are the $\varepsilon_k$, $A - B$ for real $A$ and $B$ | [Hamiltonians](hamiltonians.md#computing-the-modes) |
+| $\mathcal{T}$, $O$ | $\mathcal{H}$ as a real antisymmetric matrix, and the orthogonal matrix that gives $\mathcal{C}$ from it | [Hamiltonians](hamiltonians.md#computing-the-modes) |
 | $\sigma^x_i$, $\sigma^y_i$, $\sigma^z_i$, $\sigma^\pm_i$ | Pauli matrices of the site $i$, and $\sigma^\pm_i = (\sigma^x_i \pm i \sigma^y_i)/2$ | [Hamiltonians](hamiltonians.md#jordan-wigner-transformation) |
 | $K_i$ | Jordan-Wigner string, $\prod_{k<i} \sigma^z_k$ | [Hamiltonians](hamiltonians.md#jordan-wigner-transformation) |
 | $J^x_i$, $J^y_i$, $h_i$ | couplings and field of the XY chain | [Models](models.md#xy-chain) |
