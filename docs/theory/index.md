@@ -1,14 +1,14 @@
 # Theory
 
-The library computes the ground states of spin chains that map to free fermions, their spin correlations and entanglement entropy, and the evolution of these quantities after a quench or along a ramp. The states are fermionic Gaussian states, so that every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites. These pages define the quantities and derive the formulas that the library uses.
+The library computes the ground states and the thermal states of spin chains that map to free fermions, the reduced states of a part of the chain, their spin correlations and entanglement entropy, and the evolution of pure and mixed states, for example after a quench or along a ramp. The states are fermionic Gaussian states, so that every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites. These pages define the quantities and derive the formulas that the library uses.
 
 ## Pages
 
 - [Hamiltonians](hamiltonians.md): quadratic Hamiltonians, the Bogoliubov transformation, zero modes, and the Jordan-Wigner transformation.
 - [Models](models.md): the XY chain, the long-range Kitaev chain, periodic boundaries and parity.
-- [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states.
+- [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace.
 - [Correlations](correlations.md): Wick's theorem, spin correlations and entanglement entropy.
-- [Time evolution](time-evolution.md): quenches and ramps.
+- [Time evolution](time-evolution.md): quenches and ramps, and the evolution of the covariance matrix of any Gaussian state.
 
 ## Conventions
 
@@ -53,13 +53,19 @@ The library computes the ground states of spin chains that map to free fermions,
 | $\rho$, $W$, $Z(W)$ | Gaussian state, the matrix that defines it, and its normalization | [Gaussian states](gaussian-states.md#gaussian-states) |
 | $\pm z_q$, $w_q$ | eigenvalues of $W$, and eigenvectors with the eigenvalues $-z_q$ | [Gaussian states](gaussian-states.md#gaussian-states) |
 | $d_q$ | fermionic modes of a Gaussian state | [Gaussian states](gaussian-states.md#gaussian-states) |
+| $\pm\lambda_q$ | eigenvalues of $\Gamma$, or of $\Gamma_\ell$ for a block; $\lambda_q$ is a singular value of $M$ or of $M_\ell$ | [Gaussian states](gaussian-states.md#covariance-matrices-of-states) |
+| $\gamma$, $D$ | column vector of the $\gamma_m$, and matrix of the relation $\Psi = D \gamma$ | [Gaussian states](gaussian-states.md#occupations-of-the-quasiparticles) |
+| $y_k$ | components of $w_k$ on the Majorana operators, $2 D^\dagger w_k$ | [Gaussian states](gaussian-states.md#occupations-of-the-quasiparticles) |
 | $\beta$ | inverse temperature | [Gaussian states](gaussian-states.md#gaussian-states) |
+| $I$, $\gamma_I$, $M_I$ | set of indices of Majorana operators, their ordered product, and block of $M$ | [Gaussian states](gaussian-states.md#overlap) |
+| $\mathcal{M}$ | $4L \times 4L$ matrix whose Pfaffian gives the overlap of two states | [Gaussian states](gaussian-states.md#overlap) |
+| $\mathcal{S}$, $\rho_{\mathcal{S}}$, $M_{\mathcal{S}}$ | set of sites, their reduced state, and its covariance matrix | [Gaussian states](gaussian-states.md#partial-trace) |
 | $f_r$, $Y$ | linear combinations of the $\gamma_m$, and matrix of their averages | [Correlations](correlations.md#wicks-theorem) |
 | $\mathrm{Pf}$ | Pfaffian | [Correlations](correlations.md#wicks-theorem) |
 | $d$ | distance $j - i$ of two spins | [Correlations](correlations.md#spin-correlations) |
 | $\ell$, $S_\ell$ | number of sites of a block, and its entropy | [Correlations](correlations.md#entanglement-entropy) |
 | $M_\ell$, $\Gamma_\ell$ | restrictions of $M$ and $\Gamma$ to the block | [Correlations](correlations.md#entanglement-entropy) |
-| $\pm\lambda_q$, $p_q$ | eigenvalues of $\Gamma_\ell$, and $p_q = (1 + \lambda_q)/2$ | [Correlations](correlations.md#entanglement-entropy) |
+| $p_q$ | probability that the mode $q$ is empty, $(1 + \lambda_q)/2$ | [Correlations](correlations.md#entanglement-entropy) |
 | $\rho_\ell$, $W_\ell$ | reduced density matrix of the block, and the matrix that defines it | [Correlations](correlations.md#reduced-density-matrix) |
 | $i_0$, $\tilde{c}_i$ | first site of a block, and fermions of the block alone | [Correlations](correlations.md#other-blocks-and-the-string) |
 | $H_0$, $H_1$ | Hamiltonians before and after a quench, or at the ends of a ramp | [Time evolution](time-evolution.md) |
@@ -68,3 +74,4 @@ The library computes the ground states of spin chains that map to free fermions,
 | $T$, $s$, $dt$ | duration, schedule and time step of a ramp | [Time evolution](time-evolution.md) |
 | $\eta_k(t)$, $U(t)$, $V(t)$ | quasiparticles whose vacuum is $\lvert \psi(t) \rangle$, and their matrices | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $\mathcal{U}(t)$ | propagator | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
+| $Q(t)$ | propagator on the Majorana operators, real and orthogonal | [Time evolution](time-evolution.md#evolution-of-the-covariance-matrix) |
