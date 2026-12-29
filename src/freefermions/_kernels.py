@@ -190,27 +190,27 @@ def _entropy_profile(G, F, sizes):
 
 
 @njit(cache=_CACHE)
-def _project_site(M, j, x):
+def _project_site(M, j, o):
     """
-    Covariance matrix after a measurement of the site j that gave σ^z_j = x, +1 or -1. In place.
+    Covariance matrix after a measurement of the site j that gave σ^z_j = o, +1 or -1. In place.
 
     For p and q different from a = 2j and b = 2j+1
 
-        M_pq -> M_pq + x (M_pb M_qa - M_pa M_qb) / (1 + x M_ab)
+        M_pq -> M_pq + o (M_pb M_qa - M_pa M_qb) / (1 + o M_ab)
 
-    and the site j is left without correlations: its rows and columns vanish, except M_ab = x.
-    The matrix stays exactly antisymmetric. The denominator is twice the probability of x.
+    and the site j is left without correlations: its rows and columns vanish, except M_ab = o.
+    The matrix stays exactly antisymmetric. The denominator is twice the probability of o.
     """
     a, b = 2 * j, 2 * j + 1
     column_a = M[:, a].copy()
-    column_b = M[:, b] * (x / (1 + x * M[a, b]))
+    column_b = M[:, b] * (o / (1 + o * M[a, b]))
     column_a[a : b + 1] = 0
     column_b[a : b + 1] = 0
     M += np.outer(column_b, column_a) - np.outer(column_a, column_b)
     M[a : b + 1, :] = 0
     M[:, a : b + 1] = 0
-    M[a, b] = x
-    M[b, a] = -x
+    M[a, b] = o
+    M[b, a] = -o
 
 
 @njit(cache=_CACHE)

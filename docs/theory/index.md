@@ -8,7 +8,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Models](models.md): the XY chain, the long-range Kitaev chain, periodic boundaries and parity.
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace.
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
-- [Correlations](correlations.md): Wick's theorem, spin correlations and entanglement entropy.
+- [Correlations](correlations.md): Wick's theorem, spin correlations, entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
 - [Time evolution](time-evolution.md): quenches and ramps, and the evolution of the covariance matrix of any Gaussian state.
 - [Measurements](measurements.md): the state after a measurement of the occupation of a site, and the sampling of all the sites.
 
@@ -76,6 +76,10 @@ The library computes the ground states and the thermal states of spin chains tha
 | $p_q$ | probability that the mode $q$ is empty, $(1 + \lambda_q)/2$ | [Correlations](correlations.md#entanglement-entropy) |
 | $\rho_\ell$, $W_\ell$ | reduced density matrix of the block, and the matrix that defines it | [Correlations](correlations.md#reduced-density-matrix) |
 | $i_0$, $\tilde{c}_i$ | first site of a block, and fermions of the block alone | [Correlations](correlations.md#other-blocks-and-the-string) |
+| $S_\alpha$ | Rényi entropy of order $\alpha$ | [Correlations](correlations.md#renyi-entropies) |
+| $x_q$ | ratio of the two probabilities of the mode $q$, $(1 - p_q)/p_q$ | [Correlations](correlations.md#renyi-entropies) |
+| $\mathcal{A}$, $\mathcal{B}$ | two sets of sites | [Correlations](correlations.md#mutual-information) |
+| $f$, $\mathcal{N}$, $\sigma_j$ | fidelity of two states, the matrix that gives it, and its singular values | [Correlations](correlations.md#fidelity) |
 | $H_0$, $H_1$ | Hamiltonians before and after a quench, or at the ends of a ramp | [Time evolution](time-evolution.md) |
 | $\mathcal{H}_1$ | Bogoliubov-de Gennes matrix of $H_1$ | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $\lvert \psi(t) \rangle$ | state at the time $t$ | [Time evolution](time-evolution.md) |
@@ -83,8 +87,8 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\eta_k(t)$, $U(t)$, $V(t)$ | quasiparticles whose vacuum is $\lvert \psi(t) \rangle$, and their matrices | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $\mathcal{U}(t)$ | propagator | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $Q(t)$ | propagator on the Majorana operators, real and orthogonal | [Time evolution](time-evolution.md#evolution-of-the-covariance-matrix) |
-| $x_i$ | outcome of the measurement of $\sigma^z_i$, 1 or $-1$ | [Measurements](measurements.md) |
-| $\Pi_i$ | projector on the states with $\sigma^z_i = x_i$ | [Measurements](measurements.md#state-after-a-measurement) |
+| $o_i$ | outcome of the measurement of $\sigma^z_i$, 1 or $-1$ | [Measurements](measurements.md) |
+| $\Pi_i$ | projector on the states with $\sigma^z_i = o_i$ | [Measurements](measurements.md#state-after-a-measurement) |
 | $\rho'$, $M'$ | state after a measurement, and its covariance matrix | [Measurements](measurements.md) |
 | $X(u)$ | matrix with the free element $u$ whose Pfaffian gives the averages in $\rho'$ | [Measurements](measurements.md#state-after-a-measurement) |
-| $M_x$ | covariance matrix of the state with all the outcomes $x_0, \dots, x_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |
+| $M_o$ | covariance matrix of the state with all the outcomes $o_0, \dots, o_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |

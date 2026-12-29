@@ -29,12 +29,12 @@ def measure_occupation(
 
     The outcome is 1 with the probability <n_i>, which is `state.G[i, i].real`, and 0 otherwise.
     For the spin chain it is a measurement of σ^z_i = 1 - 2 n_i: the outcome 1 is a spin down. With
-    x = ±1 the value of σ^z_i, a = 2i and b = 2i+1, the covariance matrix after the measurement is
+    o = ±1 the value of σ^z_i, a = 2i and b = 2i+1, the covariance matrix after the measurement is
 
-        M_pq + x (M_pb M_qa - M_pa M_qb) / (1 + x M_ab)
+        M_pq + o (M_pb M_qa - M_pa M_qb) / (1 + o M_ab)
 
     for p and q different from a and b, while the rows and the columns a and b vanish, except
-    M_ab = x. The cost is O(L^2). As in QuTiP, the outcome comes before the new state.
+    M_ab = o. The cost is O(L^2). As in QuTiP, the outcome comes before the new state.
 
     Precision: after an outcome of probability p the errors of the elements of M, about 1e-16 to
     1e-15, are divided by p. For p = 1e-7 the new state is exact up to about 1e-9 to 1e-8, and its
