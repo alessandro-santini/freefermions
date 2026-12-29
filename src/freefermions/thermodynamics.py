@@ -464,9 +464,9 @@ def _shift(levels: _Levels, energy: float) -> _Levels:
     return entropy, mean + energy, variance
 
 
-def _join(first: _Levels, second: _Levels, beta: float, rounding: float) -> _Levels:
+def _compare(first: _Levels, second: _Levels, beta: float, rounding: float) -> tuple[float, float]:
     """
-    Union of two sets of levels.
+    Distance of the mean energies of two sets of levels, and logarithm of the ratio of their weights.
 
     Mean energies that differ by less than their error are taken as equal: at very large beta the
     difference would decide which set is occupied, and would give a specific heat. They are sums of
@@ -475,8 +475,13 @@ def _join(first: _Levels, second: _Levels, beta: float, rounding: float) -> _Lev
     distance = second[1] - first[1]
     if abs(distance) <= 4 * rounding:
         distance = 0.0
-    # logarithm of the ratio of the weights, from ln Z = S - beta E for each set
-    log_ratio = second[0] - first[0] - (beta * distance if distance else 0.0)
+    # from ln Z = S - beta E for each set
+    return distance, second[0] - first[0] - (beta * distance if distance else 0.0)
+
+
+def _join(first: _Levels, second: _Levels, beta: float, rounding: float) -> _Levels:
+    """Union of two sets of levels."""
+    distance, log_ratio = _compare(first, second, beta, rounding)
     if math.isinf(log_ratio):
         return first if log_ratio < 0 else second
     minus_log_p, minus_log_q = np.logaddexp(0.0, [log_ratio, -log_ratio]).tolist()
