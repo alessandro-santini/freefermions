@@ -3,7 +3,7 @@
 Symbols defined in other pages:
 
 - $c_i$ are the fermionic operators on the $L$ sites of the chain, $A$ and $B$ are the matrices of the quadratic Hamiltonian $H$, and $\mathcal{H}$ is its Bogoliubov-de Gennes matrix: see [Quadratic Hamiltonians](hamiltonians.md#quadratic-hamiltonians).
-- $\Psi$ is the column vector of the $c_i$ and the $c^\dagger_i$, $\eta_k = w_k^\dagger \Psi$ are the quasiparticle operators, with the energies $\varepsilon_k$, $\bar{w}$ is the partner of a vector $w$, $R$ is the matrix of all the eigenvectors of $\mathcal{H}$, and $E$ the diagonal matrix of its eigenvalues: see [Bogoliubov transformation](hamiltonians.md#bogoliubov-transformation).
+- $\Psi$ is the column vector of the $c_i$ and the $c^\dagger_i$, $\eta_k = w_k^\dagger \Psi$ are the quasiparticle operators, with the energies $\varepsilon_k$ and the vacuum $|0\rangle$, $\bar{w}$ is the partner of a vector $w$, $R$ is the matrix of all the eigenvectors of $\mathcal{H}$, and $E$ the diagonal matrix of its eigenvalues: see [Bogoliubov transformation](hamiltonians.md#bogoliubov-transformation).
 - $C$ is the matrix of the correlations of $\Psi$: see [Correlation matrices](gaussian-states.md#correlation-matrices).
 - $\gamma_m$ are the Majorana operators, $M$ is their covariance matrix and $\Gamma = i M$: see [Covariance matrix](gaussian-states.md#covariance-matrix).
 - $P$ is the fermion parity, and $\langle P \rangle = \mathrm{Pf} \, M$: see [Parity](gaussian-states.md#parity).
@@ -43,7 +43,7 @@ $$
 H(t) = [1 - s(t)] \, H_0 + s(t) \, H_1 ,
 $$
 
-where $s$ goes from 0 to 1. It is given to `sesolve` as a list of pairs, a Hamiltonian and its coefficient. We take $s = t/T$ and a final field of 1.5, and compute how far the final energy is from that of the ground state of $H_1$:
+where $s$ goes from 0 to 1. It is given to `sesolve` as a list of pairs, a Hamiltonian and its coefficient. With $H_0$ and the initial state of the quench above, we take $s = t/T$ and a final field of 1.5, and compute how far the final energy is from that of the ground state of $H_1$:
 
 ```python
 H1 = XYHamiltonian(64, Jx=1.0, Jy=0.0, hz=1.5, pbc=False)
@@ -94,7 +94,23 @@ i \frac{d}{dt} \, w(t)^\dagger \Psi
 = \left[ H(t) , \, w(t)^\dagger \Psi \right] ,
 $$
 
-where the last step uses the [Heisenberg equations](#heisenberg-equations). If $w = w_k$, this operator is $\eta_k$ at $t = 0$. The factor 2 is the same as in the energy $2 \varepsilon_k$ of one quasiparticle.
+where the last step uses the [Heisenberg equations](#heisenberg-equations). The factor 2 is the same as in the energy $2 \varepsilon_k$ of one quasiparticle.
+
+An operator that evolves together with the state obeys the same equation. Let $\mathcal{V}(t)$ be the propagator of the many-body states, $i \, d\mathcal{V}/dt = H(t) \, \mathcal{V}$ with $\mathcal{V}(0) = 1$. For any constant operator $X$,
+
+$$
+i \frac{d}{dt} \left( \mathcal{V} X \mathcal{V}^\dagger \right)
+= H(t) \, \mathcal{V} X \mathcal{V}^\dagger - \mathcal{V} X \mathcal{V}^\dagger H(t)
+= \left[ H(t) , \, \mathcal{V} X \mathcal{V}^\dagger \right] .
+$$
+
+For $X = w^\dagger \Psi$ the two operators are equal at $t = 0$, hence at all times:
+
+$$
+\mathcal{V}(t) \; w^\dagger \Psi \; \mathcal{V}(t)^\dagger = \left( \mathcal{U}(t) \, w \right)^\dagger \Psi .
+$$
+
+If the initial state is the vacuum $|0\rangle$ of the $\eta_k = w_k^\dagger \Psi$, the state at the time $t$ is $\mathcal{V}(t) |0\rangle$, and $\mathcal{V}(t) \, \eta_k \, \mathcal{V}(t)^\dagger$ annihilates it: it is the vacuum of the quasiparticles with the vectors $\mathcal{U}(t) \, w_k$.
 
 The partners evolve in the same way: from $\mathcal{H} \bar{w} = -\overline{\mathcal{H} w}$, if $w(t)$ is a solution, so is $\bar{w}(t)$, that is $\mathcal{U}(t) \, \bar{w} = \overline{\mathcal{U}(t) \, w}$.
 
@@ -123,7 +139,9 @@ The state stays Gaussian: with $\rho(t) = e^{-iHt} \rho \, e^{iHt}$ the operator
 $$
 1 + \Gamma(t) = 4 \, D^\dagger \, \mathcal{U}(t) \, D \, (1 + \Gamma) \, D^\dagger \, \mathcal{U}(t)^\dagger D
 = Q(t) \, (1 + \Gamma) \, Q(t)^\dagger ,
-\qquad
+$$
+
+$$
 Q(t) = 2 \, D^\dagger \, \mathcal{U}(t) \, D .
 $$
 
@@ -136,10 +154,17 @@ $$
 For a constant Hamiltonian, whose eigenvectors $w_k$ and $\bar{w}_k$ have the components $y_k$ and $y^*_k$ on the Majorana operators, $\mathcal{U}(t) = R e^{-2iEt} R^\dagger$ gives
 
 $$
-Q_{mn}(t) = \mathrm{Re} \sum_k e^{-2 i \varepsilon_k t} \, y_{mk} \, y^*_{nk} ,
+Q(t) = 2 D^\dagger R \, e^{-2iEt} R^\dagger D
+= \frac{1}{2} \sum_k \left( e^{-2 i \varepsilon_k t} \, y_k y_k^\dagger + e^{2 i \varepsilon_k t} \, y^*_k y_k^T \right) ,
 $$
 
-which is exact and does not need a time step. In the computer the phases $\varepsilon_k t$ have a relative rounding error of the order of the machine precision, about $10^{-16}$, and the computed matrix is orthogonal only up to the square of $10^{-16} \max_k \varepsilon_k t$: a pure state loses purity visibly when $\max_k \varepsilon_k t$ is larger than about $10^9$. In exact arithmetic the singular values of $M$ do not change, hence neither does the purity of the state. Since $Q(t)$ is continuous and $Q(0) = 1$, its determinant is 1, and the parity $\langle P \rangle = \mathrm{Pf} (Q M Q^T) = \det Q \; \mathrm{Pf} \, M$ is conserved.
+since the columns of $2 D^\dagger R$ are the $y_k$ and the $y^*_k$. The two terms are complex conjugate of each other:
+
+$$
+Q_{mn}(t) = \mathrm{Re} \sum_k e^{-2 i \varepsilon_k t} \, y_{mk} \, y^*_{nk} .
+$$
+
+This is exact and does not need a time step. In the computer the phases $2 \varepsilon_k t$ have a relative rounding error of about $10^{-16}$, and the error of $M$ is of the order of $10^{-16} \max_k \varepsilon_k t$. The vectors $y_k / \sqrt{2}$ and $y^*_k / \sqrt{2}$ are orthonormal, so that $Q$ is orthogonal for any real phases, also those with an error: the singular values of $M$ do not change, and a pure state stays pure at any time. Since $Q(t)$ is continuous and $Q(0) = 1$, its determinant is 1, and the parity $\langle P \rangle = \mathrm{Pf} (Q M Q^T) = \det Q \; \mathrm{Pf} \, M$ is conserved.
 
 ## Hamiltonians that depend on time
 
@@ -276,14 +301,7 @@ $$
 
 Since $\mathcal{U}_T \bar{w} = \overline{\mathcal{U}_T w}$, the partner $\bar{w}_k$ has the eigenvalue $e^{+i \theta_k}$. As for a constant Hamiltonian, one vector $w_k$ from each of the $L$ pairs defines the quasiparticle $\eta_k = w_k^\dagger \Psi$.
 
-Let $\mathcal{V}(t)$ be the propagator of the many-body states, $|\psi(t)\rangle = \mathcal{V}(t) |\psi(t_0)\rangle$, and $\mathcal{V}$ its value after one period. From $i \, d\mathcal{V}(t)/dt = H(t) \mathcal{V}(t)$, the operator $\mathcal{V}(t) \, \eta_k \, \mathcal{V}(t)^\dagger$ obeys
-
-$$
-i \frac{d}{dt} \left( \mathcal{V}(t) \, \eta_k \, \mathcal{V}(t)^\dagger \right)
-= \left[ H(t) , \, \mathcal{V}(t) \, \eta_k \, \mathcal{V}(t)^\dagger \right] .
-$$
-
-In the [evolution of the quasiparticles](#evolution-of-the-quasiparticles) we found that $(\mathcal{U}(t) \, w_k)^\dagger \Psi$, with $\mathcal{U}(t)$ the propagator from $t_0$ to $t$, solves the same equation. The two operators are equal at $t = t_0$, hence at all times, and after one period
+Let $\mathcal{V}$ be the propagator of the many-body states over one period. From the [evolution of the quasiparticles](#evolution-of-the-quasiparticles), with $t_0$ in the place of 0,
 
 $$
 \mathcal{V} \, \eta_k \, \mathcal{V}^\dagger = \left( \mathcal{U}_T \, w_k \right)^\dagger \Psi = e^{i \theta_k} \, \eta_k ,
@@ -358,11 +376,10 @@ In a range of $2 J t_1$ around $\pi$ the two modes remain, at a distance from 0 
 
 ### Many periods
 
-The vectors $y_k / \sqrt{2}$ and $y^*_k / \sqrt{2}$ are an orthonormal basis of eigenvectors of $Q_T$, with the eigenvalues $e^{-i \theta_k}$ and $e^{i \theta_k}$. The power $n$ of $Q_T$ has the same eigenvectors and the powers of the eigenvalues, and the terms of $y_k$ and $y^*_k$ are complex conjugate of each other:
+The vectors $y_k / \sqrt{2}$ and $y^*_k / \sqrt{2}$ are an orthonormal basis of eigenvectors of $Q_T$, with the eigenvalues $e^{-i \theta_k}$ and $e^{i \theta_k}$. The power $n$ of $Q_T$ has the same eigenvectors and the powers of the eigenvalues, hence, as for a [constant Hamiltonian](#evolution-of-the-covariance-matrix),
 
 $$
 \left( Q_T^n \right)_{ml}
-= \frac{1}{2} \sum_k \left( e^{-i n \theta_k} \, y_{mk} \, y^*_{lk} + e^{i n \theta_k} \, y^*_{mk} \, y_{lk} \right)
 = \mathrm{Re} \sum_k e^{-i n \theta_k} \, y_{mk} \, y^*_{lk} .
 $$
 

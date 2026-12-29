@@ -1,6 +1,6 @@
 # Performance
 
-Times for an open Ising chain, on an Apple M3 with 8 cores:
+Times with numba for an open Ising chain, on an Apple M3 with 8 cores:
 
 | | L = 100 | L = 200 |
 |---|---|---|
@@ -8,7 +8,7 @@ Times for an open Ising chain, on an Apple M3 with 8 cores:
 | Ground state, complex A and B | 6.8 ms | 32 ms |
 | Entropy profile | 16 ms | 0.17 s |
 | XX matrix | 0.09 s | 2.8 s |
-| Quench, 100 times | 0.04 s | 0.19 s |
+| Quench, 100 points of `tlist` | 0.04 s | 0.19 s |
 | Ramp, T = 10 | 2.8 s | 15 s |
 
 The field goes from 2 to 0.5 in the quench and in the ramp. The times include the

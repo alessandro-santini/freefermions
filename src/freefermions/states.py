@@ -579,9 +579,9 @@ class GaussianState:
         Majorana operators, where h is `H.bdg_matrix`. It is computed from the eigenvectors of H,
         so that there is no time step, and t can be negative. The cost is O(L^3).
 
-        The result is exact up to rounding errors. Those of the phases make Q deviate from an
-        orthogonal matrix by about (ε |h| t)^2, where ε is the machine precision and |h| the
-        largest energy: a pure state loses purity visibly for |h| t above about 1e9.
+        The result is exact up to rounding errors. Those of the phases give M an error of about
+        ε |h| t, where ε is the machine precision and |h| the largest energy. Q is orthogonal for
+        any phases, so that a pure state stays pure also at long times.
 
         With periodic boundaries H must be the Hamiltonian of the parity sector of the state.
 

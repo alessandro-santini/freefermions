@@ -58,6 +58,9 @@ What is different in the new functions:
   times must increase. `state0.evolve(H1, t)` accepts any time.
 - A ramp has no `dt`: `sesolve` chooses the steps from the option `atol`, and its
   integrator is of fourth order instead of second.
+- With `e_ops` the states are not stored, as in QuTiP, and `final_state` is `None`:
+  `options={"store_final_state": True}` keeps the last one. The times are in
+  `result.times`.
 - The progress bar is off by default: `options={"progress_bar": True}`.
 - A single XX or ZZ correlation is a `float`, no longer a complex number. The
   arrays of a state are read-only.
@@ -114,14 +117,15 @@ Other changes that can break a program:
 ### Changed
 
 - numba and scipy are now dependencies, so `pip install freefermions` gives the
-  compiled and parallel code. The installation is larger, about 380 MB instead of
-  130 MB on macOS, and the first call of each compiled function takes up to a few
-  seconds. The extra `fast` is empty and kept, so `freefermions[fast]` still
-  installs. Without numba the same code runs on numpy.
-- For L = 100 and 200 the XX matrix is about three times faster, and the modes of
-  the models six or seven times.
-- Of matrices A and B that are not exactly symmetric, the Hermitian part of A and
-  the antisymmetric part of B are used, and no longer the lower triangle.
+  compiled and parallel code. The installation is larger, and the first call of
+  each compiled function takes up to a few seconds. The extra `fast` is empty and
+  kept, so `freefermions[fast]` still installs. Without numba the same code runs
+  on numpy.
+- For L = 100 and 200 the XX matrix is 1.5 to 3 times faster, depending on the
+  version of Python, and the modes of the models six or seven times.
+- If A is not exactly Hermitian, or B not exactly antisymmetric, the Hermitian
+  part of A and the antisymmetric part of B are used, and no longer the lower
+  triangle.
 - The couplings and the field of the models can be any real numbers, also from
   numpy.
 - The colormap `freefermions.visualization.olive` starts from white.
