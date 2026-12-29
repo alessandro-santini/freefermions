@@ -75,9 +75,73 @@ def test_renyi_entropy_at_special_values():
 
 def test_zero_modes_carry_the_entropy_ln_2():
     state = GaussianState.thermal(XYHamiltonian(6, 1.0, 1.0, 0.0), np.inf)  # two zero modes
-    # below alpha = 1 the rounding errors of the pure modes are amplified
-    for alpha, tol in ((0, 1e-12), (0.5, 1e-6), (1, 1e-12), (2, 1e-12), (np.inf, 1e-12)):
-        assert close(qi.entropy_renyi(state, alpha), 2 * np.log(2), tol)
+    for alpha in ALPHAS:
+        assert close(qi.entropy_renyi(state, alpha), 2 * np.log(2))
+
+
+def test_renyi_entropy_decreases_with_alpha():
+    # 20 pure and 20 mixed modes, rotated so that no element of M is exact
+    lam = np.append(np.ones(20), np.linspace(0, 0.99, 20))
+    p = (1 + lam[20:]) / 2
+    O = np.linalg.qr(np.random.default_rng(0).normal(size=(80, 80)))[0]
+    state = GaussianState.from_covariance(O @ np.kron(np.diag(lam), [[0, 1], [-1, 0]]) @ O.T)
+    alphas = [0, 0.001, 0.05, 0.3, 0.5, 0.9, 1, 1.1, 2, 10, np.inf]
+    entropies = np.array([qi.entropy_renyi(state, alpha) for alpha in alphas])
+    assert np.all(np.diff(entropies) < 1e-11)
+    assert close(entropies[0], 20 * np.log(2))
+    for alpha, entropy in zip(alphas[1:6], entropies[1:6], strict=True):
+        assert close(entropy, np.sum(np.log(p**alpha + (1 - p) ** alpha)) / (1 - alpha))
+
+
+# ---------- Modes that are almost pure ----------
+def product_state(*lam):
+    return GaussianState.from_covariance(np.kron(np.diag(lam), [[0, 1], [-1, 0]]))
+
+
+@pytest.mark.parametrize("distance", [1e-9, 1e-11, 1e-12])
+def test_a_mode_that_is_almost_pure_is_mixed(distance):
+    # is_pure is True for the last two, but the distance is far above the rounding errors
+    lam1, lam2 = 1 - distance, 0.3
+    p1, p2 = (1 - lam1) / 2, (1 - lam2) / 2
+    state = product_state(lam1)
+    S = 2 * np.log1p(np.sqrt(p1) / np.sqrt(1 - p1)) + np.log1p(-p1)
+    assert np.isclose(qi.entropy_renyi(state, 0.5), S, rtol=1e-3, atol=0)
+    assert close(qi.entropy_renyi(state, 0), np.log(2))
+    assert close(qi.entanglement_spectrum(state), np.log((1 - p1) / p1), 1e-3)
+    expected = np.sqrt(p1 * p2) + np.sqrt((1 - p1) * (1 - p2))
+    assert close(qi.fidelity(state, product_state(lam2)), expected, 1e-9)
+    assert close(qi.fidelity(product_state(lam2), state), expected, 1e-9)
+
+
+@pytest.mark.parametrize("distance", [2e-14, 0.0, -1e-9])
+def test_a_mode_that_is_pure_up_to_rounding_is_pure(distance):
+    state, other = product_state(1 - distance, 0.5), product_state(0.3, 0.5)
+    for alpha in (0.1, 0.5):
+        S = np.log(0.75**alpha + 0.25**alpha) / (1 - alpha)
+        assert close(qi.entropy_renyi(state, alpha), S)
+    assert close(qi.entropy_renyi(state, 0), np.log(2))
+    assert close(qi.entanglement_spectrum(state)[0], np.log(3))
+    assert qi.entanglement_spectrum(state)[1] == np.inf
+    # M is used as it is given, with its distance of at most 1e-9
+    assert close(qi.fidelity(state, other), np.sqrt(0.65), 1e-9)
+
+
+def test_cold_thermal_state_of_a_long_chain():
+    # is_pure is True, and z_k = 2 beta e_k goes from 24 to 48
+    H = XYHamiltonian(400, 1.0, 0.0, 3.0, pbc=False)
+    beta1, beta2 = 5.99, 0.5
+    cold, warm = GaussianState.thermal(H, beta1), GaussianState.thermal(H, beta2)
+    assert cold.is_pure
+
+    def log_Z(beta):
+        return np.logaddexp(beta * H.energies, -beta * H.energies).sum()
+
+    log_f = log_Z((beta1 + beta2) / 2) - (log_Z(beta1) + log_Z(beta2)) / 2
+    assert abs(np.log(qi.fidelity(cold, warm)) - log_f) < 1e-5
+    assert abs(qi.entropy_renyi(cold, 0.5) - 2 * log_Z(beta1 / 2) + log_Z(beta1)) < 1e-4
+    z, expected = qi.entanglement_spectrum(cold), 2 * beta1 * np.sort(H.energies)
+    assert np.abs(z - expected)[expected < 28].max() < 0.05
+    assert np.all(np.isinf(z[expected > 32]))
 
 
 @pytest.mark.parametrize("L", [4, 400])
@@ -293,6 +357,15 @@ def test_invalid_bases_raise(base):
         qi.entropy_vn(state, base)
     with pytest.raises(ValueError, match="base"):
         qi.entropy_mutual(state, 0, 1, base)
+
+
+@pytest.mark.parametrize("sel", [None, 0.5, [0, 1.0], ["a"]])
+def test_mutual_information_rejects_sites_that_are_not_integers(sel):
+    state = GaussianState.random(4, rng=0)
+    with pytest.raises(TypeError, match="selA must be"):
+        qi.entropy_mutual(state, sel, 3)
+    with pytest.raises(TypeError, match="selB must be"):
+        qi.entropy_mutual(state, 3, sel)
 
 
 def test_fidelity_needs_the_same_number_of_sites():
