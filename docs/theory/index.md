@@ -63,6 +63,7 @@ The library computes the ground states of spin chains that map to free fermions,
 | $\rho_\ell$, $W_\ell$ | reduced density matrix of the block, and the matrix that defines it | [Correlations](correlations.md#reduced-density-matrix) |
 | $i_0$, $\tilde{c}_i$ | first site of a block, and fermions of the block alone | [Correlations](correlations.md#other-blocks-and-the-string) |
 | $H_0$, $H_1$ | Hamiltonians before and after a quench, or at the ends of a ramp | [Time evolution](time-evolution.md) |
+| $\mathcal{H}_1$ | Bogoliubov-de Gennes matrix of $H_1$ | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $\lvert \psi(t) \rangle$ | state at the time $t$ | [Time evolution](time-evolution.md) |
 | $T$, $s$, $dt$ | duration, schedule and time step of a ramp | [Time evolution](time-evolution.md) |
 | $\eta_k(t)$, $U(t)$, $V(t)$ | quasiparticles whose vacuum is $\lvert \psi(t) \rangle$, and their matrices | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |

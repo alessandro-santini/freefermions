@@ -68,7 +68,7 @@ $$
 E_{\text{Ising}} - E_{\text{Kitaev}} = -\frac{1}{4 h^2} \sum_{i<j<k} J_{ij} J_{jk} J_{ik} + O(J^4 / h^3) ,
 $$
 
-and the two energies differ from the third order on. When neither condition holds, that is when $\alpha$ is not large and the couplings are comparable with the field, the density of fermions is finite and the terms that are dropped are not small. There the two are distinct models, with the same parity symmetry and the same limit of nearest-neighbour couplings.
+and the two energies differ from the third order on. When neither condition holds, that is when $\alpha$ is not large and there is no strong positive field, the density of fermions is finite and the terms that are dropped are not small. There the two are distinct models, with the same parity symmetry and the same limit of nearest-neighbour couplings.
 
 ## Periodic boundaries and parity
 
@@ -183,12 +183,12 @@ $$
 \varepsilon(k) = \sqrt{ \left[ h - (J^x + J^y) \cos k \right]^2 + (J^x - J^y)^2 \sin^2 k } .
 $$
 
-The parity of the vacuum follows from the momenta with $k = -k$ modulo $2\pi$. We assume that no $\varepsilon(k)$ vanishes. A momentum $k \neq 0, \pi$ forms a pair with $-k$. With $n_k = c^\dagger_k c_k$, the terms of the pair are
+The parity of the vacuum follows from the momenta with $k = -k$ modulo $2\pi$. We assume that no $\varepsilon(k)$ vanishes. A momentum $k \neq 0, \pi$ forms a pair with $-k$. The terms of the pair are
 
 $$
-2 A(k) (n_k + n_{-k} - 1) + 2 B(k) \, c^\dagger_k c^\dagger_{-k} + 2 B(k)^* \, c_{-k} c_k .
+2 A(k) (c^\dagger_k c_k + c^\dagger_{-k} c_{-k} - 1) + 2 B(k) \, c^\dagger_k c^\dagger_{-k} + 2 B(k)^* \, c_{-k} c_k .
 $$
 
-They vanish on the two states with one fermion and have the eigenvalues $\pm 2 \varepsilon(k)$ on the states with zero and two fermions: in the vacuum each pair holds an even number of fermions. For $k = 0$ and $k = \pi$ the pairing vanishes and the term is $A(k) (2 n_k - 1)$, so that the vacuum holds the fermion $c_k$ if $A(k) < 0$. The momentum $k = 0$ is allowed in the odd sector, and $k = \pi$ in the odd sector for even $L$ and in the even sector for odd $L$. The vacuum is therefore odd when an odd number of these momenta has $A(k) < 0$, and even otherwise.
+They vanish on the two states with one fermion and have the eigenvalues $\pm 2 \varepsilon(k)$ on the states with zero and two fermions: in the vacuum each pair holds an even number of fermions. For $k = 0$ and $k = \pi$ the pairing vanishes and the term is $A(k) (2 c^\dagger_k c_k - 1)$, so that the vacuum holds the fermion $c_k$ if $A(k) < 0$. The momentum $k = 0$ is allowed in the odd sector, and $k = \pi$ in the odd sector for even $L$ and in the even sector for odd $L$. The vacuum is therefore odd when an odd number of these momenta has $A(k) < 0$, and even otherwise.
 
 For example, in the Ising chain with $J^x = J > 0$, $J^y = 0$, $h > 0$ and even $L$, the vacuum of the even sector is even. In the odd sector $A(\pi) = h + J > 0$ and $A(0) = h - J$: the vacuum is odd for $h < J$. For $h > J$ it is even, and the lowest state of the odd sector holds the quasiparticle with $k = 0$, at the energy $E_0 + 2 (h - J)$.

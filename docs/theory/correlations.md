@@ -102,17 +102,17 @@ where $\Gamma$ is the antisymmetric $2d \times 2d$ matrix of the two-point funct
 
 ### Derivation of the correlations
 
-For $i \neq j$, $\sigma^z_i \sigma^z_j = (1 - 2 n_i)(1 - 2 n_j)$ with $n_i = c^\dagger_i c_i$, and Wick's theorem for the four operators $c^\dagger_i, c_i, c^\dagger_j, c_j$ gives
+For $i \neq j$, $\sigma^z_i \sigma^z_j = (1 - 2 c^\dagger_i c_i)(1 - 2 c^\dagger_j c_j)$, and Wick's theorem for the four operators $c^\dagger_i, c_i, c^\dagger_j, c_j$ gives
 
 $$
-\langle n_i n_j \rangle
+\langle c^\dagger_i c_i c^\dagger_j c_j \rangle
 = \langle c^\dagger_i c_i \rangle \langle c^\dagger_j c_j \rangle
 - \langle c^\dagger_i c^\dagger_j \rangle \langle c_i c_j \rangle
 + \langle c^\dagger_i c_j \rangle \langle c_i c^\dagger_j \rangle
 = G_{ii} G_{jj} + |F_{ij}|^2 - |G_{ij}|^2 ,
 $$
 
-since $\langle c^\dagger_i c^\dagger_j \rangle = F^*_{ij}$, $\langle c_i c_j \rangle = -F_{ij}$, $\langle c^\dagger_i c_j \rangle = G^*_{ij}$ and $\langle c_i c^\dagger_j \rangle = -G_{ij}$. Then $\langle \sigma^z_i \sigma^z_j \rangle = 1 - 2 G_{ii} - 2 G_{jj} + 4 \langle n_i n_j \rangle$ is the formula above.
+since $\langle c^\dagger_i c^\dagger_j \rangle = F^*_{ij}$, $\langle c_i c_j \rangle = -F_{ij}$, $\langle c^\dagger_i c_j \rangle = G^*_{ij}$ and $\langle c_i c^\dagger_j \rangle = -G_{ij}$. Then $\langle \sigma^z_i \sigma^z_j \rangle = 1 - 2 G_{ii} - 2 G_{jj} + 4 \langle c^\dagger_i c_i c^\dagger_j c_j \rangle$ is the formula above.
 
 For the XX correlations, the product $a_j b_j = i (c_j + c^\dagger_j)(c^\dagger_j - c_j)$ is equal to $i (1 - 2 c^\dagger_j c_j)$, that is $\sigma^z_j = -i a_j b_j$. From the [Jordan-Wigner section](hamiltonians.md#jordan-wigner-transformation) $\sigma^x_i = a_i K_i$, hence for $i < j$
 
