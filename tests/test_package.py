@@ -1,6 +1,15 @@
+import builtins
+import os
+import runpy
+import subprocess
+import sys
 from importlib.metadata import version
 
+import numpy as np
+import pytest
+
 import freefermions
+from freefermions import _kernels, correlators
 
 
 def test_version_comes_from_the_package_metadata():
@@ -12,3 +21,42 @@ def test_public_api():
         assert hasattr(freefermions, name), name
     assert not hasattr(freefermions, "correlation_functions")  # legacy alias, removed in 0.3.0
     assert not hasattr(freefermions, "version")  # importlib helper must not leak
+
+
+@pytest.mark.parametrize("name", ["HAVE_NUMBA", "_pfaffian_numpy", "pfaffian"])
+def test_kernels_keep_their_old_import_path(name):
+    assert getattr(correlators, name) is getattr(_kernels, name)
+
+
+@pytest.mark.parametrize(
+    "error, warns",
+    [
+        (ModuleNotFoundError("No module named 'numba'", name="numba"), False),
+        (ImportError("Numba needs NumPy 2.5 or less"), True),
+        (OSError("Could not find/load shared object file"), True),
+    ],
+)
+def test_numpy_path_when_numba_does_not_load(monkeypatch, recwarn, error, warns):
+    original_import = builtins.__import__
+
+    def import_without_numba(name, *args, **kwargs):
+        if name == "numba":
+            raise error
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", import_without_numba)
+    kernels = runpy.run_path(_kernels.__file__)
+    assert not kernels["HAVE_NUMBA"]
+    assert np.isclose(kernels["pfaffian"](np.array([[0, 2], [-2, 0]])), 2)
+    assert [str(error) in str(w.message) for w in recwarn] == [True] * warns
+
+
+def test_numba_without_a_writable_cache_folder():
+    # The only locator left never finds a folder for the kernels, as in a read-only installation.
+    env = {**os.environ, "NUMBA_CACHE_LOCATOR_CLASSES": "IPythonCacheLocator"}
+    code = f"""
+from freefermions.correlators import HAVE_NUMBA, pfaffian
+assert HAVE_NUMBA == {_kernels.HAVE_NUMBA}
+assert abs(pfaffian([[0, 2], [-2, 0]]) - 2) < 1e-12
+"""
+    subprocess.run([sys.executable, "-c", code], env=env, check=True)

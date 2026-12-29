@@ -1,5 +1,85 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `GaussianState`: a fermionic Gaussian state, pure or mixed, described by the
+  covariance matrix of its Majorana operators. It is built with `ground`,
+  `thermal` (also at zero temperature, `beta=np.inf`), `from_correlations`,
+  `from_covariance` or `random`, and it has the data `L`, `covariance`, `G`,
+  `F`, `is_pure`, `parity_expectation`, `purity()` and `overlap(other)`. The
+  methods `ptrace(sel)`, the partial trace of the fermions, and `evolve(H, t)`
+  return a new state: a state cannot be modified.
+- `expect(oper, state)`, the expectation value of a quadratic observable, and
+  `xx(state)`, `zz(state)` and `magnetization_z(state)` in
+  `freefermions.correlators`. `xx` and `zz` return the matrix, or one element
+  with `xx(state, i, j)`.
+- `freefermions.thermodynamics`, with `log_partition_function`, `free_energy`,
+  `internal_energy`, `entropy` and `specific_heat` of a quadratic Hamiltonian,
+  functions of `(H, beta)` for any `beta` from 0 to infinity. For periodic spin
+  chains, the same five functions with the prefix `projected_`, of
+  `(H_even, H_odd, beta)`, add the states of the two parity sectors. The formulas are derived in a new theory page.
+- `freefermions.quantum_info`, functions of a `GaussianState`: `entropy_vn`,
+  `entropy_renyi`, `entropy_mutual`, `entanglement_spectrum`, `fidelity` (not
+  squared, as in QuTiP) and `entropy_profile`, the entropies of the first l
+  sites. The entropy of a part of the chain is `entropy_vn(state.ptrace(sites))`.
+  The theory pages derive the formulas.
+- The theory pages derive the covariance matrices of the thermal states and of
+  the reduced states, its relation with the parity, the purity and the
+  overlap, and its evolution in time.
+- `freefermions.visualization.COLORS`, a dictionary from the name of a color to
+  its hex value, for the curves of a plot.
+
+### Removed
+
+- **Breaking:** `use_style()` and the constants `PAPER`, `INK`, `GREY` and
+  `RULE` of `freefermions.visualization`. The colors for the curves are now in
+  `COLORS`, and the look of the plots is left to matplotlib.
+
+### Changed
+
+- numba and scipy are now dependencies, so `pip install freefermions` gives the
+  compiled and parallel XX correlations and entropies. The installation is
+  larger, about 380 MB instead of 130 MB on macOS, and the first call of these
+  functions takes up to a few seconds to compile them. The extra `fast` is empty
+  and kept, so `freefermions[fast]` still installs. Without numba the same code
+  runs on numpy.
+- The colormap `freefermions.visualization.olive` starts from white. The
+  figures of the examples have the standard look of matplotlib, with the data
+  in olive, and the fits and the reference lines in black.
+- The theory page derives the formulas it states, in the conventions of the
+  library: the Bogoliubov transformation and the zero modes, the
+  Jordan-Wigner identities, the matrices of the XY chain, the boundary bond
+  and the momenta of each parity sector, the correlation matrices of the
+  vacuum, Wick's theorem and the Pfaffian, the entropy of a block, and the
+  time evolution. It defines the covariance matrix of the Majorana operators
+  and the Gaussian states, says which results hold for mixed states, and
+  describes the spin chain that the long-range Kitaev chain solves exactly,
+  with open and with periodic boundaries. In the evolution formula the matrix
+  of the eigenvectors of the Bogoliubov-de Gennes matrix is now called R (it
+  was W). No other formula and no code changed.
+- The theory is divided into several pages, with a table of the symbols.
+- The numerical kernels (the Pfaffian, the entropy and the XX loop) are in the
+  private module `freefermions._kernels`. The results do not change, and
+  `pfaffian` and `HAVE_NUMBA` are still imported from
+  `freefermions.correlators`.
+- The docstrings of the XX correlations and of `SuddenQuench.evolve_to` use the
+  notation of the theory pages: Γ is the matrix <γ_m γ_n> without its unit
+  diagonal, and the eigenvectors of the post-quench Hamiltonian are R1.
+
+### Fixed
+
+- `import freefermions` failed when numba was installed but its LLVM library did
+  not load: now the numpy version runs, with a warning. This warning appears also
+  when the installed numba does not support the version of numpy.
+- `import freefermions` failed when no folder was writable for the compiled code,
+  as in some containers. Now the code is compiled in every process.
+- With numba, the process could stop on macOS when several Python threads
+  computed XX matrices or entropy profiles at the same time. These calls now run
+  one at a time. In a process started with `fork` they use one core, because the
+  threads of numba do not always work there.
+
 ## 0.4.3 - 2026-12-28
 
 ### Fixed

@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, qutip-alignment]
   pull_request:
-    branches: [main]
+    branches: [main, qutip-alignment]
 
 jobs:
   test:
@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install
-        run: uv sync --locked ${{ matrix.numba && '--extra fast' || '' }}
+        run: uv sync --locked ${{ !matrix.numba && '--no-install-package numba --no-install-package llvmlite' || '' }}
       - name: Check that the intended code path is active
         run: uv run --no-sync python -c "import freefermions.correlators as c; assert c.HAVE_NUMBA == ${{ matrix.numba && 'True' || 'False' }}, c.HAVE_NUMBA"
       - name: Lint

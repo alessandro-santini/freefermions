@@ -124,3 +124,98 @@ def entropy(psi, ell):
 def evolve(H, psi, t):
     """exp(-i H t) |psi>."""
     return (-1j * t * H).expm() * psi
+
+
+def thermal_state(H, beta):
+    """
+    exp(-beta H) / Tr exp(-beta H), also for beta = inf.
+
+    The levels closer than 1e-9 to the lowest one are taken as degenerate with it.
+    """
+    energies, states = np.linalg.eigh(H.full())
+    gaps = energies - energies[0]
+    gaps[gaps < 1e-9] = 0.0
+    weights = (gaps == 0).astype(float) if np.isinf(beta) else np.exp(-beta * gaps)
+    rho = (states * weights) @ states.conj().T / weights.sum()
+    return qt.Qobj(rho, dims=H.dims)
+
+
+def majorana_ops(L):
+    """The operators a_0, b_0, a_1, b_1, ... with a_j = c_j + c†_j and b_j = i (c†_j - c_j)."""
+    return [op for c in fermion_ops(L) for op in (c + c.dag(), 1j * (c.dag() - c))]
+
+
+def covariance(state, L):
+    """M[m, n] = <g_m g_n> / i for m != n, for a ket or a density matrix."""
+    g = majorana_ops(L)
+    M = np.zeros((2 * L, 2 * L))
+    for m in range(2 * L):
+        for n in range(m):
+            M[m, n] = qt.expect(g[m] * g[n], state).imag
+    return M - M.T
+
+
+def gaussian_state(M):
+    """
+    Density matrix of the Gaussian state with covariance matrix M.
+
+    Each pair of eigenvalues +-x of iM gives a mode d, empty with probability (1 + x) / 2,
+    and rho is the product over the modes of [1 + x (d d† - d† d)] / 2.
+    """
+    L = len(M) // 2
+    g = majorana_ops(L)
+    values, vectors = np.linalg.eigh(1j * M)  # ascending: the first L are the -x
+    rho = qt.qeye([2] * L)
+    for x, w in zip(-values[:L], vectors[:, :L].T, strict=True):
+        d = sum(w[m] * g[m] for m in range(2 * L)) / np.sqrt(2)
+        rho = rho * (1 + x * (d * d.dag() - d.dag() * d)) / 2
+    return rho
+
+
+def fermionic_ptrace(rho, sites, L):
+    """
+    Reduced density matrix of the fermions of some sites, on a chain of these sites alone.
+
+    It has the same averages as rho for all the products of the Majorana operators of the sites.
+    """
+    g = [op.full() for op in majorana_ops(L)]
+    small = [op.full() for op in majorana_ops(len(sites))]
+    kept = [g[2 * site + k] for site in sites for k in (0, 1)]
+    reduced = 0
+    for bits in range(2 ** len(kept)):
+        product, product_small = np.eye(2**L), np.eye(2 ** len(sites))
+        for m in range(len(kept)):
+            if bits >> m & 1:
+                product, product_small = product @ kept[m], product_small @ small[m]
+        average = np.trace(rho.full() @ product.conj().T)
+        reduced = reduced + average * product_small / 2 ** len(sites)
+    return qt.Qobj(reduced, dims=[[2] * len(sites)] * 2)
+
+
+def levels_by_parity(H, L):
+    """The eigenvalues of H in the even and in the odd sector of P = prod_i Z_i."""
+    parity = qt.tensor([qt.sigmaz()] * L).diag().real
+    matrix = H.full()
+    return tuple(
+        np.linalg.eigvalsh(matrix[np.ix_(parity == sign, parity == sign)]) for sign in (1, -1)
+    )
+
+
+def thermodynamics(levels, beta):
+    """
+    ln Z, <H>, entropy and specific heat of a system with the given energy levels, also for beta = inf.
+
+    The levels closer than 1e-9 to the lowest one are taken as degenerate with it.
+    """
+    lowest = min(levels)
+    gaps = np.array(levels) - lowest
+    gaps[gaps < 1e-9] = 0.0
+    if np.isinf(beta):
+        degeneracy = np.log(np.sum(gaps == 0))
+        return -beta * lowest, lowest, degeneracy, 0.0
+    weights = np.exp(-beta * gaps)
+    log_z = np.log(weights.sum())
+    p = weights / weights.sum()
+    gap = p @ gaps
+    heat = (beta * np.sqrt(p @ (gaps - gap) ** 2)) ** 2
+    return log_z - beta * lowest, lowest + gap, log_z + beta * gap, heat

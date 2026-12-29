@@ -9,139 +9,26 @@ transformation matrices, including:
 
 The XX correlator is computed using the Pfaffian method, which properly
 accounts for the Jordan-Wigner string.
+
+The functions `xx`, `zz`, `magnetization_z` and `expect` act on a GaussianState,
+pure or mixed.
 """
+
+import operator
 
 import numpy as np
 
+from ._kernels import (
+    HAVE_NUMBA,  # noqa: F401  its public place is here
+    _entropy,
+    _entropy_profile,
+    _fixed_permutation,
+    _pfaffian_numpy,  # noqa: F401  used by the tests
+    _xx_matrix,
+    pfaffian,
+)
 from .core import FermionicHamiltonian
-
-try:  # optional accelerator: pip install numba scipy
-    import scipy  # noqa: F401  numba needs scipy's LAPACK and aborts without it
-    from numba import njit, prange
-
-    HAVE_NUMBA = True
-except ImportError:
-    HAVE_NUMBA = False
-    prange = range
-
-    def njit(*args, **kwargs):
-        return lambda f: f
-
-
-def _pfaffian_numpy(A):
-    """In-place Parlett-Reid Pfaffian with numpy slice operations."""
-    n = A.shape[0]
-    if n % 2:
-        return 0j
-    pf = 1.0 + 0j
-    for k in range(0, n - 1, 2):
-        pivot = k + 1 + np.abs(A[k + 1 :, k]).argmax()
-        if pivot != k + 1:  # swap rows and columns k+1 <-> pivot, flips the sign
-            A[[k + 1, pivot], :] = A[[pivot, k + 1], :]
-            A[:, [k + 1, pivot]] = A[:, [pivot, k + 1]]
-            pf = -pf
-        if A[k + 1, k] == 0:
-            return 0j
-        pf *= A[k, k + 1]
-        if k + 2 < n:
-            tau = A[k, k + 2 :] / A[k, k + 1]
-            col = A[k + 2 :, k + 1]
-            A[k + 2 :, k + 2 :] += np.outer(tau, col) - np.outer(col, tau)
-    return pf
-
-
-@njit(cache=True)
-def _pfaffian_loops(A):
-    """Same algorithm as _pfaffian_numpy with explicit loops, for numba."""
-    n = A.shape[0]
-    if n % 2:
-        return 0j
-    pf = 1.0 + 0j
-    for k in range(0, n - 1, 2):
-        pivot = k + 1
-        for r in range(k + 2, n):
-            if abs(A[r, k]) > abs(A[pivot, k]):
-                pivot = r
-        if pivot != k + 1:
-            for idx in range(n):
-                A[k + 1, idx], A[pivot, idx] = A[pivot, idx], A[k + 1, idx]
-            for idx in range(n):
-                A[idx, k + 1], A[idx, pivot] = A[idx, pivot], A[idx, k + 1]
-            pf = -pf
-        if A[k + 1, k] == 0:
-            return 0j
-        pf *= A[k, k + 1]
-        tau = A[k, k + 2 :] / A[k, k + 1]
-        col = A[k + 2 :, k + 1].copy()
-        n_rest = n - k - 2
-        for r in range(n_rest):  # rank-2 update of the upper triangle ...
-            row = A[k + 2 + r, k + 2 :]
-            for c in range(r + 1, n_rest):
-                row[c] += tau[r] * col[c] - col[r] * tau[c]
-        for r in range(n_rest):  # ... mirrored into the lower one
-            for c in range(r + 1, n_rest):
-                A[k + 2 + c, k + 2 + r] = -A[k + 2 + r, k + 2 + c]
-    return pf
-
-
-_pfaffian_inplace = _pfaffian_loops if HAVE_NUMBA else _pfaffian_numpy
-
-
-def _fixed_permutation(n):
-    # prange hands each thread one contiguous chunk, but the cost per item grows
-    # like size^3: a fixed (seeded) shuffle spreads the expensive items over all threads.
-    return np.random.default_rng(0).permutation(n)
-
-
-@njit(parallel=True, cache=True)
-def _xx_matrix(Gamma, rows, cols):
-    """<sigma^x_i sigma^x_j> for the site pairs (rows[p], cols[p]), rows[p] < cols[p]."""
-    XX = np.eye(Gamma.shape[0] // 2, dtype=np.complex128)
-    for p in prange(rows.size):
-        i, j = rows[p], cols[p]
-        # operators (b_i, a_{i+1}, b_{i+1}, ..., a_j): contiguous indices 2i+1..2j
-        Gamma_sub = Gamma[2 * i + 1 : 2 * j + 1, 2 * i + 1 : 2 * j + 1]
-        value = (-1j) ** (j - i) * _pfaffian_inplace((Gamma_sub - Gamma_sub.T) / 2)
-        XX[i, j] = value
-        XX[j, i] = value
-    return XX
-
-
-@njit(cache=True)
-def _entropy(G, F, ell):
-    """Entanglement entropy of sites [0, ell) from the stored correlators G, F."""
-    G_sub, F_sub, I = G[:ell, :ell], F[:ell, :ell], np.eye(ell)
-
-    # 2 ell x 2 ell Majorana covariance matrix of the subsystem
-    cov = np.empty((2 * ell, 2 * ell), dtype=np.complex128)
-    cov[:ell, :ell] = -1j * (G_sub - G_sub.T + F_sub - F_sub.conj())
-    cov[:ell, ell:] = -I + G_sub + G_sub.T - F_sub - F_sub.conj()
-    cov[ell:, :ell] = I - G_sub - G_sub.T - F_sub - F_sub.conj()
-    cov[ell:, ell:] = -1j * (G_sub - G_sub.T - F_sub + F_sub.conj())
-
-    # Eigenvalues of i*cov give the entanglement spectrum; clip to avoid log(0)
-    occupations = (1 + np.linalg.eigvalsh(1j * cov)[ell:]) / 2
-    occupations = np.minimum(np.maximum(occupations, 1e-15), 1 - 1e-15)
-    return -np.sum(occupations * np.log(occupations) + (1 - occupations) * np.log(1 - occupations))
-
-
-@njit(parallel=True, cache=True)
-def _entropy_profile(G, F, sizes):
-    S = np.empty(sizes.size)
-    for p in prange(sizes.size):
-        S[sizes[p] - 1] = _entropy(G, F, sizes[p])
-    return S
-
-
-def pfaffian(A: np.ndarray) -> complex:
-    """
-    Pfaffian of an antisymmetric matrix, O(n^3).
-
-    Parlett-Reid tridiagonalization with partial pivoting (Wimmer,
-    arXiv:1102.3440): each step eliminates one 2x2 block and contributes
-    a factor A[k, k+1]; each row/column swap flips the sign.
-    """
-    return _pfaffian_inplace(np.array(A, dtype=np.complex128))  # copy
+from .states import GaussianState, _check_same_size, _check_type
 
 
 class CorrelationFunctions:
@@ -188,7 +75,7 @@ class CorrelationFunctions:
         self.V: np.ndarray
         self.G: np.ndarray
         self.F: np.ndarray
-        # Majorana two-point matrix <γ_m γ_n>, built on demand
+        # Majorana two-point matrix <γ_m γ_n> = 1 + Γ, built on demand
         self._Gamma: np.ndarray | None = None
 
         if H is not None:
@@ -228,21 +115,22 @@ class CorrelationFunctions:
 
     def _majorana_correlator(self) -> np.ndarray:
         """
-        The Majorana two-point matrix Γ, built once and kept in self._Gamma.
+        The Majorana two-point matrix <γ_m γ_n>, built once and kept in self._Gamma.
 
-        For Majorana fermions a_j = c_j + c†_j, b_j = i(c†_j - c_j), Γ is
-        the matrix Γ[m,n] = <γ_m γ_n> with interleaved ordering:
-        γ_{2j} = a_j, γ_{2j+1} = b_j
+        The Majorana fermions a_j = c_j + c†_j, b_j = i(c†_j - c_j) are in the
+        interleaved ordering γ_{2j} = a_j, γ_{2j+1} = b_j.
 
-        This matrix is used for computing XX correlators via Pfaffian.
-        The off-diagonal part is antisymmetric (Γ[m,n] = -Γ[n,m] for m≠n)
-        while Γ[m,m] = 1 (Majorana normalization).
+        Despite the name of the attribute, this matrix is 1 + Γ. In the theory
+        pages <γ_m γ_n> = δ_mn + Γ_mn, where Γ = iM is antisymmetric with zero
+        diagonal and M is the covariance matrix. Here the diagonal is 1, since
+        γ_m² = 1. The XX correlators are Pfaffians of blocks of Γ: they use the
+        antisymmetric part of the stored matrix.
 
         With n_ij = <c†_i c_j> (normal) and p_ij = <c_i c_j> (anomalous):
         <a_i a_j> = n_ij - n_ji + 2i*Im(p_ij) + δ_ij
         <b_i b_j> = n_ij - n_ji - 2i*Im(p_ij) + δ_ij
         <a_i b_j> = i[δ_ij - n_ij - n_ji - 2*Re(p_ij)]
-        <b_i a_j> = -<a_i b_j>
+        <b_i a_j> = -<a_j b_i>
         """
         if self._Gamma is not None:
             return self._Gamma
@@ -341,8 +229,9 @@ class CorrelationFunctions:
 
             <σ^x_i σ^x_j> = (-i)^d × Pf(Γ_sub)
 
-        where `Γ_sub` is the 2d × 2d antisymmetric matrix of Majorana correlators
-        for the operators `(b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j)`.
+        where `Γ_sub` is the 2d × 2d block of the antisymmetric matrix
+        `Γ_mn = <γ_m γ_n> - δ_mn` for the operators
+        `(b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j)`. Its diagonal is zero.
 
         Parameters
         ----------
@@ -366,11 +255,11 @@ class CorrelationFunctions:
 
         # Majorana operators (b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j).
         # With interleaved indexing γ_{2k} = a_k, γ_{2k+1} = b_k these are the
-        # contiguous indices 2i+1 ... 2j, so the submatrix is a slice.
+        # contiguous indices 2i+1 ... 2j, so the submatrix is a slice of 1 + Γ.
         Gamma_sub = Gamma[2 * i + 1 : 2 * j + 1, 2 * i + 1 : 2 * j + 1]
 
         # The diagonal <γ_m γ_m> = 1 is not part of the Pfaffian: keep the
-        # antisymmetric part only.
+        # antisymmetric part only, which is the block of Γ.
         Gamma_antisym = (Gamma_sub - Gamma_sub.T) / 2
 
         return ((-1j) ** distance) * pfaffian(Gamma_antisym)
@@ -381,7 +270,8 @@ class CorrelationFunctions:
 
         This computes `<sigma^x_i sigma^x_j>` for all pairs i, j.
         It needs one O(n³) Pfaffian per pair, O(L⁵) in total. The loop over the
-        pairs is compiled and run in parallel when numba is installed.
+        pairs is compiled with numba and runs in parallel; without numba the
+        same loop runs on numpy.
 
         Returns
         -------
@@ -478,3 +368,181 @@ class CorrelationFunctions:
         pairing = 2 * np.einsum("ij,ij->", H.B, self.F.conj())
 
         return float(np.real(hopping + pairing))
+
+
+# ---------- Functions of a Gaussian state ----------
+def _site_pair(state: GaussianState, i: int | None, j: int | None) -> tuple[int, int] | None:
+    """The two sites as integers i <= j, or None if none is given."""
+    _check_type("state", state, GaussianState)
+    if i is None and j is None:
+        return None
+    if i is None or j is None:
+        raise ValueError("give both i and j for one element, or neither for the matrix")
+    i, j = sorted((operator.index(i), operator.index(j)))
+    if i < 0 or j >= state.L:
+        raise ValueError(f"the sites must be between 0 and {state.L - 1}, got {i} and {j}")
+    return i, j
+
+
+def xx(state: GaussianState, i: int | None = None, j: int | None = None) -> np.ndarray | float:
+    """
+    XX correlations `<sigma^x_i sigma^x_j>` of a Gaussian state, pure or mixed.
+
+    For i < j, by the Jordan-Wigner transformation and Wick's theorem,
+
+        <σ^x_i σ^x_j> = (-i)^(j-i) Pf(Γ_sub) = Pf(M_sub)
+
+    where M_sub is the block of the covariance matrix M with the rows and the columns from
+    2i+1 to 2j, that is the operators (b_i, a_{i+1}, b_{i+1}, ..., a_j), and Γ = iM.
+
+    One element costs O(|i-j|^3) and the matrix O(L^5). The loop over the pairs is compiled
+    with numba and runs in parallel; without numba the same loop runs on numpy.
+
+    Parameters
+    ----------
+    state : GaussianState
+        State of the chain.
+    i, j : int, optional
+        Two sites, in any order.
+
+    Returns
+    -------
+    correlation : np.ndarray or float
+        The L x L matrix with `XX[i, j] = <sigma^x_i sigma^x_j>`, or the element of the two sites
+        if they are given.
+
+    Examples
+    --------
+    >>> from freefermions import GaussianState, XYHamiltonian, correlators
+    >>> state = GaussianState.ground(XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False))
+    >>> correlators.xx(state).shape
+    (8, 8)
+    >>> round(correlators.xx(state, 0, 7), 4)
+    0.7433
+    """
+    pair = _site_pair(state, i, j)
+    if pair is not None:
+        block = slice(2 * pair[0] + 1, 2 * pair[1] + 1)
+        return float(pfaffian(state.covariance[block, block]).real)
+    rows, cols = np.triu_indices(state.L, 1)
+    order = _fixed_permutation(rows.size)
+    # the kernel uses only the antisymmetric part of <γ_m γ_n> = 1 + Γ, which is Γ
+    return _xx_matrix(1j * state.covariance, rows[order], cols[order]).real.copy()
+
+
+def zz(state: GaussianState, i: int | None = None, j: int | None = None) -> np.ndarray | float:
+    """
+    ZZ correlations `<sigma^z_i sigma^z_j>` of a Gaussian state, pure or mixed.
+
+    For i != j, from σ^z = 1 - 2 c†c and Wick's theorem,
+
+        <σ^z_i σ^z_j> = <σ^z_i> <σ^z_j> + 4 (|F_ij|² - |G_ij|²)
+
+    The cost is O(L^2).
+
+    Parameters
+    ----------
+    state : GaussianState
+        State of the chain.
+    i, j : int, optional
+        Two sites, in any order.
+
+    Returns
+    -------
+    correlation : np.ndarray or float
+        The L x L matrix with `ZZ[i, j] = <sigma^z_i sigma^z_j>`, or the element of the two sites
+        if they are given. The disconnected part `<sigma^z_i><sigma^z_j>` is included.
+
+    Examples
+    --------
+    >>> from freefermions import GaussianState, XYHamiltonian, correlators
+    >>> state = GaussianState.thermal(XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False), beta=1.0)
+    >>> correlators.zz(state).shape
+    (8, 8)
+    >>> round(correlators.zz(state, 0, 1), 4)
+    0.1343
+    """
+    pair = _site_pair(state, i, j)
+    mz = magnetization_z(state)
+    ZZ = np.outer(mz, mz) + 4 * (np.abs(state.F) ** 2 - np.abs(state.G) ** 2)
+    np.fill_diagonal(ZZ, 1.0)
+    return ZZ if pair is None else float(ZZ[pair])
+
+
+def magnetization_z(state: GaussianState) -> np.ndarray:
+    """
+    Magnetization `<sigma^z_i> = 1 - 2 <n_i>` of a Gaussian state, pure or mixed.
+
+    It is the element M_{2i, 2i+1} of the covariance matrix. The cost is O(L).
+
+    Parameters
+    ----------
+    state : GaussianState
+        State of the chain.
+
+    Returns
+    -------
+    mz : np.ndarray
+        The L values.
+
+    Examples
+    --------
+    >>> from freefermions import GaussianState, XYHamiltonian, correlators
+    >>> state = GaussianState.ground(XYHamiltonian(4, 1.0, 0.0, 2.0))
+    >>> correlators.magnetization_z(state).round(4)
+    array([0.9224, 0.9224, 0.9224, 0.9224])
+    """
+    _check_type("state", state, GaussianState)
+    return state.covariance[0::2, 1::2].diagonal().copy()
+
+
+def expect(oper: FermionicHamiltonian, state: GaussianState) -> float:
+    """
+    Expectation value of a quadratic observable in a Gaussian state, pure or mixed.
+
+        <oper> = sum_ij A_ij (2 G_ji - δ_ij) + 2 Re sum_ij B_ij F*_ij
+
+    The names and the order of the arguments are those of QuTiP. The observable is given as a
+    `FermionicHamiltonian`, whose matrices A and B define it: it need not be the Hamiltonian of
+    the state. It has no constant term: `c†_i c_i` alone is not of this form, since A_ii
+    multiplies c†_i c_i - c_i c†_i = 2 n_i - 1. An occupation comes out up to 1/2, as in the
+    example. The cost is O(L^2).
+
+    Parameters
+    ----------
+    oper : FermionicHamiltonian
+        Observable, with the same number of sites as the state.
+    state : GaussianState
+        State of the chain.
+
+    Returns
+    -------
+    value : float
+        The expectation value.
+
+    Examples
+    --------
+    The energy of a ground state:
+
+    >>> import numpy as np
+    >>> from freefermions import FermionicHamiltonian, GaussianState, XYHamiltonian, expect
+    >>> H = XYHamiltonian(4, 1.0, 0.0, 0.5, pbc=False)
+    >>> state = GaussianState.ground(H)
+    >>> abs(expect(H, state) - H.ground_state_energy()) < 1e-12
+    True
+
+    The occupation of the site 2: with A_22 = 1/2 the observable is n_2 - 1/2, and 1/2 must be
+    added to its expectation value:
+
+    >>> A = np.zeros((4, 4))
+    >>> A[2, 2] = 0.5
+    >>> n_2 = FermionicHamiltonian(A, np.zeros((4, 4)))
+    >>> bool(abs(expect(n_2, state) + 0.5 - state.G[2, 2].real) < 1e-12)
+    True
+    """
+    _check_type("oper", oper, FermionicHamiltonian)
+    _check_type("state", state, GaussianState)
+    _check_same_size(state, oper)
+    hopping = np.sum(oper.A * (2 * state.G.T - np.eye(state.L)))
+    pairing = 2 * np.sum(oper.B * state.F.conj())
+    return float((hopping + pairing).real)
