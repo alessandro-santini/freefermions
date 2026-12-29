@@ -2,6 +2,7 @@ name: Docs
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
 
@@ -13,6 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2  # on a PR, HEAD is the merge commit and HEAD^1 the base branch
+      - name: Check whether the PR changes the documentation
+        id: docs
+        if: github.event_name == 'pull_request'
+        run: git diff --quiet HEAD^1 HEAD -- docs examples mkdocs.yml || echo "changed=true" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
@@ -22,6 +29,12 @@ jobs:
         run: uv run --no-sync jupyter nbconvert --to markdown examples/*.ipynb --output-dir docs/example
       - name: Build
         run: uv run --no-sync zensical build --strict
+      - name: Upload the preview
+        if: steps.docs.outputs.changed == 'true' || contains(github.event.pull_request.labels.*.name, 'documentation')
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-preview
+          path: site
       - name: Upload the site
         if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@v3
