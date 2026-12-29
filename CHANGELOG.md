@@ -87,9 +87,6 @@
   private module `freefermions._kernels`. The results do not change, and
   `pfaffian` and `HAVE_NUMBA` are still imported from
   `freefermions.correlators`.
-- The docstrings of the XX correlations and of `SuddenQuench.evolve_to` use the
-  notation of the theory pages: Γ is the matrix <γ_m γ_n> without its unit
-  diagonal, and the eigenvectors of the post-quench Hamiltonian are R1.
 - The energies and the modes of a Hamiltonian are computed from the singular
   values of a real L x L matrix. For real A and B, as in all the models, this is
   about ten times faster. For complex ones it takes about the same time, and it is

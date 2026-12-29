@@ -64,7 +64,7 @@ $$
 E_{\text{Ising}} - E_{\text{Kitaev}} = -\frac{1}{4 h^2} \sum_{i<j<k} J_{ij} J_{jk} J_{ik} + O(J^4 / h^3) ,
 $$
 
-and the two energies differ from the third order on. Outside these two cases the density of fermions is finite and the terms that are dropped are not small: the two are distinct models, with the same parity symmetry and the same limit of nearest-neighbor couplings.
+and the two energies differ from the third order on. Outside these two cases the density of fermions is finite and the difference is not small: the two are distinct models, with the same parity symmetry and the same limit of nearest-neighbor couplings.
 
 ## Periodic boundaries and parity
 
