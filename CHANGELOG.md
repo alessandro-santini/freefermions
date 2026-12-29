@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The theory page derives the formulas it states, in the conventions of the
+  library: the Bogoliubov transformation and the zero modes, the
+  Jordan-Wigner identities, the matrices of the XY chain, the boundary bond
+  and the momenta of each parity sector, the correlation matrices of the
+  vacuum, Wick's theorem and the Pfaffian, the entropy of a block, and the
+  time evolution. It defines the covariance matrix of the Majorana operators,
+  says which results hold for mixed Gaussian states, and describes the spin
+  chain that the long-range Kitaev chain solves exactly. No formula and no
+  code changed.
+
 ## 0.4.3 - 2026-12-28
 
 ### Fixed
