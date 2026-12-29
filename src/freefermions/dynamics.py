@@ -97,9 +97,9 @@ class SuddenQuench:
         the state at any time is obtained directly, without stepping. The
         Bogoliubov amplitudes (U; V) evolve as
 
-            amplitudes(t) = W1 exp(-2i diag(E1) t) W1† amplitudes(0)
+            amplitudes(t) = R1 exp(-2i diag(E1) t) R1† amplitudes(0)
 
-        where W1 and E1 are the eigenvectors and eigenvalues of the BdG matrix
+        where R1 and E1 are the eigenvectors and eigenvalues of the BdG matrix
         of H1.
 
         Parameters
