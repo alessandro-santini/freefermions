@@ -599,9 +599,11 @@ class GaussianState:
 
 
 def _check_same_size(
-    first: GaussianState | FermionicHamiltonian, second: GaussianState | FermionicHamiltonian
+    first: GaussianState | FermionicHamiltonian,
+    second: GaussianState | FermionicHamiltonian,
+    names: str = "both arguments",
 ) -> None:
     if first.L != second.L:
         raise ValueError(
-            f"both arguments must have the same number of sites, got {first.L} and {second.L}"
+            f"{names} must have the same number of sites, got {first.L} and {second.L}"
         )

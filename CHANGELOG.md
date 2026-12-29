@@ -24,6 +24,13 @@
   a pure state stays pure for any number of steps. Constant Hamiltonians, and
   those that are constant between the points of `tlist`, have no time-step
   error.
+- `mesolve(H, state0, tlist, c_ops)` and `steadystate(H, c_ops)` in
+  `freefermions.dynamics`, with the interface of QuTiP: open systems with jump
+  operators that are linear in the fermions, given as pairs `(u, v)` or built
+  with `fermion_loss(rates)` and `fermion_gain(rates)`. H may depend on time,
+  as in `sesolve`. `spin_decay(site, rate)` is accepted at the ends of an open
+  chain, where it is the loss of a fermion. `steadystate` raises an error if
+  the steady state is not unique.
 - `Floquet(H, T)`, for a periodic drive with H in the forms of `sesolve`: the
   `propagator` of one period, the `quasienergies` of the excitations,
   `evolve(state, n)`, the state after n periods at a cost that does not depend
