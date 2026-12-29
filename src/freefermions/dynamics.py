@@ -15,7 +15,9 @@ on time.
 """
 
 import functools
+import inspect
 import math
+import numbers
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -372,12 +374,18 @@ def sesolve(
     - If H depends on time, Q is a product of steps of a fourth-order Magnus integrator. The length
       of the steps is chosen from their estimated error (see `atol`). Q stays orthogonal within the
       rounding errors for any number of steps, so that a pure state stays pure. The cost is O(L^3)
-      for each step, and there is at least one step between two times of `tlist`.
+      for each step. There is at least one step between two times of `tlist` and, with the default
+      `max_step`, at least 100 in all.
 
-    Discontinuities of H(t) should be points of `tlist`. H is evaluated only strictly between two
-    of its points, and where it is constant the result has no time-step error: a protocol made of
-    constant pieces is then exact. A discontinuity elsewhere is found by the step control, with
-    many short steps, but a pulse much shorter than the steps can be missed: use `max_step`.
+    Discontinuities of H(t) should be points of `tlist`. Where H is constant the result has no
+    time-step error, so that a protocol made of constant pieces is then exact. A discontinuity
+    elsewhere is found by the step control, with many short steps.
+
+    Short pulses: in a step dt, H is evaluated at points that are at most 0.21 dt apart. A pulse
+    that is shorter than this and falls between two of them is skipped, without a message. With the
+    default `max_step` this can happen to pulses shorter than 0.0021 of the time between the first
+    and the last point of `tlist`. For them, put the beginning and the end of the pulse in `tlist`,
+    or set `max_step` to the length of the pulse or less.
 
     With periodic boundaries all the terms of H must be the Hamiltonians of the parity sector of
     the state.
@@ -391,8 +399,9 @@ def sesolve(
         - a list of terms, each of them a constant `FermionicHamiltonian` or a pair `[H1, f1]`,
           where the coefficient `f1(t, **args)` returns a real number:
           `[H0, [H1, f1], [H2, f2]]` or `[[H0, f0], [H1, f1]]`;
-        - a function `H(t, **args)` that returns a `FermionicHamiltonian`. A list is faster, and
-          `auto_diagonalize=False` avoids a diagonalization at each call.
+        - a function `H(t, **args)` that returns a `FermionicHamiltonian`. A list is faster. A
+          `FermionicHamiltonian` is diagonalized when it is built, which is not needed here: in
+          the function build it with `FermionicHamiltonian(A, B, auto_diagonalize=False)`.
     state0 : GaussianState
         State at the time `tlist[0]`.
     tlist : array_like
@@ -403,13 +412,17 @@ def sesolve(
         A `FermionicHamiltonian` has no constant term, and it gives an occupation n_i only up to
         1/2: see the last example.
     args : dict, optional
-        Keyword arguments of the coefficients, or of `H` if it is a function. Each function
-        receives all of them.
+        Keyword arguments of the coefficients, or of `H` if it is a function. As in QuTiP, each
+        function receives only those in its signature, or all of them if it has `**kwargs`.
     options : dict, optional
         - `atol`: bound on the estimated error of Q at the last time, in the Frobenius norm, 1e-8
           by default. The elements of M have an error of at most twice this value, if the estimate
-          is right, plus the rounding errors. In QuTiP `atol` is instead the error of one step.
-        - `max_step`: longest step, not limited by default.
+          is right, plus the rounding errors. It is a budget for the whole evolution, much
+          stricter than the option of the same name in QuTiP, which is for one step. For a
+          linear ramp of an Ising chain with L = 100 and T = 10 the default gives an error of M of
+          4e-11 in 654 steps, and 1e-4 an error of 7e-8 in 101 steps.
+        - `max_step`: longest step, by default 1/100 of the time between the first and the last
+          point of `tlist`. It has no effect if H does not depend on time.
         - `store_states`: whether to store the states. By default they are stored only without
           `e_ops`.
         - `store_final_state`: whether to store the last state also if the states are not stored,
@@ -495,7 +508,7 @@ def sesolve(
 # ---------- Arguments of the solvers ----------
 _OPTIONS: dict[str, Any] = {
     "atol": 1e-8,
-    "max_step": math.inf,
+    "max_step": None,  # 1/100 of the whole interval
     "store_states": None,
     "store_final_state": False,
     "progress_bar": "",
@@ -504,16 +517,19 @@ _OPTIONS: dict[str, Any] = {
 
 def _check_options(options: dict[str, Any] | None) -> dict[str, Any]:
     """The options, with the default values of those that are not given."""
-    settings = _OPTIONS | (options or {})
-    unknown = [name for name in settings if name not in _OPTIONS]
+    options = options or {}
+    settings = _OPTIONS | options
+    unknown = [name for name in options if name not in _OPTIONS]
     if unknown:
         raise ValueError(f"unknown options {unknown}, the options are {list(_OPTIONS)}")
     for name in ("atol", "max_step"):
-        if not settings[name] > 0:
-            raise ValueError(f"the option {name} must be positive, got {settings[name]}")
+        value = options.get(name, 1.0)
+        if not isinstance(value, numbers.Real) or not float(value) > 0:
+            raise ValueError(f"the option {name} must be a positive number, got {value!r}")
     if settings["progress_bar"] not in ("tqdm", "", True, False):
         raise ValueError(
-            f'the option progress_bar must be "tqdm" or "", got {settings["progress_bar"]!r}'
+            'the option progress_bar must be "tqdm" or True for a bar, "" or False for none, '
+            f"got {settings['progress_bar']!r}"
         )
     return settings
 
@@ -555,12 +571,24 @@ def _observables(e_ops: Any, state0: GaussianState) -> dict[Any, Callable]:
 
 def _generator(H: FermionicHamiltonian, state0: GaussianState) -> np.ndarray:
     """N = 2 D† (-2i h) D, real and antisymmetric, such that dM/dt = N M - M N."""
-    _check_type("H(t), or every term of H as H0 or [H1, f1],", H, FermionicHamiltonian)
+    _check_type("every term of H, as H0 or [H1, f1],", H, FermionicHamiltonian)
     _check_same_size(state0, H)
     if not np.isfinite(H.bdg_matrix).all():
         raise ValueError("the matrices of H must be finite")
     N = _majorana_components(_majorana_components(H.bdg_matrix).conj().T).imag
     return (N - N.T) / 2
+
+
+def _own_args(f: Callable, args: dict[str, Any]) -> dict[str, Any]:
+    """The items of args that f(t, ...) accepts: those in its signature, or all with **kwargs."""
+    try:
+        parameters = list(inspect.signature(f).parameters.values())[1:]
+    except ValueError:  # some compiled functions have no signature
+        return {}
+    if any(parameter.kind == parameter.VAR_KEYWORD for parameter in parameters):
+        return args
+    names = {parameter.name for parameter in parameters}
+    return {name: value for name, value in args.items() if name in names}
 
 
 def _coefficient(f: Callable, t: float, args: dict[str, Any]) -> float:
@@ -581,7 +609,17 @@ def _prepare_hamiltonian(
         _check_same_size(state0, H)
         return H
     if callable(H):
-        return lambda t: _generator(H(t, **args), state0)
+        own_args = _own_args(H, args)
+
+        def generator(t: float) -> np.ndarray:
+            value = H(t, **own_args)
+            if not isinstance(value, FermionicHamiltonian):
+                raise TypeError(
+                    f"the function H must return a FermionicHamiltonian, got {type(value).__name__}"
+                )
+            return _generator(value, state0)
+
+        return generator
     if not isinstance(H, list | tuple):
         raise TypeError(
             "H must be a FermionicHamiltonian, a list of terms H0 or [H1, f1], or a function "
@@ -598,12 +636,12 @@ def _prepare_hamiltonian(
                 raise TypeError(
                     f"a coefficient of H must be a function f(t, **args), got {term[1]!r}"
                 )
-            driven.append((_generator(term[0], state0), term[1]))
+            driven.append((_generator(term[0], state0), term[1], _own_args(term[1], args)))
         else:
             constant += _generator(term, state0)
     if not driven:
         return FermionicHamiltonian(sum(term.A for term in H), sum(term.B for term in H))
-    return lambda t: sum((_coefficient(f, t, args) * N for N, f in driven), start=constant)
+    return lambda t: sum((_coefficient(f, t, own) * N for N, f, own in driven), start=constant)
 
 
 # ---------- Integrator ----------
@@ -658,6 +696,10 @@ def _step_with_error(
     discontinuity between the ends of the step and their nearest Gauss points. For this reason N(t)
     at the ends is compared with its extrapolation from the Gauss points: the difference has the
     order dt^4 if N(t) is smooth, and with the factor 1e-3 it is then negligible.
+
+    The estimate is zero if it is at the level of the rounding errors: those of N dt, and those of
+    the time, which change N(t) at late times. Both are the same for a shorter step, in proportion
+    to dt, so that no step would be short enough.
     """
     N = [generator(t + x * dt) for x in _POINTS]
     whole = _magnus_step(N[0], N[1], dt)
@@ -666,27 +708,35 @@ def _step_with_error(
     for at_end, weights in zip(N[6:], _EXTRAPOLATION, strict=True):
         extrapolated = sum(w * Ni for w, Ni in zip(weights, N[2:6], strict=True))
         error = max(error, 1e-3 * dt * np.linalg.norm(at_end - extrapolated))
-    return halves, float(error)
+    rounding = np.finfo(float).eps * dt * np.linalg.norm(N[0], 1)
+    rounding += 2 * math.ulp(t) * np.linalg.norm(N[1] - N[0])
+    return halves, float(error) if error > rounding else 0.0
 
 
 def _propagators(
-    generator: Callable[[float], np.ndarray], times: np.ndarray, atol: float, max_step: float
+    generator: Callable[[float], np.ndarray],
+    times: np.ndarray,
+    atol: float,
+    max_step: float | None = None,
 ) -> Iterator[np.ndarray]:
     """
     The orthogonal matrices Q from times[0] to each of the following times, with dQ/dt = N(t) Q.
 
     The error of a product of orthogonal matrices is at most the sum of the errors of the factors:
     a step is accepted if its error is not larger than atol times its share of the total time, or
-    than the rounding errors.
+    than the rounding errors. The default max_step is 1/100 of the total time.
     """
     total = times[-1] - times[0]
+    if max_step is None:
+        max_step = total / 100
     t, dt = float(times[0]), math.inf
     Q: Any = None
     short = 0
     for end in times[1:].tolist():
         while t < end:
             step = min(dt, max_step, end - t)
-            Q_step, error = _step_with_error(generator, t, step)
+            t_next = end if step == end - t else t + step
+            Q_step, error = _step_with_error(generator, t, t_next - t)  # not step: t is rounded
             tolerance = max(atol * step / total, 1e-15 * len(Q_step))
             next_dt = step * min(5.0, max(0.2, 0.9 * (tolerance / max(error, 1e-300)) ** 0.25))
             short = short + 1 if step == dt and step < 1e-10 * total else 0
@@ -696,7 +746,7 @@ def _propagators(
                 dt = next_dt
                 continue
             dt = next_dt if step == dt else max(dt, next_dt)
-            t = end if step == end - t else t + step
+            t = t_next
             Q = Q_step if Q is None else Q_step @ Q
             Q = Q + Q @ (np.eye(len(Q)) - Q.T @ Q) / 2  # the rounding errors do not accumulate
         yield Q
