@@ -26,6 +26,8 @@
 
 ::: freefermions.thermodynamics
 
+::: freefermions.quantum_info
+
 ::: freefermions.CorrelationFunctions
 
 ::: freefermions.SuddenQuench
