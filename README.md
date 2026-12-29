@@ -137,6 +137,15 @@ To release: `uv version --bump minor` (or `patch`), add an entry to
 `CHANGELOG.md`, commit, then `git tag vX.Y.Z && git push --tags` and publish a
 GitHub release for the tag. The Publish workflow uploads it to PyPI.
 
+## Use of AI
+
+`freefermions` is designed and maintained by Alessandro Santini, who wrote the original package
+and defined its physics, conventions, interface and validation strategy. Version 0.5 was
+developed under his direction with Claude Code (Anthropic), which was used extensively to write
+code, tests and documentation. The numerical results are validated against exact
+diagonalization with QuTiP and against the previous version. The author reviewed the
+derivations and the public interface, and takes responsibility for the content of the package.
+
 ## License
 
 MIT, see [LICENSE](https://github.com/alessandro-santini/freefermions/blob/main/LICENSE).
