@@ -247,6 +247,8 @@ $$
 
 For the vacuum all the $\langle n_k \rangle$ vanish, and this is another form of $G = V^* V^T$ and $F = V^* U^T$. The library builds the ground states and the thermal states with this formula.
 
+Since $\eta_k = w_k^\dagger \Psi = \tfrac{1}{2} \, y_k^\dagger \gamma$, the vector that was called $w_q$ for the modes $d_q$ of a [Gaussian state](#gaussian-states) is here $y^*_k / \sqrt{2}$.
+
 ### Thermal occupations and zero temperature
 
 In the thermal state $e^{-\beta H} / \mathrm{Tr} \, e^{-\beta H}$ the modes are the $\eta_k$ with $z_k = 2 \beta \varepsilon_k$, as we have seen [above](#gaussian-states). Hence
