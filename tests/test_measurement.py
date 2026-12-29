@@ -1,6 +1,7 @@
 """Measurements of the occupations and sampling, against exact density matrices of small chains."""
 
 import itertools
+import warnings
 
 import exact
 import numpy as np
@@ -90,12 +91,46 @@ def test_a_second_measurement_changes_nothing():
     assert np.array_equal(state.covariance, before)
 
 
+@pytest.mark.filterwarnings("ignore:the outcome:RuntimeWarning")
 @pytest.mark.parametrize("p", [1e-3, 1e-5, 1e-7, 1e-9, 1e-11, 2e-12])
 def test_the_error_after_an_unlikely_outcome_is_the_rounding_error_over_p(p):
     _, after = measure_occupation(pair_state(p), 0, outcome=1)
     assert close(after.covariance, product_state([1, 1]).covariance, 1e-15 / p)
 
 
+def test_an_error_of_a_pure_state_is_not_amplified():
+    # the exact state after this outcome is |11>: an error of 5e-9 in 1 - M_01 = 2e-5 would give
+    # an error of 5e-4 without the bound on the rows of M
+    M = pair_state(1e-5).covariance.copy()
+    M[0, 1] += 5e-9
+    M[1, 0] -= 5e-9
+    _, after = measure_occupation(GaussianState.from_covariance(M), 0, outcome=1)
+    assert close(after.covariance, product_state([1, 1]).covariance, 2e-8)
+
+
+def test_a_state_with_amplified_errors_is_accepted():
+    # with M_01 = -(1 - s) and no error the outcome 0 leaves the site 1 empty, M_23 = 1
+    s = 1e-5
+    M = np.zeros((4, 4))
+    M[0, 1] = -(1 - s) - 5e-9
+    M[0, 3] = M[1, 2] = np.sqrt(s)
+    _, after = measure_occupation(GaussianState.from_covariance(M - M.T), 0, outcome=0)
+    assert 1 + 1e-4 < after.covariance[2, 3] < 1 + 1e-3
+    with pytest.raises(ValueError, match="singular values"):
+        GaussianState.from_covariance(after.covariance)
+
+
+def test_an_unlikely_outcome_gives_a_warning_only_if_it_is_forced():
+    with pytest.warns(RuntimeWarning, match="outcome 1 of the site 0 has probability 9e-07"):
+        measure_occupation(pair_state(0.9e-6), 0, 1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        measure_occupation(pair_state(1.1e-6), 0, 1)
+        measure_occupation(pair_state(0.9e-6), 0, 0)
+        measure_occupation(pair_state(0.9e-6), 0, rng=0)
+
+
+@pytest.mark.filterwarnings("ignore:the outcome:RuntimeWarning")
 def test_an_outcome_of_zero_probability_cannot_be_forced():
     for outcome in (0, 1):
         with pytest.raises(ValueError, match=f"outcome {outcome} .* site 1 has zero probability"):

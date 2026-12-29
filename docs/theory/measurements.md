@@ -101,19 +101,19 @@ $$
 \prod_{i=0}^{L-1} \frac{1 + o_i M^{(i)}_{2i, 2i+1}}{2} = \sqrt{ \det \frac{1 - M M_o}{2} } .
 $$
 
-For random configurations of ground states and thermal states with $L$ up to 400 the logarithms of the two sides, as computed by the library, differ by less than $4 \times 10^{-13}$. For $L = 400$ they are between $-277$ and $-168$.
-
 ## Precision
 
-Let $p = (1 + o_i M_{ab})/2$ be the probability of the outcome. The second term of $M'_{mn}$ is not larger than 2, since the elements of $M$ and $M'$ are not larger than 1. Its numerator is therefore at most $4p$, and it is computed from elements of $M$ that have an error $\delta$: the error of $M'$ is of the order of $\delta / p$. For random states with $L = 4$ and 16, whose matrices $M$ are exact up to the last digit, and $p$ from 0.6 down to $10^{-15}$, the error of the elements of $M'$ was always smaller than $10^{-16} / p$:
+Let $p = (1 + o_i M_{ab})/2$ be the probability of the outcome, and $\delta$ the rounding error of the elements of $M$. The elements of $M$ and $M'$ are not larger than 1, so that the second term of $M'_{mn}$ is at most 2, and its numerator, which is $2p$ times this term, at most $4p$. For small $p$ the numerator and the denominator are both of order $p$ and have an error of order $\delta$: the error of $M'$ is of the order of $\delta / p$.
 
-| $p$ | $2 \times 10^{-3}$ | $2 \times 10^{-5}$ | $2 \times 10^{-7}$ | $2 \times 10^{-9}$ | $2 \times 10^{-11}$ | $2 \times 10^{-12}$ |
-|---|---|---|---|---|---|---|
-| largest error | $9 \times 10^{-15}$ | $1 \times 10^{-12}$ | $4 \times 10^{-11}$ | $6 \times 10^{-10}$ | $1 \times 10^{-7}$ | $9 \times 10^{-6}$ |
+When $1 + o_i M_{ab} < 1$, we can control the denominator with the other elements of the rows $a$ and $b$. The singular values of $M$ are not larger than 1, and neither are the norms of its rows: $\sum_{m \neq a, b} M_{ma}^2 \le 1 - M_{ab}^2$, and the same holds for $b$. The sum of the two inequalities, divided by $2 (1 - o_i M_{ab})$, is
 
-A state computed by the library has $\delta$ of about $10^{-15}$, and more after many evolutions. The singular values of $M'$ can be larger than 1 by an amount of the same order as the error.
+$$
+\frac{1}{2 (1 - o_i M_{ab})} \sum_{m \neq a, b} \left( M_{ma}^2 + M_{mb}^2 \right) \le \frac{1 - M_{ab}^2}{1 - o_i M_{ab}} = 1 + o_i M_{ab} .
+$$
 
-An outcome of small probability is rare when it is random. If it is forced, the library refuses a probability below $10^{-12}$: this is the level at which an impossible outcome cannot be told from a possible one, since the computed probability of an impossible outcome is about $10^{-15}$, and $10^{-13}$ after 100 evolutions.
+For a pure state the rows have norm 1, and the two sides are equal. If the rounding errors make the right-hand side smaller than the left-hand side, the library uses the left-hand side as the denominator. A denominator that is too small would give a matrix $M'$ with singular values larger than 1, which is not the covariance matrix of a state.
+
+An outcome of small probability is rare, unless it is forced. A forced outcome gives a warning if $p < 10^{-6}$. If $p < 10^{-12}$ it is refused, since after many steps of evolution the computed probability of an impossible outcome can be close to this value.
 
 ## References
 

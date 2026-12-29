@@ -6,16 +6,20 @@ measurements of σ^z_i, and the outcome 1 is a spin down.
 """
 
 import operator
+import warnings
 
 import numpy as np
 
 from ._kernels import _project_site, _sample_sites
 from .states import GaussianState, _check_type
 
-# An outcome with a smaller probability cannot be forced. The probability of an impossible outcome
-# is computed as about 1e-15, and as 1e-13 after 100 evolutions. Above this value the error of the
-# state after the measurement, which is the error of M divided by the probability, is still small.
+# A smaller probability is taken as zero: that of an impossible outcome is computed as about 1e-15,
+# and as 1e-13 after 100 evolutions.
 _SMALLEST_PROBABILITY = 1e-12
+# Below this value a forced outcome gives a warning. The error of the state after the measurement is
+# that of M, 1e-16 or a few 1e-13 after 100 evolutions, divided by the probability: here it is
+# between 1e-10 and 1e-7.
+_UNLIKELY = 1e-6
 
 
 def measure_occupation(
@@ -36,9 +40,8 @@ def measure_occupation(
     for p and q different from a and b, while the rows and the columns a and b vanish, except
     M_ab = o. The cost is O(L^2). As in QuTiP, the outcome comes before the new state.
 
-    Precision: after an outcome of probability p the errors of the elements of M, about 1e-16 to
-    1e-15, are divided by p. For p = 1e-7 the new state is exact up to about 1e-9 to 1e-8, and its
-    singular values can be larger than 1 by as much. Such an outcome is rare, unless it is forced.
+    An outcome of small probability p amplifies the rounding errors: those of the new state are
+    about the errors of M divided by p.
 
     The parity of the state, if it has one, does not change. With periodic boundaries the evolution
     can go on with the Hamiltonian of the same sector.
@@ -50,8 +53,9 @@ def measure_occupation(
     i : int
         Site, from 0 to L-1.
     outcome : int, optional
-        Outcome to force, 0 or 1. If its probability is below 1e-12, the level of the rounding
-        errors, it is taken as impossible and raises a ValueError. If None, the outcome is random.
+        Outcome to force, 0 or 1. If None, the outcome is random. A forced outcome gives a
+        RuntimeWarning if its probability is below 1e-6. Below 1e-12, the level of the rounding
+        errors, it is taken as impossible and raises a ValueError.
     rng : np.random.Generator or int, optional
         Random generator, or its seed. For a sequence of measurements pass the same generator to
         all of them: with the same seed they would all use the same random number.
@@ -91,11 +95,19 @@ def measure_occupation(
     if outcome not in (None, 0, 1):
         raise ValueError(f"outcome must be None, 0 or 1, got {outcome!r}")
     M = state.covariance.copy()
-    probability = (1 - M[2 * i, 2 * i + 1]) / 2  # of the outcome 1
     if outcome is None:
-        outcome = int(np.random.default_rng(rng).random() < probability)
-    elif (probability if outcome else 1 - probability) < _SMALLEST_PROBABILITY:
-        raise ValueError(f"the outcome {outcome} of the site {i} has zero probability")
+        outcome = int(np.random.default_rng(rng).random() < (1 - M[2 * i, 2 * i + 1]) / 2)
+    else:
+        probability = (1 + (1 - 2 * outcome) * M[2 * i, 2 * i + 1]) / 2
+        if probability < _SMALLEST_PROBABILITY:
+            raise ValueError(f"the outcome {outcome} of the site {i} has zero probability")
+        if probability < _UNLIKELY:
+            warnings.warn(
+                f"the outcome {outcome} of the site {i} has probability {probability:.1g}: the "
+                "rounding errors of the state are divided by this number",
+                RuntimeWarning,
+                stacklevel=2,
+            )
     _project_site(M, i, 1.0 - 2 * outcome)
     # not from_covariance, which refuses the rounding errors of an outcome of small probability
     return int(outcome), GaussianState._new(M)
@@ -109,9 +121,8 @@ def sample_occupations(
 
     Each row is an independent measurement of all the sites of the state, with the exact joint
     probability. It is obtained by measuring one site after the other, as `measure_occupation`
-    does. Only the sites still to measure are updated, and the cost is O(L^3) for each shot. The
-    loop over the sites is compiled with numba: about 1 ms for L = 100 and 70 ms for L = 400 on a
-    laptop. The result for a given seed is the same without numba.
+    does. Only the sites still to measure are updated, and the cost is O(L^3) for each shot, about
+    1 ms for L = 100 with numba. The result for a given seed is the same without numba.
 
     Parameters
     ----------
