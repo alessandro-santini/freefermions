@@ -220,7 +220,7 @@ def entropy_mutual(
     )
     if any(max(sites) - min(sites) >= len(sites) for sites in (A, B, A + B)):
         warnings.warn(
-            "selA, selB or their union is not a block of neighbouring sites: the result is the "
+            "selA, selB or their union is not a block of neighboring sites: the result is the "
             "mutual information of the fermions, which differs in general from that of the spins",
             stacklevel=2,
         )

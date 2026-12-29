@@ -106,7 +106,7 @@ class FermionicHamiltonian:
         if not np.allclose(A, A.conj().T):
             raise ValueError("A must be Hermitian (A = A†)")
         if not np.allclose(B, -B.T):
-            raise ValueError("B must be anti-symmetric (B = -B^T)")
+            raise ValueError("B must be antisymmetric (B = -B^T)")
         if A.shape != B.shape:
             raise ValueError(f"A and B must have same shape, got {A.shape} and {B.shape}")
 
