@@ -189,6 +189,51 @@ def _entropy_profile(G, F, sizes):
     return S
 
 
+@njit(cache=_CACHE)
+def _project_site(M, j, o):
+    """
+    Covariance matrix after a measurement of the site j that gave σ^z_j = o, +1 or -1. In place.
+
+    For p and q different from a = 2j and b = 2j+1
+
+        M_pq -> M_pq + o (M_pb M_qa - M_pa M_qb) / (1 + o M_ab)
+
+    and the site j is left without correlations: its rows and columns vanish, except M_ab = o.
+    The matrix stays exactly antisymmetric. The denominator is twice the probability of o, which
+    the caller must check: it cannot be zero.
+    """
+    a, b = 2 * j, 2 * j + 1
+    column_a = M[:, a].copy()
+    column_b = M[:, b].copy()
+    column_a[a : b + 1] = 0
+    column_b[a : b + 1] = 0
+    denominator = 1 + o * M[a, b]
+    if denominator < 1:
+        # The rows of M have norm 1 or less, which gives a lower bound. It is reached by the pure
+        # states, and it has a smaller rounding error when the probability is small. The sum is
+        # that of cumsum because np.sum adds in another order with numba.
+        norms = np.cumsum(column_a**2 + column_b**2)[-1]
+        denominator = max(denominator, norms / (2 * (1 - o * M[a, b])))
+    column_b *= o / denominator
+    M += np.outer(column_b, column_a) - np.outer(column_a, column_b)
+    M[a : b + 1, :] = 0
+    M[:, a : b + 1] = 0
+    M[a, b] = o
+    M[b, a] = -o
+
+
+@njit(cache=_CACHE)
+def _sample_sites(M, uniform):
+    """Occupations of all the sites, measured in order, from one uniform number for each site."""
+    occupations = np.empty(uniform.size, dtype=np.int64)
+    M = M.copy()
+    for j in range(uniform.size):  # M holds only the sites from j on, given the outcomes before j
+        occupations[j] = uniform[j] < (1 - M[0, 1]) / 2
+        _project_site(M, 0, 1.0 - 2 * occupations[j])
+        M = M[2:, 2:]
+    return occupations
+
+
 def pfaffian(A: np.ndarray) -> complex:
     """
     Pfaffian of an antisymmetric matrix, O(n^3).
