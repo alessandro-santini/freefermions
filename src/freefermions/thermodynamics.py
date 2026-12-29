@@ -189,7 +189,7 @@ def specific_heat(H: FermionicHamiltonian, beta: float) -> float:
     """
     Specific heat of the whole chain, the derivative of <H> with respect to the temperature 1/beta.
 
-        C = beta^2 (<H^2> - <H>^2) = sum_k [beta ε_k / cosh(beta ε_k)]^2
+        C_V = beta^2 (<H^2> - <H>^2) = sum_k [beta ε_k / cosh(beta ε_k)]^2
 
     It vanishes for beta = 0 and for beta = inf, and zero modes do not contribute. The Boltzmann
     constant is 1. The cost is O(L) after the diagonalization of H.
@@ -255,7 +255,8 @@ def projected_log_partition_function(
         recognize them: `parity_sector_hamiltonians` returns them in the right order.
     beta : float
         Inverse temperature, from 0 to infinity (`np.inf`) included. For beta = inf the result is
-        infinity, unless the lowest energy is zero.
+        infinity if the lowest energy is negative, minus infinity if it is positive, and the
+        logarithm of the number of lowest states if it is zero.
 
     Returns
     -------

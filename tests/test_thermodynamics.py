@@ -234,6 +234,27 @@ def test_a_splitting_above_the_rounding_error_is_resolved(L, distance, error):
     assert th.projected_entropy(*sectors, beta) == pytest.approx(entropy, rel=error)
 
 
+def one_site(a):
+    return FermionicHamiltonian(np.array([[a]]), np.zeros((1, 1)))
+
+
+@pytest.mark.parametrize("distance, degenerate", [(6, True), (12, False)])
+def test_two_levels_are_degenerate_below_8_L_machine_precisions(distance, degenerate):
+    distance *= np.finfo(float).eps
+    # one site: the lowest levels of the two sectors are -1 and -1 + distance
+    even, odd = (one_site(a) for a in (1.0, distance - 1.0))
+    assert np.isclose(th.projected_entropy(even, odd, np.inf), np.log(2) if degenerate else 0)
+    C = th.projected_specific_heat(even, odd, 2 / distance)
+    assert np.isclose(C, 0 if degenerate else 1 / np.cosh(1) ** 2)
+
+
+def test_ln_z_at_zero_temperature_has_the_sign_of_the_lowest_level():
+    # one site with n = 0 in the even sector and n = 1 in the odd one: the levels are 1 and 2
+    even, odd = one_site(-1.0), one_site(2.0)
+    assert th.projected_log_partition_function(even, odd, np.inf) == -np.inf
+    assert th.projected_log_partition_function(odd, even, np.inf) == np.inf
+
+
 def test_lowest_level_zero_in_a_hamiltonian_that_does_not_vanish():
     # one site: the levels are 0 in the even sector and 0.7 in the odd one
     sectors = matrix_hamiltonian(0.0), matrix_hamiltonian(0.7)

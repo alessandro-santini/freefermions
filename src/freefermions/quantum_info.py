@@ -8,19 +8,17 @@ probability (1 - λ_q) / 2.
 """
 
 import math
-import operator
 import warnings
 from collections.abc import Iterable
 
 import numpy as np
 
 from ._kernels import _entropy_profile, _fixed_permutation
-from .states import GaussianState, _check_same_size, _check_type
+from .states import GaussianState, _check_same_size, _check_type, _site_list
 
-# A mode is taken as pure if 1 - λ_q is below this value. In a computed pure state 1 - λ_q is 1e-15
-# or less for almost all the modes, but it was measured up to 4e-14 for the mode of lowest energy
-# of random Hamiltonians, for L from 1 to 400. It is not the tolerance of GaussianState.is_pure,
-# which is much larger: a cold thermal state can have all its 1 - λ_q between the two.
+# A mode is taken as pure if 1 - λ_q is below this value. The pure states built by GaussianState
+# have 1 - λ_q of about 1e-14 at most, measured for L up to 900. The tolerance of
+# GaussianState.is_pure is much larger: a cold thermal state can have all its 1 - λ_q between the two.
 _ROUNDING = 1e-13
 
 
@@ -126,7 +124,8 @@ def entropy_renyi(state: GaussianState, alpha: float) -> float:
     1 - λ_q = δ contributes about (δ/2)^alpha / (1 - alpha). The modes with δ < 1e-13, the level of
     the rounding errors of M, are taken as pure, so that a pure state has entropy 0. Larger errors
     are not removed: after many calls of `GaussianState.evolve` a pure state has a small positive
-    entropy for alpha < 1, and alpha = 0 counts its modes as mixed.
+    entropy for alpha < 1, and alpha = 0 counts its modes as mixed. `dynamics.sesolve` instead keeps
+    a pure state pure.
 
     Parameters
     ----------
@@ -155,15 +154,6 @@ def entropy_renyi(state: GaussianState, alpha: float) -> float:
     if not alpha >= 0:
         raise ValueError(f"alpha must be between 0 and infinity, got {alpha}")
     return _entropy_of_modes(_with_pure_modes(lam) if alpha < 1 else lam, alpha)
-
-
-def _site_list(name: str, sel: int | Iterable[int]) -> list[int]:
-    try:
-        return [operator.index(site) for site in (sel if isinstance(sel, Iterable) else [sel])]
-    except TypeError:
-        raise TypeError(
-            f"{name} must be an integer, or a list or range of integers, got {sel!r}"
-        ) from None
 
 
 def entropy_mutual(
@@ -212,7 +202,7 @@ def entropy_mutual(
     0.2374
     """
     _check_type("state", state, GaussianState)
-    A, B = _site_list("selA", selA), _site_list("selB", selB)
+    A, B = _site_list("selA", selA, state.L), _site_list("selB", selB, state.L)
     if set(A) & set(B):
         raise ValueError(f"selA and selB have sites in common: {sorted(set(A) & set(B))}")
     entropy_A, entropy_B, entropy_AB = (
@@ -334,10 +324,10 @@ def fidelity(state1: GaussianState, state2: GaussianState) -> float:
     almost 1.
 
     Precision: the square roots amplify the rounding errors of a mode that is almost pure in one
-    state and mixed in the other, up to a relative error of order 1e-6. The modes with
-    1 - λ_q < 1e-13, with λ_q the singular values of M, are taken as pure, so that a pure state has
-    no error of this kind. Orthogonal states can give about 1e-8 instead of 0. See the theory page
-    on the correlations.
+    state and mixed in the other. The modes with 1 - λ_q < 1e-13, with λ_q the singular values of M,
+    are taken as pure, so that a pure state has no error of this kind; for a cold thermal state the
+    relative error can reach the order of 1e-5. Orthogonal states can give about 1e-8 instead of 0.
+    See the theory page on the correlations.
 
     Parameters
     ----------
