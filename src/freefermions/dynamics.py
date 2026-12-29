@@ -381,11 +381,10 @@ def sesolve(
     time-step error, so that a protocol made of constant pieces is then exact. A discontinuity
     elsewhere is found by the step control, with many short steps.
 
-    Short pulses: in a step dt, H is evaluated at points that are at most 0.21 dt apart. A pulse
-    that is shorter than this and falls between two of them is skipped, without a message. With the
-    default `max_step` this can happen to pulses shorter than 0.0021 of the time between the first
-    and the last point of `tlist`. For them, put the beginning and the end of the pulse in `tlist`,
-    or set `max_step` to the length of the pulse or less.
+    Short pulses: a pulse shorter than 0.21 of a step can fall between the points where H is
+    evaluated, and is then skipped without a message. With the default `max_step` this concerns the
+    pulses shorter than 0.0021 of the total time: put their beginning and their end in `tlist`, or
+    set `max_step` to the length of the pulse or less.
 
     With periodic boundaries all the terms of H must be the Hamiltonians of the parity sector of
     the state.
@@ -416,11 +415,8 @@ def sesolve(
         function receives only those in its signature, or all of them if it has `**kwargs`.
     options : dict, optional
         - `atol`: bound on the estimated error of Q at the last time, in the Frobenius norm, 1e-8
-          by default. The elements of M have an error of at most twice this value, if the estimate
-          is right, plus the rounding errors. It is a budget for the whole evolution, much
-          stricter than the option of the same name in QuTiP, which is for one step. For a
-          linear ramp of an Ising chain with L = 100 and T = 10 the default gives an error of M of
-          4e-11 in 654 steps, and 1e-4 an error of 7e-8 in 101 steps.
+          by default. It holds for the whole evolution, and not for one step as the option of the
+          same name in QuTiP. The error of M is at most twice as large.
         - `max_step`: longest step, by default 1/100 of the time between the first and the last
           point of `tlist`. It has no effect if H does not depend on time.
         - `store_states`: whether to store the states. By default they are stored only without

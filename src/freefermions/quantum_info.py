@@ -70,13 +70,11 @@ def entropy_vn(state: GaussianState, base: float = np.e) -> float:
     `GaussianState.ptrace`. If the state of the whole chain is pure it is the entanglement entropy
     of this part with the rest; if it is mixed it is not a measure of entanglement.
 
-    For a block of neighbouring sites, anywhere in the chain, it is also the entropy of the spins.
-    For sites that are not neighbours it is the entropy of the fermions of these sites, which
-    differs in general from that of the spins. A state does not remember from which sites it comes,
-    so that there is no warning here.
+    For a block of neighboring sites, anywhere in the chain, it is also the entropy of the spins.
+    For sites that are not neighbors it is the entropy of the fermions of these sites, which
+    differs in general from that of the spins; there is no warning.
 
-    The rounding errors are about 1e-14 for each mode, and the result is never negative: for a pure
-    state it is between 0 and about 1e-12 for L up to 400.
+    The result is never negative, and for a pure state it vanishes within the rounding errors.
 
     Parameters
     ----------
@@ -121,19 +119,14 @@ def entropy_renyi(state: GaussianState, alpha: float) -> float:
     - alpha = inf: minus the logarithm of the largest eigenvalue of ρ.
 
     Values of alpha close to 1 are computed without loss of precision. As for `entropy_vn`, for
-    sites that are not neighbours the result is the entropy of the fermions, and not in general
+    sites that are not neighbors the result is the entropy of the fermions, and not in general
     that of the spins.
 
     For alpha < 1 the entropy is very sensitive to the modes that are almost pure: a mode with
     1 - λ_q = δ contributes about (δ/2)^alpha / (1 - alpha). The modes with δ < 1e-13, the level of
-    the rounding errors of M, are therefore taken as pure, so that a pure state has entropy 0. If
-    such a mode is not pure, what is neglected is at most 4.5e-7 for alpha = 1/2, and more for a
-    smaller alpha. For cold thermal states with L = 400 the error at alpha = 1/2 is about 2e-5.
-
-    The rounding errors of many operations are not removed. After repeated calls of
-    `GaussianState.evolve` a pure state has 1 - λ_q above 1e-13 in some modes: for L = 100 this
-    happens after some tens of calls. The entropy with alpha = 1/2 is then about 2e-5 after 100
-    calls and 7e-5 after 1e4, and alpha = 0 counts these modes as mixed.
+    the rounding errors of M, are taken as pure, so that a pure state has entropy 0. Larger errors
+    are not removed: after many calls of `GaussianState.evolve` a pure state has a small positive
+    entropy for alpha < 1, and alpha = 0 counts its modes as mixed.
 
     Parameters
     ----------
@@ -186,10 +179,10 @@ def entropy_mutual(
     l sites in the two sets. Unlike in QuTiP, A and B need not cover the whole chain: the other
     sites are traced out.
 
-    If A, B and their union are blocks of neighbouring sites, this is also the mutual information
+    If A, B and their union are blocks of neighboring sites, this is also the mutual information
     of the spins. Otherwise it is that of the fermions, which differs in general from that of the
     spins, and there is a warning. The end of a periodic chain is not an exception: a block with
-    the sites L-1 and 0 counts as sites that are not neighbours, since the Jordan-Wigner string
+    the sites L-1 and 0 counts as sites that are not neighbors, since the Jordan-Wigner string
     between them crosses the chain.
 
     Parameters
@@ -209,7 +202,7 @@ def entropy_mutual(
     Warns
     -----
     UserWarning
-        If A, B or their union is not a block of neighbouring sites.
+        If A, B or their union is not a block of neighboring sites.
 
     Examples
     --------
@@ -286,11 +279,10 @@ def entanglement_spectrum(state: GaussianState) -> np.ndarray:
     are 2 beta ε_k, with ε_k in `H.energies`. The cost is O(L^3).
 
     A pure mode, λ_q = 1, has z_q = inf. A mode is taken as pure if λ_q > 1 - 1e-13, the level of
-    the rounding errors of M: the finite values are then smaller than 30.7. A rounding error δ on
-    λ_q, typically 1e-15, gives an error δ / (1 - λ_q) on z_q: it is about 1e-5 for z_q = 23.7 and
-    1e-2 for z_q = 30.
+    the rounding errors of M, so that the finite values are smaller than 30.7. The large ones are
+    not precise: an error δ on λ_q gives δ / (1 - λ_q) on z_q.
 
-    As for `entropy_vn`, for sites that are not neighbours this is the spectrum of the fermions,
+    As for `entropy_vn`, for sites that are not neighbors this is the spectrum of the fermions,
     and not in general that of the spins.
 
     Parameters
@@ -341,20 +333,11 @@ def fidelity(state1: GaussianState, state2: GaussianState) -> float:
     `parity` to `ground`, otherwise the fidelity of two close Hamiltonians can be 0 instead of
     almost 1.
 
-    Precision:
-
-    - Between a state and itself, or two states close to each other, the error is below 1e-13
-      for L = 100 and about 2e-12 for L = 400.
-    - The square roots amplify the errors of a mode that is almost pure in one state and mixed in
-      the other. The modes with 1 - λ_q < 1e-13, with λ_q the singular values of M, are taken as
-      pure: this is the level of the rounding errors, and a pure state has no error of this kind.
-      For a mode that is not pure it neglects at most 2.3e-7 in ln f. Between a cold and a warm
-      thermal state the relative error of f is up to 5e-7 for L = 100 and 2e-6 for L = 400.
-    - After repeated calls of `GaussianState.evolve` a pure state has 1 - λ_q above 1e-13 in some
-      modes, and it is taken as it is. For L = 100 the relative error of f with a warm thermal
-      state is 6e-6 after 100 calls and 2e-5 after 1e4.
-    - Orthogonal states can give a value of about 1e-8 instead of 0. For states that are almost
-      orthogonal 1 - M_1 M_2 is almost singular, and the relative error of f is larger.
+    Precision: the square roots amplify the rounding errors of a mode that is almost pure in one
+    state and mixed in the other, up to a relative error of order 1e-6. The modes with
+    1 - λ_q < 1e-13, with λ_q the singular values of M, are taken as pure, so that a pure state has
+    no error of this kind. Orthogonal states can give about 1e-8 instead of 0. See the theory page
+    on the correlations.
 
     Parameters
     ----------
