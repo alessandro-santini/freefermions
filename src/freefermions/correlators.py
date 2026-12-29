@@ -1,7 +1,7 @@
 """
 Spin correlations and magnetization of Gaussian states, pure and mixed, and of their sums.
 
-The functions act on a GaussianState or on a GaussianSum. The XX correlations are Pfaffians of blocks of its covariance
+The functions act on a GaussianState. The XX correlations are Pfaffians of blocks of its covariance
 matrix, which include the Jordan-Wigner string. The class CorrelationFunctions holds the
 correlations and the entropies of a pure state given by its Bogoliubov matrices.
 """
@@ -373,22 +373,24 @@ class CorrelationFunctions:
 
 
 # ---------- Functions of a Gaussian state ----------
-def _check_state(state: GaussianState | GaussianSum) -> None:
-    if not isinstance(state, GaussianSum):
-        _check_type("state", state, GaussianState)
-
-
-def _site_pair(
-    state: GaussianState | GaussianSum, i: int | None, j: int | None
-) -> tuple[int, int] | None:
+def _site_pair(state: GaussianState, i: int | None, j: int | None) -> tuple[int, int] | None:
     """The two sites as integers i <= j, or None if none is given."""
-    _check_state(state)
+    _check_type("state", state, GaussianState)
+    return _sorted_pair(i, j, state.L)
+
+
+def _sorted_pair(i: int | None, j: int | None, L: int) -> tuple[int, int] | None:
     if i is None and j is None:
         return None
     if i is None or j is None:
         raise ValueError("give both i and j for one element, or neither for the matrix")
-    i, j = sorted((_site_index("i", i, state.L), _site_index("j", j, state.L)))
+    i, j = sorted((_site_index("i", i, L), _site_index("j", j, L)))
     return i, j
+
+
+def _check_state(state: GaussianState | GaussianSum) -> None:
+    if not isinstance(state, GaussianSum):
+        _check_type("state", state, GaussianState)
 
 
 # ---------- Functions of a sum ----------
@@ -400,7 +402,8 @@ def _without(M: np.ndarray, indices: Iterable[int]) -> np.ndarray:
 
 def _correlation_of_sum(
     state: GaussianSum,
-    pair: tuple[int, int] | None,
+    i: int | None,
+    j: int | None,
     correlation: Callable,
     matrix_with_parity: Callable,
     indices: Callable,
@@ -412,16 +415,16 @@ def _correlation_of_sum(
     of a term. For one element these are the Pfaffian of M without the rows and the columns
     `indices(i, j)`, those of the Majorana operators in the product of the two spin operators.
     """
+    pair = _sorted_pair(i, j, state.L)
     if pair is None:
         matrix = state._average(correlation, lambda M: matrix_with_parity(M, state.L))
         np.fill_diagonal(matrix, 1.0)
         return matrix
-    i, j = pair
-    if i == j:
+    if pair[0] == pair[1]:
         return 1.0
     return state._average(
-        lambda rho: correlation(rho, i, j),
-        lambda M: float(pfaffian(_without(M, indices(i, j))).real),
+        lambda rho: correlation(rho, *pair),
+        lambda M: float(pfaffian(_without(M, indices(*pair))).real),
     )
 
 
@@ -488,11 +491,11 @@ def xx(
     >>> round(correlators.xx(state, 0, 7), 4)
     0.7433
     """
-    pair = _site_pair(state, i, j)
     if isinstance(state, GaussianSum):
         return _correlation_of_sum(
-            state, pair, xx, _xx_with_parity, lambda i, j: range(2 * i + 1, 2 * j + 1)
+            state, i, j, xx, _xx_with_parity, lambda i, j: range(2 * i + 1, 2 * j + 1)
         )
+    pair = _site_pair(state, i, j)
     if pair is not None:
         block = slice(2 * pair[0] + 1, 2 * pair[1] + 1)
         return float(pfaffian(state.covariance[block, block]).real)
@@ -538,11 +541,11 @@ def zz(
     >>> round(correlators.zz(state, 0, 1), 4)
     0.1343
     """
-    pair = _site_pair(state, i, j)
     if isinstance(state, GaussianSum):
         return _correlation_of_sum(
-            state, pair, zz, _zz_with_parity, lambda i, j: (2 * i, 2 * i + 1, 2 * j, 2 * j + 1)
+            state, i, j, zz, _zz_with_parity, lambda i, j: (2 * i, 2 * i + 1, 2 * j, 2 * j + 1)
         )
+    pair = _site_pair(state, i, j)
     mz = magnetization_z(state)
     ZZ = np.outer(mz, mz) + 4 * (np.abs(state.F) ** 2 - np.abs(state.G) ** 2)
     np.fill_diagonal(ZZ, 1.0)
