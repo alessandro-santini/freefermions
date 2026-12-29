@@ -276,7 +276,7 @@ def test_the_steady_state_is_valid_with_very_slow_modes():
         H = FermionicHamiltonian((A + A.conj().T) / 2, np.zeros((L, L)))
         rates = [1e-11, 0.5, 0.6, 0.7, 0.8]
         c_ops = [(rate**0.5 * w.conj(), np.zeros(L)) for rate, w in zip(rates, O.T, strict=True)]
-        with pytest.warns(UserWarning, match="slowest mode"):
+        with pytest.warns(RuntimeWarning, match="slowest mode"):
             state = steadystate(H, c_ops)
         assert largest_singular_value(state) < 1 + 1e-14
         assert close(state.G, 0, 1e-4)
@@ -286,7 +286,7 @@ def test_a_very_slow_mode_gives_a_warning():
     # two sites that are not coupled, one with rates of 1e-10
     H = FermionicHamiltonian(np.diag([1.0, 0.5]), np.zeros((2, 2)))
     c_ops = fermion_loss([1.0, 1e-10]) + fermion_gain([0.0, 2e-10])
-    with pytest.warns(UserWarning, match="slowest mode"):
+    with pytest.warns(RuntimeWarning, match="slowest mode"):
         state = steadystate(H, c_ops)
     assert close(state.G, np.diag([0.0, 2 / 3]), 1e-5)
 
@@ -364,8 +364,8 @@ def test_wrong_spin_decay():
             spin_decay(0, rate)
     with pytest.raises(ValueError, match="site"):
         spin_decay(-1, 1.0)
-    for site in (0.0, 0.5, "0"):
-        with pytest.raises(TypeError, match="site"):
+    for site in (0.0, 0.5, "0", True):
+        with pytest.raises(TypeError, match="in the argument site is not an integer"):
             spin_decay(site, 1.0)
 
 
@@ -409,6 +409,13 @@ def test_wrong_jump_operators(c_ops, error):
         mesolve(H, state0, [0.0, 1.0], c_ops)
     with pytest.raises(error, match="c_ops"):
         steadystate(H, c_ops)
+
+
+@pytest.mark.parametrize("function", [fermion_loss, fermion_gain])
+def test_rates_for_a_chain_of_another_length(function):
+    H, state0 = random_hamiltonian(5), GaussianState.random(5, rng=0)
+    with pytest.raises(ValueError, match=r"5 elements.*got shape \(3,\).*one rate for each site"):
+        mesolve(H, state0, [0.0, 1.0], function([0.1] * 3))
 
 
 def test_wrong_states_and_hamiltonians():

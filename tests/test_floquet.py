@@ -259,7 +259,11 @@ H2, H3 = random_hamiltonian(2), random_hamiltonian(3)
         ({"jumps": [0.0]}, ValueError, "jumps"),
         ({"jumps": [0.3, 1.0]}, ValueError, "jumps"),
         ({"jumps": [np.nan]}, ValueError, "jumps"),
-        ({"options": {"store_states": True}}, ValueError, "store_states"),
+        (
+            {"options": {"store_states": True}},
+            ValueError,
+            r"unknown options \['store_states'\], the options are \['atol', 'max_step'\]",
+        ),
         ({"options": {"atol": -1.0}}, ValueError, "atol"),
         ({"H": H2.A}, TypeError, "FermionicHamiltonian"),
         ({"H": []}, ValueError, "empty"),

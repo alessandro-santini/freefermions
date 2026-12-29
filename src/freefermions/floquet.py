@@ -13,6 +13,7 @@ import numpy as np
 
 from .core import FermionicHamiltonian
 from .dynamics import (
+    _OPTIONS,
     _check_options,
     _expm,
     _generator,
@@ -137,10 +138,7 @@ class Floquet:
         inner = sorted({_real("each time in jumps", t) for t in jumps})
         if not all(self.t0 < t < end for t in inner):
             raise ValueError(f"the jumps must be between t0 and t0 + T, got {inner}")
-        unused = [name for name in options or {} if name not in ("atol", "max_step")]
-        if unused:
-            raise ValueError(f"the options are atol and max_step, got {unused}")
-        settings = _check_options(options)
+        settings = _check_options(options, {name: _OPTIONS[name] for name in ("atol", "max_step")})
 
         args = args or {}
         term: Any = H(self.t0, **_own_args(H, args)) if callable(H) else H

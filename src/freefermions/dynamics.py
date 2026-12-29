@@ -1,20 +1,14 @@
 """
-Time evolution for free fermion systems.
+Time evolution of Gaussian states in closed and open systems.
 
-This module provides tools for quantum quench dynamics in free fermion systems.
-The time evolution of correlation functions can be computed exactly using the
-Bogoliubov transformation.
+- `sesolve` evolves a state, pure or mixed, with a Hamiltonian that may depend on time.
+- `mesolve` adds the loss and the gain of fermions, with jump operators that are linear in the
+  fermions, and `steadystate` gives the state reached at long times.
+- `mcsolve` averages over quantum trajectories. It accepts also the decay of a spin on any site and
+  the dephasing, for which the averaged state is not Gaussian.
 
-For a sudden quench from H0 to H1:
-|psi(t)> = exp(-i H1 t) |psi_0>
-
-where |psi_0> is the ground state of H0.
-
-The function sesolve evolves any Gaussian state, pure or mixed, with a Hamiltonian that may depend
-on time. The function mesolve adds the losses and gains of an open system, described by jump
-operators that are linear in the fermions, and steadystate gives the state reached at long times.
-The function mcsolve averages over quantum trajectories, also for the decay of a spin on any site and
-for the dephasing, whose averaged state is not Gaussian.
+The interface is that of QuTiP. The classes SuddenQuench and RampEvolution evolve the ground state of
+a Hamiltonian after a sudden quench and along a ramp.
 """
 
 import functools
@@ -22,7 +16,6 @@ import inspect
 import itertools
 import math
 import numbers
-import operator
 import warnings
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -39,6 +32,7 @@ from .states import (
     GaussianState,
     _check_same_size,
     _check_type,
+    _integer,
     _majorana_components,
     _site_index,
 )
@@ -346,7 +340,8 @@ class Result:
     states : list of GaussianState
         The state at each time, or an empty list if the states are not stored.
     final_state : GaussianState or None
-        The state at the last time, or None if it is not stored.
+        The state at the last time, or None if it is not stored. With `e_ops` the states are not
+        stored by default: for this one use the option `store_final_state`.
     e_data : dict
         The values of each item of `e_ops`, one for each time. The keys are those of `e_ops` if it
         is a dict, and the positions 0, 1, ... otherwise.
@@ -719,7 +714,7 @@ def mcsolve(
     times = _check_times(tlist)
     observables = _observables(e_ops, state0)
     settings = _check_options(options, _MC_OPTIONS)
-    ntraj = operator.index(ntraj)
+    ntraj = _integer("ntraj", ntraj)
     if ntraj < 1:
         raise ValueError(f"ntraj must be at least 1, got {ntraj}")
     keep = settings["keep_runs_results"]
@@ -819,8 +814,7 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
 
     The accuracy depends on the smallest decay rate r. Let |X| be the largest singular value of the
     matrix X in the equation dM/dt = X M + M X^T + Y of the covariance matrix, and ε the machine
-    precision. The error of M is of the order of ε |X| / r or smaller, and the function gives a
-    warning if this is larger than 1e-8. If r is below 2L ε |X| the mode cannot be told from one
+    precision. The error of M is of the order of ε |X| / r or smaller. If r is below 2L ε |X| the mode cannot be told from one
     that is not damped, and there is an error as above. The cost is O(L^3).
 
     With periodic boundaries the result is that of a ring of fermions, not of spins, as in
@@ -830,13 +824,19 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
     ----------
     H : FermionicHamiltonian
         The Hamiltonian, constant in time.
-    c_ops : list
-        The jump operators, as in `mesolve`. Without them the steady state is never unique.
+    c_ops : list, optional
+        The jump operators, as in `mesolve`. Without them the steady state is never unique, and there
+        is an error.
 
     Returns
     -------
     state : GaussianState
         The steady state.
+
+    Warns
+    -----
+    RuntimeWarning
+        If ε |X| / r is larger than 1e-8.
 
     Examples
     --------
@@ -881,6 +881,7 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
         warnings.warn(
             f"the slowest mode decays with the rate {slowest:.1e}, and the rounding errors of the "
             f"steady state can be as large as {eps * norm / slowest:.0e}",
+            RuntimeWarning,
             stacklevel=2,
         )
 
@@ -1147,7 +1148,7 @@ def _check_options(
         value = options.get(name, 1.0)
         if not isinstance(value, numbers.Real) or not float(value) > 0:
             raise ValueError(f"the option {name} must be a positive number, got {value!r}")
-    if settings["progress_bar"] not in ("tqdm", "", True, False):
+    if settings.get("progress_bar", "") not in ("tqdm", "", True, False):
         raise ValueError(
             'the option progress_bar must be "tqdm" or True for a bar, "" or False for none, '
             f"got {settings['progress_bar']!r}"
@@ -1178,7 +1179,7 @@ def _observables(e_ops: Any, state0: GaussianState) -> dict[Any, Callable]:
     observables: dict[Any, Callable] = {}
     for key, item in e_ops.items():
         if isinstance(item, FermionicHamiltonian):
-            _check_same_size(state0, item)
+            _check_same_size(state0, item, "state0 and the items of e_ops")
             observables[key] = functools.partial(lambda oper, t, state: expect(oper, state), item)
         elif callable(item):
             observables[key] = item
@@ -1258,11 +1259,8 @@ def _jump_vectors(c_ops: list, L: int) -> np.ndarray:
     vectors = np.zeros((len(c_ops), 2 * L), dtype=complex)
     for vector, item in zip(vectors, c_ops, strict=True):
         if isinstance(item, _OneSite):
-            if item.site >= L:
-                name = "spin_decay" if isinstance(item, _SpinDecay) else "dephasing"
-                raise ValueError(
-                    f"the site of {name} must be between 0 and {L - 1}, got {item.site}"
-                )
+            name = "spin_decay" if isinstance(item, _SpinDecay) else "dephasing"
+            _site_index(f"site of {name}", item.site, L)
             vector[2 * item.site : 2 * item.site + 2] = np.array([0.5, 0.5j]) * item.rate**0.5
             continue
         if not isinstance(item, list | tuple | np.ndarray) or len(item) != 2:
@@ -1271,10 +1269,14 @@ def _jump_vectors(c_ops: list, L: int) -> np.ndarray:
             )
         u, v = np.asarray(item[0]), np.asarray(item[1])
         for w in (u, v):
-            if w.shape != (L,) or w.dtype.kind not in "biufc" or not (abs(w) < 1e100).all():
+            if w.shape != (L,):
                 raise ValueError(
-                    f"u and v in each pair of c_ops must be vectors of {L} numbers below 1e100, one "
-                    f"for each site, got {w!r}"
+                    f"u and v in each pair of c_ops must be vectors of {L} elements, got shape "
+                    f"{w.shape}. With fermion_loss and fermion_gain give one rate for each site"
+                )
+            if w.dtype.kind not in "biufc" or not (abs(w) < 1e100).all():
+                raise ValueError(
+                    f"u and v in each pair of c_ops must be numbers below 1e100, got {w!r}"
                 )
         vector[0::2] = (u + v) / 2
         vector[1::2] = 0.5j * (u - v)

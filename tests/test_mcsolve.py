@@ -383,7 +383,7 @@ def test_wrong_arguments():
     ring = XYHamiltonian(4, 1.0, 0.0, 0.3)
     c_op = spin_decay(1, 1.0)
     for ntraj in (0, -1):
-        with pytest.raises(ValueError, match="ntraj"):
+        with pytest.raises(ValueError, match="ntraj must be at least 1"):
             mcsolve(H, state0, [0, 1], c_op, ntraj=ntraj)
     with pytest.raises(TypeError):
         mcsolve(H, state0, [0, 1], c_op, ntraj=2.5)
