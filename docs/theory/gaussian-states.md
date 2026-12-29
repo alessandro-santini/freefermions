@@ -247,8 +247,6 @@ $$
 
 For the vacuum all the $\langle n_k \rangle$ vanish, and this is another form of $G = V^* V^T$ and $F = V^* U^T$. The library builds the ground states and the thermal states with this formula.
 
-In the computer the vectors of the modes are orthogonal only up to rounding errors, which are larger for the modes of small energy. For a pure state $M^T M = 1$, and the library replaces $M$ by $M + \frac{1}{2} M (1 - M^T M)$, which makes the deviation quadratic, as derived for the matrix $Q$ [of the evolution](time-evolution.md#rounding-errors).
-
 Since $\eta_k = w_k^\dagger \Psi = \tfrac{1}{2} \, y_k^\dagger \gamma$, the vector that was called $w_q$ for the modes $d_q$ of a [Gaussian state](#gaussian-states) is here $y^*_k / \sqrt{2}$.
 
 ### Thermal occupations and zero temperature
