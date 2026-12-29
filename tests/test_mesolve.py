@@ -157,8 +157,7 @@ def test_the_steps_are_of_fourth_order():
     assert 14 < errors[1] / errors[2] < 18
 
 
-@pytest.mark.parametrize("atol", [1e-4, 1e-7, 1e-10])
-def test_atol_bounds_the_error_at_the_final_time(atol):
+def test_atol_bounds_the_error_at_the_final_time():
     H, _ = random_drive(4)
     c_ops = [(0.2 * u, 0.2 * v) for u, v in random_jumps(4)]
     state0, tlist = GaussianState.random(4, rng=1), np.linspace(0.0, 3.0, 4)
@@ -166,8 +165,9 @@ def test_atol_bounds_the_error_at_the_final_time(atol):
     def run(**options):
         return mesolve(H, state0, tlist, c_ops, args=ARGS, options=options).final_state.covariance
 
-    error = np.linalg.norm(run(atol=atol) - run(atol=1e-12, max_step=2e-3), 2)
-    assert error < np.sqrt(5) * atol
+    reference = run(atol=1e-12, max_step=2e-3)
+    for atol in (1e-4, 1e-7, 1e-10):
+        assert np.linalg.norm(run(atol=atol) - reference, 2) < np.sqrt(5) * atol
 
 
 @pytest.mark.parametrize("rate", [1.0, 1e3])
