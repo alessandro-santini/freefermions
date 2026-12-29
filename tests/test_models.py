@@ -197,3 +197,19 @@ def test_wrong_inputs_of_the_models_raise_an_error(model):
 def test_a_hamiltonian_without_sites_raises_an_error():
     with pytest.raises(ValueError, match="at least one site"):
         FermionicHamiltonian(np.zeros((0, 0)), np.zeros((0, 0)))
+
+
+@pytest.mark.parametrize("unit", [1e-30, 1e-9, 1.0, 1e9])
+def test_the_symmetry_of_the_matrices_is_checked_in_the_units_of_the_hamiltonian(unit):
+    A, B = np.eye(2), np.array([[0.0, 1.0], [-1.0, 0.0]])
+    corner = np.array([[0.0, 1.0], [0.0, 0.0]])
+    FermionicHamiltonian(unit * (A + 1e-9 * corner), unit * (B + 1e-9 * corner))
+    with pytest.raises(ValueError, match="A must be Hermitian"):
+        FermionicHamiltonian(unit * (A + 1e-7 * corner), unit * B)
+    with pytest.raises(ValueError, match="B must be antisymmetric"):
+        FermionicHamiltonian(unit * A, unit * (B + 1e-7 * np.eye(2)))
+
+
+def test_vanishing_matrices_are_accepted():
+    H = FermionicHamiltonian(np.zeros((3, 3)), np.zeros((3, 3)))
+    assert np.array_equal(H.energies, np.zeros(3))

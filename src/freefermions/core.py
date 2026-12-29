@@ -12,39 +12,40 @@ The Bogoliubov-de Gennes formalism is used for diagonalization.
 import numpy as np
 
 
-def _antidiagonal_blocks(T: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _antidiagonal_blocks(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    Orthogonal transformation of a real antisymmetric matrix T, 2L x 2L, to two blocks C and -C^T.
+    Orthogonal transformation of a real antisymmetric matrix X, 2L x 2L, to two blocks C and -C^T.
 
-    Returns the matrices P, Q (2L x L) and C (L x L) with T Q = P C and T P = -Q C^T, where the
-    columns of P and Q together are orthonormal. T is overwritten.
+        O^T X O = [[0, C], [-C^T, 0]]
 
-    Householder reflections 1 - 2 v v^T bring T to a tridiagonal form, where the elements that do
+    Returns the first L columns of O, the last L, and C. X is overwritten.
+
+    Householder reflections 1 - 2 r r^T bring X to a tridiagonal form, where the elements that do
     not vanish connect an even index with an odd one.
     """
-    n = len(T)
-    reflections = np.zeros((n, n))  # the vectors v, as columns
+    n = len(X)
+    reflections = np.zeros((n, n))  # the vectors r, as columns
     for k in range(n - 2):
-        v = T[k, k + 1 :].copy()
-        scale = np.abs(v).max()
+        r = X[k, k + 1 :].copy()
+        scale = np.abs(r).max()
         if scale == 0:
             continue
-        v /= scale  # the squares of very small elements would underflow
-        norm = np.linalg.norm(v)
-        T[k, k + 1] = -np.copysign(norm * scale, v[0])
-        v[0] += np.copysign(norm, v[0])
-        v /= np.linalg.norm(v)
-        rest = T[k + 1 :, k + 1 :]
-        w = 2 * (rest @ v)
-        rest += np.stack([v, w], axis=1) @ np.stack([w, -v])
-        reflections[k + 1 :, k] = v
+        r /= scale  # the squares of very small elements would underflow
+        norm = np.linalg.norm(r)
+        X[k, k + 1] = -np.copysign(norm * scale, r[0])
+        r[0] += np.copysign(norm, r[0])
+        r /= np.linalg.norm(r)
+        rest = X[k + 1 :, k + 1 :]
+        s = 2 * (rest @ r)
+        rest += np.stack([r, s], axis=1) @ np.stack([s, -r])
+        reflections[k + 1 :, k] = r
 
-    # The product of all the reflections, in order, is 1 - V S^-1 V^T, where V holds their vectors
-    # and S is the upper triangle of V^T V with 1/2 on the diagonal.
+    # The product of all the reflections, in order, is 1 - r S^-1 r^T, where the columns of r are their
+    # vectors and S is the upper triangle of r^T r with 1/2 on the diagonal.
     S = np.triu(reflections.T @ reflections, 1) + np.eye(n) / 2
     O = np.eye(n) - reflections @ np.linalg.solve(S, reflections.T)
 
-    above = np.diagonal(T, 1)
+    above = np.diagonal(X, 1)
     C = np.diag(above[::2]) - np.diag(above[1::2], -1)
     return O[:, ::2], O[:, 1::2], C
 
@@ -142,9 +143,10 @@ class FermionicHamiltonian:
         """Validate that A is Hermitian and B is antisymmetric."""
         if A.size == 0:
             raise ValueError("A and B must have at least one site")
-        if not np.allclose(A, A.conj().T):
+        atol = 1e-8 * max(np.abs(A).max(), np.abs(B).max(initial=0))  # the units of H do not matter
+        if not np.allclose(A, A.conj().T, atol=atol):
             raise ValueError("A must be Hermitian (A = A†)")
-        if not np.allclose(B, -B.T):
+        if not np.allclose(B, -B.T, atol=atol):
             raise ValueError("B must be antisymmetric (B = -B^T)")
         if A.shape != B.shape:
             raise ValueError(f"A and B must have same shape, got {A.shape} and {B.shape}")
@@ -173,23 +175,23 @@ class FermionicHamiltonian:
         L = self.L
         A, B = self.bdg_matrix[:L, :L], self.bdg_matrix[:L, L:]
 
-        # An eigenvector (u, v) with φ = u + v and ψ = u - v gives i T z = ε z, with z = (φ, -iψ)
-        # and T real and antisymmetric.
-        T = np.block([[(A + B).imag, (A - B).real], [-(A + B).real, (A - B).imag]])
-        T = (T - T.T) / 2
+        # An eigenvector (u, v) with φ = u + v and ψ = u - v gives i X z = ε z, with z = (φ, -iψ)
+        # and X real and antisymmetric.
+        X = np.block([[(A + B).imag, (A - B).real], [-(A + B).real, (A - B).imag]])
+        X = (X - X.T) / 2
 
-        # T = O [[0, C], [-C^T, 0]] O^T with O orthogonal, whose two halves are first and second.
-        if T[:L, :L].any() or T[L:, L:].any():
-            first, second, C = _antidiagonal_blocks(T)
+        # X = O [[0, C], [-C^T, 0]] O^T with O orthogonal, whose two halves are first and second.
+        if X[:L, :L].any() or X[L:, L:].any():
+            first, second, C = _antidiagonal_blocks(X)
         else:  # A and B are real
-            first, second, C = np.eye(2 * L, L), np.eye(2 * L, L, -L), T[:L, L:]
+            first, second, C = np.eye(2 * L, L), np.eye(2 * L, L, -L), X[:L, L:]
 
-        # The singular vectors of C give the modes, also those of zero energy, as exact
+        # The singular vectors f and g of C give the modes, also those of zero energy, as exact
         # particle-hole pairs. The order is reversed, so that the energies are ascending.
-        X, energies, Yt = np.linalg.svd(C)
+        f, energies, gt = np.linalg.svd(C)
         energies = energies[::-1].copy()
         energies[energies <= 2 * L * np.finfo(float).eps * energies[-1]] = 0.0
-        phi, minus_i_psi = np.split(first @ X[:, ::-1] - 1j * (second @ Yt[::-1].T), 2)
+        phi, minus_i_psi = np.split(first @ f[:, ::-1] - 1j * (second @ gt[::-1].T), 2)
         U = (phi + 1j * minus_i_psi) / 2
         V = (phi - 1j * minus_i_psi) / 2
 

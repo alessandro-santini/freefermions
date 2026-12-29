@@ -110,6 +110,9 @@
 - An energy was set to zero below 1e-14 in absolute value, so the result
   depended on the units of the Hamiltonian. The limit is now 2L times the machine
   precision times the largest energy, as in `GaussianState.thermal`.
+- The check that A is Hermitian and B antisymmetric had an absolute tolerance, so
+  with elements of about 1e-9 it accepted any matrix. The tolerance is now
+  relative to the largest element of A and B.
 - On macOS the diagonalization failed for chains of about 1500 sites or more,
   and for some smaller ones where all the energies are equal, such as
   `XYHamiltonian(640, 1.0, 0.0, 0.0)`.
