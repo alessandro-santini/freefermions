@@ -10,6 +10,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
 - [Correlations](correlations.md): Wick's theorem, spin correlations, entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
 - [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, Hamiltonians that depend on time, and periodic drives.
+- [Measurements](measurements.md): the state after a measurement of the occupation of a site, and the sampling of all the sites.
 
 ## Conventions
 
@@ -93,3 +94,8 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\mathcal{V}$, $H_F$ | propagator of the many-body states over one period, and constant Hamiltonian with the same modes | [Time evolution](time-evolution.md#quasienergies) |
 | $\theta_h$ | angle $2 h t_2$ of the field in an Ising chain driven in two steps | [Time evolution](time-evolution.md#modes-at-0-and-at-pit) |
 | $X_0$, $X_\pi$ | Cayley transforms of $Q_T$ | [Time evolution](time-evolution.md#computing-the-modes) |
+| $o_i$ | outcome of the measurement of $\sigma^z_i$, 1 or $-1$ | [Measurements](measurements.md) |
+| $\Pi_i$ | projector on the states with $\sigma^z_i = o_i$ | [Measurements](measurements.md#state-after-a-measurement) |
+| $\rho'$, $M'$ | state after a measurement, and its covariance matrix | [Measurements](measurements.md) |
+| $X(u)$ | matrix with the free element $u$ whose Pfaffian gives the averages in $\rho'$ | [Measurements](measurements.md#state-after-a-measurement) |
+| $M_o$ | covariance matrix of the state with all the outcomes $o_0, \dots, o_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |

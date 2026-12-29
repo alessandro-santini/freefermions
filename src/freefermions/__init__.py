@@ -13,6 +13,7 @@ Modules:
 - quantum_info: entropies, entanglement spectrum and fidelity of a GaussianState
 - dynamics: time evolution with sesolve, sudden quenches and ramps
 - floquet: propagator of one period and quasienergies of a periodic drive
+- measurement: measurements of the occupations, and sampling of all the sites
 
 Example:
     from freefermions import XYHamiltonian, CorrelationFunctions
@@ -26,7 +27,7 @@ Example:
 
 from importlib.metadata import version as _version
 
-from . import quantum_info, thermodynamics
+from . import measurement, quantum_info, thermodynamics
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions, expect
 from .dynamics import RampEvolution, SuddenQuench
@@ -52,6 +53,7 @@ __all__ = [
     "XYHamiltonian",
     "expect",
     "ground_state_energy_and_parity",
+    "measurement",
     "parity_sector_hamiltonians",
     "quantum_info",
     "thermodynamics",

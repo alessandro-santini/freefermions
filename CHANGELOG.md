@@ -38,6 +38,11 @@
   squared, as in QuTiP) and `entropy_profile`, the entropies of the first l
   sites. The entropy of a part of the chain is `entropy_vn(state.ptrace(sites))`.
   The theory pages derive the formulas.
+- `freefermions.measurement`: `measure_occupation(state, i)` measures the
+  occupation of one site, that is σ^z_i of the spin chain, and returns the
+  outcome, random or forced, and the state after it. `sample_occupations(state,
+  shots)` returns random configurations of all the sites, bit strings in the Z
+  basis. The formulas are derived in a new theory page.
 - The theory pages derive the covariance matrices of the thermal states and of
   the reduced states, its relation with the parity, the purity and the
   overlap, and its evolution in time.

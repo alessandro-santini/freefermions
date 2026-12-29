@@ -30,6 +30,8 @@
 
 ::: freefermions.quantum_info
 
+::: freefermions.measurement
+
 ::: freefermions.CorrelationFunctions
 
 ::: freefermions.SuddenQuench
