@@ -4,7 +4,13 @@ import exact
 import numpy as np
 import pytest
 
-from freefermions import CorrelationFunctions, FermionicHamiltonian, XYHamiltonian
+from freefermions import (
+    CorrelationFunctions,
+    FermionicHamiltonian,
+    GaussianState,
+    XYHamiltonian,
+)
+from freefermions import quantum_info as qi
 
 CASES = {
     "XX ring, two zero modes": XYHamiltonian(6, 1.0, 1.0, 0.0, parity=0),
@@ -56,12 +62,31 @@ def random_hamiltonian(L, dtype):
     return FermionicHamiltonian(A + A.conj().T, B - B.T)
 
 
+def equal_imaginary_parts(sign):
+    """Random A and B with Im A = Im B or Im A = -Im B: one block of the 2L x 2L matrix vanishes."""
+    H = random_hamiltonian(5, complex)
+    return FermionicHamiltonian(H.A, H.B.real + 1j * sign * H.A.imag)
+
+
+def almost_cut_site():
+    """A site with couplings of 1e-160, whose squares vanish in double precision."""
+    H = random_hamiltonian(6, complex)
+    for matrix in (H.A, H.B):
+        matrix[0] *= 1e-160
+        matrix[:, 0] *= 1e-160
+    H.A[0, 0] = 0
+    return FermionicHamiltonian(H.A, H.B)
+
+
 ALL = CASES | {
     "disordered chain": disordered_chain(),
     "large units": XYHamiltonian(50, 1e3, 1e3, 0.0),
     "flat ring": XYHamiltonian(12, 1.0, 0.0, 0.0),
     "one site": XYHamiltonian(1, 0.0, 0.0, -0.7),
     "random, real": random_hamiltonian(7, float),
+    "Im A = Im B": equal_imaginary_parts(1),
+    "Im A = -Im B": equal_imaginary_parts(-1),
+    "almost cut site": almost_cut_site(),
 }
 
 
@@ -112,3 +137,64 @@ def test_the_zero_modes_do_not_depend_on_the_units(unit):
 def test_the_flat_ring_of_640_sites():
     # numpy.linalg.eigh does not converge on its complex BdG matrix on macOS
     assert np.allclose(XYHamiltonian(640, 1.0, 0.0, 0.0).energies, 1.0, atol=1e-13)
+
+
+def test_only_the_energies_below_the_rounding_error_are_set_to_zero():
+    # L = 2: the limit is 4 times the machine precision times the largest energy
+    eps = np.finfo(float).eps
+    for factor, expected in ((3, 0.0), (5, 5 * eps)):
+        H = FermionicHamiltonian(np.diag([1.0, factor * eps]), np.zeros((2, 2)))
+        assert H.energies[0] == expected
+    assert not np.signbit(XYHamiltonian(6, 1.0, 1.0, 0.0).bdg_eigenvalues[4:]).any()
+
+
+# ---------- Matrices for which numpy.linalg.svd fails or is not accurate ----------
+def very_disordered_chain(L, seed):
+    """An XY chain with couplings and fields over many orders of magnitude, some of them cut."""
+    rng = np.random.default_rng(seed)
+    lo, hi = rng.choice([-15, -10, -6, -3]), rng.choice([0, 3, 5])
+    J = 10 ** rng.uniform(lo, hi, L) * (rng.random(L) > rng.choice([0, 0.02, 0.1, 0.3]))
+    hz = 10 ** rng.uniform(lo, hi, L) * rng.choice([-1, 1], L)
+    hz *= rng.random(L) > rng.choice([0, 0.02, 0.2])
+    Jy = J * rng.uniform(-1, 1, L)
+    return XYHamiltonian(L, J, Jy, hz, pbc=bool(seed % 2), parity=seed % 4 // 2)
+
+
+def check_modes_and_ground_states(H):
+    modes, L = np.vstack([H.U, H.V]), H.L
+    R = np.block([[H.U, H.V.conj()], [H.V, H.U.conj()]])
+    assert np.abs(R.conj().T @ R - np.eye(2 * L)).max() < 1e-14
+    assert np.abs(H.bdg_matrix @ modes - modes * H.energies).max() < 1e-13 * H.energies.max()
+    for parity in (None, 0, 1):
+        state = GaussianState.ground(H, parity)
+        assert np.abs(1 - np.linalg.svd(state.covariance, compute_uv=False)).max() < 3e-14
+        assert qi.entropy_renyi(state, 0) == 0
+
+
+@pytest.mark.parametrize(
+    "L, seed",
+    # it does not converge for the first two with Accelerate and for the third with OpenBLAS; for the
+    # others its vectors are orthonormal within 1e-13 to 5e-10
+    [(120, 163), (250, 1062), (120, 2684), (60, 301), (120, 1221), (120, 3185)],
+)
+def test_modes_of_very_disordered_chains(L, seed):
+    check_modes_and_ground_states(very_disordered_chain(L, seed))
+
+
+@pytest.mark.parametrize("dtype", [float, complex])
+def test_when_the_singular_value_decomposition_does_not_converge(monkeypatch, dtype):
+    H = random_hamiltonian(6, dtype)
+    svd, calls = np.linalg.svd, []
+
+    def fails_once(C):
+        calls.append(C)
+        if len(calls) == 1:
+            raise np.linalg.LinAlgError("SVD did not converge")
+        return svd(C)
+
+    monkeypatch.setattr(np.linalg, "svd", fails_once)
+    again = FermionicHamiltonian(H.A, H.B)
+    monkeypatch.undo()
+    assert len(calls) == 2
+    np.testing.assert_allclose(again.energies, H.energies, atol=1e-14 * H.energies.max())
+    check_modes_and_ground_states(again)

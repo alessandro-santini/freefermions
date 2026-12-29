@@ -50,6 +50,25 @@ def _antidiagonal_blocks(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndar
     return O[:, ::2], O[:, 1::2], C
 
 
+def _singular_vectors(C: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Singular value decomposition C = f diag(s) g^T of a real square matrix.
+
+    Returns f, s (in descending order) and g. When the elements of C have very different sizes,
+    numpy.linalg.svd rarely gives vectors that are orthonormal only to 1e-10, or does not converge.
+    """
+    try:
+        f, s, gt = np.linalg.svd(C)
+    except np.linalg.LinAlgError:
+        # a random rotation gives a matrix with the same s and g, and elements of similar sizes
+        Q = np.linalg.qr(np.random.default_rng(0).normal(size=C.shape))[0]
+        f, s, gt = np.linalg.svd(Q @ C)
+        f = Q.T @ f
+    # a step towards the closest orthogonal matrix, which makes the deviation quadratic
+    f, g = (x + x @ (np.eye(len(x)) - x.T @ x) / 2 for x in (f, gt.T))
+    return f, s, g
+
+
 class FermionicHamiltonian:
     """
     Quadratic fermionic Hamiltonian.
@@ -143,9 +162,11 @@ class FermionicHamiltonian:
         """Validate that A is Hermitian and B is antisymmetric."""
         if A.size == 0:
             raise ValueError("A and B must have at least one site")
-        elements = np.concatenate([A.ravel(), B.ravel()])
-        # relative to the largest element, so that the units of H do not matter
-        atol = 1e-8 * np.abs(elements[np.isfinite(elements)]).max(initial=0)
+        if not (np.isfinite(A).all() and np.isfinite(B).all()):
+            raise ValueError("the elements of A and B must be finite")
+        # Relative to the largest element, so that the units of H do not matter. The rounding errors
+        # of matrices of order one, up to 1e-14, are accepted also when these matrices cancel.
+        atol = max(1e-8 * max(np.abs(A).max(), np.abs(B).max(initial=0)), 1e-14)
         if not np.allclose(A, A.conj().T, atol=atol):
             raise ValueError("A must be Hermitian (A = A†)")
         if not np.allclose(B, -B.T, atol=atol):
@@ -190,15 +211,15 @@ class FermionicHamiltonian:
 
         # The singular vectors f and g of C give the modes, also those of zero energy, as exact
         # particle-hole pairs. The order is reversed, so that the energies are ascending.
-        f, energies, gt = np.linalg.svd(C)
+        f, energies, g = _singular_vectors(C)
         energies = energies[::-1].copy()
         energies[energies <= 2 * L * np.finfo(float).eps * energies[-1]] = 0.0
-        phi, minus_i_psi = np.split(first @ f[:, ::-1] - 1j * (second @ gt[::-1].T), 2)
+        phi, minus_i_psi = np.split(first @ f[:, ::-1] - 1j * (second @ g[:, ::-1]), 2)
         U = (phi + 1j * minus_i_psi) / 2
         V = (phi - 1j * minus_i_psi) / 2
 
         holes = np.vstack([V.conj(), U.conj()])
-        bdg_eigenvalues = np.concatenate([-energies[::-1], energies])
+        bdg_eigenvalues = np.concatenate([0.0 - energies[::-1], energies])
         bdg_eigenvectors = np.hstack([holes[:, ::-1], np.vstack([U, V])])
         self._solution = (energies, U, V, bdg_eigenvalues, bdg_eigenvectors)
 

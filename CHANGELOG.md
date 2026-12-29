@@ -83,11 +83,14 @@
   diagonal, and the eigenvectors of the post-quench Hamiltonian are R1.
 - The energies and the modes of a Hamiltonian are computed from the singular
   values of a real L x L matrix. For real A and B, as in all the models, this is
-  about ten times faster, and for complex ones it takes about the same time. The
+  about ten times faster. For complex ones it takes about the same time, and it is
+  slower by some tenths of a millisecond for chains of a few sites. The
   results are the same within rounding errors, but `U`, `V` and
   `bdg_eigenvectors` can have other phases. Where several modes have the same
   energy they can be other combinations of these modes, so with zero modes the
-  state returned without `parity` can be another of the lowest states.
+  state returned without `parity` can be another of the lowest states. Of
+  matrices that are not exactly symmetric, the Hermitian part of A and the
+  antisymmetric part of B are used, and no longer the lower triangle.
 
 ### Fixed
 
@@ -112,7 +115,9 @@
   precision times the largest energy, as in `GaussianState.thermal`.
 - The check that A is Hermitian and B antisymmetric had an absolute tolerance, so
   with elements of about 1e-9 it accepted any matrix. The tolerance is now
-  relative to the largest element of A and B.
+  relative to the largest element of A and B, and matrices of rounding errors
+  only, below 1e-14, are accepted as before. Infinite or NaN elements raise a
+  `ValueError`.
 - On macOS the diagonalization failed for chains of about 1500 sites or more,
   and for some smaller ones where all the energies are equal, such as
   `XYHamiltonian(640, 1.0, 0.0, 0.0)`.

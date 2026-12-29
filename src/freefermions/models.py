@@ -12,6 +12,7 @@ introduces a parity-dependent sign in the boundary term. The system
 splits into two parity sectors that should be handled separately.
 """
 
+import contextlib
 import operator
 from collections.abc import Callable
 from typing import Any
@@ -34,10 +35,15 @@ def _number_of_sites(L: int) -> int:
 def _site_values(name: str, value: float | np.ndarray, L: int) -> np.ndarray:
     """A coupling or a field on the L sites (a new array), from one real number or from L of them."""
     values = np.asarray(value)
-    if np.iscomplexobj(values):
-        raise TypeError(f"{name} must be real, got {values.dtype} numbers")
+    if values.dtype == object:  # for example fractions
+        with contextlib.suppress(TypeError, ValueError):
+            values = np.vectorize(float, otypes=[float])(values)
+    if values.dtype.kind not in "biuf":
+        raise TypeError(f"{name} must be real, one number or an array, got {value!r}")
     if values.shape not in ((), (L,)):
         raise ValueError(f"{name} must be one number or L = {L} numbers, got shape {values.shape}")
+    if not np.isfinite(values).all():
+        raise ValueError(f"{name} must be finite")
     return np.full(L, values, dtype=float)
 
 
