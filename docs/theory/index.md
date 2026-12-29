@@ -91,7 +91,7 @@ The library computes the ground states and the thermal states of spin chains tha
 | $N_1$, $N_2$, $\Omega_1$, $\Omega_2$, $r_\pm$ | values of $N(t)$ in a step, exponents of the step, and their coefficients | [Time evolution](time-evolution.md#one-step) |
 | $T$, $\mathcal{U}_T$, $Q_T$ | period of a drive, and the propagators $\mathcal{U}$ and $Q$ of one period | [Time evolution](time-evolution.md#periodic-drives) |
 | $\mu_k$, $\theta_k$ | half the quasienergy of an excitation, and its phase $2 \mu_k T$ in one period | [Time evolution](time-evolution.md#quasienergies) |
-| $\mathcal{V}$, $H_F$ | propagator of the many-body states over one period, and constant Hamiltonian with the same modes | [Time evolution](time-evolution.md#quasienergies) |
+| $\mathcal{V}$, $H_F$ | propagator of the many-body states over one period, and constant Hamiltonian with the same modes | [Time evolution](time-evolution.md#phase-of-the-many-body-states) |
 | $\theta_h$ | angle $2 h t_2$ of the field in an Ising chain driven in two steps | [Time evolution](time-evolution.md#modes-at-0-and-at-pit) |
 | $X_0$, $X_\pi$ | Cayley transforms of $Q_T$ | [Time evolution](time-evolution.md#computing-the-modes) |
 | $o_i$ | outcome of the measurement of $\sigma^z_i$, 1 or $-1$ | [Measurements](measurements.md) |

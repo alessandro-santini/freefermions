@@ -27,7 +27,7 @@
   `propagator` of one period, the `quasienergies` of the excitations,
   `evolve(state, n)`, the state after n periods at a cost that does not depend
   on n, and `mode_state(filled)`, the state with the chosen modes filled. The
-  modes at 0 and at π/T are built as exact pairs with their holes.
+  modes at 0 and at π/T, exact or almost, need no threshold.
 - `freefermions.thermodynamics`, with `log_partition_function`, `free_energy`,
   `internal_energy`, `entropy` and `specific_heat` of a quadratic Hamiltonian,
   functions of `(H, beta)` for any `beta` from 0 to infinity. For periodic spin

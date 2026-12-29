@@ -251,6 +251,8 @@ H2, H3 = random_hamiltonian(2), random_hamiltonian(3)
         ({"T": -1.0}, ValueError, "T must be"),
         ({"T": np.nan}, ValueError, "T must be"),
         ({"T": np.inf}, ValueError, "T must be"),
+        ({"T": "1.0"}, ValueError, "T must be"),
+        ({"T": np.array([1.0, 2.0])}, ValueError, "T must be"),
         ({"t0": np.inf}, ValueError, "t0"),
         ({"jumps": [0.0]}, ValueError, "jumps"),
         ({"jumps": [0.3, 1.0]}, ValueError, "jumps"),
@@ -296,3 +298,5 @@ def test_wrong_states_and_numbers_of_periods():
         floquet.evolve(GaussianState.random(3, rng=0), 1)
     with pytest.raises(TypeError, match="integer"):
         floquet.evolve(state, 1.5)
+    with pytest.raises(TypeError, match="integer"):
+        floquet.evolve(state, True)

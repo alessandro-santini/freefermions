@@ -28,37 +28,27 @@ class Floquet:
     """
     One period of a periodic drive, H(t + T) = H(t), and its modes.
 
-    The propagator of one period acts on the Majorana operators as a real orthogonal matrix Q, and
-    after n periods
+    The propagator of one period acts on the Majorana operators as a real orthogonal matrix Q:
 
         M(t0 + n T) = Q^n M(t0) (Q^n)^T
 
-    The eigenvalues of Q are the pairs exp(∓2i μ_k T): the period acts on the modes as a constant
-    Hamiltonian sum_k μ_k (2 n_k - 1), where one excitation costs 2 μ_k. `quasienergies` holds
-    2 μ_k, the energy of the excitation, and not μ_k as `energies` of a `FermionicHamiltonian`. It
-    is defined only up to multiples of 2π/T, and is folded into (-π/T, π/T]. A mode and its hole
-    have opposite quasienergies: of each pair `quasienergies` gives the one between 0 and π/T, so
-    that there are L of them.
+    Its eigenvalues are the pairs exp(∓2i μ_k T), so that one excitation costs 2 μ_k, up to
+    multiples of 2π/T. `quasienergies` holds the excitation energies 2 μ_k, and not μ_k as
+    `energies` of a `FermionicHamiltonian`. They are folded into (-π/T, π/T]. A mode and its hole
+    have opposite quasienergies, and `quasienergies` gives the one between 0 and π/T.
 
-    Filled modes: after folding there is no lowest state. For a constant H with an excitation
-    energy 2 ε between π/T and 2π/T, the mode found here is the hole, with the quasienergy
-    2π/T - 2 ε, and it is filled in the ground state. The user chooses the filled modes, with
-    `mode_state(filled)`: each of the 2^L choices gives a pure state that every period leaves
-    unchanged, up to a phase.
+    Filled modes: there is no lowest state, since the energies are folded, and the user chooses
+    the filled modes with `mode_state(filled)`. In general the state with no filled mode is not the
+    ground state of H, not even if H is constant. For a mode at 0 or at π/T, which of the two
+    states is called filled is arbitrary. If two modes have equal quasienergies, as k and -k in a
+    uniform ring, a state with only one of them filled depends on the choice of the modes.
 
-    Modes at 0 and at π/T have the same quasienergy as their holes: which of the two is called
-    filled is arbitrary, as for the zero modes of a Hamiltonian, and with several of them the modes
-    themselves are not unique.
+    Periodic boundaries: all the terms of H must be the Hamiltonians of the same parity sector. The
+    states of the spin chain are those with the parity of the sector, given by
+    `parity_expectation`. Filling one more mode changes it.
 
-    The class assumes that H is periodic and does not check it: H(t) is evaluated only between t0
-    and t0 + T, so that it is enough to define it there. The matrix Q and the modes depend on t0,
-    the time at which each period begins, and the quasienergies do not.
-
-    With periodic boundaries all the terms of H must be the Hamiltonians of the same parity sector.
-    The states of the spin chain are those with the parity of the sector, given by
-    `parity_expectation`: filling one more mode changes it.
-
-    The cost is O(L^3) for each step in the period, as in `sesolve`, and for one diagonalization.
+    H(t) is computed only between t0 and t0 + T: that it is periodic is not checked. The cost is
+    O(L^3) for each step in the period, as in `sesolve`.
 
     Parameters
     ----------
@@ -67,18 +57,16 @@ class Floquet:
     T : float
         Period.
     t0 : float
-        Beginning of the period, 0 by default as in QuTiP.
+        Beginning of the period, 0 by default. The modes depend on it, the quasienergies do not.
     jumps : iterable of float
         Times between t0 and t0 + T where H(t) is not continuous, or where a short pulse begins and
-        ends: they become ends of steps, as the points of `tlist` in `sesolve`. If H is constant
-        between them there is no time-step error, and `options={"max_step": T}` avoids the default
-        limit of T/100 on the steps, which is not needed: for two pieces and L = 100 the time goes
-        from 0.6 s to 0.03 s.
+        ends, as the points of `tlist` in `sesolve`. A pulse shorter than about 0.002 T that is not
+        given here can be skipped without a message. If H is constant between the jumps there is no
+        time-step error, and `options={"max_step": T}` avoids the 100 steps of the default.
     args : dict, optional
         Keyword arguments of the coefficients, or of `H` if it is a function, as in `sesolve`.
     options : dict, optional
-        `atol` and `max_step`, as in `sesolve`, for the evolution over one period. After n periods
-        the error of the integrator is up to n times larger.
+        `atol` and `max_step`, as in `sesolve`, for the evolution over one period.
 
     Attributes
     ----------
@@ -87,24 +75,23 @@ class Floquet:
     T, t0 : float
         Period, and beginning of the period.
     propagator : np.ndarray
-        The matrix Q, 2L x 2L, real and orthogonal, in the order (a_0, b_0, a_1, b_1, ...) of
+        The matrix Q, 2L x 2L, in the order (a_0, b_0, a_1, b_1, ...) of
         `GaussianState.covariance`.
     quasienergies : np.ndarray
-        The L excitation energies 2 μ_k, folded, between 0 and π/T, in ascending order.
+        The L excitation energies 2 μ_k, between 0 and π/T, in ascending order.
 
     Notes
     -----
-    `qutip.FloquetBasis(H, T)` describes many-body states instead. Its `e_quasi` are the 2^L
-    quasienergies of the whole system: their differences are sums of the `quasienergies` of this
-    class with the signs + and -, folded. Their common origin is not computed here: Q determines the
-    many-body propagator only up to its sign, that is the energies up to π/T. When they are all
-    different, its `mode(0)` are the 2^L states given by `mode_state` for t0 = 0. The names are
-    different here because the argument of `mode` is a time, and that of `mode_state` is not.
+    `qutip.FloquetBasis(H, T)` describes many-body states. Its `e_quasi` are the 2^L quasienergies
+    of the whole system: their differences are sums of the `quasienergies` of this class with the
+    signs + and -, folded. Q does not determine their common origin, but only up to π/T. When they
+    are all different, its `mode(t)` are the 2^L states given by `mode_state` of a `Floquet` with
+    t0 = t.
 
     Examples
     --------
-    An open Ising chain in two alternating steps, first the bonds and then the field. In this phase
-    it has a mode at 0 and another at π/T, both at the ends of the chain:
+    An open Ising chain in two alternating steps, first the bonds and then the field. It has a mode
+    at 0 and another at π/T, both at the ends of the chain:
 
     >>> import numpy as np
     >>> from freefermions import Floquet, GaussianState, XYHamiltonian, expect
@@ -142,9 +129,9 @@ class Floquet:
         args: dict[str, Any] | None = None,
         options: dict[str, Any] | None = None,
     ):
+        if not isinstance(T, int | float | np.integer | np.floating) or not 0 < T < math.inf:
+            raise ValueError(f"the period T must be a positive finite number, got {T!r}")
         self.T, self.t0 = float(T), float(t0)
-        if not 0 < self.T < math.inf:
-            raise ValueError(f"the period T must be positive and finite, got {T!r}")
         end = self.t0 + self.T
         if not self.t0 < end < math.inf:
             raise ValueError(f"t0 must be finite, and small enough to resolve T, got {t0!r}")
@@ -177,9 +164,9 @@ class Floquet:
         State after n periods, at the time t0 + n T, from the state at the time t0.
 
         It is computed from the eigenvectors of the propagator, in O(L^3) for any n. A pure state
-        stays pure for any n. The errors are those of the propagator of one period times n: about
-        1e-15 n if H is constant between the `jumps`, and otherwise up to 2 n times the option
-        `atol`.
+        stays pure for any n. The error grows with n: it is about 1e-15 n if H is constant between
+        the `jumps`, and otherwise up to about 2 n times the option `atol`. Above n of about 1e15
+        the phases are lost, and the result is a valid state with no meaning.
 
         Parameters
         ----------
@@ -196,6 +183,8 @@ class Floquet:
         _check_type("state", state, GaussianState)
         if state.L != self.L:
             raise ValueError(f"the number of sites of the state must be {self.L}, got {state.L}")
+        if isinstance(n, bool):
+            raise TypeError("n must be an integer, not True or False")
         phases = np.exp(-1j * operator.index(n) * self._angles)
         Q_n = ((self._modes * phases) @ self._modes.conj().T).real
         return GaussianState._new(Q_n @ state.covariance @ Q_n.T)
@@ -204,8 +193,7 @@ class Floquet:
         """
         The pure state with some modes filled and all the others empty.
 
-        Every period leaves it unchanged, up to a phase. There is no default choice: see the
-        description of the class. The cost is O(L^3).
+        Every period leaves it unchanged, up to a phase. The cost is O(L^3).
 
         Parameters
         ----------
