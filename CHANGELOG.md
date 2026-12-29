@@ -9,10 +9,12 @@
   Jordan-Wigner identities, the matrices of the XY chain, the boundary bond
   and the momenta of each parity sector, the correlation matrices of the
   vacuum, Wick's theorem and the Pfaffian, the entropy of a block, and the
-  time evolution. It defines the covariance matrix of the Majorana operators,
-  says which results hold for mixed Gaussian states, and describes the spin
-  chain that the long-range Kitaev chain solves exactly. No formula and no
-  code changed.
+  time evolution. It defines the covariance matrix of the Majorana operators
+  and the Gaussian states, says which results hold for mixed states, and
+  describes the spin chain that the long-range Kitaev chain solves exactly,
+  with open and with periodic boundaries. In the evolution formula the matrix
+  of the eigenvectors of the Bogoliubov-de Gennes matrix is now called R (it
+  was W). No other formula and no code changed.
 
 ## 0.4.3 - 2026-12-28
 
