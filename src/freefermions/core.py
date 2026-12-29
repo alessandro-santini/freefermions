@@ -14,12 +14,12 @@ import numpy as np
 
 class FermionicHamiltonian:
     """
-    General quadratic fermionic Hamiltonian.
+    Quadratic fermionic Hamiltonian.
 
-    The Hamiltonian is parametrized by two matrices:
+        H = sum_ij A_ij (c†_i c_j - c_j c†_i) + sum_ij (B_ij c†_i c†_j + B*_ij c_j c_i)
+          = sum_k ε_k (2 η†_k η_k - 1)
 
-    - A: Hermitian matrix (hopping terms)
-    - B: Anti-symmetric matrix (pairing terms)
+    with A Hermitian and B antisymmetric. One quasiparticle η_k costs the energy 2 ε_k.
 
     Attributes
     ----------
@@ -28,11 +28,11 @@ class FermionicHamiltonian:
     A : np.ndarray
         Hopping matrix (Hermitian).
     B : np.ndarray
-        Pairing matrix (anti-symmetric).
+        Pairing matrix (antisymmetric).
     bdg_matrix : np.ndarray
-        Full BdG Hamiltonian matrix (2L x 2L).
+        BdG matrix `[[A, B], [-B*, -A*]]` (2L x 2L).
     energies : np.ndarray
-        Single-particle energies (the L positive eigenvalues).
+        The L values ε_k >= 0: half the excitation energies.
     U, V : np.ndarray
         Bogoliubov transformation matrices.
     bdg_eigenvalues : np.ndarray
@@ -48,7 +48,7 @@ class FermionicHamiltonian:
         A : np.ndarray
             Hopping matrix. Must be Hermitian.
         B : np.ndarray
-            Pairing matrix. Must be anti-symmetric.
+            Pairing matrix. Must be antisymmetric.
         auto_diagonalize : bool
             If True, diagonalize immediately after construction. Otherwise the
             diagonalization runs when one of its results is first needed.
@@ -102,26 +102,25 @@ class FermionicHamiltonian:
 
     @staticmethod
     def _validate_matrices(A: np.ndarray, B: np.ndarray) -> None:
-        """Validate that A is Hermitian and B is anti-symmetric."""
+        """Validate that A is Hermitian and B is antisymmetric."""
         if not np.allclose(A, A.conj().T):
             raise ValueError("A must be Hermitian (A = A†)")
         if not np.allclose(B, -B.T):
-            raise ValueError("B must be anti-symmetric (B = -B^T)")
+            raise ValueError("B must be antisymmetric (B = -B^T)")
         if A.shape != B.shape:
             raise ValueError(f"A and B must have same shape, got {A.shape} and {B.shape}")
 
     def diagonalize(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """
-        Diagonalize the BdG Hamiltonian.
+        Diagonalize the BdG matrix.
 
-        The BdG Hamiltonian has particle-hole symmetry, so eigenvalues come
-        in pairs ±ε. We extract the positive eigenvalues and the corresponding
-        Bogoliubov transformation matrices U and V.
+        Its eigenvalues come in pairs ±ε_k. The eigenvectors with the eigenvalues
+        ε_k >= 0 are the columns of the matrix with blocks U and V.
 
         Returns
         -------
         energies : np.ndarray
-            Single-particle energies (positive eigenvalues).
+            The L values ε_k >= 0.
         U : np.ndarray
             Particle component of Bogoliubov transformation.
         V : np.ndarray
@@ -193,18 +192,17 @@ class FermionicHamiltonian:
 
     def ground_state_energy(self) -> float:
         """
-        Compute the ground state energy.
+        Energy of the Bogoliubov vacuum, the lowest eigenvalue of H.
 
-        For the BdG Hamiltonian, the ground state energy is
+            E_0 = -sum_k ε_k
 
-            E_0 = -sum_k |epsilon_k|
-
-        where `epsilon_k` are the positive single-particle energies.
+        With periodic boundaries the vacuum may not belong to the parity sector of
+        H: see `ground_state_energy_and_parity`.
 
         Returns
         -------
         E0 : float
-            Ground state energy.
+            The energy.
         """
         return -float(np.sum(np.abs(self.energies)))
 
@@ -251,5 +249,5 @@ class FermionicHamiltonian:
         return U, V
 
     def copy(self) -> "FermionicHamiltonian":
-        """Create a deep copy of the Hamiltonian."""
+        """Deep copy of the Hamiltonian."""
         return FermionicHamiltonian(self.A.copy(), self.B.copy())
