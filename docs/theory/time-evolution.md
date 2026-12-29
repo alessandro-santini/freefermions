@@ -3,23 +3,63 @@
 Symbols defined in other pages:
 
 - $c_i$ are the fermionic operators on the $L$ sites of the chain, $A$ and $B$ are the matrices of the quadratic Hamiltonian $H$, and $\mathcal{H}$ is its Bogoliubov-de Gennes matrix: see [Quadratic Hamiltonians](hamiltonians.md#quadratic-hamiltonians).
-- $\Psi$ is the column vector of the $c_i$ and the $c^\dagger_i$, $\eta_k$ are the quasiparticle operators, defined by the matrices $U$ and $V$, with the energies $\varepsilon_k$, and $\bar{w}$ is the partner of a vector $w$: see [Bogoliubov transformation](hamiltonians.md#bogoliubov-transformation).
-- $G$ and $F$ are the normal and anomalous correlation matrices, and $C$ is the matrix of the correlations of $\Psi$: see [Correlation matrices](gaussian-states.md#correlation-matrices).
+- $\Psi$ is the column vector of the $c_i$ and the $c^\dagger_i$, $\eta_k = w_k^\dagger \Psi$ are the quasiparticle operators, with the energies $\varepsilon_k$, $\bar{w}$ is the partner of a vector $w$, $R$ is the matrix of all the eigenvectors of $\mathcal{H}$, and $E$ the diagonal matrix of its eigenvalues: see [Bogoliubov transformation](hamiltonians.md#bogoliubov-transformation).
+- $C$ is the matrix of the correlations of $\Psi$: see [Correlation matrices](gaussian-states.md#correlation-matrices).
 - $\gamma_m$ are the Majorana operators, $M$ is their covariance matrix and $\Gamma = i M$: see [Covariance matrix](gaussian-states.md#covariance-matrix).
 - $P$ is the fermion parity, and $\langle P \rangle = \mathrm{Pf} \, M$: see [Parity](gaussian-states.md#parity).
 
-The classes `SuddenQuench` and `RampEvolution` evolve the ground state of $H_0$, and their formulas come first. `sesolve` evolves any Gaussian state with any $H(t)$, with steps of fourth order in place of the second order of `RampEvolution`: see [below](#hamiltonians-that-depend-on-time).
+`sesolve` evolves a Gaussian state, pure or mixed, with a quadratic Hamiltonian that can depend on time. We take $\hbar = 1$. The page begins with two examples, and then derives the formulas.
 
-After a sudden quench from $H_0$ to $H_1$ the state is $|\psi(t)\rangle = e^{-i H_1 t} |\psi_0\rangle$, where $|\psi_0\rangle$ is the ground state of $H_0$ and $\hbar = 1$. The Bogoliubov matrices evolve as
+## Sudden quench
+
+The initial state is the ground state of $H_0$, and for $t > 0$ it evolves with another Hamiltonian $H_1$, which is constant. In this example the field of an open Ising chain changes from 2 to 0.5:
+
+```python
+import numpy as np
+from freefermions import GaussianState, XYHamiltonian
+from freefermions.correlators import magnetization_z
+from freefermions.dynamics import sesolve
+from freefermions.quantum_info import entropy_vn
+
+H0 = XYHamiltonian(64, Jx=1.0, Jy=0.0, hz=2.0, pbc=False)
+H1 = XYHamiltonian(64, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
+state0 = GaussianState.ground(H0)
+
+tlist = np.linspace(0, 10, 101)
+e_ops = [
+    lambda t, state: magnetization_z(state),
+    lambda t, state: entropy_vn(state.ptrace(range(32))),
+]
+mz, entropy = sesolve(H1, state0, tlist, e_ops=e_ops).expect
+```
+
+`mz[n, i]` is $\langle \sigma^z_i \rangle$ at the time `tlist[n]`, and `entropy[n]` is the entanglement entropy of the first 32 sites. Since $H_1$ is constant, the state at each time is computed directly from the initial one, without time steps. The method `state0.evolve(H1, t)` does the same for a single time.
+
+## Ramp
+
+The Hamiltonian goes from $H_0$ to $H_1$ in a time $T$,
 
 $$
-\begin{pmatrix} U(t) \\ V(t) \end{pmatrix}
-= R e^{-2 i E t} R^\dagger \begin{pmatrix} U(0) \\ V(0) \end{pmatrix},
+H(t) = [1 - s(t)] \, H_0 + s(t) \, H_1 ,
 $$
 
-where the columns of $R$ are the eigenvectors of the Bogoliubov-de Gennes matrix of $H_1$ and $E$ is the diagonal matrix of its eigenvalues.
+where $s$ goes from 0 to 1. It is given to `sesolve` as a list of pairs, a Hamiltonian and its coefficient. We take $s = t/T$ and a final field of 1.5, and compute how far the final energy is from that of the ground state of $H_1$:
 
-For a ramp of duration $T$ the Hamiltonian is $H(t) = (1 - s) H_0 + s H_1$, where $s = t/T$ for the linear schedule and $s = [1 - \cos(\pi t / T)]/2$ for the cosine schedule. Each step of length $dt$ applies the evolution above with the Hamiltonian at the middle of the step.
+```python
+H1 = XYHamiltonian(64, Jx=1.0, Jy=0.0, hz=1.5, pbc=False)
+
+
+def excess_energy(T):
+    H = [[H0, lambda t: 1 - t / T], [H1, lambda t: t / T]]
+    result = sesolve(H, state0, [0.0, T], e_ops=H1)
+    return result.expect[0][-1] - H1.ground_state_energy()
+
+
+for T in (1, 10):
+    print(f"T = {T}: {excess_energy(T):.1e}")
+```
+
+The result is $8.0 \cdot 10^{-2}$ for $T = 1$ and $1.0 \cdot 10^{-3}$ for $T = 10$: in a slow ramp the state follows the ground state. With $s = [1 - \cos(\pi t / T)]/2$, which begins and ends slowly, the excess energy for $T = 10$ is $3.1 \cdot 10^{-5}$.
 
 ## Heisenberg equations
 
@@ -37,50 +77,34 @@ $$
 
 ## Evolution of the quasiparticles
 
-Let the state $|\psi(t)\rangle$ evolve with a quadratic Hamiltonian that may depend on time, $i \, d|\psi\rangle / dt = H(t) |\psi\rangle$, and let the initial state be the vacuum of the quasiparticles $\eta_k$ with the matrices $U(0)$ and $V(0)$. We look for operators of the same form that annihilate the state at all times,
-
-$$
-\eta_k(t) = \sum_i \left[ U^*_{ik}(t) \, c_i + V^*_{ik}(t) \, c^\dagger_i \right] = w_k(t)^\dagger \Psi ,
-\qquad
-\eta_k(t) |\psi(t)\rangle = 0 ,
-$$
-
-where $w_k(t)$ is the column $k$ of the matrix with blocks $U(t)$ and $V(t)$. The vector $\eta_k(t) |\psi(t)\rangle$ vanishes at $t = 0$, and
-
-$$
-i \frac{d}{dt} \Big( \eta_k(t) |\psi(t)\rangle \Big)
-= H(t) \, \eta_k(t) |\psi(t)\rangle
-+ \Big( i \frac{d \eta_k(t)}{dt} - [H(t), \eta_k(t)] \Big) |\psi(t)\rangle .
-$$
-
-If the last bracket vanishes, this vector obeys the Schrödinger equation with a vanishing initial condition, hence it vanishes at all times. By the [Heisenberg equations](#heisenberg-equations) above,
-
-$$
-[H(t), w_k^\dagger \Psi] = -2 \, w_k^\dagger \mathcal{H}(t) \Psi = \left( -2 \, \mathcal{H}(t) \, w_k \right)^\dagger \Psi ,
-$$
-
-so that the bracket vanishes if
-
-$$
-i \frac{d}{dt} \begin{pmatrix} U(t) \\ V(t) \end{pmatrix}
-= 2 \, \mathcal{H}(t) \begin{pmatrix} U(t) \\ V(t) \end{pmatrix}.
-$$
-
-We write the solution with the propagator $\mathcal{U}(t)$, the unitary $2L \times 2L$ matrix such that
+Let $H(t)$ be a quadratic Hamiltonian that may depend on time, and let the propagator $\mathcal{U}(t)$ be the $2L \times 2L$ matrix such that
 
 $$
 i \frac{d \, \mathcal{U}(t)}{dt} = 2 \, \mathcal{H}(t) \, \mathcal{U}(t) ,
 \qquad
-\mathcal{U}(0) = 1 ,
-\qquad
-\begin{pmatrix} U(t) \\ V(t) \end{pmatrix} = \mathcal{U}(t) \begin{pmatrix} U(0) \\ V(0) \end{pmatrix}.
+\mathcal{U}(0) = 1 .
 $$
 
-The partners evolve in the same way: from $\mathcal{H} \bar{w} = -\overline{\mathcal{H} w}$, if $w(t)$ is a solution, so is $\bar{w}(t)$. The matrix of the $w_k(t)$ and of their partners is therefore $\mathcal{U}(t)$ times its initial value and remains unitary, so that the $\eta_k(t)$ obey the anticommutation relations of quasiparticles at all times. The state at time $t$ is the vacuum of the quasiparticles defined by $U(t)$ and $V(t)$, and its correlation matrices are $G(t) = V^*(t) V^T(t)$ and $F(t) = V^*(t) U^T(t)$. The factor 2 is the same as in the energy $2 \varepsilon_k$ of one quasiparticle.
+It is unitary, because $\mathcal{H}(t)$ is Hermitian. For any constant vector $w$, the vector $w(t) = \mathcal{U}(t) \, w$ is a solution of $i \, dw/dt = 2 \mathcal{H}(t) \, w$, and the operator $w(t)^\dagger \Psi$ obeys
 
-For a constant Hamiltonian $H_1$, whose Bogoliubov-de Gennes matrix we call $\mathcal{H}_1$, the propagator is $\mathcal{U}(t) = e^{-2i \mathcal{H}_1 t}$. With $\mathcal{H}_1 = R E R^\dagger$ we have $\mathcal{U}(t) = R e^{-2iEt} R^\dagger$, which is the formula above, and it does not depend on the choice of the eigenvectors in a degenerate subspace.
+$$
+i \frac{d}{dt} \, w(t)^\dagger \Psi
+= - \left( i \, \frac{dw}{dt} \right)^\dagger \Psi
+= -2 \, w(t)^\dagger \mathcal{H}(t) \, \Psi
+= \left[ H(t) , \, w(t)^\dagger \Psi \right] ,
+$$
 
-In a ramp each step takes the Hamiltonian constant, with its value at the middle of the step, so that each step is unitary. The exact propagator of a step differs from the exponential of $-2i \int \mathcal{H}(t) \, dt$ by terms of order $dt^3$, which contain the commutators of $\mathcal{H}$ at different times, and the value at the middle of the step gives the integral up to terms of order $dt^3$: both statements follow from the first two terms of the Magnus expansion, written [below](#one-step) for $N(t)$. The error at a fixed final time is therefore of order $dt^2$.
+where the last step uses the [Heisenberg equations](#heisenberg-equations). If $w = w_k$, this operator is $\eta_k$ at $t = 0$. The factor 2 is the same as in the energy $2 \varepsilon_k$ of one quasiparticle.
+
+The partners evolve in the same way: from $\mathcal{H} \bar{w} = -\overline{\mathcal{H} w}$, if $w(t)$ is a solution, so is $\bar{w}(t)$, that is $\mathcal{U}(t) \, \bar{w} = \overline{\mathcal{U}(t) \, w}$.
+
+For a constant Hamiltonian, with $\mathcal{H} = R E R^\dagger$, the propagator is
+
+$$
+\mathcal{U}(t) = e^{-2i \mathcal{H} t} = R \, e^{-2iEt} R^\dagger ,
+$$
+
+and it does not depend on the choice of the eigenvectors in a degenerate subspace.
 
 ## Evolution of the correlations
 
@@ -91,8 +115,6 @@ $$
 \qquad
 C(t) = \mathcal{U}(t) \, C(0) \, \mathcal{U}(t)^\dagger .
 $$
-
-For a vacuum, $C$ is the product of the matrix with blocks $U$ and $V$ and its adjoint, and this is the evolution of $U$ and $V$ found [above](#evolution-of-the-quasiparticles).
 
 ## Evolution of the covariance matrix
 
@@ -121,7 +143,7 @@ which is exact and does not need a time step. In the computer the phases $\varep
 
 ## Hamiltonians that depend on time
 
-`sesolve` evolves any Gaussian state with a Hamiltonian $H(t)$ from the time $t_0$ to $t_0 + T$. A sudden quench and a ramp are special cases: $H$ is constant for the first, and $H(t) = (1 - s) H_0 + s H_1$ for the second.
+`sesolve` evolves the state from the time $t_0$ to $t_0 + T$, the first and the last point of `tlist`.
 
 ### Equation for the Majorana operators
 
