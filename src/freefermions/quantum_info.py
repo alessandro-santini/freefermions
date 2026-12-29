@@ -242,8 +242,8 @@ def entropy_profile(state: GaussianState) -> np.ndarray:
     pure state it is the entanglement entropy of the two parts of the chain. For a mixed state it
     is the entropy of the block, which is not a measure of entanglement.
 
-    The cost is O(L^4). The loop over the blocks is compiled and run in parallel when numba is
-    installed.
+    The cost is O(L^4). The loop over the blocks is compiled with numba and runs in
+    parallel; without numba the same loop runs on numpy.
 
     Parameters
     ----------
