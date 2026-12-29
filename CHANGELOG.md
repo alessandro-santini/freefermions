@@ -118,11 +118,10 @@ Other changes that can break a program:
   130 MB on macOS, and the first call of each compiled function takes up to a few
   seconds. The extra `fast` is empty and kept, so `freefermions[fast]` still
   installs. Without numba the same code runs on numpy.
-- The modes of a Hamiltonian are computed from a real L x L matrix. For real A
-  and B, as in all the models, this is about ten times faster, and for complex
-  ones it takes about the same time. Of matrices that are not exactly symmetric,
-  the Hermitian part of A and the antisymmetric part of B are used, and no longer
-  the lower triangle.
+- For L = 100 and 200 the XX matrix is about three times faster, and the modes of
+  the models six or seven times.
+- Of matrices A and B that are not exactly symmetric, the Hermitian part of A and
+  the antisymmetric part of B are used, and no longer the lower triangle.
 - The couplings and the field of the models can be any real numbers, also from
   numpy.
 - The colormap `freefermions.visualization.olive` starts from white.
