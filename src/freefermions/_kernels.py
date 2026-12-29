@@ -135,6 +135,42 @@ def _entropy_profile(G, F, sizes):
     return S
 
 
+@njit(cache=True)
+def _project_site(M, j, x):
+    """
+    Covariance matrix after a measurement of the site j that gave σ^z_j = x, +1 or -1. In place.
+
+    For p and q different from a = 2j and b = 2j+1
+
+        M_pq -> M_pq + x (M_pb M_qa - M_pa M_qb) / (1 + x M_ab)
+
+    and the site j is left without correlations: its rows and columns vanish, except M_ab = x.
+    The matrix stays exactly antisymmetric. The denominator is twice the probability of x.
+    """
+    a, b = 2 * j, 2 * j + 1
+    column_a = M[:, a].copy()
+    column_b = M[:, b] * (x / (1 + x * M[a, b]))
+    column_a[a : b + 1] = 0
+    column_b[a : b + 1] = 0
+    M += np.outer(column_b, column_a) - np.outer(column_a, column_b)
+    M[a : b + 1, :] = 0
+    M[:, a : b + 1] = 0
+    M[a, b] = x
+    M[b, a] = -x
+
+
+@njit(cache=True)
+def _sample_sites(M, uniform):
+    """Occupations of all the sites, measured in order, from one uniform number for each site."""
+    occupations = np.empty(uniform.size, dtype=np.int64)
+    M = M.copy()
+    for j in range(uniform.size):  # M holds only the sites from j on, given the outcomes before j
+        occupations[j] = uniform[j] < (1 - M[0, 1]) / 2
+        _project_site(M, 0, 1.0 - 2 * occupations[j])
+        M = M[2:, 2:]
+    return occupations
+
+
 def pfaffian(A: np.ndarray) -> complex:
     """
     Pfaffian of an antisymmetric matrix, O(n^3).
