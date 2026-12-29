@@ -4,8 +4,7 @@ The most expensive quantities are the XX correlation matrix, which needs one
 Pfaffian per pair of sites, and the entropy profile, which needs the eigenvalues
 of one matrix per block. Both loops are compiled with
 [numba](https://numba.pydata.org) and run in parallel. The correlation of a
-single pair, the entropy of a single block and the sampling of the occupations are
-compiled too. Everything else is numpy.
+single pair, the parity and the measurements are compiled too. The rest is numpy.
 
 | XX matrix | numpy | numba (8 cores) |
 |---|---|---|

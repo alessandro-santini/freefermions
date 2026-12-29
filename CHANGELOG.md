@@ -50,6 +50,8 @@
   outcome, random or forced, and the state after it. `sample_occupations(state,
   shots)` returns random configurations of all the sites, bit strings in the Z
   basis.
+- Two pages of the documentation: the validation of the results against exact
+  ones, and a guide for the users of QuTiP. `CONTRIBUTING.md` and `CITATION.cff`.
 - `freefermions.visualization.COLORS`, a dictionary from the name of a color to
   its hex value, for the curves of a plot.
 
