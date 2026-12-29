@@ -250,7 +250,7 @@ With the Hamiltonian $H^{(p)}$ of one sector, `mesolve` and `steadystate` keep i
 
 ## Quantum trajectories
 
-For the decay of a spin on any site, $L = \sqrt{g} \, \sigma^+_j = \sqrt{g} \, K_j c_j$, and for the dephasing of a site, $L = \sqrt{g} \, c^\dagger_j c_j$, the solution $\rho(t)$ of the Lindblad equation is not Gaussian. It is however the average of random states that are Gaussian, the quantum trajectories, which `mcsolve` computes.
+For the decay of a spin on any site, $L = \sqrt{g} \, \sigma^+_j = \sqrt{g} \, K_j c_j$, and for the dephasing of a site, $L = \sqrt{g} \, c^\dagger_j c_j$, the solution $\rho(t)$ of the Lindblad equation is in general not Gaussian. It is however the average of random states that are Gaussian, the quantum trajectories, which `mcsolve` computes.
 
 A trajectory is the evolution of the state when the environment is observed. Let the state at the time $t$ be $\rho$, and
 
@@ -281,11 +281,11 @@ $$
 dt \; L_k \, \rho \, L^\dagger_k \, f^\dagger f .
 $$
 
-The two outcomes are the two cases above, no jump and a jump. The collision is an evolution with a quadratic Hamiltonian, and the [measurement of an occupation](measurements.md#state-after-a-measurement) leaves a Gaussian state: if $\rho$ is Gaussian, it is Gaussian in both cases.
+The two outcomes are the two cases above, no jump and a jump. The collision is an evolution with a quadratic Hamiltonian, and the [measurement of an occupation](measurements.md#state-after-a-measurement) leaves a Gaussian state: if $\rho$ is Gaussian, it is Gaussian in both cases. As in that section, the evolution for a finite time is the limit $dt \to 0$ of these collisions, one for each $L_k$, alternated with short evolutions with $H$.
 
 The other two kinds of operators follow from this one:
 
-- **Decay of a spin.** Since $K_j^2 = 1$ and $K_j$ commutes with $c_j$, $\sigma^-_j \sigma^+_j = c^\dagger_j c_j$: without jumps the state evolves as for the loss of a fermion with the same rate. After a jump, the state is that of the loss, transformed by $K_j$. From $\sigma^z_i \gamma_m \sigma^z_i = -\gamma_m$ if $\gamma_m$ is on the site $i$, and $\gamma_m$ otherwise,
+- **Decay of a spin.** Since $K_j^2 = 1$ and $K_j$ commutes with $c_j$, $\sigma^-_j \sigma^+_j = c^\dagger_j c_j$: without jumps the state evolves as for the loss of a fermion with the same rate. After a jump, the state is that of the loss, transformed by $K_j$. The product $\sigma^z_i \gamma_m \sigma^z_i$ is $-\gamma_m$ if $\gamma_m$ is on the site $i$, and $\gamma_m$ otherwise, hence
 
 $$
 K_j \, \gamma_m K_j = -\gamma_m \quad (m < 2j) ,
@@ -426,7 +426,7 @@ For a constant $H$ the matrices $\mathcal{E}$ are needed for many different time
 
 The next jump happens after the time $t$ with the probability $p(t)$. Let $\xi$ be a random number with a uniform distribution between 0 and 1. The probability that $\xi < p(t)$ is $p(t)$: the time at which the decreasing function $p(t)$ becomes equal to $\xi$ has the distribution that we need. If $p(t)$ remains above $\xi$ until the last time, there are no more jumps. This happens for example in a state on which all the $L_k$ vanish.
 
-This is the way in which the time of the jumps is chosen for state vectors, where $p(t)$ is their square norm [8]. Here $p(t)$ is known at any time from the formula above, and there is no time step. The equation $\ln p(t) = \ln \xi$ is solved with Newton's method, since the derivative $- \langle \mathcal{R} \rangle$ is known too. In a chain with jumps on all the sites about three iterations are enough: the time between two jumps decreases as $1/L$, and in such a short time the rate is almost constant. The iterations stop when $p(t)$ is equal to $\xi$ within a relative error of $10^{-8}$.
+This is the way in which the time of the jumps is chosen for state vectors, where $p(t)$ is their square norm [8]. Here $p(t)$ is known at any time from the formula above, and for a constant $H$ there is no time step. If $H$ depends on time, a jump inside a step of the integrator is found with shorter steps, from the last time reached to the time that is tried. The equation $\ln p(t) = \ln \xi$ is solved with Newton's method, since the derivative $- \langle \mathcal{R} \rangle$ is known too. In a chain with jumps on all the sites about three iterations are enough: the time between two jumps decreases as $1/L$, and in such a short time the rate is almost constant. The iterations stop when $p(t)$ is equal to $\xi$ within a relative error of $10^{-8}$.
 
 ### State after a jump
 
