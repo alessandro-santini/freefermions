@@ -80,7 +80,7 @@ In the long-range Kitaev chain every coupling whose shorter path crosses the bou
 
 !!! warning "Parity sector"
 
-    The Hamiltonian built with a given `parity` coincides with the spin Hamiltonian only on the states of that parity. When its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the quasiparticle of lowest energy. `ground_state_energy_and_parity` takes this into account. Pass `parity` also to `GaussianState.ground`, and to `CorrelationFunctions`, `SuddenQuench` and `RampEvolution`, to obtain that state: without it they describe the vacuum, as `ground_state_energy` does.
+    The Hamiltonian built with a given `parity` coincides with the spin Hamiltonian only on the states of that parity. When its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the quasiparticle of lowest energy. `ground_state_energy_and_parity` takes this into account. Pass `parity` also to `GaussianState.ground` to obtain that state: without it the result is the vacuum, as for `ground_state_energy`.
 
 ### Boundary bond
 

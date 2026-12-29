@@ -2,131 +2,150 @@
 
 ## Unreleased
 
+`GaussianState` describes all the states, pure and mixed. Functions with the
+names of QuTiP replace the three classes of 0.4.3, with the same results within
+rounding errors.
+
+### Breaking changes
+
+`CorrelationFunctions`, `SuddenQuench` and `RampEvolution` are removed, without
+aliases. `correlators`, `quantum_info`, `expect` and `GaussianState` are imported
+from `freefermions`, and `sesolve` from `freefermions.dynamics`.
+
+| Removed | Use instead |
+|---|---|
+| `corr = CorrelationFunctions(H, parity)`, or `CorrelationFunctions.from_hamiltonian(H, parity)` | `state = GaussianState.ground(H, parity)` |
+| `CorrelationFunctions.from_bogoliubov(U, V)` | `GaussianState.from_correlations(V.conj() @ V.T, V.conj() @ U.T)` |
+| `corr.L`, `corr.G`, `corr.F` | `state.L`, `state.G`, `state.F` |
+| `corr.U`, `corr.V` | `H.bogoliubov_matrices(parity)`, only for a ground state |
+| `corr.energy(H)` | `expect(H, state)` |
+| `corr.xx_correlator_matrix()`, `corr.xx_correlator(i, j)` | `correlators.xx(state)`, `correlators.xx(state, i, j)` |
+| `corr.zz_correlator_matrix()`, `corr.zz_correlator(i, j)` | `correlators.zz(state)`, `correlators.zz(state, i, j)` |
+| `corr.magnetization_z()` | `correlators.magnetization_z(state)` |
+| `corr.magnetization_x()` | none: it is zero in every state |
+| `corr.entanglement_entropy(l)` | `quantum_info.entropy_vn(state.ptrace(range(l)))` |
+| `corr.entanglement_entropy_profile()` | `quantum_info.entropy_profile(state)` |
+| `quench = SuddenQuench(H0, H1, parity)`, `quench.evolve_to(t)` | `state0 = GaussianState.ground(H0, parity)`, `state0.evolve(H1, t)` |
+| `quench.energy()` | `expect(H1, state)` |
+| `quench.set_post_quench_hamiltonian(H2)` | `state0.evolve(H2, t)` |
+| `quench.time_series(times, observables)` | `sesolve(H1, state0, times, e_ops=e_ops)`, as below |
+| `RampEvolution(H0, H1, T, schedule, parity)`, `ramp.evolve(dt, n)` | `sesolve([[H0, f0], [H1, f1]], state0, tlist)`, as below |
+
+The five observables of `time_series`, and a ramp with the cosine schedule:
+
+```python
+e_ops = {
+    "energy": H1,
+    "occupation": lambda t, state: np.diag(state.G).real,
+    "entropy": lambda t, state: quantum_info.entropy_profile(state),
+    "mz": lambda t, state: correlators.magnetization_z(state),
+    "xx": lambda t, state: correlators.xx(state),
+}
+result = sesolve(H1, state0, times, e_ops=e_ops)
+energy = np.array(result.e_data["energy"])
+
+
+def s(t):  # t / T for the linear schedule
+    return (1 - np.cos(np.pi * t / T)) / 2
+
+
+state = sesolve([[H0, lambda t: 1 - s(t)], [H1, s]], state0, [0, T]).final_state
+```
+
+What is different in the new functions:
+
+- `tlist` begins with the time of the initial state, which was always 0, and its
+  times must increase. `state0.evolve(H1, t)` accepts any time.
+- A ramp has no `dt`: `sesolve` chooses the steps from the option `atol`, and its
+  integrator is of fourth order instead of second.
+- With `e_ops` the states are not stored, as in QuTiP, and `final_state` is `None`:
+  `options={"store_final_state": True}` keeps the last one. The times are in
+  `result.times`.
+- The progress bar is off by default: `options={"progress_bar": True}`.
+- A single XX or ZZ correlation is a `float`, no longer a complex number. The
+  arrays of a state are read-only.
+- `entanglement_entropy(l)` was 0 for l = 0 and for l > L. Now `ptrace` raises a
+  `ValueError` for a block without sites or with sites outside the chain. Negative
+  sites and Hamiltonians of different sizes raise a `ValueError` too.
+- `GaussianState.ground` accepts only `None`, 0 and 1 for `parity`. A different
+  number, such as 2, gave the state with the parity opposite to that of the vacuum.
+
+Other changes that can break a program:
+
+- `U`, `V` and `bdg_eigenvectors` of a Hamiltonian can have other phases, and
+  where several modes have the same energy they can be other combinations of
+  these modes. With zero modes, the ground state without `parity` can then be
+  another of the lowest states.
+- An energy is set to zero below 2L times the machine precision times the largest
+  energy, and no longer below 1e-14, which depended on the units.
+- The models and `FermionicHamiltonian` check their arguments. A coupling of the
+  wrong length raises a `ValueError` and not an `AssertionError`. An array of
+  complex couplings, which lost its imaginary part, raises a `TypeError`.
+  Infinite elements, and matrices without sites, raise a `ValueError`.
+- `use_style()` and the constants `PAPER`, `INK`, `GREY` and `RULE` of
+  `freefermions.visualization` are removed. The colors of the curves are in the
+  dictionary `COLORS`, and the look of the plots is that of matplotlib.
+
 ### Added
 
-- `GaussianState`: a fermionic Gaussian state, pure or mixed, described by the
-  covariance matrix of its Majorana operators. It is built with `ground`,
-  `thermal` (also at zero temperature, `beta=np.inf`), `from_correlations`,
-  `from_covariance` or `random`, and it has the data `L`, `covariance`, `G`,
-  `F`, `is_pure`, `parity_expectation`, `purity()` and `overlap(other)`. The
-  methods `ptrace(sel)`, the partial trace of the fermions, and `evolve(H, t)`
-  return a new state: a state cannot be modified.
-- `expect(oper, state)`, the expectation value of a quadratic observable, and
-  `xx(state)`, `zz(state)` and `magnetization_z(state)` in
-  `freefermions.correlators`. `xx` and `zz` return the matrix, or one element
-  with `xx(state, i, j)`.
-- `sesolve(H, state0, tlist)` in `freefermions.dynamics`, with the interface of
-  QuTiP: evolution of a Gaussian state, pure or mixed, with a Hamiltonian that
-  may depend on time. It returns a `Result` with the states and the values of
-  `e_ops`. H is a Hamiltonian, a list such as `[H0, [H1, f1]]` or
-  `[[H0, f0], [H1, f1]]` with real coefficients f(t), or a function of t. The
-  integrator is of fourth order, with steps chosen from the option `atol`, and
-  a pure state stays pure for any number of steps. Constant Hamiltonians, and
-  those that are constant between the points of `tlist`, have no time-step
-  error.
-- `mesolve(H, state0, tlist, c_ops)` and `steadystate(H, c_ops)` in
-  `freefermions.dynamics`, with the interface of QuTiP: open systems with jump
-  operators that are linear in the fermions, given as pairs `(u, v)` or built
-  with `fermion_loss(rates)` and `fermion_gain(rates)`. H may depend on time,
-  as in `sesolve`. `spin_decay(site, rate)` is accepted at the ends of an open
-  chain, where it is the loss of a fermion. `steadystate` raises an error if
-  the steady state is not unique.
-- `mcsolve(H, state0, tlist, c_ops)` in `freefermions.dynamics`, with the
-  interface of QuTiP: quantum trajectories for jumps that `mesolve` does not
-  accept, the decay of a spin on any site of an open chain,
-  `spin_decay(site, rate)`, and `dephasing(site, rate)`. H may depend on time.
-  The result has the averages of `e_ops` and their `standard_error`, the jumps
-  of each trajectory and, on request, its states. The times of the jumps have
-  no time-step error.
-- `Floquet(H, T)`, for a periodic drive with H in the forms of `sesolve`: the
-  `propagator` of one period, the `quasienergies` of the excitations,
-  `evolve(state, n)`, the state after n periods at a cost that does not depend
-  on n, and `mode_state(filled)`, the state with the chosen modes filled. The
-  modes at 0 and at π/T, exact or almost, need no threshold.
-- `freefermions.thermodynamics`, with `log_partition_function`, `free_energy`,
-  `internal_energy`, `entropy` and `specific_heat` of a quadratic Hamiltonian,
-  functions of `(H, beta)` for any `beta` from 0 to infinity. For periodic spin
-  chains, the same five functions with the prefix `projected_`, of
-  `(H_even, H_odd, beta)`, add the states of the two parity sectors.
-- `freefermions.quantum_info`, functions of a `GaussianState`: `entropy_vn`,
-  `entropy_renyi`, `entropy_mutual`, `entanglement_spectrum`, `fidelity` (not
-  squared, as in QuTiP) and `entropy_profile`, the entropies of the first l
-  sites. The entropy of a part of the chain is `entropy_vn(state.ptrace(sites))`.
-- `freefermions.measurement`: `measure_occupation(state, i)` measures the
-  occupation of one site, that is σ^z_i of the spin chain, and returns the
-  outcome, random or forced, and the state after it. `sample_occupations(state,
-  shots)` returns random configurations of all the sites, bit strings in the Z
-  basis.
-- Two pages of the documentation: the validation of the results against exact
-  ones, and a guide for the users of QuTiP. `CONTRIBUTING.md` and `CITATION.cff`.
-- `freefermions.visualization.COLORS`, a dictionary from the name of a color to
-  its hex value, for the curves of a plot.
-
-### Removed
-
-- **Breaking:** `use_style()` and the constants `PAPER`, `INK`, `GREY` and
-  `RULE` of `freefermions.visualization`. The colors for the curves are now in
-  `COLORS`, and the look of the plots is left to matplotlib.
+- `GaussianState`, a fermionic Gaussian state, pure or mixed, described by the
+  covariance matrix of its Majorana operators. The constructors are `ground`,
+  `thermal`, `from_correlations`, `from_covariance` and `random`. The state has
+  its purity, parity and `overlap` with another state, the partial trace `ptrace`
+  and the evolution `evolve`. It cannot be modified.
+- `expect(oper, state)`, the expectation value of a quadratic observable, and the
+  functions `xx`, `zz` and `magnetization_z` in `freefermions.correlators`.
+- `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
+  information, entanglement spectrum, fidelity, and the entropies of the first l
+  sites.
+- `freefermions.thermodynamics`: partition function, free energy, internal
+  energy, entropy and specific heat at any temperature. The functions with the
+  prefix `projected_` are for periodic spin chains, whose Hamiltonian depends on
+  the parity.
+- `freefermions.dynamics`, with the interface of the solvers of QuTiP and
+  Hamiltonians that can depend on time:
+    - `sesolve`, the evolution of a closed system;
+    - `mesolve` and `steadystate`, open systems with loss and gain of fermions;
+    - `mcsolve`, quantum trajectories, also with the decay of a spin on any site
+      and with dephasing.
+- `Floquet(H, T)`: propagator, quasienergies and modes of a periodic drive.
+- `freefermions.measurement`: the measurement of the occupation of a site, and
+  random configurations of all the sites.
+- In the documentation, the derivation of all the formulas, a page with the
+  validation against exact results, and one for the users of QuTiP.
 
 ### Changed
 
 - numba and scipy are now dependencies, so `pip install freefermions` gives the
-  compiled and parallel XX correlations and entropies. The installation is
-  larger, about 380 MB instead of 130 MB on macOS, and the first call of these
-  functions takes up to a few seconds to compile them. The extra `fast` is empty
-  and kept, so `freefermions[fast]` still installs. Without numba the same code
-  runs on numpy.
-- The colormap `freefermions.visualization.olive` starts from white. The
-  figures of the examples have the standard look of matplotlib, with the data
-  in olive, and the fits and the reference lines in black.
-- The theory is divided into several pages, with a table of the symbols. It
-  derives every formula that the library uses, in its conventions, and says
-  which results hold for mixed states. The matrix of the eigenvectors of the
-  Bogoliubov-de Gennes matrix is now called R (it was W).
-- The numerical kernels (the Pfaffian, the entropy and the XX loop) are in the
-  private module `freefermions._kernels`. The results do not change, and
-  `pfaffian` and `HAVE_NUMBA` are still imported from
-  `freefermions.correlators`.
-- The energies and the modes of a Hamiltonian are computed from the singular
-  values of a real L x L matrix. For real A and B, as in all the models, this is
-  about ten times faster. For complex ones it takes about the same time, and it is
-  slower by some tenths of a millisecond for chains of a few sites. The
-  results are the same within rounding errors, but `U`, `V` and
-  `bdg_eigenvectors` can have other phases. Where several modes have the same
-  energy they can be other combinations of these modes, so with zero modes the
-  state returned without `parity` can be another of the lowest states. Of
-  matrices that are not exactly symmetric, the Hermitian part of A and the
-  antisymmetric part of B are used, and no longer the lower triangle.
+  compiled and parallel code. The installation is larger, and the first call of
+  each compiled function takes up to a few seconds. The extra `fast` is empty and
+  kept, so `freefermions[fast]` still installs. Without numba the same code runs
+  on numpy.
+- For L = 100 and 200 the XX matrix is 1.5 to 3 times faster, depending on the
+  version of Python, and the modes of the models six or seven times.
+- If A is not exactly Hermitian, or B not exactly antisymmetric, the Hermitian
+  part of A and the antisymmetric part of B are used, and no longer the lower
+  triangle.
+- The couplings and the field of the models can be any real numbers, also from
+  numpy.
+- The colormap `freefermions.visualization.olive` starts from white.
 
 ### Fixed
 
-- `import freefermions` failed when numba was installed but its LLVM library did
-  not load: now the numpy version runs, with a warning. This warning appears also
-  when the installed numba does not support the version of numpy.
-- `import freefermions` failed when no folder was writable for the compiled code,
-  as in some containers. Now the code is compiled in every process.
-- With numba, the process could stop on macOS when several Python threads
-  computed XX matrices or entropy profiles at the same time. These calls now run
-  one at a time. In a process started with `fork` they use one core, because the
-  threads of numba do not always work there.
-- `XYHamiltonian` and `LongRangeKitaevHamiltonian` accept any real number for
-  the couplings and the field, also from numpy. An array with complex numbers
-  raises a `TypeError` instead of losing its imaginary part, an array of the
-  wrong length a `ValueError` instead of an `AssertionError`, and L must be a
-  positive integer. `FermionicHamiltonian` refuses matrices without sites.
 - When three or more energies were very small and of very different sizes, the
   smallest ones could be wrong, by up to 4e-13 of the largest energy.
-- An energy was set to zero below 1e-14 in absolute value, so the result
-  depended on the units of the Hamiltonian. The limit is now 2L times the machine
-  precision times the largest energy, as in `GaussianState.thermal`.
-- The check that A is Hermitian and B antisymmetric had an absolute tolerance, so
-  with elements of about 1e-9 it accepted any matrix. The tolerance is now
-  relative to the largest element of A and B, and matrices of rounding errors
-  only, below 1e-14, are accepted as before. Infinite or NaN elements raise a
-  `ValueError`.
 - On macOS the diagonalization failed for chains of about 1500 sites or more,
   and for some smaller ones where all the energies are equal, such as
   `XYHamiltonian(640, 1.0, 0.0, 0.0)`.
+- The check that A is Hermitian and B antisymmetric accepted any matrix with
+  elements of about 1e-9. The tolerance is now relative to the largest element.
+- `import freefermions` failed when numba was installed but did not load, and
+  when no folder was writable for the compiled code. In the first case the numpy
+  version now runs, with a warning, and in the second the code is compiled in
+  every process.
+- On macOS the process could stop when several Python threads computed XX
+  matrices or entropy profiles at the same time. These calls now run one at a
+  time, and in a process started with `fork` they use one core.
 
 ## 0.4.3 - 2026-12-28
 

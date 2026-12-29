@@ -10,7 +10,6 @@ import qutip as qt
 from test_states import close, exact_hamiltonian, random_hamiltonian, some_states
 
 from freefermions import (
-    CorrelationFunctions,
     FermionicHamiltonian,
     GaussianState,
     XYHamiltonian,
@@ -254,15 +253,14 @@ def test_mutual_information_rejects_invalid_sites(selA, selB, message):
 
 # ---------- Entropy profile ----------
 @pytest.mark.parametrize("parity", [None, 0, 1])
-def test_profile_and_blocks_agree_with_correlation_functions(parity):
+def test_profile_of_pure_states_holds_the_entropies_of_the_blocks(parity):
     for H in (random_hamiltonian(9), XYHamiltonian(24, 1.0, 0.0, 1.0, parity=parity or 0)):
-        state, corr = GaussianState.ground(H, parity), CorrelationFunctions(H, parity)
-        profile = qi.entropy_profile(state)
-        assert profile.shape == (H.L - 1,) and profile.dtype == float
-        assert close(profile, corr.entanglement_entropy_profile(), 1e-11)
-        for ell in range(1, H.L):
-            S = qi.entropy_vn(state.ptrace(range(ell)))
-            assert close(S, corr.entanglement_entropy(ell), 1e-11)
+        ground = GaussianState.ground(H, parity)
+        for state in (ground, ground.evolve(random_hamiltonian(H.L, seed=1), 0.7)):
+            profile = qi.entropy_profile(state)
+            assert profile.shape == (H.L - 1,) and profile.dtype == float
+            blocks = [qi.entropy_vn(state.ptrace(range(ell))) for ell in range(1, H.L)]
+            assert close(profile, blocks, 1e-11)
 
 
 def test_profile_of_mixed_states_holds_the_entropies_of_the_blocks():

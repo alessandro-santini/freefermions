@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
 
-from freefermions.correlators import _pfaffian_numpy, pfaffian
+from freefermions._kernels import _pfaffian_numpy
+from freefermions.correlators import pfaffian
 
 
 def random_antisymmetric(n, complex_valued, seed=0):

@@ -1,11 +1,11 @@
 [project]
 name = "freefermions"
 version = "0.4.3"
-description = "Ground states, correlations and quench dynamics of free-fermion spin chains"
+description = "Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions"
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Alessandro Santini" }]
-keywords = ["free fermions", "spin chains", "Jordan-Wigner", "entanglement entropy", "quench dynamics"]
+keywords = ["free fermions", "Gaussian states", "spin chains", "Jordan-Wigner", "entanglement entropy", "quench dynamics", "open quantum systems"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",

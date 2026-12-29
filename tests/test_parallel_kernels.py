@@ -17,13 +17,15 @@ import multiprocessing, os, signal, threading, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import numpy.testing
-from freefermions import CorrelationFunctions, XYHamiltonian, _kernels
+from freefermions import GaussianState, XYHamiltonian, _kernels
+from freefermions.correlators import xx
+from freefermions.quantum_info import entropy_profile
 
 sizes = (16, 64 if _kernels.HAVE_NUMBA else 32)  # large: tens of ms in one kernel
-small, large = (CorrelationFunctions(XYHamiltonian(L, 1.0, 0.3, 0.5, pbc=False)) for L in sizes)
-kernels = (small.xx_correlator_matrix, small.entanglement_entropy_profile)
+small, large = (GaussianState.ground(XYHamiltonian(L, 1.0, 0.3, 0.5, pbc=False)) for L in sizes)
+kernels = (lambda: xx(small), lambda: entropy_profile(small))
 expected = [kernel() for kernel in kernels]
-expected_large = large.xx_correlator_matrix()
+expected_large = xx(large)
 
 def check(*_):
     for kernel, value in zip(kernels, expected):
@@ -59,9 +61,9 @@ def test_the_parallel_version_runs_in_a_normal_process():
     # threading_layer raises an error until a parallel loop has run in the process.
     code = """
 import numba
-from freefermions import CorrelationFunctions, XYHamiltonian
+from freefermions import GaussianState, correlators
 
-CorrelationFunctions(XYHamiltonian(8, 1.0, 0.3, 0.5, pbc=False)).xx_correlator_matrix()
+correlators.xx(GaussianState.random(8, rng=0))
 numba.threading_layer()
 """
     subprocess.run([sys.executable, "-c", code], check=True, timeout=120)
@@ -78,7 +80,7 @@ done = []
 signal.signal(signal.SIGALRM, lambda *_: done.append(check()))
 for _ in range(3):
     signal.setitimer(signal.ITIMER_REAL, 0.005)
-    result = large.xx_correlator_matrix()  # the signal arrives here
+    result = xx(large)  # the signal arrives here
     np.testing.assert_allclose(result, expected_large, rtol=0, atol=1e-13)
 while len(done) < 3:
     time.sleep(0.01)
@@ -89,7 +91,7 @@ while len(done) < 3:
 def test_fork_while_another_thread_is_in_a_kernel():
     run("""
 results = []
-thread = threading.Thread(target=lambda: results.append([large.xx_correlator_matrix() for _ in range(5)]))
+thread = threading.Thread(target=lambda: results.append([xx(large) for _ in range(5)]))
 thread.start()
 time.sleep(0.01)
 pid = os.fork()

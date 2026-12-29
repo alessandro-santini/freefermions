@@ -20,12 +20,13 @@ def test_public_api():
     for name in freefermions.__all__:
         assert hasattr(freefermions, name), name
     assert {"correlators", "dynamics", "quantum_info"} <= set(freefermions.__all__)
-    assert not hasattr(freefermions, "correlation_functions")  # legacy alias, removed in 0.3.0
+    for name in ("CorrelationFunctions", "SuddenQuench", "RampEvolution"):  # removed
+        assert not hasattr(freefermions, name), name
     assert not hasattr(freefermions, "version")  # importlib helper must not leak
 
 
-@pytest.mark.parametrize("name", ["HAVE_NUMBA", "_pfaffian_numpy", "pfaffian"])
-def test_kernels_keep_their_old_import_path(name):
+@pytest.mark.parametrize("name", ["HAVE_NUMBA", "pfaffian"])
+def test_public_names_of_the_kernels(name):
     assert getattr(correlators, name) is getattr(_kernels, name)
 
 
