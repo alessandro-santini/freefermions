@@ -9,6 +9,7 @@ Modules:
 - models: XY (Ising) and long-range Kitaev chains
 - states: GaussianState, a Gaussian state, pure or mixed
 - correlators: XX and ZZ correlations, entanglement entropy, energy
+- quantum_info: entropies, entanglement spectrum and fidelity of a GaussianState
 - dynamics: sudden quenches and ramps
 
 Example:
@@ -23,6 +24,7 @@ Example:
 
 from importlib.metadata import version as _version
 
+from . import quantum_info
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions, expect
 from .dynamics import RampEvolution, SuddenQuench
@@ -47,4 +49,5 @@ __all__ = [
     "expect",
     "ground_state_energy_and_parity",
     "parity_sector_hamiltonians",
+    "quantum_info",
 ]
