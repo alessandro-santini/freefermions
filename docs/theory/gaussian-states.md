@@ -181,7 +181,7 @@ $$
 = \frac{1 - \lambda_q}{2} \ge 0 ,
 $$
 
-hence $\lambda_q \le 1$. Conversely, let $M$ be a real antisymmetric matrix with $\lambda_q \le 1$. The matrix $W$ with the eigenvectors $w_q$ and $w^*_q$ and the eigenvalues $-z_q$ and $z_q$, where $\tanh(z_q/2) = \lambda_q$, defines a Gaussian state with the covariance matrix $M$, or a limit of Gaussian states if some $\lambda_q = 1$. By Wick's theorem, derived [in the next page](correlations.md#wicks-theorem), $M$ determines all the averages: the state is unique. The covariance matrices of the Gaussian states are therefore all the real antisymmetric matrices with singular values not larger than 1. In terms of the $\lambda_q$ the state is
+hence $\lambda_q \le 1$. Conversely, let $M$ be a real antisymmetric matrix with $\lambda_q \le 1$. The matrix $W$ with the eigenvectors $w_q$ and $w^*_q$ and the eigenvalues $-z_q$ and $z_q$, where $\tanh(z_q/2) = \lambda_q$, defines a Gaussian state with the covariance matrix $M$, or a limit of Gaussian states if some $\lambda_q = 1$. By Wick's theorem, derived in the page on the [correlations](correlations.md#wicks-theorem), $M$ determines all the averages: the state is unique. The covariance matrices of the Gaussian states are therefore all the real antisymmetric matrices with singular values not larger than 1. In terms of the $\lambda_q$ the state is
 
 $$
 \rho = \prod_q \frac{1 + \lambda_q \left( d_q d^\dagger_q - d^\dagger_q d_q \right)}{2} ,

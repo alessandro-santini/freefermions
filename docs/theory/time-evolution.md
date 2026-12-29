@@ -8,6 +8,8 @@ Symbols defined in other pages:
 - $\gamma_m$ are the Majorana operators, $M$ is their covariance matrix and $\Gamma = i M$: see [Covariance matrix](gaussian-states.md#covariance-matrix).
 - $P$ is the fermion parity, and $\langle P \rangle = \mathrm{Pf} \, M$: see [Parity](gaussian-states.md#parity).
 
+The classes `SuddenQuench` and `RampEvolution` evolve the ground state of $H_0$, and their formulas come first. `sesolve` evolves any Gaussian state with any $H(t)$, with steps of fourth order in place of the second order of `RampEvolution`: see [below](#hamiltonians-that-depend-on-time).
+
 After a sudden quench from $H_0$ to $H_1$ the state is $|\psi(t)\rangle = e^{-i H_1 t} |\psi_0\rangle$, where $|\psi_0\rangle$ is the ground state of $H_0$ and $\hbar = 1$. The Bogoliubov matrices evolve as
 
 $$
