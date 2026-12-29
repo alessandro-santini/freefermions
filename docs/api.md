@@ -20,7 +20,17 @@
 
 ::: freefermions.dynamics
     options:
-      members: [Result, sesolve, mesolve, steadystate, fermion_loss, fermion_gain, spin_decay]
+      members:
+        - Result
+        - McResult
+        - sesolve
+        - mesolve
+        - mcsolve
+        - steadystate
+        - fermion_loss
+        - fermion_gain
+        - spin_decay
+        - dephasing
 
 ::: freefermions.Floquet
 

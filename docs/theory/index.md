@@ -10,7 +10,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
 - [Correlations](correlations.md): Wick's theorem, spin correlations, entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
 - [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, Hamiltonians that depend on time, and periodic drives.
-- [Open systems](open-systems.md): the Lindblad equation with loss and gain of fermions, its solution and its steady state, and the decay of a spin.
+- [Open systems](open-systems.md): the Lindblad equation with loss and gain of fermions, its solution and its steady state, the decay of a spin, dephasing, and quantum trajectories.
 - [Measurements](measurements.md): the state after a measurement of the occupation of a site, and the sampling of all the sites.
 
 ## Conventions
@@ -104,6 +104,11 @@ The library computes the ground states and the thermal states of spin chains tha
 | $X$ | generator of the evolution of $M$ in an open system, $N - 2 \, \mathrm{Re} \, \mathcal{J}$ | [Open systems](open-systems.md#equation-for-the-covariance-matrix) |
 | $Q(t) = e^{Xt}$, $M_0(t)$ | propagator of an open system, no longer orthogonal, and covariance matrix that evolves from $M = 0$ | [Open systems](open-systems.md#solution) |
 | $M_\infty$, $r$ | covariance matrix of the steady state, and smallest decay rate | [Open systems](open-systems.md#steady-state) |
+| $\mathcal{R}$ | sum of the $L^\dagger_k L_k$, whose average is the total rate of the jumps | [Open systems](open-systems.md#quantum-trajectories) |
+| $\mathcal{E}(t)$ | propagator without jumps, a complex matrix that is not unitary | [Open systems](open-systems.md#solution-without-jumps) |
+| $\mathcal{Y}_1(t)$, $\mathcal{Y}_2(t)$ | real and imaginary part of $\mathcal{E}(t) \, (1 + iM)$ | [Open systems](open-systems.md#solution-without-jumps) |
+| $p(t)$, $\xi$ | probability of no jump until the time $t$, and the random number that gives the time of the jump | [Open systems](open-systems.md#time-of-the-jumps) |
+| $y_m$ | averages $\langle \gamma_m L_k \rangle$ before the jump $k$ | [Open systems](open-systems.md#state-after-a-jump) |
 | $o_i$ | outcome of the measurement of $\sigma^z_i$, 1 or $-1$ | [Measurements](measurements.md) |
 | $\Pi_i$ | projector on the states with $\sigma^z_i = o_i$ | [Measurements](measurements.md#state-after-a-measurement) |
 | $\rho'$, $M'$ | state after a measurement, and its covariance matrix | [Measurements](measurements.md) |
@@ -114,7 +119,7 @@ Some letters have more than one meaning:
 
 - $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi entropy.
 - $\sigma$ with an upper index is a Pauli matrix, and $\sigma_j$ is a singular value of $\mathcal{N}$.
-- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p_q$, with the index of a mode, is a probability too.
+- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](open-systems.md#solution-without-jumps). $p_q$, with the index of a mode, is a probability too.
 - $s$ is the schedule of a ramp, and an index or an auxiliary variable in the page on the [correlations](correlations.md).
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
@@ -126,5 +131,6 @@ Some letters have more than one meaning:
 - $w$ is an eigenvector of $\mathcal{H}$, of $W$ and, in the section on the [modes that are not damped](open-systems.md#modes-that-are-not-damped), of $X$.
 - $Y$ is the matrix of the averages in [Wick's theorem](correlations.md#wicks-theorem), and $Y_n$ are the terms of the series of $M_0(t)$.
 - $O$ is an orthogonal matrix, and an operator in the page on the [open systems](open-systems.md#equation-for-the-covariance-matrix).
+- $y_k$, with the index of a mode, is a vector, and $y_m$ is an average before a [jump](open-systems.md#state-after-a-jump).
 - $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and $N(t)$ is the generator of $Q(t)$.
 - $\Gamma$ is $i M$ for the whole chain, and its block for the operators between two sites in the first formula of the [XX correlations](correlations.md#spin-correlations).
