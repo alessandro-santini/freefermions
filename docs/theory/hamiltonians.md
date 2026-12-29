@@ -110,7 +110,7 @@ are $2m$ orthonormal vectors, so that $R$ is unitary. The library builds the mod
 
 ### Computing the modes
 
-The library finds the modes from a real $L \times L$ matrix, which gives them as exact pairs $w_k$, $\bar{w}_k$ also when the $\varepsilon_k$ are zero or very small. For an eigenvector $w = (u, v)$ with the eigenvalue $\varepsilon$ we define $\phi = u + v$ and $\psi = u - v$, so that $u = (\phi + \psi)/2$ and $v = (\phi - \psi)/2$. The sum and the difference of the two halves of $\mathcal{H} w = \varepsilon w$ are
+The library finds the modes from a real $L \times L$ matrix, which gives them as exact pairs $w_k$, $\bar{w}_k$ even when the $\varepsilon_k$ are zero or very small. For an eigenvector $w = (u, v)$ with the eigenvalue $\varepsilon$ we define $\phi = u + v$ and $\psi = u - v$, so that $u = (\phi + \psi)/2$ and $v = (\phi - \psi)/2$. The sum and the difference of the two halves of $\mathcal{H} w = \varepsilon w$ are
 
 $$
 \begin{aligned}
@@ -119,7 +119,7 @@ $$
 \end{aligned}
 $$
 
-We insert $u$ and $v$. In the first equation the coefficient of $\phi$ is $\frac{1}{2} (A - A^* + B - B^*) = i \, \mathrm{Im}(A + B)$, and that of $\psi$ is $\frac{1}{2} (A + A^* - B - B^*) = \mathrm{Re}(A - B)$. In the same way for the second equation, hence
+We insert $u$ and $v$. In the first equation the coefficient of $\phi$ is $\frac{1}{2} (A - A^* + B - B^*) = i \, \mathrm{Im}(A + B)$, and that of $\psi$ is $\frac{1}{2} (A + A^* - B - B^*) = \mathrm{Re}(A - B)$. In the second equation the coefficient of $\phi$ is $\frac{1}{2} (A + A^* + B + B^*) = \mathrm{Re}(A + B)$, and that of $\psi$ is $\frac{1}{2} (A - A^* - B + B^*) = i \, \mathrm{Im}(A - B)$. Hence
 
 $$
 \begin{aligned}
@@ -136,7 +136,7 @@ $$
 \mathcal{C}^T \phi = \varepsilon \psi .
 $$
 
-They are the equations of the singular value decomposition $\mathcal{C} = \sum_k \varepsilon_k \, \phi_k \psi_k^T$: the energies are the singular values of $\mathcal{C}$, which are not negative, and the singular vectors $\phi_k$ and $\psi_k$ are two orthonormal bases of real vectors. The modes are
+Their solutions come from the singular value decomposition $\mathcal{C} = \sum_k \varepsilon_k \, \phi_k \psi_k^T$, where the $\varepsilon_k$ are the singular values of $\mathcal{C}$, which are nonnegative, and the singular vectors $\phi_k$ and $\psi_k$ are two orthonormal bases of real vectors. Since $\psi_q^T \psi_k = \delta_{qk}$ and $\phi_q^T \phi_k = \delta_{qk}$, we have $\mathcal{C} \psi_k = \varepsilon_k \phi_k$ and $\mathcal{C}^T \phi_k = \varepsilon_k \psi_k$. The corresponding eigenvectors are
 
 $$
 w_k = \frac{1}{2} \begin{pmatrix} \phi_k + \psi_k \\ \phi_k - \psi_k \end{pmatrix},
@@ -144,7 +144,7 @@ w_k = \frac{1}{2} \begin{pmatrix} \phi_k + \psi_k \\ \phi_k - \psi_k \end{pmatri
 \bar{w}_k = \frac{1}{2} \begin{pmatrix} \phi_k - \psi_k \\ \phi_k + \psi_k \end{pmatrix}.
 $$
 
-The partner has the same $\phi_k$ and the opposite $\psi_k$. The scalar products are
+The partner has the same $\phi_k$ and the opposite $\psi_k$, and it solves the two equations with $-\varepsilon_k$. The scalar products are
 
 $$
 w_k^\dagger w_q = \frac{1}{2} \left( \phi_k^T \phi_q + \psi_k^T \psi_q \right) = \delta_{kq} ,
@@ -152,7 +152,7 @@ w_k^\dagger w_q = \frac{1}{2} \left( \phi_k^T \phi_q + \psi_k^T \psi_q \right) =
 \bar{w}_k^\dagger w_q = \frac{1}{2} \left( \phi_k^T \phi_q - \psi_k^T \psi_q \right) = 0 ,
 $$
 
-for any value of the $\varepsilon_k$. The matrix $R$ is therefore unitary, with no special treatment of the zero modes.
+for any value of the $\varepsilon_k$, and $\bar{w}_k^\dagger \bar{w}_q = (w_k^\dagger w_q)^* = \delta_{kq}$. The $w_k$ and $\bar{w}_k$ are therefore $2L$ orthonormal eigenvectors of a matrix of size $2L$, that is all of them. The energies are the singular values of $\mathcal{C}$, and the matrix $R$ is unitary with no special treatment of the zero modes.
 
 **Complex $A$ and $B$.** We multiply the second equation by $-i$ and write both of them for the vector $z = (\phi, -i\psi)$:
 
@@ -168,9 +168,21 @@ $$
 O^T \mathcal{X} O = \begin{pmatrix} 0 & \mathcal{C} \\ -\mathcal{C}^T & 0 \end{pmatrix},
 $$
 
-with $\mathcal{C}$ real. To find $O$, we take one row of $\mathcal{X}$ at a time, and reflect the space of the indices that follow it so that only the first of the elements after the diagonal remains. The reflections are the matrices $1 - 2 r r^T$ with $r$ a unit vector, and they do not change the rows already treated. At the end the only elements different from zero are those between two consecutive indices, that is between an even and an odd one. With the even indices first and the odd ones after them the matrix has the form above.
+with $\mathcal{C}$ real. We find $O$ with a sequence of reflections. Let $x$ be the vector of the elements of the first row after the diagonal, $|x|$ its norm and $e_1 = (1, 0, \dots, 0)$. The matrix $1 - 2 r r^T$ with
 
-From the singular value decomposition $\mathcal{C} = \sum_k \varepsilon_k \, f_k g_k^T$ we obtain the eigenvectors
+$$
+r = \frac{x \pm |x| e_1}{\left| x \pm |x| e_1 \right|}
+$$
+
+is symmetric and orthogonal. Since $\left| x \pm |x| e_1 \right|^2 = 2 \, (|x|^2 \pm |x| x_1) = 2 \, (x \pm |x| e_1)^T x$, it gives
+
+$$
+(1 - 2 r r^T) \, x = x - (x \pm |x| e_1) = \mp |x| e_1 ,
+$$
+
+where the sign is that of $x_1$, which avoids a cancellation. We apply this reflection to the indices after the first one, on the rows and on the columns of $\mathcal{X}$. The matrix stays antisymmetric, so that in the first row and in the first column only the elements next to the diagonal remain. We repeat this with the second row, whose elements after the diagonal are reflected in the space of the indices after the second one: the first row and the first column do not change, because their elements with these indices vanish. After $2L - 2$ steps the only nonzero elements are those between two consecutive indices, that is between an even index and an odd one. Taking all the even indices first and then the odd ones gives the form above, and $O$ is the product of the reflections, in order, and of this permutation.
+
+As before, the singular value decomposition $\mathcal{C} = \sum_k \varepsilon_k \, f_k g_k^T$ has $\mathcal{C} g_k = \varepsilon_k f_k$ and $\mathcal{C}^T f_k = \varepsilon_k g_k$. From it we obtain the eigenvectors
 
 $$
 z_k = O \begin{pmatrix} f_k \\ -i g_k \end{pmatrix},
@@ -188,7 +200,9 @@ w_k^\dagger w_q = \frac{1}{2} \left( f_k^T f_q + g_k^T g_q \right) = \delta_{kq}
 \bar{w}_k^\dagger w_q = \frac{1}{2} \left( f_k^T f_q - g_k^T g_q \right) = 0 ,
 $$
 
-again for any value of the $\varepsilon_k$.
+again for any value of the $\varepsilon_k$. These are $2L$ orthonormal eigenvectors, hence all of them.
+
+When the elements of $\mathcal{C}$ have very different sizes, the computed singular vectors can be orthonormal with an error much larger than the machine precision. The library replaces the matrix $f$ of the vectors $f_k$ by $f + \frac{1}{2} f (1 - f^T f)$, and in the same way that of the $g_k$, which makes this error quadratic, as shown for the [evolution](time-evolution.md#rounding-errors).
 
 The computed energies have an error of the order of the machine precision times the largest $\varepsilon_k$. The library sets to zero those below $2L$ times this value.
 

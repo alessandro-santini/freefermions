@@ -118,6 +118,8 @@ Some letters have more than one meaning:
 - $s$ is the schedule of a ramp, and an index or an auxiliary variable in the page on the [correlations](correlations.md).
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
-- $f$ is the fidelity of two states, and a mode of the environment in the page on the [open systems](open-systems.md#the-state-stays-gaussian).
+- $f$ is the fidelity of two states, and a mode of the environment in the page on the [open systems](open-systems.md#the-state-stays-gaussian). $f_k$ and $g_k$ are singular vectors, and $z$ is an eigenvector, in the section on [computing the modes](hamiltonians.md#computing-the-modes).
+- $r$ is the vector of a reflection in the same section, and the smallest decay rate of an open system.
+- $O$ is an orthogonal matrix, and an operator in the page on the [open systems](open-systems.md#equation-for-the-covariance-matrix).
 - $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and $N(t)$ is the generator of $Q(t)$.
 - $\Gamma$ is $i M$ for the whole chain, and its block for the operators between two sites in the first formula of the [XX correlations](correlations.md#spin-correlations).
