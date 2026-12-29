@@ -127,7 +127,7 @@ def test_sudden_quench_matches_exact_evolution(H1_as_list):
     psi0 = exact.lowest_state_by_parity(exact_hamiltonian(H0), L, 1)
     states = sesolve(H, GaussianState.ground(H0, parity=1), tlist).states
     for t, state in zip(tlist, states, strict=True):
-        assert close(state.covariance, exact.covariance(exact.evolve(H_exact, psi0, t), L), 1e-11)
+        assert close(state.covariance, exact.covariance(exact.evolve(H_exact, psi0, t), L))
 
 
 def test_quench_of_a_ring_from_a_state_with_one_quasiparticle():
