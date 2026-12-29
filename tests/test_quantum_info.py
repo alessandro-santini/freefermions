@@ -1,5 +1,6 @@
 """Entropies, entanglement spectrum and fidelity against exact density matrices of small chains."""
 
+import functools
 import warnings
 
 import exact
@@ -104,9 +105,9 @@ def product_state(*lam):
     return GaussianState.from_covariance(np.kron(np.diag(lam), [[0, 1], [-1, 0]]))
 
 
-@pytest.mark.parametrize("distance", [1e-9, 1e-11, 1e-12])
+@pytest.mark.parametrize("distance", [1e-9, 1e-11, 1e-12, 2e-13])
 def test_a_mode_that_is_almost_pure_is_mixed(distance):
-    # is_pure is True for the last two, but the distance is far above the rounding errors
+    # is_pure is True for the last three, but the distance is above the rounding errors
     lam1, lam2 = 1 - distance, 0.3
     p1, p2 = (1 - lam1) / 2, (1 - lam2) / 2
     state = product_state(lam1)
@@ -119,7 +120,7 @@ def test_a_mode_that_is_almost_pure_is_mixed(distance):
     assert close(qi.fidelity(product_state(lam2), state), expected, 1e-9)
 
 
-@pytest.mark.parametrize("distance", [2e-14, 0.0, -1e-9])
+@pytest.mark.parametrize("distance", [7e-14, 2e-14, 0.0, -1e-9])
 def test_a_mode_that_is_pure_up_to_rounding_is_pure(distance):
     state, other = product_state(1 - distance, 0.5), product_state(0.3, 0.5)
     for alpha in (0.1, 0.5):
@@ -158,6 +159,20 @@ def test_pure_states_have_no_entropy(L):
         for alpha in ALPHAS:
             assert 0 <= qi.entropy_renyi(pure, alpha) < 1e-10
         assert 0 <= qi.entropy_vn(pure) < 1e-10
+
+
+@pytest.mark.parametrize("seed, parity", [(172, 1), (2034, None)])
+def test_a_ground_state_with_a_mode_of_small_energy_is_pure(seed, parity):
+    # The lowest energy is 4e-6 and 1e-6 of the largest one. In the first state its quasiparticle is
+    # exchanged with the hole. The vector of this mode is orthogonal to the others within 1e-12.
+    H = XYHamiltonian(60, *np.random.default_rng([60, seed]).uniform(size=(3, 60)), pbc=False)
+    states = [GaussianState.ground(H, parity), GaussianState.thermal(H, np.inf)]
+    warm = GaussianState.thermal(H, 0.5)
+    for state in states:
+        assert np.abs(1 - np.linalg.svd(state.covariance, compute_uv=False)).max() < 1e-14
+        assert qi.entropy_renyi(state, 0) == 0
+        assert np.all(np.isinf(qi.entanglement_spectrum(state)))
+        assert np.isclose(qi.fidelity(state, warm), np.sqrt(state.overlap(warm)), rtol=1e-12)
 
 
 def test_singular_values_above_1_are_clipped():
@@ -223,13 +238,13 @@ def test_mutual_information_of_a_pure_state_is_twice_the_entropy():
 @pytest.mark.parametrize(
     "selA, selB, message",
     [
-        ([], [1], "at least one"),
-        ([1], range(0), "at least one"),
+        ([], [1], "selA must hold at least one"),
+        ([1], range(0), "selB must hold at least one"),
         ([0, 1], [1, 2], "in common"),
         (0, 0, "in common"),
-        ([0, 0], [1], "repeated"),
-        ([0], [4], "between 0 and 3"),
-        ([-1], [0], "between 0 and 3"),
+        ([0, 0], [1], "selA holds repeated"),
+        ([0], [4], "selB must be between 0 and 3"),
+        ([-1], [0], "selA must be between 0 and 3"),
     ],
 )
 def test_mutual_information_rejects_invalid_sites(selA, selB, message):
@@ -351,11 +366,16 @@ def test_fidelity_of_a_state_with_itself_is_1(beta):
     assert abs(qi.fidelity(state, state) - 1) < 1e-11
 
 
+@functools.cache
+def long_chain():
+    return XYHamiltonian(600, 1.0, 0.3, 1.3, pbc=False)
+
+
 @pytest.mark.parametrize("beta1, beta2", [(0.0, 1e4), (0.5, 0.7), (3.0, 0.2), (1.0, 1.0)])
 def test_fidelity_of_thermal_states_of_a_long_chain(beta1, beta2):
     # with the same H the states commute: f = Z(beta) / sqrt(Z(beta1) Z(beta2)), with the
     # average beta. The determinant is about 2^-1200 in the first case
-    H = XYHamiltonian(600, 1.0, 0.3, 1.3, pbc=False)
+    H = long_chain()
 
     def log_Z(beta):
         return np.logaddexp(beta * H.energies, -beta * H.energies).sum()
@@ -384,9 +404,9 @@ def test_invalid_bases_raise(base):
 @pytest.mark.parametrize("sel", [None, 0.5, [0, 1.0], ["a"]])
 def test_mutual_information_rejects_sites_that_are_not_integers(sel):
     state = GaussianState.random(4, rng=0)
-    with pytest.raises(TypeError, match="selA must be"):
+    with pytest.raises(TypeError, match="selA is not an integer"):
         qi.entropy_mutual(state, sel, 3)
-    with pytest.raises(TypeError, match="selB must be"):
+    with pytest.raises(TypeError, match="selB is not an integer"):
         qi.entropy_mutual(state, 3, sel)
 
 

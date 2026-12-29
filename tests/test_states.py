@@ -475,9 +475,10 @@ def test_ptrace_rejects_invalid_sites(sel):
         GaussianState.random(3, rng=0).ptrace(sel)
 
 
-def test_ptrace_rejects_sites_that_are_not_integers():
-    with pytest.raises(TypeError):
-        GaussianState.random(3, rng=0).ptrace([0.5])
+@pytest.mark.parametrize("sel", [[0, 0.5], 0.5, None, "a"])
+def test_ptrace_rejects_sites_that_are_not_integers(sel):
+    with pytest.raises(TypeError, match="sel is not an integer"):
+        GaussianState.random(3, rng=0).ptrace(sel)
 
 
 def test_arguments_of_the_wrong_kind_are_named():
@@ -530,3 +531,7 @@ def test_correlators_reject_invalid_sites(function):
     for i, j in ((0, 3), (3, 3), (-1, 1)):
         with pytest.raises(ValueError, match="between 0 and 2"):
             function(state, i, j)
+    with pytest.raises(TypeError, match=r"0\.5 in the argument i "):
+        function(state, 0.5, 1)
+    with pytest.raises(TypeError, match=r"0\.5 in the argument j "):
+        function(state, 1, 0.5)

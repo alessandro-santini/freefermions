@@ -17,7 +17,8 @@
   with `xx(state, i, j)`.
 - `sesolve(H, state0, tlist)` in `freefermions.dynamics`, with the interface of
   QuTiP: evolution of a Gaussian state, pure or mixed, with a Hamiltonian that
-  may depend on time. H is a Hamiltonian, a list such as `[H0, [H1, f1]]` or
+  may depend on time. It returns a `Result` with the states and the values of
+  `e_ops`. H is a Hamiltonian, a list such as `[H0, [H1, f1]]` or
   `[[H0, f0], [H1, f1]]` with real coefficients f(t), or a function of t. The
   integrator is of fourth order, with steps chosen from the option `atol`, and
   a pure state stays pure for any number of steps. Constant Hamiltonians, and
