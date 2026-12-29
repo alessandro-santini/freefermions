@@ -11,23 +11,32 @@ For a sudden quench from H0 to H1:
 where |psi_0> is the ground state of H0.
 
 The function sesolve evolves any Gaussian state, pure or mixed, with a Hamiltonian that may depend
-on time.
+on time. The function mesolve adds the losses and gains of an open system, described by jump
+operators that are linear in the fermions, and steadystate gives the state reached at long times.
 """
 
 import functools
 import inspect
 import math
 import numbers
+import warnings
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 from tqdm import tqdm
 
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions, expect
-from .states import GaussianState, _check_same_size, _check_type, _majorana_components
+from .states import (
+    _INPUT_TOLERANCE,
+    GaussianState,
+    _check_same_size,
+    _check_type,
+    _majorana_components,
+    _site_index,
+)
 
 
 class SuddenQuench:
@@ -323,7 +332,7 @@ class RampEvolution:
 @dataclass
 class Result:
     """
-    Result of `sesolve`, with the names of QuTiP.
+    Result of `sesolve` and `mesolve`, with the names of QuTiP.
 
     Attributes
     ----------
@@ -468,20 +477,331 @@ def sesolve(
     >>> bool(np.allclose(shifted + 0.5, occupation))
     True
     """
+    return _solve("sesolve", H, state0, tlist, None, e_ops, args, options)
+
+
+def mesolve(
+    H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian],
+    state0: GaussianState,
+    tlist: Any,
+    c_ops: Any = None,
+    *,
+    e_ops: Any = None,
+    args: dict[str, Any] | None = None,
+    options: dict[str, Any] | None = None,
+) -> Result:
+    """
+    Evolution of a Gaussian state in an open system, with loss and gain of fermions.
+
+    The interface is that of `qutip.mesolve`. The state obeys the Lindblad equation, with ħ = 1,
+
+        dρ/dt = -i [H(t), ρ] + sum_k (L_k ρ L_k† - {L_k† L_k, ρ} / 2)
+        L_k = sum_j (u_kj c_j + v_kj c†_j)
+
+    The jump operators are linear in the fermions and constant in time, so that the state stays
+    Gaussian. Dephasing, L_k = sqrt(rate) n_j, does not keep it Gaussian and is not supported.
+    Neither is the decay of a spin, except at the ends of an open chain: see `spin_decay`.
+
+    If H is constant, every state is computed directly from the initial one, and otherwise with
+    the steps of `sesolve`: the cost is O(L^3) for each time or for each step. If H depends on time
+    and the rates are much larger than the couplings, the steps are as short as the inverse of the
+    rates.
+
+    Periodic boundaries: a jump changes the parity, and with it the Hamiltonian of a periodic spin
+    chain. Here H stays the same: the result is that of a ring of fermions with a fixed boundary
+    condition, periodic or antiperiodic, and not that of the ring of spins, whose state does not
+    stay Gaussian. For spin chains use open boundaries.
+
+    Parameters
+    ----------
+    H : FermionicHamiltonian, list or callable
+        The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts.
+    state0 : GaussianState
+        State at the time `tlist[0]`, pure or mixed.
+    tlist : array_like
+        Times of the results, finite and strictly increasing. Discontinuities of H(t) should be
+        points of `tlist`, as in `sesolve`.
+    c_ops : list, optional
+        The jump operators. Each item is a pair `(u, v)` of vectors of length L, real or complex,
+        with the rate included as a factor sqrt(rate), or a `spin_decay`. A single operator can be
+        given without the list. `fermion_loss` and `fermion_gain` return lists, which can be added.
+        Without jump operators the evolution is that of `sesolve`.
+    e_ops : FermionicHamiltonian, callable, or list or dict of them, optional
+        Quantities to compute at each time, as in `sesolve`.
+    args : dict, optional
+        Keyword arguments of the coefficients, or of `H` if it is a function.
+    options : dict, optional
+        The options of `sesolve`. `atol` bounds the estimated time-step error: that of the
+        covariance matrix is at most sqrt(5) atol, in place of 2 atol in `sesolve`.
+
+    Returns
+    -------
+    result : Result
+        Object with `times`, `states`, `final_state`, `expect` and `e_data`.
+
+    Examples
+    --------
+    A chain with loss and gain of fermions on all the sites. For any H with B = 0 the density
+    relaxes to gain / (loss + gain):
+
+    >>> import numpy as np
+    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions.dynamics import fermion_gain, fermion_loss, mesolve
+    >>> H = XYHamiltonian(8, 1.0, 1.0, 0.5, pbc=False)
+    >>> c_ops = fermion_loss([0.3] * 8) + fermion_gain([0.1] * 8)
+    >>> density = lambda t, state: np.trace(state.G).real / 8
+    >>> result = mesolve(H, GaussianState.ground(H), [0.0, 1.0, 50.0], c_ops, e_ops=density)
+    >>> [round(float(n), 4) for n in result.expect[0]]
+    [0.375, 0.3338, 0.25]
+    """
+    return _solve("mesolve", H, state0, tlist, c_ops, e_ops, args, options)
+
+
+def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
+    """
+    Steady state of an open system, the state that `mesolve` reaches at long times.
+
+    The interface is that of `qutip.steadystate`. The steady state is unique, and every Gaussian
+    state relaxes to it, if all the modes are damped. Otherwise the state at long times depends on
+    the initial one, and the function raises an error. An example is a uniform chain with an odd
+    number of sites and losses only on the middle one: the modes that are odd under reflection
+    vanish there.
+
+    The accuracy depends on the smallest decay rate r. Let |X| be the largest singular value of the
+    matrix X in the equation dM/dt = X M + M X^T + Y of the covariance matrix, and ε the machine
+    precision. The error of M is of the order of ε |X| / r or smaller, and the function gives a
+    warning if this is larger than 1e-8. If r is below 2L ε |X| the mode cannot be told from one
+    that is not damped, and there is an error as above. The cost is O(L^3).
+
+    With periodic boundaries the result is that of a ring of fermions, not of spins, as in
+    `mesolve`.
+
+    Parameters
+    ----------
+    H : FermionicHamiltonian
+        The Hamiltonian, constant in time.
+    c_ops : list
+        The jump operators, as in `mesolve`. Without them the steady state is never unique.
+
+    Returns
+    -------
+    state : GaussianState
+        The steady state.
+
+    Examples
+    --------
+    Fermions enter at one end of a chain and leave at the other, with the same rate. In the
+    steady state the density is 1/2 on all the sites but the two at the ends:
+
+    >>> import numpy as np
+    >>> from freefermions import XYHamiltonian
+    >>> from freefermions.dynamics import fermion_gain, fermion_loss, steadystate
+    >>> L = 20
+    >>> H = XYHamiltonian(L, 0.5, 0.5, 0.0, pbc=False)
+    >>> ends = np.eye(L)[[0, -1]]
+    >>> state = steadystate(H, fermion_gain(ends[0]) + fermion_loss(ends[1]))
+    >>> density = np.diag(state.G).real
+    >>> [round(float(density[j]), 4) for j in (0, 1, 10, 18, 19)]
+    [0.6, 0.5, 0.5, 0.5, 0.4]
+
+    The current from j to j+1 is here -2 Im G[j, j+1], and it is the same on all the bonds. At
+    the last site it is equal to the loss, 0.4:
+
+    >>> current = -2 * np.diag(state.G, 1).imag
+    >>> print(f"{current.min():.4f} {current.max():.4f}")
+    0.4000 0.4000
+    """
+    _check_type("H", H, FermionicHamiltonian)
+    L = H.L
+    c_ops = _list_of_operators(c_ops)
+    jumps = _jump_matrix(c_ops, L)
+    N = _check_open_chain(c_ops, _generator(H, H))
+    X = N - 2 * jumps.real
+    norm = np.linalg.norm(X, 2)
+    slowest = -np.linalg.eigvals(X).real.max()
+    eps = np.finfo(float).eps
+    not_unique = ValueError(
+        "the steady state is not unique: some modes are not damped, or so slowly that the rounding "
+        "errors hide it, and they keep the memory of the initial state. Use mesolve to evolve a "
+        "given state"
+    )
+    if slowest <= 2 * L * eps * norm:
+        raise not_unique
+    if eps * norm / slowest > _INPUT_TOLERANCE:
+        warnings.warn(
+            f"the slowest mode decays with the rate {slowest:.1e}, and the rounding errors of the "
+            f"steady state can be as large as {eps * norm / slowest:.0e}",
+            stacklevel=2,
+        )
+
+    def limit(jumps: np.ndarray) -> np.ndarray:
+        """Solution of X M + M X^T = 4 Im(jumps), the limit of M0(t) at long times."""
+        propagator = _open_propagator(N, jumps, 1 / norm)
+        for _ in range(64):  # 56 are enough at the threshold
+            # the next change of M0 is at most |Q|^2
+            if np.linalg.norm(propagator[:, : 2 * L]) < 1e-8:
+                M0 = propagator[:, 2 * L :]
+                return (M0 - M0.T) / 2
+            propagator = _join(propagator, propagator)
+        raise not_unique
+
+    M = limit(jumps)
+    # its error grows with L, up to 90 eps |X| / r for L = 160: one correction from the residual
+    XM = X @ M
+    residual = XM - XM.T - 4 * jumps.imag
+    M = M + limit(jumps.real - 0.25j * residual)
+    # with slow modes the rounding errors can bring the singular values above 1
+    U, singular_values, Vh = np.linalg.svd(M)
+    return GaussianState._new((U * np.minimum(singular_values, 1)) @ Vh)
+
+
+class _SpinDecay(NamedTuple):
+    site: int
+    rate: float
+
+
+def fermion_loss(rates: Any) -> list[tuple[np.ndarray, np.ndarray]]:
+    """
+    Jump operators sqrt(rates[j]) c_j, which remove a fermion from the site j, for `mesolve`.
+
+    Alone, they reduce the density on the site j as d<n_j>/dt = -rates[j] <n_j>.
+
+    The operator c_j contains the Jordan-Wigner string of the sites before j: the loss of a fermion
+    is not the decay of a spin, except at the ends of an open chain (see `spin_decay`).
+
+    Parameters
+    ----------
+    rates : array_like
+        One rate for each site of the chain, not negative. A rate can be zero.
+
+    Returns
+    -------
+    c_ops : list
+        One pair of vectors `(u, v)` for each site.
+
+    Examples
+    --------
+    >>> from freefermions.dynamics import fermion_gain, fermion_loss
+    >>> c_ops = fermion_loss([0.1, 0.0, 0.0]) + fermion_gain([0.0, 0.0, 0.2])
+    >>> len(c_ops)
+    6
+    """
+    u = np.diag(np.sqrt(_check_rates("rates", rates, 1)))
+    return [(row, np.zeros(len(u))) for row in u]
+
+
+def fermion_gain(rates: Any) -> list[tuple[np.ndarray, np.ndarray]]:
+    """
+    Jump operators sqrt(rates[j]) c†_j, which add a fermion on the site j, for `mesolve`.
+
+    Alone, they increase the density on the site j as d<n_j>/dt = rates[j] (1 - <n_j>).
+
+    Parameters
+    ----------
+    rates : array_like
+        One rate for each site of the chain, not negative. A rate can be zero.
+
+    Returns
+    -------
+    c_ops : list
+        One pair of vectors `(u, v)` for each site.
+
+    Examples
+    --------
+    >>> from freefermions.dynamics import fermion_gain
+    >>> u, v = fermion_gain([0.0, 0.25])[1]
+    >>> v.tolist()
+    [0.0, 0.5]
+    """
+    return [(v, u) for u, v in fermion_loss(rates)]
+
+
+def spin_decay(site: int, rate: float) -> _SpinDecay:
+    """
+    Jump operator sqrt(rate) σ^+_site: the decay of a spin from down to up, for `mesolve`.
+
+    A spin down is a fermion, and σ^+_j = K_j c_j, where K_j is the Jordan-Wigner string. `mesolve`
+    and `steadystate` accept this operator only on the two end sites of an open chain, where it is
+    the same process as `fermion_loss`: on the first site there is no string, and on the last one
+    the string is, up to a sign, the parity, which commutes with a Gaussian state. On the other
+    sites the state does not stay Gaussian.
+
+    With periodic boundaries a decay changes the parity and with it the Hamiltonian, so that a
+    Hamiltonian that couples the two end sites is refused. This includes an open chain with a
+    long-range coupling between its ends: use `fermion_loss` there, which is the same process.
+    A ring of two sites cannot be told from an open chain and is accepted, but the result is that
+    of a ring of fermions and not of spins: build the chain with `pbc=False`.
+
+    Parameters
+    ----------
+    site : int
+        The site, 0 or L-1.
+    rate : float
+        The rate, not negative.
+
+    Returns
+    -------
+    c_op : object
+        One jump operator, alone or as an item of the list `c_ops`.
+
+    Examples
+    --------
+    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions.dynamics import mesolve, spin_decay
+    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> result = mesolve(H, GaussianState.ground(H), [0.0, 1.0], [spin_decay(0, 0.2)])
+    >>> result.final_state.is_pure
+    False
+    """
+    site = _site_index("site", site)
+    if site < 0:
+        raise ValueError(f"site cannot be negative, got {site}")
+    return _SpinDecay(site, float(_check_rates("rate", rate, 0)))
+
+
+def _solve(
+    name: str,
+    H: Any,
+    state0: GaussianState,
+    tlist: Any,
+    c_ops: Any,
+    e_ops: Any,
+    args: dict[str, Any] | None,
+    options: dict[str, Any] | None,
+) -> Result:
+    """The evolution with sesolve, and with mesolve if some jump operator is not zero."""
     _check_type("state0", state0, GaussianState)
     times = _check_times(tlist)
     observables = _observables(e_ops, state0)
     settings = _check_options(options)
     evolution = _prepare_hamiltonian(H, state0, args or {})
+    c_ops = _list_of_operators(c_ops)
+    jumps = _jump_matrix(c_ops, state0.L)
 
+    M = state0.covariance
     states: Iterator[GaussianState]
-    if isinstance(evolution, FermionicHamiltonian):
-        constant = evolution
-        states = (state0.evolve(constant, t - times[0]) for t in times[1:])
+    if not jumps.any():
+        if isinstance(evolution, FermionicHamiltonian):
+            constant = evolution
+            states = (state0.evolve(constant, t - times[0]) for t in times[1:])
+        else:
+            propagators = _propagators(evolution, times, settings["atol"], settings["max_step"])
+            states = (GaussianState._new(Q @ M @ Q.T) for Q in propagators)
     else:
-        M = state0.covariance
-        propagators = _propagators(evolution, times, settings["atol"], settings["max_step"])
-        states = (GaussianState._new(Q @ M @ Q.T) for Q in propagators)
+        if isinstance(evolution, FermionicHamiltonian):
+            N = _check_open_chain(c_ops, _generator(evolution, state0))
+            propagators = (_open_propagator(N, jumps, t - times[0]) for t in times[1:])
+        else:
+            generator = evolution
+            propagators = _propagators(
+                lambda t: _check_open_chain(c_ops, generator(t)),
+                times,
+                settings["atol"],
+                settings["max_step"],
+                jumps,
+            )
+        pairs = (np.hsplit(propagator, 2) for propagator in propagators)
+        states = (GaussianState._new(Q @ M @ Q.T + M0) for Q, M0 in pairs)
 
     store_states = settings["store_states"]
     if store_states is None:
@@ -489,7 +809,7 @@ def sesolve(
     result = Result(times, [], None, {key: [] for key in observables})
     state = state0
     hide_bar = not settings["progress_bar"]
-    for n in tqdm(range(len(times)), desc="sesolve", disable=hide_bar):
+    for n in tqdm(range(len(times)), desc=name, disable=hide_bar):
         if n > 0:
             state = next(states)
         for key, f in observables.items():
@@ -565,10 +885,10 @@ def _observables(e_ops: Any, state0: GaussianState) -> dict[Any, Callable]:
     return observables
 
 
-def _generator(H: FermionicHamiltonian, state0: GaussianState) -> np.ndarray:
+def _generator(H: FermionicHamiltonian, state0: GaussianState | FermionicHamiltonian) -> np.ndarray:
     """N = 2 D† (-2i h) D, real and antisymmetric, such that dM/dt = N M - M N."""
     _check_type("every term of H, as H0 or [H1, f1],", H, FermionicHamiltonian)
-    _check_same_size(state0, H)
+    _check_same_size(state0, H, "state0 and all the terms of H")
     if not np.isfinite(H.bdg_matrix).all():
         raise ValueError("the matrices of H must be finite")
     N = _majorana_components(_majorana_components(H.bdg_matrix).conj().T).imag
@@ -587,6 +907,83 @@ def _own_args(f: Callable, args: dict[str, Any]) -> dict[str, Any]:
     return {name: value for name, value in args.items() if name in names}
 
 
+def _check_rates(name: str, rates: Any, ndim: int) -> np.ndarray:
+    array = np.asarray(rates)
+    if array.ndim != ndim or array.size == 0 or array.dtype.kind not in "iuf":
+        kind = "a list of real numbers, one rate for each site" if ndim else "a real number"
+        raise ValueError(f"{name} must be {kind}, got {rates!r}")
+    if not np.isfinite(array).all() or (array < 0).any():
+        raise ValueError(f"{name} must be finite and not negative, got {rates!r}")
+    return array.astype(float)
+
+
+def _list_of_operators(c_ops: Any) -> list:
+    """The items of c_ops, which can also be a single operator."""
+
+    def is_vector(w: Any) -> bool:
+        return isinstance(w, list | tuple | np.ndarray) and all(np.ndim(x) == 0 for x in w)
+
+    if c_ops is None:
+        return []
+    if isinstance(c_ops, _SpinDecay):
+        return [c_ops]
+    if not isinstance(c_ops, list | tuple | np.ndarray):
+        raise TypeError(f"c_ops must be a list of jump operators, got {type(c_ops).__name__}")
+    # in a list of pairs the items hold vectors, and in a single pair (u, v) they hold numbers
+    if len(c_ops) == 2 and all(is_vector(w) and not isinstance(w, _SpinDecay) for w in c_ops):
+        return [c_ops]
+    return list(c_ops)
+
+
+def _jump_matrix(c_ops: list, L: int) -> np.ndarray:
+    """
+    The matrix sum_k l_k l_k†, Hermitian, where L_k = sum_m l_km γ_m are the jump operators.
+
+    From c_j = (a_j + i b_j) / 2 the operator (u, v) has the components (u_j + v_j) / 2 on a_j and
+    i (u_j - v_j) / 2 on b_j.
+    """
+    vectors = np.zeros((len(c_ops), 2 * L), dtype=complex)
+    for vector, item in zip(vectors, c_ops, strict=True):
+        if isinstance(item, _SpinDecay):
+            if item.site not in (0, L - 1):
+                if item.site >= L:
+                    raise ValueError(
+                        f"the site of spin_decay must be between 0 and {L - 1}, got {item.site}"
+                    )
+                raise ValueError(
+                    f"spin_decay is accepted only on the two end sites, 0 and {L - 1}, got "
+                    f"{item.site}: on the other sites it contains the Jordan-Wigner string, and "
+                    "the state does not stay Gaussian. It needs an average over quantum "
+                    "trajectories (mcsolve), which is not available yet"
+                )
+            vector[2 * item.site : 2 * item.site + 2] = np.array([0.5, 0.5j]) * item.rate**0.5
+            continue
+        if not isinstance(item, list | tuple | np.ndarray) or len(item) != 2:
+            raise TypeError("each item of c_ops must be a pair (u, v) of vectors, or a spin_decay")
+        u, v = np.asarray(item[0]), np.asarray(item[1])
+        for w in (u, v):
+            if w.shape != (L,) or w.dtype.kind not in "biufc" or not (abs(w) < 1e100).all():
+                raise ValueError(
+                    f"u and v in each pair of c_ops must be vectors of {L} numbers below 1e100, one "
+                    f"for each site, got {w!r}"
+                )
+        vector[0::2] = (u + v) / 2
+        vector[1::2] = 0.5j * (u - v)
+    return vectors.T @ vectors.conj()
+
+
+def _check_open_chain(c_ops: list, N: np.ndarray) -> np.ndarray:
+    """N, after checking that it does not couple the two end sites if c_ops holds a spin decay."""
+    if len(N) > 4 and N[:2, -2:].any() and any(isinstance(item, _SpinDecay) for item in c_ops):
+        raise ValueError(
+            "spin_decay needs an open chain, but H couples the first and the last site. In a "
+            "periodic chain each decay changes the parity, and with it H, so that the state does "
+            "not stay Gaussian. If the chain is open and has a long-range coupling between its "
+            "ends, use fermion_loss, which is the same as spin_decay on the end sites"
+        )
+    return N
+
+
 def _coefficient(f: Callable, t: float, args: dict[str, Any]) -> float:
     value = f(t, **args)
     array = np.asarray(value)
@@ -602,7 +999,7 @@ def _prepare_hamiltonian(
 ) -> FermionicHamiltonian | Callable[[float], np.ndarray]:
     """A Hamiltonian if H does not depend on time, and otherwise the function N(t)."""
     if isinstance(H, FermionicHamiltonian):
-        _check_same_size(state0, H)
+        _check_same_size(state0, H, "state0 and all the terms of H")
         return H
     if callable(H):
         own_args = _own_args(H, args)
@@ -672,18 +1069,57 @@ _POINTS = (*_GAUSS, *(g / 2 for g in _GAUSS), *((1 + g) / 2 for g in _GAUSS), *_
 _EXTRAPOLATION = np.linalg.solve(np.vander(_POINTS[2:6]).T, np.vander(_ENDS, 4).T).T
 
 
-def _magnus_step(N1: np.ndarray, N2: np.ndarray, dt: float) -> np.ndarray:
+def _open_propagator(N: np.ndarray, jumps: np.ndarray, dt: float) -> np.ndarray:
+    """
+    The pair (Q, M0), side by side, such that M(t + dt) = Q M(t) Q^T + M0, for a constant N.
+
+    It solves dM/dt = X M + M X^T + Y with X = N - 2 Re(jumps) and Y = -4 Im(jumps). For the time
+    dt / 2^s, with s such that |X| dt / 2^s is at most 1/4, M0 is the sum of its Taylor series:
+    the first neglected term, the fifteenth, is 5e-17 of the first. The time is then doubled s
+    times. The exponential of the matrix [[X, Y], [0, -X^T]] also gives M0, but it contains
+    exp(-X^T dt), which grows, and it loses all the digits when |X| dt is some tens.
+    """
+    X, term = dt * (N - 2 * jumps.real), -4 * dt * jumps.imag
+    norm = max(np.linalg.norm(X, 1), np.linalg.norm(X, np.inf))
+    doublings = max(0, math.ceil(math.log2(4 * norm)))
+    X, term = X / 2.0**doublings, term / 2.0**doublings
+    M0 = term
+    for n in range(2, 15):
+        term = X @ term
+        term = (term - term.T) / n
+        M0 = M0 + term
+    propagator = np.hstack([_expm(X), M0])
+    for _ in range(doublings):
+        propagator = _join(propagator, propagator)
+    return propagator
+
+
+def _join(second: np.ndarray, first: np.ndarray) -> np.ndarray:
+    """The propagator of two steps, from two orthogonal matrices or two pairs (Q, M0)."""
+    if len(first) == first.shape[1]:
+        return second @ first
+    (Q1, M1), (Q2, M2) = np.hsplit(first, 2), np.hsplit(second, 2)
+    return np.hstack([Q2 @ Q1, Q2 @ M1 @ Q2.T + M2])
+
+
+def _magnus_step(
+    N1: np.ndarray, N2: np.ndarray, dt: float, jumps: np.ndarray | None = None
+) -> np.ndarray:
     """
     Propagator of a step dt from N(t) at its two Gauss points, with an error of order dt^5.
 
     It is exact if N(t) is constant.
     """
     a, b = 0.25 + math.sqrt(3) / 6, 0.25 - math.sqrt(3) / 6
-    return _expm(dt * (b * N1 + a * N2)) @ _expm(dt * (a * N1 + b * N2))
+    N1, N2 = a * N1 + b * N2, b * N1 + a * N2
+    if jumps is None:
+        return _expm(dt * N2) @ _expm(dt * N1)
+    # a + b = 1/2: the jump operators act for a time dt/2 in each factor
+    return _join(_open_propagator(2 * N2, jumps, dt / 2), _open_propagator(2 * N1, jumps, dt / 2))
 
 
 def _step_with_error(
-    generator: Callable[[float], np.ndarray], t: float, dt: float
+    generator: Callable[[float], np.ndarray], t: float, dt: float, jumps: np.ndarray | None = None
 ) -> tuple[np.ndarray, float]:
     """
     Propagator from t to t + dt in two halves, and an estimate of its error.
@@ -698,13 +1134,14 @@ def _step_with_error(
     to dt, so that no step would be short enough.
     """
     N = [generator(t + x * dt) for x in _POINTS]
-    whole = _magnus_step(N[0], N[1], dt)
-    halves = _magnus_step(N[4], N[5], dt / 2) @ _magnus_step(N[2], N[3], dt / 2)
+    whole = _magnus_step(N[0], N[1], dt, jumps)
+    halves = _join(_magnus_step(N[4], N[5], dt / 2, jumps), _magnus_step(N[2], N[3], dt / 2, jumps))
     error = np.linalg.norm(whole - halves) / 15
     for at_end, weights in zip(N[6:], _EXTRAPOLATION, strict=True):
         extrapolated = sum(w * Ni for w, Ni in zip(weights, N[2:6], strict=True))
         error = max(error, 1e-3 * dt * np.linalg.norm(at_end - extrapolated))
-    rounding = np.finfo(float).eps * dt * np.linalg.norm(N[0], 1)
+    norm = np.linalg.norm(N[0], 1) + (0 if jumps is None else 2 * np.linalg.norm(jumps, 1))
+    rounding = np.finfo(float).eps * dt * norm
     rounding += 2 * math.ulp(t) * np.linalg.norm(N[1] - N[0])
     return halves, float(error) if error > rounding else 0.0
 
@@ -714,6 +1151,7 @@ def _propagators(
     times: np.ndarray,
     atol: float,
     max_step: float | None = None,
+    jumps: np.ndarray | None = None,
 ) -> Iterator[np.ndarray]:
     """
     The orthogonal matrices Q from times[0] to each of the following times, with dQ/dt = N(t) Q.
@@ -721,6 +1159,9 @@ def _propagators(
     The error of a product of orthogonal matrices is at most the sum of the errors of the factors:
     a step is accepted if its error is not larger than atol times its share of the total time, or
     than the rounding errors. The default max_step is 1/100 of the total time.
+
+    With the matrix of the jump operators each Q is a pair (Q, M0), as in `_open_propagator`. The
+    errors still add up at most, since the singular values of Q are not larger than 1.
     """
     total = times[-1] - times[0]
     if max_step is None:
@@ -732,7 +1173,8 @@ def _propagators(
         while t < end:
             step = min(dt, max_step, end - t)
             t_next = end if step == end - t else t + step
-            Q_step, error = _step_with_error(generator, t, t_next - t)  # not step: t is rounded
+            # t_next - t and not step: t is rounded
+            Q_step, error = _step_with_error(generator, t, t_next - t, jumps)
             tolerance = max(atol * step / total, 1e-15 * len(Q_step))
             next_dt = step * min(5.0, max(0.2, 0.9 * (tolerance / max(error, 1e-300)) ** 0.25))
             short = short + 1 if step == dt and step < 1e-10 * total else 0
@@ -743,6 +1185,7 @@ def _propagators(
                 continue
             dt = next_dt if step == dt else max(dt, next_dt)
             t = t_next
-            Q = Q_step if Q is None else Q_step @ Q
-            Q = Q + Q @ (np.eye(len(Q)) - Q.T @ Q) / 2  # the rounding errors do not accumulate
+            Q = Q_step if Q is None else _join(Q_step, Q)
+            if jumps is None:  # the rounding errors do not accumulate
+                Q = Q + Q @ (np.eye(len(Q)) - Q.T @ Q) / 2
         yield Q
