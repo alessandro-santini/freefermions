@@ -20,6 +20,10 @@
 
 ::: freefermions.correlators.magnetization_z
 
+::: freefermions.dynamics.sesolve
+
+::: freefermions.dynamics.Result
+
 ::: freefermions.CorrelationFunctions
 
 ::: freefermions.SuddenQuench
