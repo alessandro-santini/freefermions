@@ -9,7 +9,7 @@ Modules:
 - models: XY (Ising) and long-range Kitaev chains
 - states: GaussianState, a Gaussian state, pure or mixed
 - correlators: XX and ZZ correlations, entanglement entropy, energy
-- dynamics: time evolution with sesolve, sudden quenches and ramps
+- dynamics: time evolution with sesolve, open systems with mesolve, sudden quenches and ramps
 
 Example:
     from freefermions import XYHamiltonian, CorrelationFunctions

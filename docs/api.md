@@ -22,6 +22,16 @@
 
 ::: freefermions.dynamics.sesolve
 
+::: freefermions.dynamics.mesolve
+
+::: freefermions.dynamics.steadystate
+
+::: freefermions.dynamics.fermion_loss
+
+::: freefermions.dynamics.fermion_gain
+
+::: freefermions.dynamics.spin_decay
+
 ::: freefermions.dynamics.Result
 
 ::: freefermions.CorrelationFunctions

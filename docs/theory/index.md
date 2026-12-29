@@ -1,6 +1,6 @@
 # Theory
 
-The library computes the ground states and the thermal states of spin chains that map to free fermions, the reduced states of a part of the chain, their spin correlations and entanglement entropy, and the evolution of pure and mixed states, for example after a quench or along a ramp. The states are fermionic Gaussian states, so that every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites. These pages define the quantities and derive the formulas that the library uses.
+The library computes the ground states and the thermal states of spin chains that map to free fermions, the reduced states of a part of the chain, their spin correlations and entanglement entropy, and the evolution of pure and mixed states, for example after a quench or along a ramp, also with loss and gain of fermions. The states are fermionic Gaussian states, so that every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites. These pages define the quantities and derive the formulas that the library uses.
 
 ## Pages
 
@@ -9,6 +9,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace.
 - [Correlations](correlations.md): Wick's theorem, spin correlations and entanglement entropy.
 - [Time evolution](time-evolution.md): quenches and ramps, and the evolution of the covariance matrix of any Gaussian state, and Hamiltonians that depend on time.
+- [Open systems](open-systems.md): the Lindblad equation with loss and gain of fermions, its solution and its steady state, and the decay of a spin.
 
 ## Conventions
 
@@ -77,3 +78,8 @@ The library computes the ground states and the thermal states of spin chains tha
 | $Q(t)$ | propagator on the Majorana operators, real and orthogonal | [Time evolution](time-evolution.md#evolution-of-the-covariance-matrix) |
 | $N(t)$ | generator of $Q(t)$, real and antisymmetric | [Time evolution](time-evolution.md#equation-for-the-majorana-operators) |
 | $N_1$, $N_2$, $\Omega_1$, $\Omega_2$, $r_\pm$ | values of $N(t)$ in a step, exponents of the step, and their coefficients | [Time evolution](time-evolution.md#one-step) |
+| $L_k$, $u_{kj}$, $v_{kj}$, $l_{km}$ | jump operators, and their components on the $c_j$, on the $c^\dagger_j$ and on the $\gamma_m$ | [Open systems](open-systems.md) |
+| $\mathcal{J}$ | matrix of the jump operators, $\sum_k l_{km} l^*_{kn}$ | [Open systems](open-systems.md#equation-for-the-covariance-matrix) |
+| $X$ | generator of the evolution of $M$ in an open system, $N - 2 \, \mathrm{Re} \, \mathcal{J}$ | [Open systems](open-systems.md#equation-for-the-covariance-matrix) |
+| $Q(t) = e^{Xt}$, $M_0(t)$ | propagator of an open system, no longer orthogonal, and covariance matrix that evolves from $M = 0$ | [Open systems](open-systems.md#solution) |
+| $M_\infty$, $r$ | covariance matrix of the steady state, and smallest decay rate | [Open systems](open-systems.md#steady-state) |
