@@ -113,8 +113,9 @@ def test_infinite_temperature_is_the_maximally_mixed_state():
 
 def test_without_zero_modes_zero_temperature_is_the_ground_state():
     H = random_hamiltonian(5)
-    for beta in (1e4, 1e300, np.inf):
-        state = GaussianState.thermal(H, beta)
+    for beta in (1e4, 1.7e308, np.inf):
+        with np.errstate(over="raise"):
+            state = GaussianState.thermal(H, beta)
         assert state.is_pure
         assert close(state.covariance, GaussianState.ground(H).covariance)
 
@@ -133,6 +134,18 @@ def test_zero_modes_stay_equally_mixed_at_zero_temperature(H, modes, beta):
     scale = max(1.0, np.abs(H.energies).max())
     assert close(expect(H, ground) / scale, H.ground_state_energy() / scale)
     assert close(expect(H, state) / scale, H.ground_state_energy() / scale)
+
+
+@pytest.mark.parametrize("parity", [0, 1])
+@pytest.mark.parametrize("H, modes", ZERO_MODES.values(), ids=ZERO_MODES.keys())
+def test_ground_with_zero_modes_is_a_lowest_state_of_the_requested_parity(H, modes, parity):
+    # the state is not unique: H rho = E0 rho and P rho = +-rho hold for every choice
+    rho = exact.gaussian_state(GaussianState.ground(H, parity).covariance)
+    scale = max(1.0, np.abs(H.energies).max())
+    error = (exact_hamiltonian(H) - H.ground_state_energy()) * rho / scale
+    assert close(error.full(), 0)
+    P = qt.tensor([qt.sigmaz()] * H.L)
+    assert close((P * rho).full(), (-1) ** parity * rho.full())
 
 
 @pytest.mark.parametrize("beta", [1e17, np.inf])
@@ -252,6 +265,14 @@ def test_evolution_composes_and_can_be_reversed(L):
         assert evolved.is_pure == state.is_pure
 
 
+@pytest.mark.parametrize("name", ["XX ring", "ordered open Ising chain", "H = 0"])
+def test_evolution_with_zero_modes_and_degenerate_levels(name):
+    H, _ = ZERO_MODES[name]
+    U = (-0.7j * exact_hamiltonian(H)).expm()
+    for state, rho in some_states(H.L):
+        assert close(state.evolve(H, 0.7).covariance, exact.covariance(U * rho * U.dag(), H.L))
+
+
 def test_thermal_state_is_stationary():
     H = random_hamiltonian(5)
     state = GaussianState.thermal(H, 0.2)
@@ -346,9 +367,15 @@ def test_states_cannot_be_changed():
                 getattr(same, name)[0, 1] = 0.0
             with pytest.raises(AttributeError):
                 setattr(same, name, 0)
+        with pytest.raises(ValueError, match="read-only"):
+            same.covariance.base[0, 1] = 5.0
         with pytest.raises(AttributeError):
             same.other = 0
         assert np.array_equal(same.covariance, state.covariance)
+
+
+def test_repr_gives_the_number_of_sites():
+    assert repr(GaussianState.random(3, rng=0)) == "GaussianState(L=3)"
 
 
 # ---------- Errors ----------
@@ -419,10 +446,22 @@ def test_from_correlations_rejects_invalid_matrices(G, F, message):
 def test_rounding_errors_are_accepted_by_the_constructors():
     M = antisymmetric([0, 1 + 1e-9], [0, 0])
     M[0, 1] += 1e-9
-    state = GaussianState.from_covariance(M.astype(complex))
+    state = GaussianState.from_covariance(M.astype(complex))  # with a zero imaginary part
+    assert state.covariance.dtype == np.float64
     assert np.array_equal(state.covariance, -state.covariance.T)
     assert state.is_pure
     assert GaussianState.from_correlations([[1 + 1e-9]], [[0]]).is_pure
+
+
+def test_inputs_in_single_precision_are_converted_to_double_precision():
+    state = GaussianState.from_covariance(np.array([[0, 1], [-1, 0]], np.float32))
+    assert state.covariance.dtype == np.float64
+    assert state.is_pure
+
+    G, F = np.diag([1, 0]).astype(np.complex64), np.zeros((2, 2), np.float32)
+    single = GaussianState.from_correlations(G, F)
+    assert single.covariance.dtype == np.float64
+    assert single.is_pure
 
 
 def test_almost_pure_states_are_told_from_pure_ones():
@@ -439,6 +478,25 @@ def test_ptrace_rejects_invalid_sites(sel):
 def test_ptrace_rejects_sites_that_are_not_integers():
     with pytest.raises(TypeError):
         GaussianState.random(3, rng=0).ptrace([0.5])
+
+
+def test_arguments_of_the_wrong_kind_are_named():
+    state, H = GaussianState.random(2, rng=0), random_hamiltonian(2)
+    corr = CorrelationFunctions(H)
+    calls = [
+        (lambda: expect(state, H), "oper must be a FermionicHamiltonian, got GaussianState"),
+        (lambda: expect(H, corr), "state must be a GaussianState, got CorrelationFunctions"),
+        (lambda: state.overlap(H), "other must be a GaussianState"),
+        (lambda: state.evolve(state, 1.0), "H must be a FermionicHamiltonian"),
+        (lambda: GaussianState.thermal(state, 1.0), "H must be a FermionicHamiltonian"),
+        (lambda: GaussianState.ground(state), "H must be a FermionicHamiltonian"),
+        (lambda: correlators.xx(corr), "state must be a GaussianState"),
+        (lambda: correlators.zz(corr, 0, 1), "state must be a GaussianState"),
+        (lambda: correlators.magnetization_z(corr), "state must be a GaussianState"),
+    ]
+    for call, message in calls:
+        with pytest.raises(TypeError, match=message):
+            call()
 
 
 def test_sizes_must_agree():

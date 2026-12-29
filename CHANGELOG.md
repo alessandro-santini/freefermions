@@ -11,7 +11,7 @@
   `F`, `is_pure`, `parity_expectation`, `purity()` and `overlap(other)`. The
   methods `ptrace(sel)`, the partial trace of the fermions, and `evolve(H, t)`
   return a new state: a state cannot be modified.
-- `expect(H, state)`, the expectation value of a quadratic Hamiltonian, and
+- `expect(oper, state)`, the expectation value of a quadratic observable, and
   `xx(state)`, `zz(state)` and `magnetization_z(state)` in
   `freefermions.correlators`. `xx` and `zz` return the matrix, or one element
   with `xx(state, i, j)`.

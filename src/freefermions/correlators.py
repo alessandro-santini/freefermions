@@ -28,7 +28,7 @@ from ._kernels import (
     pfaffian,
 )
 from .core import FermionicHamiltonian
-from .states import GaussianState, _check_same_size
+from .states import GaussianState, _check_same_size, _check_type
 
 
 class CorrelationFunctions:
@@ -372,6 +372,7 @@ class CorrelationFunctions:
 # ---------- Functions of a Gaussian state ----------
 def _site_pair(state: GaussianState, i: int | None, j: int | None) -> tuple[int, int] | None:
     """The two sites as integers i <= j, or None if none is given."""
+    _check_type("state", state, GaussianState)
     if i is None and j is None:
         return None
     if i is None or j is None:
@@ -490,23 +491,25 @@ def magnetization_z(state: GaussianState) -> np.ndarray:
     >>> correlators.magnetization_z(state).round(4)
     array([0.9224, 0.9224, 0.9224, 0.9224])
     """
+    _check_type("state", state, GaussianState)
     return state.covariance[0::2, 1::2].diagonal().copy()
 
 
-def expect(H: FermionicHamiltonian, state: GaussianState) -> float:
+def expect(oper: FermionicHamiltonian, state: GaussianState) -> float:
     """
-    Expectation value of a quadratic Hamiltonian in a Gaussian state, pure or mixed.
+    Expectation value of a quadratic observable in a Gaussian state, pure or mixed.
 
-        <H> = sum_ij A_ij (2 G_ji - δ_ij) + 2 Re sum_ij B_ij F*_ij
+        <oper> = sum_ij A_ij (2 G_ji - δ_ij) + 2 Re sum_ij B_ij F*_ij
 
-    The order of the arguments is that of QuTiP. H can be any quadratic observable, not only
-    the Hamiltonian of the state. It has no constant term: `c†_i c_i` alone is not of this form,
-    since A_ii multiplies c†_i c_i - c_i c†_i = 2 n_i - 1. An occupation comes out up to 1/2, as
-    in the example. The cost is O(L^2).
+    The names and the order of the arguments are those of QuTiP. The observable is given as a
+    `FermionicHamiltonian`, whose matrices A and B define it: it need not be the Hamiltonian of
+    the state. It has no constant term: `c†_i c_i` alone is not of this form, since A_ii
+    multiplies c†_i c_i - c_i c†_i = 2 n_i - 1. An occupation comes out up to 1/2, as in the
+    example. The cost is O(L^2).
 
     Parameters
     ----------
-    H : FermionicHamiltonian
+    oper : FermionicHamiltonian
         Observable, with the same number of sites as the state.
     state : GaussianState
         State of the chain.
@@ -536,7 +539,9 @@ def expect(H: FermionicHamiltonian, state: GaussianState) -> float:
     >>> bool(abs(expect(n_2, state) + 0.5 - state.G[2, 2].real) < 1e-12)
     True
     """
-    _check_same_size(state, H)
-    hopping = np.sum(H.A * (2 * state.G.T - np.eye(state.L)))
-    pairing = 2 * np.sum(H.B * state.F.conj())
+    _check_type("oper", oper, FermionicHamiltonian)
+    _check_type("state", state, GaussianState)
+    _check_same_size(state, oper)
+    hopping = np.sum(oper.A * (2 * state.G.T - np.eye(state.L)))
+    pairing = 2 * np.sum(oper.B * state.F.conj())
     return float((hopping + pairing).real)

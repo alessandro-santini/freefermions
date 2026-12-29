@@ -345,7 +345,7 @@ $$
 M_{\mathcal{S}} = \big( M_{mn} \big)_{m, n \in \{ 2i, \, 2i+1 \, : \, i \in \mathcal{S} \}} .
 $$
 
-The reduced state is therefore Gaussian, and its covariance matrix is the block of $M$. Its singular values are in general smaller than 1 also if those of $M$ are 1: the reduced state of a pure state is in general mixed.
+This state exists, since the singular values of $M_{\mathcal{S}}$ are not larger than 1: the bound on the [covariance matrices of states](#covariance-matrices-of-states) follows from $\langle d^\dagger_q d_q \rangle \ge 0$, and it holds also for the modes built only with the Majorana operators of $\mathcal{S}$. The reduced state is therefore Gaussian, and its covariance matrix is the block of $M$. Its singular values are in general smaller than 1 also if those of $M$ are 1: the reduced state of a pure state is in general mixed.
 
 This is the partial trace of the fermions, which `ptrace` computes. If $\mathcal{S}$ is a block of neighbouring sites, anywhere in the chain, $\rho_{\mathcal{S}}$ is also the reduced density matrix of the spins of the block, as derived for [the first sites](correlations.md#reduced-density-matrix) and for [the other blocks](correlations.md#other-blocks-and-the-string). For sites that are not neighbours the two differ in general. The simplest case is $\mathcal{S} = \{0, 2\}$ in a chain of three sites. For the spins the correlation of the two sites is
 

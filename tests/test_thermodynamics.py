@@ -242,6 +242,13 @@ def test_the_projections_of_one_hamiltonian_add_up_to_it(beta):
             assert close(projected(H, H, beta), function(H, beta), H.L * max(1.0, beta), 1e-13)
 
 
+def test_the_two_ground_states_of_a_long_ordered_ring_have_no_specific_heat():
+    # the splitting is below the rounding error of the energies, which differ by about 1e-14
+    sectors = parity_sector_hamiltonians(XYHamiltonian, 100, 1.0, 0.1, 0.3)
+    for beta in 10.0 ** np.arange(12, 18):
+        assert th.projected_specific_heat(*sectors, beta) == 0
+
+
 def test_projected_partition_function_without_energies():
     H = FermionicHamiltonian(np.zeros((3, 3)), np.zeros((3, 3)))
     for beta in (0, 1.0, np.inf):
@@ -270,3 +277,16 @@ def test_an_invalid_beta_is_rejected(beta):
 def test_the_two_sectors_must_have_the_same_size(function):
     with pytest.raises(ValueError, match="same number of sites"):
         function(random_hamiltonian(2), random_hamiltonian(3), 1.0)
+
+
+def test_arguments_of_the_wrong_kind_are_named():
+    H = random_hamiltonian(2)
+    state = GaussianState.random(2, rng=0)
+    for function in FUNCTIONS:
+        with pytest.raises(TypeError, match="H must be a FermionicHamiltonian"):
+            function(state, 1.0)
+    for function in PROJECTED:
+        with pytest.raises(TypeError, match="H_even must be a FermionicHamiltonian"):
+            function((H, H), H, 1.0)
+        with pytest.raises(TypeError, match="H_odd must be a FermionicHamiltonian"):
+            function(H, 1.0, 1.0)

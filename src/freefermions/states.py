@@ -19,9 +19,15 @@ from .core import FermionicHamiltonian
 # Largest error accepted in an input matrix, the one that FermionicHamiltonian accepts in A and B.
 _INPUT_TOLERANCE = 1e-8
 # A state is pure if its singular values are 1 within this distance. The rounding errors of a pure
-# state grow by about 4e-16 at every evolution: this leaves room for 1e5 operations. A mode that
-# is mixed by less than this contributes less than 2e-9 to the entropy.
+# state grow at every evolution, by about 1e-15 for L = 100 and 2e-15 to 5e-15 for L = 400: this
+# leaves room for some 1e4 evolutions. A mode that is mixed by less than this contributes less than
+# 2e-9 to the entropy.
 _PURITY_TOLERANCE = 1e-10
+
+
+def _check_type(name: str, value: object, expected: type) -> None:
+    if not isinstance(value, expected):
+        raise TypeError(f"{name} must be a {expected.__name__}, got {type(value).__name__}")
 
 
 def _read_only(array: np.ndarray) -> np.ndarray:
@@ -59,8 +65,9 @@ def _thermal_modes(H: FermionicHamiltonian, beta: float) -> tuple[np.ndarray, np
     """
     The energies ε_k, exactly zero for the zero modes, and beta ε_k, which vanishes for them.
 
-    beta is checked here. It can be infinite, and then beta ε_k is 0 or infinity.
+    The arguments are checked here. beta can be infinite, and then beta ε_k is 0 or infinity.
     """
+    _check_type("H", H, FermionicHamiltonian)
     beta = float(beta)
     if not beta >= 0:
         raise ValueError(f"beta must be between 0 and infinity, got {beta}")
@@ -98,7 +105,9 @@ class GaussianState:
         Anomalous correlation matrix, `F[i, j] = <c_j c_i>`, computed from M in O(L^2).
     is_pure : bool
         Whether the state is pure: all the singular values of M are 1 within 1e-10. The rounding
-        errors of a pure state stay below this value for about 1e5 operations. Computed in O(L^3).
+        errors add up at every evolution, by about 1e-15 for L = 100 and a few times more for
+        L = 400: after some 1e4 evolutions a pure state may no longer be reported as pure.
+        Computed in O(L^3).
     parity_expectation : float
         Expectation value of the fermion parity P = prod_i Z_i, equal to the Pfaffian of M. It is
         1 or -1 for a pure state and between them for a mixed one. The argument `parity` of
@@ -130,7 +139,14 @@ class GaussianState:
         """The state with covariance matrix M, a real matrix antisymmetric up to rounding errors."""
         state = object.__new__(cls)
         state._covariance = (M - M.T) / 2
+        state._covariance.flags.writeable = False
         return state
+
+    def __reduce__(self) -> tuple[Any, ...]:  # so that copies and pickles are read-only too
+        return GaussianState._new, (self._covariance,)
+
+    def __repr__(self) -> str:
+        return f"GaussianState(L={self.L})"
 
     # ---------- Constructors ----------
     @classmethod
@@ -167,6 +183,7 @@ class GaussianState:
         >>> round(GaussianState.ground(H, parity=1).parity_expectation, 6)
         -1.0
         """
+        _check_type("H", H, FermionicHamiltonian)
         if parity not in (None, 0, 1):
             raise ValueError(f"parity must be None, 0 (even) or 1 (odd), got {parity!r}")
         return cls._new(_covariance_of_modes(*H.bogoliubov_matrices(parity), np.ones(H.L)))
@@ -187,8 +204,9 @@ class GaussianState:
         If some ε_k vanish it is mixed, with `<n_k> = 1/2` in these modes, and it differs from
         `ground(H)`, which is one of these states. An ε_k below the rounding error of the
         diagonalization, 2L times the machine precision times the largest ε_k, is taken as zero.
-        A larger one is not, however small it is: a mode with ε_k = 1e-13 is mixed at
-        beta = 1e10 and empty at beta = 1e15.
+        A larger one is not, however small it is. For L = 50 and a largest ε_k of 1 this threshold
+        is 2e-14: a mode with ε_k = 1e-13 is mixed at beta = 1e10 and empty at beta = 1e15. The
+        threshold grows with L, and from L = 226 the same mode is taken as a zero mode.
 
         Periodic boundaries: the quadratic Hamiltonian of a parity sector describes the spin chain
         only on the states of that parity, while this state contains both parities. The thermal
@@ -228,8 +246,10 @@ class GaussianState:
         """
         Gaussian state with given correlation matrices.
 
-        The conditions on G and F are checked within 1e-8, the tolerance of
-        `FermionicHamiltonian` for its matrices. The cost is O(L^3).
+        The conditions on G and F are checked within 1e-8. The cost is O(L^3).
+
+        The tolerance holds for the singular values of the covariance matrix and not for each element:
+        matrices rounded to 9 decimals can be refused when L is of the order of 100.
 
         Parameters
         ----------
@@ -256,7 +276,7 @@ class GaussianState:
         >>> state.parity_expectation
         -1.0
         """
-        G, F = np.asarray(G), np.asarray(F)
+        G, F = np.asarray(G, dtype=complex), np.asarray(F, dtype=complex)
         if G.ndim != 2 or G.shape[0] != G.shape[1] or G.shape != F.shape or G.size == 0:
             raise ValueError(f"G and F must be L x L matrices, got shapes {G.shape} and {F.shape}")
         if not (np.isfinite(G).all() and np.isfinite(F).all()):
@@ -288,8 +308,10 @@ class GaussianState:
         """
         Gaussian state with a given covariance matrix.
 
-        The conditions on M are checked within 1e-8, the tolerance of `FermionicHamiltonian` for
-        its matrices. The cost is O(L^3).
+        The conditions on M are checked within 1e-8. The cost is O(L^3).
+
+        The tolerance holds for the singular values of M and not for each element: a matrix rounded
+        to 9 decimals can be refused when L is a few hundred.
 
         Parameters
         ----------
@@ -312,7 +334,7 @@ class GaussianState:
         >>> round(float(state.G[0, 0].real), 6)
         0.2
         """
-        M = np.asarray(M)
+        M = np.asarray(M, dtype=complex)
         if M.ndim != 2 or M.shape[0] != M.shape[1] or M.shape[0] % 2 or M.size == 0:
             raise ValueError(f"M must be a 2L x 2L matrix, got shape {M.shape}")
         if not np.isfinite(M).all():
@@ -417,7 +439,7 @@ class GaussianState:
         Returns
         -------
         purity : float
-            The purity (QuTiP returns a complex number).
+            The purity.
 
         Examples
         --------
@@ -459,6 +481,7 @@ class GaussianState:
         >>> round(state.overlap(other), 4)
         0.9073
         """
+        _check_type("other", other, GaussianState)
         _check_same_size(self, other)
         product = self._covariance @ other._covariance
         # the logarithm, since the determinant is the square of the overlap and can underflow
@@ -517,7 +540,11 @@ class GaussianState:
 
         with ħ = 1. Q is the real orthogonal matrix of the propagator exp(-2i h t) on the
         Majorana operators, where h is `H.bdg_matrix`. It is computed from the eigenvectors of H,
-        so that the result is exact at any t, positive or negative. The cost is O(L^3).
+        so that there is no time step, and t can be negative. The cost is O(L^3).
+
+        The result is exact up to rounding errors. Those of the phases make Q deviate from an
+        orthogonal matrix by about (ε |h| t)^2, where ε is the machine precision and |h| the
+        largest energy: a pure state loses purity visibly for |h| t above about 1e9.
 
         With periodic boundaries H must be the Hamiltonian of the parity sector of the state.
 
@@ -545,6 +572,7 @@ class GaussianState:
         >>> abs(expect(H1, later) - expect(H1, state)) < 1e-12
         True
         """
+        _check_type("H", H, FermionicHamiltonian)
         _check_same_size(self, H)
         t = float(t)
         if not math.isfinite(t):

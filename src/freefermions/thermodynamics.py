@@ -14,7 +14,7 @@ import math
 import numpy as np
 
 from .core import FermionicHamiltonian
-from .states import _check_same_size, _rounding, _thermal_modes
+from .states import _check_same_size, _check_type, _rounding, _thermal_modes
 
 # exp(-2x) is exactly zero in double precision for x above this value
 _LARGE = 400.0
@@ -328,9 +328,9 @@ def projected_specific_heat(
     chain, and the Boltzmann constant is 1. The cost is O(L) after the diagonalizations, plus
     O(L^3) for the parity of the vacua.
 
-    Two levels closer than the rounding error of the diagonalization, 2L times the machine
-    precision times the largest ε_k, are taken as degenerate. This is the case of the two ground
-    states of a long ordered chain.
+    Two levels closer than 8L times the machine precision times the largest ε_k, which is a few
+    times their rounding error, are taken as degenerate. This is the case of the two ground states
+    of a long ordered chain.
 
     Parameters
     ----------
@@ -366,6 +366,8 @@ def _projected_levels(
     For beta = inf, or so large that beta times the energies overflows, only the lowest level is
     left. Its degeneracy is not counted, since it is negligible in ln Z.
     """
+    _check_type("H_even", H_even, FermionicHamiltonian)
+    _check_type("H_odd", H_odd, FermionicHamiltonian)
     _check_same_size(H_even, H_odd)
     beta = float(beta)
     if 4 * beta * float(H_even.energies.sum() + H_odd.energies.sum()) == math.inf:
@@ -412,8 +414,9 @@ def _join(first: _Levels, second: _Levels, rounding: float) -> _Levels:
     """
     Union of two sets of levels.
 
-    Mean energies that differ by less than the rounding error are taken as equal: at very large
-    beta their difference would give a specific heat.
+    Mean energies that differ by less than their error are taken as equal: at very large beta the
+    difference would give a specific heat. They are sums of many ε_k: in long ordered chains an
+    error of 0.65 times `rounding`, that of one ε_k, was found.
     """
     log_weight = float(np.logaddexp(first[0], second[0]))
     # the two fractions of the weight, from the difference of the logarithms so that p + q = 1
@@ -421,6 +424,6 @@ def _join(first: _Levels, second: _Levels, rounding: float) -> _Levels:
     q = math.exp(-np.logaddexp(0.0, first[0] - second[0]))
     distance = first[1] - second[1]
     variance = p * first[2] + q * second[2]
-    if abs(distance) > rounding:
+    if abs(distance) > 4 * rounding:
         variance += p * q * distance**2
     return log_weight, p * first[1] + q * second[1], variance
