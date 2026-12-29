@@ -20,6 +20,7 @@ nav:
   - Examples:
       - Quench: example/quench_correlations.md
       - Critical ground state: example/critical_ground_state.md
+      - Thermal state of a ring: example/thermal_ring.md
   - Validation: example/validation.md
   - Performance: performance.md
   - API: api.md
