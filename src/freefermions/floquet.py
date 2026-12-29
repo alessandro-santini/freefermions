@@ -6,7 +6,6 @@ of sesolve, and diagonalizes it once.
 """
 
 import math
-import operator
 from collections.abc import Callable, Iterable
 from typing import Any
 
@@ -21,7 +20,7 @@ from .dynamics import (
     _prepare_hamiltonian,
     _propagators,
 )
-from .states import GaussianState, _check_type, _read_only
+from .states import GaussianState, _check_same_size, _check_type, _integer, _read_only, _real
 
 
 class Floquet:
@@ -44,8 +43,8 @@ class Floquet:
     uniform ring, a state with only one of them filled depends on the choice of the modes.
 
     Periodic boundaries: all the terms of H must be the Hamiltonians of the same parity sector. The
-    states of the spin chain are those with the parity of the sector, given by
-    `parity_expectation`. Filling one more mode changes it.
+    states of the spin chain are those with the parity of the sector, which is the property
+    `parity_expectation` of a `GaussianState`. Filling one more mode changes it.
 
     H(t) is computed only between t0 and t0 + T: that it is periodic is not checked. The cost is
     O(L^3) for each step in the period, as in `sesolve`.
@@ -129,13 +128,13 @@ class Floquet:
         args: dict[str, Any] | None = None,
         options: dict[str, Any] | None = None,
     ):
-        if not isinstance(T, int | float | np.integer | np.floating) or not 0 < T < math.inf:
-            raise ValueError(f"the period T must be a positive finite number, got {T!r}")
-        self.T, self.t0 = float(T), float(t0)
+        self.T, self.t0 = _real("T", T), _real("t0", t0)
+        if not 0 < self.T < math.inf:
+            raise ValueError(f"the period T must be positive and finite, got {T!r}")
         end = self.t0 + self.T
         if not self.t0 < end < math.inf:
             raise ValueError(f"t0 must be finite, and small enough to resolve T, got {t0!r}")
-        inner = sorted({float(t) for t in jumps})
+        inner = sorted({_real("each time in jumps", t) for t in jumps})
         if not all(self.t0 < t < end for t in inner):
             raise ValueError(f"the jumps must be between t0 and t0 + T, got {inner}")
         unused = [name for name in options or {} if name not in ("atol", "max_step")]
@@ -181,11 +180,8 @@ class Floquet:
             The state after n periods.
         """
         _check_type("state", state, GaussianState)
-        if state.L != self.L:
-            raise ValueError(f"the number of sites of the state must be {self.L}, got {state.L}")
-        if isinstance(n, bool):
-            raise TypeError("n must be an integer, not True or False")
-        phases = np.exp(-1j * operator.index(n) * self._angles)
+        _check_same_size(state, self, "the state and the drive")
+        phases = np.exp(-1j * _integer("n", n) * self._angles)
         Q_n = ((self._modes * phases) @ self._modes.conj().T).real
         return GaussianState._new(Q_n @ state.covariance @ Q_n.T)
 
@@ -205,10 +201,7 @@ class Floquet:
         state : GaussianState
             The state at the times t0 + n T.
         """
-        indices = list(filled)
-        if any(isinstance(k, bool | np.bool_) for k in indices):
-            raise TypeError("filled must hold the indices of the filled modes, not True or False")
-        indices = [operator.index(k) for k in indices]
+        indices = [_integer("each mode in filled", k) for k in filled]
         if any(not 0 <= k < self.L for k in indices):
             raise ValueError(f"the modes must be between 0 and {self.L - 1}, got {indices}")
         if len(set(indices)) < len(indices):

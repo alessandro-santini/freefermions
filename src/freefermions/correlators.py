@@ -376,9 +376,7 @@ def _site_pair(state: GaussianState, i: int | None, j: int | None) -> tuple[int,
         return None
     if i is None or j is None:
         raise ValueError("give both i and j for one element, or neither for the matrix")
-    i, j = sorted((_site_index("i", i), _site_index("j", j)))
-    if i < 0 or j >= state.L:
-        raise ValueError(f"the sites must be between 0 and {state.L - 1}, got {i} and {j}")
+    i, j = sorted((_site_index("i", i, state.L), _site_index("j", j, state.L)))
     return i, j
 
 

@@ -5,13 +5,12 @@ The state after a measurement is Gaussian. For the spin chain n_i = (1 - σ^z_i)
 measurements of σ^z_i, and the outcome 1 is a spin down.
 """
 
-import operator
 import warnings
 
 import numpy as np
 
 from ._kernels import _project_site, _sample_sites
-from .states import GaussianState, _check_type
+from .states import GaussianState, _check_type, _integer, _site_index
 
 # A smaller probability is taken as zero: that of an impossible outcome is computed as about 1e-15,
 # and as 1e-13 after 100 evolutions.
@@ -53,9 +52,9 @@ def measure_occupation(
     i : int
         Site, from 0 to L-1.
     outcome : int, optional
-        Outcome to force, 0 or 1. If None, the outcome is random. A forced outcome gives a
-        RuntimeWarning if its probability is below 1e-6. Below 1e-12, the level of the rounding
-        errors, it is taken as impossible and raises a ValueError.
+        Outcome to force, 0 or 1. If None, the outcome is random. A forced outcome with a
+        probability below 1e-12, the level of the rounding errors, is taken as impossible and raises
+        a ValueError.
     rng : np.random.Generator or int, optional
         Random generator, or its seed. For a sequence of measurements pass the same generator to
         all of them: with the same seed they would all use the same random number.
@@ -66,6 +65,11 @@ def measure_occupation(
         The outcome, 0 or 1.
     new_state : GaussianState
         The state after the measurement.
+
+    Warns
+    -----
+    RuntimeWarning
+        If the probability of a forced outcome is below 1e-6.
 
     Examples
     --------
@@ -89,9 +93,7 @@ def measure_occupation(
     1.0
     """
     _check_type("state", state, GaussianState)
-    i = operator.index(i)
-    if not 0 <= i < state.L:
-        raise ValueError(f"the site must be between 0 and {state.L - 1}, got {i}")
+    i = _site_index("i", i, state.L)
     if outcome not in (None, 0, 1):
         raise ValueError(f"outcome must be None, 0 or 1, got {outcome!r}")
     M = state.covariance.copy()
@@ -155,7 +157,7 @@ def sample_occupations(
     True
     """
     _check_type("state", state, GaussianState)
-    shots = operator.index(shots)
+    shots = _integer("shots", shots)
     if shots < 1:
         raise ValueError(f"shots must be at least 1, got {shots}")
     generator = np.random.default_rng(rng)

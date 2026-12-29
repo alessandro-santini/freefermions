@@ -30,21 +30,42 @@ def _check_type(name: str, value: object, expected: type) -> None:
         raise TypeError(f"{name} must be a {expected.__name__}, got {type(value).__name__}")
 
 
-def _site_index(name: str, site: Any) -> int:
+def _integer(name: str, value: Any) -> int:
+    """The integer given for `name`. A boolean is refused: a list of them would be a mask."""
     try:
-        return operator.index(site)
+        if not isinstance(value, bool):
+            return operator.index(value)
+    except TypeError:
+        pass
+    raise TypeError(f"{name} must be an integer, got {value!r}")
+
+
+def _real(name: str, value: Any) -> float:
+    try:
+        if not (isinstance(value, str) or np.iscomplexobj(value)):
+            return float(value)
+    except TypeError:
+        pass
+    raise TypeError(f"{name} must be a real number, got {value!r}")
+
+
+def _site_index(name: str, site: Any, L: int | None = None) -> int:
+    """The site given in the argument `name`, checked to be on the chain if L is given."""
+    try:
+        index = _integer(name, site)
     except TypeError:
         raise TypeError(f"the site {site!r} in the argument {name} is not an integer") from None
+    if L is not None and not 0 <= index < L:
+        raise ValueError(f"the site {index} in the argument {name} is not between 0 and {L - 1}")
+    return index
 
 
 def _site_list(name: str, sel: int | Iterable[int], L: int) -> list[int]:
     """The sites given in the argument `name`, one or several, in ascending order."""
-    sites = [_site_index(name, site) for site in (sel if isinstance(sel, Iterable) else [sel])]
-    sites.sort()
+    sites = sel if isinstance(sel, Iterable) else [sel]
+    sites = sorted(_site_index(name, site, L) for site in sites)
     if not sites:
         raise ValueError(f"{name} must hold at least one site")
-    if sites[0] < 0 or sites[-1] >= L:
-        raise ValueError(f"the sites in {name} must be between 0 and {L - 1}, got {sel}")
     if len(set(sites)) < len(sites):
         raise ValueError(f"{name} holds repeated sites: {sel}")
     return sites
@@ -93,7 +114,7 @@ def _thermal_modes(H: FermionicHamiltonian, beta: float) -> tuple[np.ndarray, np
     The arguments are checked here. beta can be infinite, and then beta ε_k is 0 or infinity.
     """
     _check_type("H", H, FermionicHamiltonian)
-    beta = float(beta)
+    beta = _real("beta", beta)
     if not beta >= 0:
         raise ValueError(f"beta must be between 0 and infinity, got {beta}")
     energies = np.where(H.energies <= _rounding(H), 0.0, H.energies)
@@ -409,7 +430,7 @@ class GaussianState:
         >>> GaussianState.random(4, pure=False, rng=0).is_pure
         False
         """
-        L = operator.index(L)
+        L = _integer("L", L)
         if L < 1:
             raise ValueError(f"L must be at least 1, got {L}")
         generator = np.random.default_rng(rng)
@@ -590,7 +611,7 @@ class GaussianState:
         """
         _check_type("H", H, FermionicHamiltonian)
         _check_same_size(self, H)
-        t = float(t)
+        t = _real("t", t)
         if not math.isfinite(t):
             raise ValueError(f"t must be finite, got {t}")
         y = _majorana_components(H.bdg_eigenvectors)
@@ -598,11 +619,7 @@ class GaussianState:
         return self._new(Q @ self._covariance @ Q.T)
 
 
-def _check_same_size(
-    first: GaussianState | FermionicHamiltonian,
-    second: GaussianState | FermionicHamiltonian,
-    names: str = "both arguments",
-) -> None:
+def _check_same_size(first: Any, second: Any, names: str = "both arguments") -> None:
     if first.L != second.L:
         raise ValueError(
             f"{names} must have the same number of sites, got {first.L} and {second.L}"

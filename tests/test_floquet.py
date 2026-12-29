@@ -251,9 +251,11 @@ H2, H3 = random_hamiltonian(2), random_hamiltonian(3)
         ({"T": -1.0}, ValueError, "T must be"),
         ({"T": np.nan}, ValueError, "T must be"),
         ({"T": np.inf}, ValueError, "T must be"),
-        ({"T": "1.0"}, ValueError, "T must be"),
-        ({"T": np.array([1.0, 2.0])}, ValueError, "T must be"),
+        ({"T": "1.0"}, TypeError, "T must be a real number"),
+        ({"T": np.array([1.0, 2.0])}, TypeError, "T must be a real number"),
         ({"t0": np.inf}, ValueError, "t0"),
+        ({"t0": 1j}, TypeError, "t0 must be a real number"),
+        ({"jumps": [None]}, TypeError, "jumps must be a real number"),
         ({"jumps": [0.0]}, ValueError, "jumps"),
         ({"jumps": [0.3, 1.0]}, ValueError, "jumps"),
         ({"jumps": [np.nan]}, ValueError, "jumps"),
@@ -279,9 +281,9 @@ def test_wrong_drives(arguments, error, message):
         ([2], ValueError, "between 0 and 1"),
         ([-1], ValueError, "between 0 and 1"),
         ([1, 1], ValueError, "repeated"),
-        ([0.5], TypeError, "integer"),
-        ([True, False], TypeError, "indices"),
-        (np.array([True, False]), TypeError, "indices"),
+        ([0.5], TypeError, "filled must be an integer"),
+        ([True, False], TypeError, "filled must be an integer"),
+        (np.array([True, False]), TypeError, "filled must be an integer"),
     ],
 )
 def test_wrong_modes(filled, error, message):
@@ -294,9 +296,9 @@ def test_wrong_states_and_numbers_of_periods():
     state = GaussianState.random(2, rng=0)
     with pytest.raises(TypeError, match="state"):
         floquet.evolve(H2, 1)
-    with pytest.raises(ValueError, match="number of sites"):
+    with pytest.raises(ValueError, match="same number of sites, got 3 and 2"):
         floquet.evolve(GaussianState.random(3, rng=0), 1)
-    with pytest.raises(TypeError, match="integer"):
+    with pytest.raises(TypeError, match="n must be an integer"):
         floquet.evolve(state, 1.5)
-    with pytest.raises(TypeError, match="integer"):
+    with pytest.raises(TypeError, match="n must be an integer"):
         floquet.evolve(state, True)

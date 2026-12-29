@@ -243,8 +243,8 @@ def test_mutual_information_of_a_pure_state_is_twice_the_entropy():
         ([0, 1], [1, 2], "in common"),
         (0, 0, "in common"),
         ([0, 0], [1], "selA holds repeated"),
-        ([0], [4], "selB must be between 0 and 3"),
-        ([-1], [0], "selA must be between 0 and 3"),
+        ([0], [4], "selB is not between 0 and 3"),
+        ([-1], [0], "selA is not between 0 and 3"),
     ],
 )
 def test_mutual_information_rejects_invalid_sites(selA, selB, message):
@@ -401,7 +401,7 @@ def test_invalid_bases_raise(base):
         qi.entropy_mutual(state, 0, 1, base)
 
 
-@pytest.mark.parametrize("sel", [None, 0.5, [0, 1.0], ["a"]])
+@pytest.mark.parametrize("sel", [None, 0.5, [0, 1.0], ["a"], True])
 def test_mutual_information_rejects_sites_that_are_not_integers(sel):
     state = GaussianState.random(4, rng=0)
     with pytest.raises(TypeError, match="selA is not an integer"):

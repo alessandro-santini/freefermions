@@ -218,10 +218,10 @@ def test_samples_of_a_long_chain(parity):
 def test_wrong_inputs():
     state = product_state([0, 1, 0])
     for site in (-1, 3):
-        with pytest.raises(ValueError, match=r"site must be between 0 and 2"):
+        with pytest.raises(ValueError, match=f"site {site} in the argument i .* between 0 and 2"):
             measure_occupation(state, site)
-    for site in (1.0, None, "1"):
-        with pytest.raises(TypeError, match="integer"):
+    for site in (1.0, None, "1", True, np.True_):
+        with pytest.raises(TypeError, match="in the argument i is not an integer"):
             measure_occupation(state, site)
     for outcome in (-1, 2, 0.5):
         with pytest.raises(ValueError, match="outcome must be None, 0 or 1"):
@@ -232,5 +232,6 @@ def test_wrong_inputs():
     for shots in (0, -5):
         with pytest.raises(ValueError, match="shots must be at least 1"):
             sample_occupations(state, shots)
-    with pytest.raises(TypeError, match="integer"):
-        sample_occupations(state, 10.0)
+    for shots in (10.0, True):
+        with pytest.raises(TypeError, match="shots must be an integer"):
+            sample_occupations(state, shots)
