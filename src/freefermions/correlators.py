@@ -395,8 +395,8 @@ def xx(state: GaussianState, i: int | None = None, j: int | None = None) -> np.n
     where M_sub is the block of the covariance matrix M with the rows and the columns from
     2i+1 to 2j, that is the operators (b_i, a_{i+1}, b_{i+1}, ..., a_j), and Γ = iM.
 
-    One element costs O(|i-j|^3) and the matrix O(L^5). The loop over the pairs is compiled and
-    run in parallel when numba is installed.
+    One element costs O(|i-j|^3) and the matrix O(L^5). The loop over the pairs is compiled
+    with numba and runs in parallel; without numba the same loop runs on numpy.
 
     Parameters
     ----------

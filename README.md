@@ -99,16 +99,20 @@ is numpy.
 - **First call**: each of these functions is compiled the first time it is
   called, which takes up to about three seconds. The compiled code is saved on
   disk, so later sessions load it in about a tenth of a second.
+  Where no folder is writable, every new process compiles again:
+  `NUMBA_CACHE_DIR` sets another folder.
 - **Threads**: the parallel loops use all the cores. To use fewer, set the
-  environment variable `NUMBA_NUM_THREADS=4` before starting Python, or call
-  `numba.set_num_threads(4)` at any time. If several Python threads call them,
-  they run one at a time. Do not run parallel numba code of your own at the same
-  time in another thread: on macOS numba stops the process.
+  environment variable `NUMBA_NUM_THREADS=4` before starting Python. Within this
+  limit, `numba.set_num_threads(2)` changes the number for the Python thread that
+  calls it. If several Python threads call the loops, they run one at a time. Do
+  not run parallel numba code of your own at the same time in another thread: on
+  macOS numba stops the process.
+- **Processes**: in a process started with `fork`, as in a `multiprocessing` pool
+  on Linux up to Python 3.13, the loops use one core.
 - **Without numba** the same code runs on numpy, with the same results within
-  rounding errors. This happens by itself when numba is missing, when it does not
-  load, or when it finds no writable folder for the compiled code
-  (`NUMBA_CACHE_DIR` sets one). `freefermions.correlators.HAVE_NUMBA` tells which
-  version is running. Where numba cannot be installed, use
+  rounding errors. This happens by itself when numba is missing or does not load,
+  in the second case with a warning. `freefermions.correlators.HAVE_NUMBA` tells
+  which version is running. Where numba cannot be installed, use
   `pip install matplotlib numpy tqdm`, then `pip install --no-deps freefermions`.
 
 ## Examples

@@ -50,11 +50,14 @@
 ### Fixed
 
 - `import freefermions` failed when numba was installed but its LLVM library did
-  not load, or when no folder was writable for the compiled code, as in some
-  containers. The numpy version is used in these cases.
+  not load: now the numpy version runs, with a warning. This warning appears also
+  when the installed numba does not support the version of numpy.
+- `import freefermions` failed when no folder was writable for the compiled code,
+  as in some containers. Now the code is compiled in every process.
 - With numba, the process could stop on macOS when several Python threads
   computed XX matrices or entropy profiles at the same time. These calls now run
-  one at a time.
+  one at a time. In a process started with `fork` they use one core, because the
+  threads of numba do not always work there.
 
 ## 0.4.3 - 2026-12-28
 
