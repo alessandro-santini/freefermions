@@ -34,6 +34,12 @@
 
 ### Changed
 
+- numba and scipy are now dependencies, so `pip install freefermions` gives the
+  compiled and parallel XX correlations and entropies. The installation is
+  larger, about 380 MB instead of 130 MB on macOS, and the first call of these
+  functions takes up to a few seconds to compile them. The extra `fast` is empty
+  and kept, so `freefermions[fast]` still installs. Without numba the same code
+  runs on numpy.
 - The colormap `freefermions.visualization.olive` starts from white. The
   figures of the examples have the standard look of matplotlib, with the data
   in olive, and the fits and the reference lines in black.
@@ -56,6 +62,18 @@
 - The docstrings of the XX correlations and of `SuddenQuench.evolve_to` use the
   notation of the theory pages: Γ is the matrix <γ_m γ_n> without its unit
   diagonal, and the eigenvectors of the post-quench Hamiltonian are R1.
+
+### Fixed
+
+- `import freefermions` failed when numba was installed but its LLVM library did
+  not load: now the numpy version runs, with a warning. This warning appears also
+  when the installed numba does not support the version of numpy.
+- `import freefermions` failed when no folder was writable for the compiled code,
+  as in some containers. Now the code is compiled in every process.
+- With numba, the process could stop on macOS when several Python threads
+  computed XX matrices or entropy profiles at the same time. These calls now run
+  one at a time. In a process started with `fork` they use one core, because the
+  threads of numba do not always work there.
 
 ## 0.4.3 - 2026-12-28
 
