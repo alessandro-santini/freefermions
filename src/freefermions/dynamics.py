@@ -629,7 +629,7 @@ def mcsolve(
       covariance matrix this is M -> (Re E M + Im E) (Re E - Im E M)^-1, where E is the exponential
       of the matrix of this operator on the Majorana operators;
     - the time of a jump is that where the probability of no jump is equal to a random number,
-      within a relative error of 1e-8. There is no time step;
+      within a relative error of 1e-8. If H is constant there is no time step;
     - the operator L_k is chosen with a probability proportional to <L_k† L_k>, and the state
       becomes L_k ρ L_k† / <L_k† L_k>.
 
@@ -1643,7 +1643,7 @@ def _trajectory(
                         u = rng.random() * cumulative[-1]
                         k = int(np.searchsorted(cumulative[:-1], u, side="right"))
                         M = _jump(M, c_ops[k], vectors[k])
-                        collapse.append((t, k))
+                        collapse.append((float(t), k))
                     wait = rng.exponential()
                 if t >= end:
                     break
