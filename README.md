@@ -137,7 +137,7 @@ To release: `uv version --bump minor` (or `patch`), add an entry to
 `CHANGELOG.md`, commit, then `git tag vX.Y.Z && git push --tags` and publish a
 GitHub release for the tag. The Publish workflow uploads it to PyPI.
 
-## Use of AI
+## AI disclosure
 
 `freefermions` is designed and maintained by Alessandro Santini, who wrote the original package
 and defined its physics, conventions, interface and validation strategy. Version 0.5 was
