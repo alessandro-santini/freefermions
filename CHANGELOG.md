@@ -15,6 +15,11 @@
   `xx(state)`, `zz(state)` and `magnetization_z(state)` in
   `freefermions.correlators`. `xx` and `zz` return the matrix, or one element
   with `xx(state, i, j)`.
+- `freefermions.quantum_info`, functions of a `GaussianState`: `entropy_vn`,
+  `entropy_renyi`, `entropy_mutual`, `entanglement_spectrum`, `fidelity` (not
+  squared, as in QuTiP) and `entropy_profile`, the entropies of the first l
+  sites. The entropy of a part of the chain is `entropy_vn(state.ptrace(sites))`.
+  The theory pages derive the formulas.
 - The theory pages derive the covariance matrices of the thermal states and of
   the reduced states, its relation with the parity, the purity and the
   overlap, and its evolution in time.
