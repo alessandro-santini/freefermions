@@ -12,12 +12,39 @@ introduces a parity-dependent sign in the boundary term. The system
 splits into two parity sectors that should be handled separately.
 """
 
+import contextlib
+import operator
 from collections.abc import Callable
 from typing import Any
 
 import numpy as np
 
 from .core import FermionicHamiltonian
+
+
+def _number_of_sites(L: int) -> int:
+    try:
+        L = operator.index(L)
+    except TypeError:
+        raise TypeError(f"L must be an integer, got {L!r}") from None
+    if L < 1:
+        raise ValueError(f"L must be at least 1, got {L}")
+    return L
+
+
+def _site_values(name: str, value: float | np.ndarray, L: int) -> np.ndarray:
+    """A coupling or a field on the L sites (a new array), from one real number or from L of them."""
+    values = np.asarray(value)
+    if values.dtype == object:  # for example fractions
+        with contextlib.suppress(TypeError, ValueError):
+            values = np.vectorize(float, otypes=[float])(values)
+    if values.dtype.kind not in "biuf":
+        raise TypeError(f"{name} must be real, one number or an array, got {value!r}")
+    if values.shape not in ((), (L,)):
+        raise ValueError(f"{name} must be one number or L = {L} numbers, got shape {values.shape}")
+    if not np.isfinite(values).all():
+        raise ValueError(f"{name} must be finite")
+    return np.full(L, values, dtype=float)
 
 
 def XYHamiltonian(
@@ -76,26 +103,13 @@ def XYHamiltonian(
     - `Jx = J, Jy = 0`: Transverse-field Ising model
     - `Jx = Jy = J`: XX model (free fermion hopping)
     """
-    # Convert scalar parameters to arrays
-    if isinstance(Jx, (float, int)):
-        Jx = np.ones(L) * Jx
-    if isinstance(Jy, (float, int)):
-        Jy = np.ones(L) * Jy
-    if isinstance(hz, (float, int)):
-        hz = np.ones(L) * hz
-
-    Jx = np.asarray(Jx, dtype=float)
-    Jy = np.asarray(Jy, dtype=float)
-    hz = np.asarray(hz, dtype=float)
-
-    assert Jx.size == L, f"Jx must have length {L}"
-    assert Jy.size == L, f"Jy must have length {L}"
-    assert hz.size == L, f"hz must have length {L}"
+    L = _number_of_sites(L)
+    Jx = _site_values("Jx", Jx, L)
+    Jy = _site_values("Jy", Jy, L)
+    hz = _site_values("hz", hz, L)
 
     # For OBC, set boundary couplings to zero
     if not pbc:
-        Jx = Jx.copy()
-        Jy = Jy.copy()
         Jx[-1] = 0.0
         Jy[-1] = 0.0
 
@@ -189,11 +203,8 @@ def LongRangeKitaevHamiltonian(
     couplings whose shorter path crosses the boundary are antiperiodic in the
     even sector (parity=0) and periodic in the odd one, as in XYHamiltonian.
     """
-    # Convert scalar hz to array
-    if isinstance(hz, (float, int)):
-        hz = np.ones(L) * hz
-    hz = np.asarray(hz, dtype=float)
-    assert hz.size == L, f"hz must have length {L}"
+    L = _number_of_sites(L)
+    hz = _site_values("hz", hz, L)
 
     # Build the coupling matrix J_{ij}
     couplings = np.zeros((L, L), dtype=float)

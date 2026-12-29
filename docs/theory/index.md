@@ -4,7 +4,7 @@ The library computes the ground states and the thermal states of spin chains tha
 
 ## Pages
 
-- [Hamiltonians](hamiltonians.md): quadratic Hamiltonians, the Bogoliubov transformation, zero modes, and the Jordan-Wigner transformation.
+- [Hamiltonians](hamiltonians.md): quadratic Hamiltonians, the Bogoliubov transformation, zero modes, the computation of the modes, and the Jordan-Wigner transformation.
 - [Models](models.md): the XY chain, the long-range Kitaev chain, periodic boundaries and parity.
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace.
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
@@ -39,6 +39,9 @@ The library computes the ground states and the thermal states of spin chains tha
 | $R$, $E$ | matrix of all the eigenvectors of $\mathcal{H}$, and diagonal matrix of its eigenvalues | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
 | $\eta_k$, $n_k$ | quasiparticle operators, and their occupations $\eta^\dagger_k \eta_k$ | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
 | $\lvert 0 \rangle$ | Bogoliubov vacuum | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
+| $\phi_k$, $\psi_k$ | sum and difference of the two halves of $w_k$ | [Hamiltonians](hamiltonians.md#computing-the-modes) |
+| $\mathcal{C}$ | real $L \times L$ matrix whose singular values are the $\varepsilon_k$, $A - B$ for real $A$ and $B$ | [Hamiltonians](hamiltonians.md#computing-the-modes) |
+| $\mathcal{X}$, $O$ | $\mathcal{H}$ as a real antisymmetric matrix, and the orthogonal matrix that gives $\mathcal{C}$ from it | [Hamiltonians](hamiltonians.md#computing-the-modes) |
 | $\sigma^x_i$, $\sigma^y_i$, $\sigma^z_i$, $\sigma^\pm_i$ | Pauli matrices of the site $i$, and $\sigma^\pm_i = (\sigma^x_i \pm i \sigma^y_i)/2$ | [Hamiltonians](hamiltonians.md#jordan-wigner-transformation) |
 | $K_i$ | Jordan-Wigner string, $\prod_{k<i} \sigma^z_k$ | [Hamiltonians](hamiltonians.md#jordan-wigner-transformation) |
 | $J^x_i$, $J^y_i$, $h_i$ | couplings and field of the XY chain | [Models](models.md#xy-chain) |
@@ -115,6 +118,8 @@ Some letters have more than one meaning:
 - $s$ is the schedule of a ramp, and an index or an auxiliary variable in the page on the [correlations](correlations.md).
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
-- $f$ is the fidelity of two states, and a mode of the environment in the page on the [open systems](open-systems.md#the-state-stays-gaussian).
+- $f$ is the fidelity of two states, and a mode of the environment in the page on the [open systems](open-systems.md#the-state-stays-gaussian). $f_k$ and $g_k$ are singular vectors, and $z$ is an eigenvector, in the section on [computing the modes](hamiltonians.md#computing-the-modes).
+- $r$ is the vector of a reflection in the same section, and the smallest decay rate of an open system.
+- $O$ is an orthogonal matrix, and an operator in the page on the [open systems](open-systems.md#equation-for-the-covariance-matrix).
 - $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and $N(t)$ is the generator of $Q(t)$.
 - $\Gamma$ is $i M$ for the whole chain, and its block for the operators between two sites in the first formula of the [XX correlations](correlations.md#spin-correlations).
