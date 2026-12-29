@@ -11,7 +11,7 @@ Modules:
 - thermodynamics: partition function, energy, entropy and specific heat
 - correlators: XX and ZZ correlations, entanglement entropy, energy
 - quantum_info: entropies, entanglement spectrum and fidelity of a GaussianState
-- dynamics: sudden quenches and ramps
+- dynamics: time evolution with sesolve, sudden quenches and ramps
 
 Example:
     from freefermions import XYHamiltonian, CorrelationFunctions
