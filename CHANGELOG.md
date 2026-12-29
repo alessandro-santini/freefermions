@@ -83,6 +83,16 @@
 - The docstrings of the XX correlations and of `SuddenQuench.evolve_to` use the
   notation of the theory pages: Γ is the matrix <γ_m γ_n> without its unit
   diagonal, and the eigenvectors of the post-quench Hamiltonian are R1.
+- The energies and the modes of a Hamiltonian are computed from the singular
+  values of a real L x L matrix. For real A and B, as in all the models, this is
+  about ten times faster. For complex ones it takes about the same time, and it is
+  slower by some tenths of a millisecond for chains of a few sites. The
+  results are the same within rounding errors, but `U`, `V` and
+  `bdg_eigenvectors` can have other phases. Where several modes have the same
+  energy they can be other combinations of these modes, so with zero modes the
+  state returned without `parity` can be another of the lowest states. Of
+  matrices that are not exactly symmetric, the Hermitian part of A and the
+  antisymmetric part of B are used, and no longer the lower triangle.
 
 ### Fixed
 
@@ -95,6 +105,24 @@
   computed XX matrices or entropy profiles at the same time. These calls now run
   one at a time. In a process started with `fork` they use one core, because the
   threads of numba do not always work there.
+- `XYHamiltonian` and `LongRangeKitaevHamiltonian` accept any real number for
+  the couplings and the field, also from numpy. An array with complex numbers
+  raises a `TypeError` instead of losing its imaginary part, an array of the
+  wrong length a `ValueError` instead of an `AssertionError`, and L must be a
+  positive integer. `FermionicHamiltonian` refuses matrices without sites.
+- When three or more energies were very small and of very different sizes, the
+  smallest ones could be wrong, by up to 4e-13 of the largest energy.
+- An energy was set to zero below 1e-14 in absolute value, so the result
+  depended on the units of the Hamiltonian. The limit is now 2L times the machine
+  precision times the largest energy, as in `GaussianState.thermal`.
+- The check that A is Hermitian and B antisymmetric had an absolute tolerance, so
+  with elements of about 1e-9 it accepted any matrix. The tolerance is now
+  relative to the largest element of A and B, and matrices of rounding errors
+  only, below 1e-14, are accepted as before. Infinite or NaN elements raise a
+  `ValueError`.
+- On macOS the diagonalization failed for chains of about 1500 sites or more,
+  and for some smaller ones where all the energies are equal, such as
+  `XYHamiltonian(640, 1.0, 0.0, 0.0)`.
 
 ## 0.4.3 - 2026-12-28
 

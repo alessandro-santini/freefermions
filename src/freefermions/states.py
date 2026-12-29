@@ -94,12 +94,7 @@ def _majorana_components(vectors: np.ndarray) -> np.ndarray:
 def _covariance_of_modes(U: np.ndarray, V: np.ndarray, polarization: np.ndarray) -> np.ndarray:
     """Covariance matrix of independent quasiparticles with the given values of 1 - 2<n_k>."""
     y = _majorana_components(np.vstack([U, V]))
-    M = ((y * polarization) @ y.conj().T).imag
-    if np.all(polarization == 1):
-        # A pure state, for which M^T M = 1. The vectors of the modes of small energy are orthogonal
-        # to the others only up to rounding errors: this step makes the deviation quadratic.
-        M = M + M @ (np.eye(len(M)) - M.T @ M) / 2
-    return M
+    return ((y * polarization) @ y.conj().T).imag
 
 
 def _rounding(H: FermionicHamiltonian) -> float:

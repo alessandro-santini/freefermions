@@ -90,7 +90,7 @@ def test_zero_modes_keep_their_entropy_at_zero_temperature(H, modes):
 
 
 def test_energies_at_the_rounding_error_are_zero_and_larger_ones_are_not():
-    # one of the two energies comes out as 1e-14 and not as 0, as for GaussianState.thermal
+    # the largest energy is 2000, and the computed value of the two zero ones can be above 1e-14
     H = XYHamiltonian(50, 1e3, 1e3, 0.0)
     for beta in (1e13, 1e15, np.inf):
         assert close(th.entropy(H, beta), 2 * np.log(2))

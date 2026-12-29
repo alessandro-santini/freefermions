@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, qutip-alignment]
+    branches: [main]
   pull_request:
-    branches: [main, qutip-alignment]
+    branches: [main]
 
 jobs:
   test:
