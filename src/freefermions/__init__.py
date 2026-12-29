@@ -8,6 +8,7 @@ Modules:
 - core: FermionicHamiltonian, a general quadratic Hamiltonian
 - models: XY (Ising) and long-range Kitaev chains
 - states: GaussianState, a Gaussian state, pure or mixed
+- thermodynamics: partition function, energy, entropy and specific heat
 - correlators: XX and ZZ correlations, entanglement entropy, energy
 - dynamics: sudden quenches and ramps
 
@@ -23,6 +24,7 @@ Example:
 
 from importlib.metadata import version as _version
 
+from . import thermodynamics
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions, expect
 from .dynamics import RampEvolution, SuddenQuench
@@ -47,4 +49,5 @@ __all__ = [
     "expect",
     "ground_state_energy_and_parity",
     "parity_sector_hamiltonians",
+    "thermodynamics",
 ]
