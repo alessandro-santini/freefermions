@@ -568,7 +568,9 @@ class GaussianState:
         return self._new(Q @ self._covariance @ Q.T)
 
 
-def _check_same_size(state: GaussianState, other: GaussianState | FermionicHamiltonian) -> None:
+def _check_same_size(
+    state: GaussianState | FermionicHamiltonian, other: GaussianState | FermionicHamiltonian
+) -> None:
     if other.L != state.L:
         raise ValueError(
             f"both arguments must have the same number of sites, got {state.L} and {other.L}"
