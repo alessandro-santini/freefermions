@@ -106,7 +106,7 @@ The library computes the ground states and the thermal states of spin chains tha
 | $M_\infty$, $r$ | covariance matrix of the steady state, and smallest decay rate | [Open systems](open-systems.md#steady-state) |
 | $\mathcal{R}$ | sum of the $L^\dagger_k L_k$, whose average is the total rate of the jumps | [Open systems](open-systems.md#quantum-trajectories) |
 | $\mathcal{E}(t)$ | propagator without jumps, a complex matrix that is not unitary | [Open systems](open-systems.md#solution-without-jumps) |
-| $\mathcal{C}(t)$, $\mathcal{D}(t)$ | real and imaginary part of $\mathcal{E}(t) \, (1 + iM)$ | [Open systems](open-systems.md#solution-without-jumps) |
+| $\mathcal{Y}_1(t)$, $\mathcal{Y}_2(t)$ | real and imaginary part of $\mathcal{E}(t) \, (1 + iM)$ | [Open systems](open-systems.md#solution-without-jumps) |
 | $p(t)$, $\xi$ | probability of no jump until the time $t$, and the random number that gives the time of the jump | [Open systems](open-systems.md#time-of-the-jumps) |
 | $y_m$ | averages $\langle \gamma_m L_k \rangle$ before the jump $k$ | [Open systems](open-systems.md#state-after-a-jump) |
 | $o_i$ | outcome of the measurement of $\sigma^z_i$, 1 or $-1$ | [Measurements](measurements.md) |

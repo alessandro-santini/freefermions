@@ -356,34 +356,34 @@ $$
 \qquad \mathcal{E}(0) = 1 ,
 $$
 
-which for a constant $H$ is $\mathcal{E}(t) = e^{(N - 2i \, \mathrm{Im} \, \mathcal{J}) t}$. We call $M$ the covariance matrix at $t = 0$, and $\mathcal{C}$ and $\mathcal{D}$ the real and the imaginary part of $\mathcal{E}(t) \, (1 + iM)$:
+which for a constant $H$ is $\mathcal{E}(t) = e^{(N - 2i \, \mathrm{Im} \, \mathcal{J}) t}$. We call $M$ the covariance matrix at $t = 0$, and $\mathcal{Y}_1$ and $\mathcal{Y}_2$ the real and the imaginary part of the matrix $\mathcal{E}(t) \, (1 + iM)$:
 
 $$
-\mathcal{C}(t) = \mathrm{Re} \, \mathcal{E}(t) - \mathrm{Im} \, \mathcal{E}(t) \, M ,
+\mathcal{Y}_1(t) = \mathrm{Re} \, \mathcal{E}(t) - \mathrm{Im} \, \mathcal{E}(t) \, M ,
 \qquad
-\mathcal{D}(t) = \mathrm{Re} \, \mathcal{E}(t) \, M + \mathrm{Im} \, \mathcal{E}(t) .
+\mathcal{Y}_2(t) = \mathrm{Re} \, \mathcal{E}(t) \, M + \mathrm{Im} \, \mathcal{E}(t) .
 $$
 
 Then
 
 $$
-M(t) = \mathcal{D}(t) \; \mathcal{C}(t)^{-1} .
+M(t) = \mathcal{Y}_2(t) \; \mathcal{Y}_1(t)^{-1} .
 $$
 
-At $t = 0$ we have $\mathcal{C} = 1$ and $\mathcal{D} = M$. The matrix $\mathcal{C} + i \mathcal{D}$ obeys the same linear equation as $\mathcal{E}$, whose real and imaginary parts are
+At $t = 0$ we have $\mathcal{Y}_1 = 1$ and $\mathcal{Y}_2 = M$. The matrix $\mathcal{Y}_1 + i \mathcal{Y}_2$ obeys the same linear equation as $\mathcal{E}$, whose real and imaginary parts are
 
 $$
-\frac{d\mathcal{C}}{dt} = N \, \mathcal{C} + 2 \, \mathrm{Im} \, \mathcal{J} \; \mathcal{D} ,
+\frac{d\mathcal{Y}_1}{dt} = N \, \mathcal{Y}_1 + 2 \, \mathrm{Im} \, \mathcal{J} \; \mathcal{Y}_2 ,
 \qquad
-\frac{d\mathcal{D}}{dt} = N \, \mathcal{D} - 2 \, \mathrm{Im} \, \mathcal{J} \; \mathcal{C} .
+\frac{d\mathcal{Y}_2}{dt} = N \, \mathcal{Y}_2 - 2 \, \mathrm{Im} \, \mathcal{J} \; \mathcal{Y}_1 .
 $$
 
-The derivative of the inverse is $d\mathcal{C}^{-1}/dt = - \mathcal{C}^{-1} (d\mathcal{C}/dt) \, \mathcal{C}^{-1}$, hence
+The derivative of the inverse is $d(\mathcal{Y}_1^{-1})/dt = - \mathcal{Y}_1^{-1} (d\mathcal{Y}_1/dt) \, \mathcal{Y}_1^{-1}$, hence
 
 $$
-\frac{d}{dt} \left( \mathcal{D} \, \mathcal{C}^{-1} \right)
-= N \, \mathcal{D} \, \mathcal{C}^{-1} - 2 \, \mathrm{Im} \, \mathcal{J}
-- \mathcal{D} \, \mathcal{C}^{-1} \left( N + 2 \, \mathrm{Im} \, \mathcal{J} \; \mathcal{D} \, \mathcal{C}^{-1} \right) ,
+\frac{d}{dt} \left( \mathcal{Y}_2 \, \mathcal{Y}_1^{-1} \right)
+= N \, \mathcal{Y}_2 \, \mathcal{Y}_1^{-1} - 2 \, \mathrm{Im} \, \mathcal{J}
+- \mathcal{Y}_2 \, \mathcal{Y}_1^{-1} \left( N + 2 \, \mathrm{Im} \, \mathcal{J} \; \mathcal{Y}_2 \, \mathcal{Y}_1^{-1} \right) ,
 $$
 
 which is the equation of $M(t)$.
@@ -394,20 +394,20 @@ $$
 \frac{d}{dt} \ln p(t) = - \langle \mathcal{R} \rangle = - \mathrm{Tr} \, \mathcal{J} + \mathrm{Tr} \left( \mathrm{Im} \, \mathcal{J} \; M(t) \right) .
 $$
 
-On the other hand, the derivative of a determinant is $d \ln \det \mathcal{C} / dt = \mathrm{Tr} \left( (d\mathcal{C}/dt) \, \mathcal{C}^{-1} \right)$. This is $\mathrm{Tr} \, N + 2 \, \mathrm{Tr} ( \mathrm{Im} \, \mathcal{J} \; M(t) )$, and $\mathrm{Tr} \, N = 0$. Since $p(0) = 1$ and $\det \mathcal{C}(0) = 1$,
+On the other hand, the derivative of a determinant is $d \ln \det \mathcal{Y}_1 / dt = \mathrm{Tr} \left( (d\mathcal{Y}_1/dt) \, \mathcal{Y}_1^{-1} \right)$. This is $\mathrm{Tr} \, N + 2 \, \mathrm{Tr} ( \mathrm{Im} \, \mathcal{J} \; M(t) )$, and $\mathrm{Tr} \, N = 0$. Since $p(0) = 1$ and $\det \mathcal{Y}_1(0) = 1$,
 
 $$
-p(t) = e^{- t \, \mathrm{Tr} \, \mathcal{J}} \, \sqrt{ \det \mathcal{C}(t) } .
+p(t) = e^{- t \, \mathrm{Tr} \, \mathcal{J}} \, \sqrt{ \det \mathcal{Y}_1(t) } .
 $$
 
-The probability of no jump in a finite time is never zero, since the rate $\langle \mathcal{R} \rangle$ is bounded. The matrix $\mathcal{C}(t)$ can therefore always be inverted.
+The probability of no jump in a finite time is never zero, since the rate $\langle \mathcal{R} \rangle$ is bounded. The matrix $\mathcal{Y}_1(t)$ can therefore always be inverted.
 
 As an example, take one site with the decay rate $g$, without $H$, and with $\langle c^\dagger c \rangle = n$ at $t = 0$. With $\epsilon = \begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}$ we have $M = (1 - 2n) \, \epsilon$, $\mathrm{Im} \, \mathcal{J} = -\frac{g}{4} \, \epsilon$ and $\mathrm{Tr} \, \mathcal{J} = \frac{g}{2}$. Since $(i \epsilon)^2 = 1$,
 
 $$
 \mathcal{E}(t) = e^{i \epsilon \, g t / 2} = \cosh \frac{g t}{2} + i \epsilon \, \sinh \frac{g t}{2} ,
 \qquad
-\mathcal{C}(t) = \cosh \frac{g t}{2} + (1 - 2n) \, \sinh \frac{g t}{2} ,
+\mathcal{Y}_1(t) = \cosh \frac{g t}{2} + (1 - 2n) \, \sinh \frac{g t}{2} ,
 \qquad
 p(t) = 1 - n + n \, e^{-g t} .
 $$
@@ -418,15 +418,13 @@ If $H$ depends on time, $\mathcal{E}$ is a product of [the same steps](time-evol
 
 ### Steps without jumps
 
-The matrix $\mathcal{E}(t)$ is not unitary. For a vector $y$, the square norm of $\mathcal{E} y$ has the derivative $(\mathcal{E} y)^\dagger \left( -4i \, \mathrm{Im} \, \mathcal{J} \right) \mathcal{E} y$, since $N$ cancels with its transpose, and the matrix in the brackets is Hermitian. Hence $\|\mathcal{E}(t)\| \le e^{2 \| \mathrm{Im} \mathcal{J} \| t}$, and after a long time the digits of $M$ are lost in the inverse of $\mathcal{C}$, whose elements are very large. The library divides the time in steps with $2 \, \| \mathrm{Im} \, \mathcal{J} \| \, dt \le 1$, and computes $M$ after each of them: the normalized state is the only thing that passes from one step to the next, and nothing grows. With one jump operator of rate $g$ on each site, $\| \mathrm{Im} \, \mathcal{J} \| = g/4$ and a step is not longer than $2/g$.
-
-For a constant $H$ the matrices $\mathcal{E}$ are needed for many different times. The powers of $N - 2i \, \mathrm{Im} \, \mathcal{J}$ are computed only once, for the Taylor series at short times, and so are the matrices $\mathcal{E}(2^k dt_0)$ for longer ones, each of them the square of the one before.
+The matrix $\mathcal{E}(t)$ is not unitary. For a vector $y$, the square norm of $\mathcal{E} y$ has the derivative $(\mathcal{E} y)^\dagger \left( -4i \, \mathrm{Im} \, \mathcal{J} \right) \mathcal{E} y$, since $N$ cancels with its transpose, and the matrix in the brackets is Hermitian, with eigenvalues between $\pm 4 \, \| \mathrm{Im} \, \mathcal{J} \|$: the square norm grows at most as $e^{4 \| \mathrm{Im} \mathcal{J} \| t}$. Hence $\|\mathcal{E}(t)\| \le e^{2 \| \mathrm{Im} \mathcal{J} \| t}$. After a long time the elements of $\mathcal{Y}_1$ and $\mathcal{Y}_2$ are very large, and the digits of $M$ are lost in $\mathcal{Y}_2 \, \mathcal{Y}_1^{-1}$. The library divides the time in steps with $2 \, \| \mathrm{Im} \, \mathcal{J} \| \, dt \le 1$, and computes $M$ after each of them, so that these elements remain small. With one jump operator of rate $g$ on each site, $\| \mathrm{Im} \, \mathcal{J} \| = g/4$ and a step is not longer than $2/g$.
 
 ### Time of the jumps
 
 The next jump happens after the time $t$ with the probability $p(t)$. Let $\xi$ be a random number with a uniform distribution between 0 and 1. The probability that $\xi < p(t)$ is $p(t)$: the time at which the decreasing function $p(t)$ becomes equal to $\xi$ has the distribution that we need. If $p(t)$ remains above $\xi$ until the last time, there are no more jumps. This happens for example in a state on which all the $L_k$ vanish.
 
-This is the way in which the time of the jumps is chosen for state vectors, where $p(t)$ is their square norm [8]. Here $p(t)$ is known at any time from the formula above, and for a constant $H$ there is no time step. If $H$ depends on time, a jump inside a step of the integrator is found with shorter steps, from the last time reached to the time that is tried. The equation $\ln p(t) = \ln \xi$ is solved with Newton's method, since the derivative $- \langle \mathcal{R} \rangle$ is known too. In a chain with jumps on all the sites about three iterations are enough: the time between two jumps decreases as $1/L$, and in such a short time the rate is almost constant. The iterations stop when $p(t)$ is equal to $\xi$ within a relative error of $10^{-8}$.
+For state vectors $p(t)$ is their square norm, and the times of the jumps are chosen in the same way, as in `qutip.mcsolve`. In [8] they are drawn from a grid of times. Here $p(t)$ is known at any time from the formula above: the only time-step error is that of $\mathcal{E}(t)$ when $H$ depends on time. The equation $\ln p(t) = \ln \xi$ is solved with Newton's method, since the derivative $- \langle \mathcal{R} \rangle$ is known too. The iterations stop when $p(t)$ is equal to $\xi$ within a relative error of $10^{-8}$.
 
 ### State after a jump
 
@@ -476,7 +474,7 @@ $$
 
 as we see by writing $c^\dagger_j c_j = (1 - \sigma^z_j)/2$. The jump operators $\sqrt{g} \, c^\dagger_j c_j$ and $\sqrt{g/4} \, \sigma^z_j$ give the same Lindblad equation. In the second case the jumps are unitary: without $H$ the entropy of a trajectory is constant. In the first case they are measurements, and without $H$ every trajectory tends to a state in which all the sites are empty or full. `dephasing` is the first case.
 
-The average of $n$ trajectories has a statistical error. If $s$ is the standard deviation of the values in the trajectories, the standard error of their average is $s / \sqrt{n}$: `mcsolve` returns it with the average.
+The average over the trajectories has a statistical error. `mcsolve` returns its standard error: the standard deviation of the values in the trajectories, divided by the square root of their number.
 
 ### Trajectories and periodic boundaries
 
