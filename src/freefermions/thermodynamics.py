@@ -4,7 +4,8 @@ Thermodynamics of quadratic Hamiltonians and of periodic spin chains.
 The functions of (H, beta) describe the thermal state of a quadratic Hamiltonian, the one of
 GaussianState.thermal(H, beta). With open boundaries it is also the thermal state of the spin
 chain. With periodic boundaries the spin chain has a different Hamiltonian in each parity sector:
-the functions `projected_*` of (H_even, H_odd, beta) sum over the states of the two sectors.
+the functions `projected_*` of (H_even, H_odd, beta) give the same quantities for the states of
+the two sectors together.
 
 All the quantities are those of the whole chain, not per site, and the Boltzmann constant is 1.
 """
@@ -19,7 +20,7 @@ from .states import _check_same_size, _check_type, _rounding, _thermal_modes
 # exp(-2x) is exactly zero in double precision for x above this value
 _LARGE = 400.0
 
-# (logarithm of the total weight, mean energy, variance of the energy) of a set of levels
+# (entropy, mean energy, variance of the energy) of a set of levels in the thermal state
 _Levels = tuple[float, float, float]
 
 
@@ -186,7 +187,7 @@ def entropy(H: FermionicHamiltonian, beta: float) -> float:
 
 def specific_heat(H: FermionicHamiltonian, beta: float) -> float:
     """
-    Specific heat d<H>/dT of the whole chain, at fixed couplings.
+    Specific heat of the whole chain, the derivative of <H> with respect to the temperature 1/beta.
 
         C = beta^2 (<H^2> - <H>^2) = sum_k [beta ε_k / cosh(beta ε_k)]^2
 
@@ -233,20 +234,16 @@ def projected_log_partition_function(
     Logarithm of the partition function of a periodic spin chain.
 
     The spin chain has the energy levels of `H_even` on the states with parity P = 1 and those of
-    `H_odd` on the states with P = -1. The trace needs a projection on each sector, and both
-    Hamiltonians:
+    `H_odd` on the states with P = -1. The trace needs a projection on each sector p = 0, 1, and
+    both Hamiltonians, H_0 = `H_even` and H_1 = `H_odd`:
 
-        Z = sum_s Tr[(1 + s P) / 2 exp(-beta H_s)]
-          = (1/2) sum_s [prod_k 2 cosh(beta ε_k) + s q prod_k 2 sinh(beta ε_k)]
+        Z = sum_p Tr[(1 + (-1)^p P) / 2 exp(-beta H_p)]
+          = (1/2) sum_p [prod_k 2 cosh(beta ε_k) + (-1)^(p + p_0) prod_k 2 sinh(beta ε_k)]
 
-    where s = 1, -1 is the sector, ε_k are the energies of its Hamiltonian H_s, and q = 1, -1 is the
-    parity of the vacuum of H_s. The products are not computed: the logarithm is found by adding the
-    modes one at a time, without overflow and without the cancellation between the two products. The
-    cost is O(L) after the diagonalizations, plus O(L^3) for the parity of the vacua.
-
-    The free energy of the spin chain is `-log_z / beta`, and its entropy is `log_z + beta E`,
-    where E is `projected_internal_energy`: the two terms cancel at low temperature, and the error
-    of the entropy is about the machine precision times `beta |E|`.
+    where ε_k are the energies of H_p and p_0 is the parity of its vacuum. The products are not
+    computed: the modes are added one at a time, without overflow and without the cancellation
+    between the two products. The cost is O(L) after the diagonalizations, plus O(L^3) for the
+    parity of the vacua, and it is the same for all the functions `projected_*`.
 
     The thermal state of a periodic spin chain is in general not Gaussian, so that the library does
     not return it as a `GaussianState`.
@@ -254,11 +251,11 @@ def projected_log_partition_function(
     Parameters
     ----------
     H_even, H_odd : FermionicHamiltonian
-        Hamiltonians of the even and of the odd parity sector, in this order, as returned by
-        `parity_sector_hamiltonians`.
+        Hamiltonians of the even and of the odd parity sector, in this order. The function cannot
+        recognize them: `parity_sector_hamiltonians` returns them in the right order.
     beta : float
         Inverse temperature, from 0 to infinity (`np.inf`) included. For beta = inf the result is
-        infinity, unless the Hamiltonian vanishes.
+        infinity, unless the lowest energy is zero.
 
     Returns
     -------
@@ -267,18 +264,49 @@ def projected_log_partition_function(
 
     Examples
     --------
-    The Ising chain with periodic boundaries:
-
     >>> from freefermions import XYHamiltonian, parity_sector_hamiltonians
     >>> from freefermions import thermodynamics as th
-    >>> H_even, H_odd = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
-    >>> round(th.projected_log_partition_function(H_even, H_odd, 2.0), 6)
+    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> round(th.projected_log_partition_function(*sectors, 2.0), 6)
     17.734825
     """
-    lowest, (log_weight, _, _) = _projected_levels(H_even, H_odd, beta)
-    if lowest == 0 and math.isinf(beta):  # H = 0
-        return H_even.L * math.log(2)
-    return log_weight - float(beta) * lowest
+    entropy, energy, _ = _projected_levels(H_even, H_odd, beta)
+    return entropy - float(beta) * energy if energy else entropy
+
+
+def projected_free_energy(
+    H_even: FermionicHamiltonian, H_odd: FermionicHamiltonian, beta: float
+) -> float:
+    """
+    Free energy -ln(Z) / beta of a periodic spin chain.
+
+    Z is the partition function of `projected_log_partition_function`. For beta = inf the free
+    energy is the energy of the ground state of the spin chain, and for beta = 0 the result is minus
+    infinity, as for `free_energy`.
+
+    Parameters
+    ----------
+    H_even, H_odd : FermionicHamiltonian
+        Hamiltonians of the even and of the odd parity sector, in this order. The function cannot
+        recognize them: `parity_sector_hamiltonians` returns them in the right order.
+    beta : float
+        Inverse temperature, from 0 to infinity (`np.inf`) included.
+
+    Returns
+    -------
+    free_energy : float
+        The free energy.
+
+    Examples
+    --------
+    >>> from freefermions import XYHamiltonian, parity_sector_hamiltonians
+    >>> from freefermions import thermodynamics as th
+    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> round(th.projected_free_energy(*sectors, 2.0), 6)
+    -8.867413
+    """
+    entropy, energy, _ = _projected_levels(H_even, H_odd, beta)
+    return energy - entropy / float(beta) if beta else -math.inf
 
 
 def projected_internal_energy(
@@ -289,14 +317,13 @@ def projected_internal_energy(
 
     It is `-d ln(Z) / d beta`, with the partition function of `projected_log_partition_function`:
     the average over the states of the two parity sectors, each with its own Hamiltonian. For
-    beta = inf it is the energy of the ground state of the spin chain. The cost is O(L) after the
-    diagonalizations, plus O(L^3) for the parity of the vacua.
+    beta = inf it is the energy of the ground state of the spin chain.
 
     Parameters
     ----------
     H_even, H_odd : FermionicHamiltonian
-        Hamiltonians of the even and of the odd parity sector, in this order, as returned by
-        `parity_sector_hamiltonians`.
+        Hamiltonians of the even and of the odd parity sector, in this order. The function cannot
+        recognize them: `parity_sector_hamiltonians` returns them in the right order.
     beta : float
         Inverse temperature, from 0 to infinity (`np.inf`) included.
 
@@ -309,34 +336,72 @@ def projected_internal_energy(
     --------
     >>> from freefermions import XYHamiltonian, parity_sector_hamiltonians
     >>> from freefermions import thermodynamics as th
-    >>> H_even, H_odd = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
-    >>> round(th.projected_internal_energy(H_even, H_odd, 2.0), 6)
+    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> round(th.projected_internal_energy(*sectors, 2.0), 6)
     -8.436443
     """
-    lowest, (_, mean, _) = _projected_levels(H_even, H_odd, beta)
-    return lowest + mean
+    return _projected_levels(H_even, H_odd, beta)[1]
+
+
+def projected_entropy(
+    H_even: FermionicHamiltonian, H_odd: FermionicHamiltonian, beta: float
+) -> float:
+    """
+    Entropy of the thermal state of a periodic spin chain, with the natural logarithm.
+
+    It is computed without the difference of the two large terms of ln(Z) + beta <H>. For beta = inf
+    it is the logarithm of the number of lowest states. Two levels whose distance is close to the
+    rounding error may be taken as degenerate, as explained in `projected_specific_heat`.
+
+    Parameters
+    ----------
+    H_even, H_odd : FermionicHamiltonian
+        Hamiltonians of the even and of the odd parity sector, in this order. The function cannot
+        recognize them: `parity_sector_hamiltonians` returns them in the right order.
+    beta : float
+        Inverse temperature, from 0 to infinity (`np.inf`) included.
+
+    Returns
+    -------
+    entropy : float
+        The entropy, from 0 to L ln 2.
+
+    Examples
+    --------
+    >>> from freefermions import XYHamiltonian, parity_sector_hamiltonians
+    >>> from freefermions import thermodynamics as th
+    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> round(th.projected_entropy(*sectors, 2.0), 6)
+    0.861939
+    """
+    return _projected_levels(H_even, H_odd, beta)[0]
 
 
 def projected_specific_heat(
     H_even: FermionicHamiltonian, H_odd: FermionicHamiltonian, beta: float
 ) -> float:
     """
-    Specific heat d<H>/dT of a periodic spin chain, at fixed couplings.
+    Specific heat of a periodic spin chain, the derivative of its internal energy with respect to
+    the temperature 1/beta.
 
     It is beta^2 times the variance of the energy over the states of the two parity sectors, each
     with its own Hamiltonian, as in `projected_log_partition_function`. It holds for the whole
-    chain, and the Boltzmann constant is 1. The cost is O(L) after the diagonalizations, plus
-    O(L^3) for the parity of the vacua.
+    chain, and the Boltzmann constant is 1.
 
-    Two levels closer than 8L times the machine precision times the largest ε_k, which is a few
-    times their rounding error, are taken as degenerate. This is the case of the two ground states
-    of a long ordered chain.
+    Accuracy at very low temperature: the distance between two levels is known only up to the
+    rounding error of the energies. Two levels closer than 8L times the machine precision times the
+    largest ε_k, which is a few times this error, are taken as degenerate and give no specific heat.
+    If the distance is just above, the peak at a temperature of the order of the distance is not
+    accurate. This is the case of the two ground states of a long ordered chain. In the Ising chain
+    `XYHamiltonian(L, 1.0, 0.0, 0.5)` the relative error of the peak is about 1e-4 for L = 30, where
+    the distance is 1.7e-10, and of the order of 10 % for L = 40, where it is 1.4e-13. From L = 42 the
+    result is 0. At higher temperatures the distance does not matter.
 
     Parameters
     ----------
     H_even, H_odd : FermionicHamiltonian
-        Hamiltonians of the even and of the odd parity sector, in this order, as returned by
-        `parity_sector_hamiltonians`.
+        Hamiltonians of the even and of the odd parity sector, in this order. The function cannot
+        recognize them: `parity_sector_hamiltonians` returns them in the right order.
     beta : float
         Inverse temperature, from 0 to infinity (`np.inf`) included.
 
@@ -349,81 +414,75 @@ def projected_specific_heat(
     --------
     >>> from freefermions import XYHamiltonian, parity_sector_hamiltonians
     >>> from freefermions import thermodynamics as th
-    >>> H_even, H_odd = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
-    >>> round(th.projected_specific_heat(H_even, H_odd, 2.0), 6)
+    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> round(th.projected_specific_heat(*sectors, 2.0), 6)
     0.858515
     """
-    _, (_, _, variance) = _projected_levels(H_even, H_odd, beta)
+    variance = _projected_levels(H_even, H_odd, beta)[2]
     return (float(beta) * math.sqrt(variance)) ** 2 if variance else 0.0
 
 
 def _projected_levels(
     H_even: FermionicHamiltonian, H_odd: FermionicHamiltonian, beta: float
-) -> tuple[float, _Levels]:
-    """
-    Lowest energy of the periodic spin chain, and its levels with the energies measured from it.
-
-    For beta = inf, or so large that beta times the energies overflows, only the lowest level is
-    left. Its degeneracy is not counted, since it is negligible in ln Z.
-    """
+) -> _Levels:
+    """The levels of the periodic spin chain: those of the two sectors, each with its parity."""
     _check_type("H_even", H_even, FermionicHamiltonian)
     _check_type("H_odd", H_odd, FermionicHamiltonian)
     _check_same_size(H_even, H_odd)
     beta = float(beta)
-    if 4 * beta * float(H_even.energies.sum() + H_odd.energies.sum()) == math.inf:
-        beta = math.inf
-    rounding = max(_rounding(H_even), _rounding(H_odd))
-    sectors = [_sector_levels(H, parity, beta) for parity, H in enumerate((H_even, H_odd))]
-    lowest = min(energy for energy, _ in sectors)
-    if math.isinf(beta):
-        return lowest, (0.0, 0.0, 0.0)
-    even, odd = (_shift(levels, energy - lowest, beta) for energy, levels in sectors)
-    return lowest, _join(even, odd, rounding)
+    even, odd = (_sector_levels(H, parity, beta) for parity, H in enumerate((H_even, H_odd)))
+    return _join(even, odd, beta, max(_rounding(H_even), _rounding(H_odd)))
 
 
-def _sector_levels(H: FermionicHamiltonian, parity: int, beta: float) -> tuple[float, _Levels]:
+def _sector_levels(H: FermionicHamiltonian, parity: int, beta: float) -> _Levels:
     """
-    Lowest energy of H among the states of a given parity, and all their levels measured from it.
+    Levels of H with a given parity.
 
     If the vacuum has the other parity the lowest state of the sector holds the quasiparticle of
     lowest energy. Exchanging this quasiparticle with its hole, that is changing the sign of its
     energy, the states of the sector are always those with an even number of excitations. The modes
-    are added one at a time to the levels with an even and with an odd number of them.
+    are added one at a time to the levels with an even and with an odd number of them, with the
+    energies measured from the state without excitations.
     """
     energies, _ = _thermal_modes(H, beta)
     if H.vacuum_parity() != parity:
         energies[energies.argmin()] *= -1
-    even, odd = (0.0, 0.0, 0.0), (-math.inf, 0.0, 0.0)
-    if not math.isinf(beta):
-        rounding = _rounding(H)
-        for energy in (2 * energies).tolist():
-            even, odd = (
-                _join(even, _shift(odd, energy, beta), rounding),
-                _join(odd, _shift(even, energy, beta), rounding),
-            )
-    return -float(energies.sum()), even
+    rounding = _rounding(H)
+    first, *others = (2 * energies).tolist()
+    even, odd = (0.0, 0.0, 0.0), (0.0, first, 0.0)
+    for energy in others:
+        even, odd = (
+            _join(even, _shift(odd, energy), beta, rounding),
+            _join(odd, _shift(even, energy), beta, rounding),
+        )
+    return _shift(even, -float(energies.sum()))
 
 
-def _shift(levels: _Levels, energy: float, beta: float) -> _Levels:
+def _shift(levels: _Levels, energy: float) -> _Levels:
     """Levels after the addition of a constant to all the energies."""
-    log_weight, mean, variance = levels
-    return log_weight - beta * energy, mean + energy, variance
+    entropy, mean, variance = levels
+    return entropy, mean + energy, variance
 
 
-def _join(first: _Levels, second: _Levels, rounding: float) -> _Levels:
+def _join(first: _Levels, second: _Levels, beta: float, rounding: float) -> _Levels:
     """
     Union of two sets of levels.
 
     Mean energies that differ by less than their error are taken as equal: at very large beta the
-    difference would give a specific heat. They are sums of many ε_k: in long ordered chains an
-    error of 0.65 times `rounding`, that of one ε_k, was found.
+    difference would decide which set is occupied, and would give a specific heat. They are sums of
+    many ε_k: in long ordered chains an error of 0.65 times `rounding`, that of one ε_k, was found.
     """
-    log_weight = float(np.logaddexp(first[0], second[0]))
-    # the two fractions of the weight, from the difference of the logarithms so that p + q = 1
-    p = math.exp(-np.logaddexp(0.0, second[0] - first[0]))
-    q = math.exp(-np.logaddexp(0.0, first[0] - second[0]))
-    distance = first[1] - second[1]
-    variance = p * first[2] + q * second[2]
-    if abs(distance) > 4 * rounding:
-        variance += p * q * distance**2
-    return log_weight, p * first[1] + q * second[1], variance
+    distance = second[1] - first[1]
+    if abs(distance) <= 4 * rounding:
+        distance = 0.0
+    # logarithm of the ratio of the weights, from ln Z = S - beta E for each set
+    log_ratio = second[0] - first[0] - (beta * distance if distance else 0.0)
+    if math.isinf(log_ratio):
+        return first if log_ratio < 0 else second
+    minus_log_p, minus_log_q = np.logaddexp(0.0, [log_ratio, -log_ratio]).tolist()
+    p, q = math.exp(-minus_log_p), math.exp(-minus_log_q)
+    return (
+        p * (first[0] + minus_log_p) + q * (second[0] + minus_log_q),
+        p * first[1] + q * second[1],
+        p * first[2] + q * second[2] + p * q * distance**2,
+    )

@@ -203,23 +203,19 @@ def levels_by_parity(H, L):
 
 def thermodynamics(levels, beta):
     """
-    ln Z, <H>, entropy and specific heat of a system with the given energy levels.
+    ln Z, <H>, entropy and specific heat of a system with the given energy levels, also for beta = inf.
 
-    The levels closer than 1e-9 to the lowest one are taken as degenerate with it. For beta = inf
-    ln Z is not defined, and the first value is the logarithm of the degeneracy.
+    The levels closer than 1e-9 to the lowest one are taken as degenerate with it.
     """
     lowest = min(levels)
     gaps = np.array(levels) - lowest
     gaps[gaps < 1e-9] = 0.0
-    weights = (gaps == 0).astype(float) if np.isinf(beta) else np.exp(-beta * gaps)
+    if np.isinf(beta):
+        degeneracy = np.log(np.sum(gaps == 0))
+        return -beta * lowest, lowest, degeneracy, 0.0
+    weights = np.exp(-beta * gaps)
+    log_z = np.log(weights.sum())
     p = weights / weights.sum()
     gap = p @ gaps
-    if np.isinf(beta):
-        return np.log(weights.sum()), lowest, np.log(weights.sum()), 0.0
-    log_z = np.log(weights.sum())
-    return (
-        log_z - beta * lowest,
-        lowest + gap,
-        log_z + beta * gap,
-        beta**2 * (p @ (gaps - gap) ** 2),
-    )
+    heat = (beta * np.sqrt(p @ (gaps - gap) ** 2)) ** 2
+    return log_z - beta * lowest, lowest + gap, log_z + beta * gap, heat

@@ -6,7 +6,7 @@ Symbols defined in other pages:
 - $P$ is the fermion parity, $H^{(p)}$ is the quadratic Hamiltonian of the sector $p$ of a periodic chain, with $p = 0$ for $P = 1$ and $p = 1$ for $P = -1$, and $p_0$ is the parity of its vacuum: see [Periodic boundaries and parity](models.md#periodic-boundaries-and-parity).
 - $\beta$ is the inverse temperature, and the thermal state is Gaussian: see [Thermal states](gaussian-states.md#thermal-states).
 
-The Boltzmann constant is 1, so that $\beta = 1/T$, and all the quantities are those of the whole chain, not per site. The functions are in `freefermions.thermodynamics`.
+The Boltzmann constant is 1, so that the temperature is $1/\beta$, and all the quantities are those of the whole chain, not per site. The functions are in `freefermions.thermodynamics`.
 
 ## Quadratic Hamiltonians
 
@@ -73,7 +73,7 @@ A mode with $\varepsilon_k = 0$ contributes $\ln 2$ at every temperature, while 
 The derivative of the internal energy with respect to the temperature, at fixed couplings, is
 
 $$
-C_V = \frac{\partial \langle H \rangle}{\partial T}
+C_V = \frac{\partial \langle H \rangle}{\partial (1/\beta)}
 = -\beta^2 \, \frac{\partial \langle H \rangle}{\partial \beta}
 = \sum_k \left( \frac{\beta \varepsilon_k}{\cosh \beta \varepsilon_k} \right)^2 .
 $$
@@ -90,7 +90,7 @@ Z = Z_0 + Z_1 ,
 Z_p = \mathrm{Tr} \left[ \frac{1 + (-1)^p P}{2} \, e^{-\beta H^{(p)}} \right].
 $$
 
-The functions `projected_log_partition_function`, `projected_internal_energy` and `projected_specific_heat` compute the quantities that follow from this $Z$. They need the Hamiltonians of both sectors. The thermal state of the spin chain is in general [not Gaussian](gaussian-states.md#periodic-boundaries).
+The functions with the prefix `projected_`, as `projected_log_partition_function`, compute the five quantities that follow from this $Z$. They need the Hamiltonians of both sectors. The thermal state of the spin chain is in general [not Gaussian](gaussian-states.md#periodic-boundaries).
 
 ### Projection on a sector
 
@@ -115,42 +115,69 @@ If $p_0 \neq p$ the two products are subtracted, and at large $\beta$ they are a
 $$
 \begin{aligned}
 Z_p &= \frac{1}{2} \left[ \prod_k 2 \cosh \beta e_k + \prod_k 2 \sinh \beta e_k \right] \\
-&= e^{\beta \sum_k e_k} \; \frac{1}{2} \left[ \prod_k (1 + y_k) + \prod_k (1 - y_k) \right],
-\qquad y_k = e^{-2 \beta e_k} .
+&= e^{\beta \sum_k e_k} \; \frac{1}{2} \left[ \prod_k (1 + g_k) + \prod_k (1 - g_k) \right],
+\qquad g_k = e^{-2 \beta e_k} .
 \end{aligned}
 $$
 
-In the expansion of the two products the terms with an odd number of factors $y_k$ cancel, and those with an even number are added. The factor in front contains the energy $-\sum_k e_k$ of the lowest state of the sector, which is $E_0$ or $E_0 + 2 \varepsilon_q$, and the other factor is the sum over the states with an even number of excitations with respect to it.
+In the expansion of the two products the terms with an odd number of factors $g_k$ cancel, and those with an even number are added. The factor in front contains the energy $-\sum_k e_k$ of the lowest state of the sector, which is $E_0$ or $E_0 + 2 \varepsilon_q$, and the other factor is the sum over the states with an even number of excitations with respect to it.
 
 ### Adding the modes one at a time
 
-We call $Z_+$ and $Z_-$ the sums of the products of an even and of an odd number of different factors $y_k$, for the modes considered so far. With no modes $Z_+ = 1$ and $Z_- = 0$. A new mode $k$ is either empty or full, and in the second case it changes the parity of the number of excitations:
+We call $Z_+$ and $Z_-$ the sums of the products of an even and of an odd number of different factors $g_k$, for the modes considered so far. With no modes $Z_+ = 1$ and $Z_- = 0$. A new mode $k$ is either empty or full, and in the second case it changes the parity of the number of excitations:
 
 $$
-Z_+ \to Z_+ + y_k Z_- ,
+Z_+ \to Z_+ + g_k Z_- ,
 \qquad
-Z_- \to Z_- + y_k Z_+ .
+Z_- \to Z_- + g_k Z_+ .
 $$
 
-After the $L$ modes $Z_p = e^{\beta \sum_k e_k} Z_+$. All the terms are positive: there is no cancellation at any $\beta$ and $L$. The library follows the logarithms of $Z_\pm$, which do not overflow.
+After the $L$ modes $Z_p = e^{\beta \sum_k e_k} Z_+$. All the terms are positive: there is no cancellation at any $\beta$ and $L$.
 
-The internal energy and the specific heat need the average and the variance of the energy. For two sets of states with the weights $Z_a$ and $Z_b$, the average energies $u_a$ and $u_b$ and the variances $v_a$ and $v_b$, the union has
+The library does not follow $Z_\pm$, which overflow for long chains, but the thermodynamic quantities of the two sets of states. Consider any two disjoint sets of states, $a$ and $b$, with the partition functions $Z_a$ and $Z_b$. In the thermal state restricted to the set $a$ let $u_a$ be the average of the energy, $v_a$ its variance and $S_a$ the entropy, so that $\ln Z_a = S_a - \beta u_a$. In the union of the two sets the state is in $a$ with the probability $r_a$ and in $b$ with the probability $r_b$,
+
+$$
+r_a = \frac{Z_a}{Z_a + Z_b} , \qquad
+r_b = 1 - r_a , \qquad
+\ln \frac{r_b}{r_a} = S_b - S_a - \beta (u_b - u_a) ,
+$$
+
+and
 
 $$
 \begin{aligned}
-Z_{ab} &= Z_a + Z_b , \\
+S_{ab} &= r_a S_a + r_b S_b - r_a \ln r_a - r_b \ln r_b , \\
 u_{ab} &= r_a u_a + r_b u_b , \\
-v_{ab} &= r_a v_a + r_b v_b + r_a r_b (u_a - u_b)^2 ,
+v_{ab} &= r_a v_a + r_b v_b + r_a r_b (u_a - u_b)^2 .
 \end{aligned}
-\qquad
-r_a = \frac{Z_a}{Z_{ab}} , \quad r_b = \frac{Z_b}{Z_{ab}} .
 $$
 
-The last equation follows from the average of the squares, $r_a (v_a + u_a^2) + r_b (v_b + u_b^2)$, minus $u_{ab}^2$, with $r_a + r_b = 1$. The addition of an excitation of energy $2 e_k$ multiplies the weight by $y_k$, adds $2 e_k$ to the average and does not change the variance. Hence each step above is the union of two sets of states, and so is the final sum of the two sectors. The energies are measured from the lowest one of the two sectors. At the end $\langle H \rangle$ is the average and $C_V$ is $\beta^2$ times the variance.
+For the first equation, let $r_a t_i$ be the probabilities of the states of $a$ in the union, with $\sum_i t_i = 1$: then $-\sum_i r_a t_i \ln (r_a t_i) = r_a S_a - r_a \ln r_a$. The last one follows from the average of the squares, $r_a (v_a + u_a^2) + r_b (v_b + u_b^2)$, minus $u_{ab}^2$, with $r_a + r_b = 1$. No term of $S_{ab}$ and $v_{ab}$ is negative.
 
-Two average energies that differ by less than $8L$ times the machine precision times the largest $\varepsilon_k$ are taken as equal in the variance. This is four times the value below which an $\varepsilon_k$ is taken as zero, since the energy of a state is a sum over all the modes. This matters for degenerate levels at very large $\beta$: in the ordered phase of a long chain the lowest energies of the two sectors differ by an exponentially small amount, and their rounding errors, multiplied by $\beta$, would give a specific heat.
+An excitation of energy $2 e_k$ adds $2 e_k$ to the average and does not change the entropy and the variance. Each step above is therefore the union of two sets of states, one of them with a new excitation. It starts from the first mode, for which each of the two sets contains one state, with $S = v = 0$. The states of the whole chain are finally the union of the two sectors, with the energies $-\sum_k e_k$ of the states without excitations added to the averages. For $\beta = \infty$ only the set of lower energy is left, or both if the energies are equal. The quantities of the chain are
 
-From these quantities the free energy of the spin chain is $\mathcal{F} = -\ln Z / \beta$, and the entropy is $S = \ln Z + \beta \langle H \rangle$. This difference of two large terms has an error of about the machine precision times $\beta |\langle H \rangle|$.
+$$
+\langle H \rangle = u , \qquad
+\ln Z = S - \beta u , \qquad
+\mathcal{F} = u - \frac{S}{\beta} , \qquad
+C_V = \beta^2 v .
+$$
+
+### Degenerate levels
+
+The distance of two levels is known only up to the rounding error of the energies. At very large $\beta$ this error, multiplied by $\beta$, would decide which of two degenerate levels is occupied, and would give a specific heat. Two average energies that differ by less than $8L$ times the machine precision times the largest $\varepsilon_k$ are therefore taken as equal. This is four times the value below which an $\varepsilon_k$ is taken as zero, since the energy of a state is a sum over all the modes.
+
+In the ordered phase of a long chain the lowest energies of the two sectors differ by an amount $\Delta$ that is exponentially small in $L$. The two ground states give a peak of the specific heat at $\beta \Delta$ of order 1, which is accurate only if $\Delta$ is much larger than the rounding error. For the Ising chain with $J = 1$ and $h = 0.5$ the exact $\Delta$ follows from the energies $\varepsilon(k)$ of the [momenta](models.md#momenta-of-the-uniform-chain). The error of $C_V$ at $\beta = 2 / \Delta$, where the two levels give $C_V = 1/\cosh^2 1 = 0.41997$, is
+
+| $L$ | $\Delta$ | relative error of $C_V$ |
+|---|---|---|
+| 20 | $2.1 \times 10^{-7}$ | $2 \times 10^{-8}$ |
+| 30 | $1.7 \times 10^{-10}$ | $2 \times 10^{-5}$ |
+| 36 | $2.4 \times 10^{-12}$ | $5 \times 10^{-4}$ |
+| 40 | $1.4 \times 10^{-13}$ | $6 \times 10^{-2}$ |
+| 44 | $8.5 \times 10^{-15}$ | 1 |
+
+The error is a few times larger on the sides of the peak, and it depends on the computer. For $L = 44$ the two states are taken as degenerate: the specific heat is 0, and the entropy is $\ln 2$ at any larger $\beta$. The energies and the free energy are always accurate.
 
 ### Effect of the projection
 
