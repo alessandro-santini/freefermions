@@ -244,6 +244,44 @@ def test_steady_state_of_a_long_chain_with_slow_modes():
     assert largest_singular_value(state) < 1 + 1e-14
 
 
+def test_the_error_of_the_steady_state_is_not_larger_than_its_estimate():
+    # B = 0 and the same rates on all the sites: G = gain / (loss + gain), exactly
+    eps = np.finfo(float).eps
+    for L in (5, 40):
+        A = random_hamiltonian(L).A
+        state = steadystate(
+            FermionicHamiltonian(A, np.zeros((L, L))),
+            fermion_loss([1e-6] * L) + fermion_gain([3e-6] * L),
+        )
+        norm_X, r = 2 * np.linalg.norm(A, 2), 2e-6
+        assert np.linalg.norm(state.G - 0.75 * np.eye(L), 2) < eps * norm_X / r
+
+
+def test_a_mode_slower_than_the_rounding_errors_is_refused():
+    # two sites that are not coupled, the second with rates below the threshold: the steady state
+    # is unique, but what is computed is n_1 = 0.53 in place of 2/3
+    H = FermionicHamiltonian(np.diag([1.0, 0.5]), np.zeros((2, 2)))
+    c_ops = fermion_loss([1.0, 1e-16]) + fermion_gain([0.0, 2e-16])
+    with pytest.raises(ValueError, match="not unique"):
+        steadystate(H, c_ops)
+
+
+def test_the_steady_state_is_valid_with_very_slow_modes():
+    # independent modes in a random basis, only with losses, one of them at the rate 1e-11: the
+    # steady state is the empty chain, and without the cut a singular value is larger than 1
+    L, rng = 5, np.random.default_rng(0)
+    for _ in range(4):
+        O = np.linalg.qr(rng.normal(size=(L, L)) + 1j * rng.normal(size=(L, L)))[0]
+        A = (O * np.linspace(0.5, 1.0, L)) @ O.conj().T
+        H = FermionicHamiltonian((A + A.conj().T) / 2, np.zeros((L, L)))
+        rates = [1e-11, 0.5, 0.6, 0.7, 0.8]
+        c_ops = [(rate**0.5 * w.conj(), np.zeros(L)) for rate, w in zip(rates, O.T, strict=True)]
+        with pytest.warns(UserWarning, match="slowest mode"):
+            state = steadystate(H, c_ops)
+        assert largest_singular_value(state) < 1 + 1e-14
+        assert close(state.G, 0, 1e-4)
+
+
 def test_a_very_slow_mode_gives_a_warning():
     # two sites that are not coupled, one with rates of 1e-10
     H = FermionicHamiltonian(np.diag([1.0, 0.5]), np.zeros((2, 2)))
@@ -269,6 +307,8 @@ def test_the_steady_state_must_be_unique():
     ):
         with pytest.raises(ValueError, match="not unique"):
             steadystate(H, c_ops)
+    with pytest.raises(ValueError, match="not unique"):
+        steadystate(uniform)
 
 
 # ---------- Spin decay ----------
@@ -324,8 +364,22 @@ def test_wrong_spin_decay():
             spin_decay(0, rate)
     with pytest.raises(ValueError, match="site"):
         spin_decay(-1, 1.0)
-    with pytest.raises(TypeError):
-        spin_decay(0.5, 1.0)
+    for site in (0.0, 0.5, "0"):
+        with pytest.raises(TypeError, match="site"):
+            spin_decay(site, 1.0)
+
+
+def test_a_single_operator_does_not_need_a_list():
+    for L in (1, 2, 3):
+        H = XYHamiltonian(L, 1.0, 0.4, 0.3, pbc=False)
+        state0, (u, v) = GaussianState.thermal(H, 0.5), random_jumps(L, number=1)[0]
+        for single in (spin_decay(0, 0.7), (u, v), [u.tolist(), v.tolist()], np.array([u, v])):
+            M = mesolve(H, state0, [0, 1], single).final_state.covariance
+            expected = mesolve(H, state0, [0, 1], [single]).final_state.covariance
+            assert np.array_equal(M, expected)
+        two = [spin_decay(0, 0.7), spin_decay(L - 1, 0.7)]  # two operators, not a pair (u, v)
+        state = mesolve(H, state0, [0, 1], two).final_state
+        assert not close(state.covariance, mesolve(H, state0, [0, 1], two[:1]).states[1].covariance)
 
 
 U2 = np.array([1.0, 2.0j])
@@ -339,13 +393,14 @@ U2 = np.array([1.0, 2.0j])
         ([(U2, 0.0)], ValueError),
         ([(U2, U2 * np.nan)], ValueError),
         ([(U2, ["a", "b"])], ValueError),
-        ((U2, U2), ValueError),  # one pair without the list
+        ([(U2, U2 * 1e200)], ValueError),
+        ((U2, np.zeros(3)), ValueError),  # one pair without the list
         ([U2], ValueError),
         ([(U2,)], TypeError),
         ([(U2, U2, U2)], TypeError),
         ([1.0], TypeError),
         (1.0, TypeError),
-        (spin_decay(0, 1.0), TypeError),
+        ({"loss": 1.0}, TypeError),
     ],
 )
 def test_wrong_jump_operators(c_ops, error):
@@ -361,7 +416,9 @@ def test_wrong_states_and_hamiltonians():
     c_ops = fermion_loss([1.0, 1.0])
     with pytest.raises(TypeError, match="state0"):
         mesolve(H, H, [0.0, 1.0], c_ops)
-    with pytest.raises(ValueError, match="number of sites"):
-        mesolve(random_hamiltonian(3), state0, [0.0, 1.0], c_ops)
+    H3 = random_hamiltonian(3)
+    for H_t in (H3, [H3, [H3, np.cos]]):
+        with pytest.raises(ValueError, match="state0 and all the terms of H"):
+            mesolve(H_t, state0, [0.0, 1.0], fermion_loss([1.0] * 3))
     with pytest.raises(TypeError, match="H must be"):
         steadystate([H], c_ops)
