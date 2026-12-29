@@ -16,6 +16,8 @@ diagonalization.
 
 - **Models**: the XY / transverse-field Ising chain, the long-range Kitaev
   chain, and any quadratic Hamiltonian through `FermionicHamiltonian(A, B)`.
+- **States**: `GaussianState`, pure or mixed: ground and thermal states, reduced
+  states, purity, overlap and time evolution.
 - **Observables**: energy, magnetization, ZZ and XX correlations, entanglement
   entropy.
 - **Dynamics**: sudden quenches evaluated directly at any time, and slow ramps.

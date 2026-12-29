@@ -10,6 +10,16 @@
 
 ::: freefermions.ground_state_energy_and_parity
 
+::: freefermions.GaussianState
+
+::: freefermions.expect
+
+::: freefermions.correlators.xx
+
+::: freefermions.correlators.zz
+
+::: freefermions.correlators.magnetization_z
+
 ::: freefermions.CorrelationFunctions
 
 ::: freefermions.SuddenQuench

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added
+
+- `GaussianState`: a fermionic Gaussian state, pure or mixed, described by the
+  covariance matrix of its Majorana operators. It is built with `ground`,
+  `thermal` (also at zero temperature, `beta=np.inf`), `from_correlations`,
+  `from_covariance` or `random`, and it has the data `L`, `covariance`, `G`,
+  `F`, `is_pure`, `parity_expectation`, `purity()` and `overlap(other)`. The
+  methods `ptrace(sel)`, the partial trace of the fermions, and `evolve(H, t)`
+  return a new state: a state cannot be modified.
+- `expect(H, state)`, the expectation value of a quadratic Hamiltonian, and
+  `xx(state)`, `zz(state)` and `magnetization_z(state)` in
+  `freefermions.correlators`. `xx` and `zz` return the matrix, or one element
+  with `xx(state, i, j)`.
+- The theory pages derive the covariance matrices of the thermal states and of
+  the reduced states, its relation with the parity, the purity and the
+  overlap, and its evolution in time.
+
 ### Changed
 
 - The theory page derives the formulas it states, in the conventions of the

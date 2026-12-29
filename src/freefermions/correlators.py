@@ -9,7 +9,12 @@ transformation matrices, including:
 
 The XX correlator is computed using the Pfaffian method, which properly
 accounts for the Jordan-Wigner string.
+
+The functions `xx`, `zz`, `magnetization_z` and `expect` act on a GaussianState,
+pure or mixed.
 """
+
+import operator
 
 import numpy as np
 
@@ -23,6 +28,7 @@ from ._kernels import (
     pfaffian,
 )
 from .core import FermionicHamiltonian
+from .states import GaussianState, _check_same_size
 
 
 class CorrelationFunctions:
@@ -361,3 +367,176 @@ class CorrelationFunctions:
         pairing = 2 * np.einsum("ij,ij->", H.B, self.F.conj())
 
         return float(np.real(hopping + pairing))
+
+
+# ---------- Functions of a Gaussian state ----------
+def _site_pair(state: GaussianState, i: int | None, j: int | None) -> tuple[int, int] | None:
+    """The two sites as integers i <= j, or None if none is given."""
+    if i is None and j is None:
+        return None
+    if i is None or j is None:
+        raise ValueError("give both i and j for one element, or neither for the matrix")
+    i, j = sorted((operator.index(i), operator.index(j)))
+    if i < 0 or j >= state.L:
+        raise ValueError(f"the sites must be between 0 and {state.L - 1}, got {i} and {j}")
+    return i, j
+
+
+def xx(state: GaussianState, i: int | None = None, j: int | None = None) -> np.ndarray | float:
+    """
+    XX correlations `<sigma^x_i sigma^x_j>` of a Gaussian state, pure or mixed.
+
+    For i < j, by the Jordan-Wigner transformation and Wick's theorem,
+
+        <σ^x_i σ^x_j> = (-i)^(j-i) Pf(Γ_sub) = Pf(M_sub)
+
+    where M_sub is the block of the covariance matrix M with the rows and the columns from
+    2i+1 to 2j, that is the operators (b_i, a_{i+1}, b_{i+1}, ..., a_j), and Γ = iM.
+
+    One element costs O(|i-j|^3) and the matrix O(L^5). The loop over the pairs is compiled and
+    run in parallel when numba is installed.
+
+    Parameters
+    ----------
+    state : GaussianState
+        State of the chain.
+    i, j : int, optional
+        Two sites, in any order.
+
+    Returns
+    -------
+    correlation : np.ndarray or float
+        The L x L matrix with `XX[i, j] = <sigma^x_i sigma^x_j>`, or the element of the two sites
+        if they are given.
+
+    Examples
+    --------
+    >>> from freefermions import GaussianState, XYHamiltonian, correlators
+    >>> state = GaussianState.ground(XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False))
+    >>> correlators.xx(state).shape
+    (8, 8)
+    >>> round(correlators.xx(state, 0, 7), 4)
+    0.7433
+    """
+    pair = _site_pair(state, i, j)
+    if pair is not None:
+        block = slice(2 * pair[0] + 1, 2 * pair[1] + 1)
+        return float(pfaffian(state.covariance[block, block]).real)
+    rows, cols = np.triu_indices(state.L, 1)
+    order = _fixed_permutation(rows.size)
+    # the kernel uses only the antisymmetric part of <γ_m γ_n> = 1 + Γ, which is Γ
+    return _xx_matrix(1j * state.covariance, rows[order], cols[order]).real.copy()
+
+
+def zz(state: GaussianState, i: int | None = None, j: int | None = None) -> np.ndarray | float:
+    """
+    ZZ correlations `<sigma^z_i sigma^z_j>` of a Gaussian state, pure or mixed.
+
+    For i != j, from σ^z = 1 - 2 c†c and Wick's theorem,
+
+        <σ^z_i σ^z_j> = <σ^z_i> <σ^z_j> + 4 (|F_ij|² - |G_ij|²)
+
+    The cost is O(L^2).
+
+    Parameters
+    ----------
+    state : GaussianState
+        State of the chain.
+    i, j : int, optional
+        Two sites, in any order.
+
+    Returns
+    -------
+    correlation : np.ndarray or float
+        The L x L matrix with `ZZ[i, j] = <sigma^z_i sigma^z_j>`, or the element of the two sites
+        if they are given. The disconnected part `<sigma^z_i><sigma^z_j>` is included.
+
+    Examples
+    --------
+    >>> from freefermions import GaussianState, XYHamiltonian, correlators
+    >>> state = GaussianState.thermal(XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False), beta=1.0)
+    >>> correlators.zz(state).shape
+    (8, 8)
+    >>> round(correlators.zz(state, 0, 1), 4)
+    0.1343
+    """
+    pair = _site_pair(state, i, j)
+    mz = magnetization_z(state)
+    ZZ = np.outer(mz, mz) + 4 * (np.abs(state.F) ** 2 - np.abs(state.G) ** 2)
+    np.fill_diagonal(ZZ, 1.0)
+    return ZZ if pair is None else float(ZZ[pair])
+
+
+def magnetization_z(state: GaussianState) -> np.ndarray:
+    """
+    Magnetization `<sigma^z_i> = 1 - 2 <n_i>` of a Gaussian state, pure or mixed.
+
+    It is the element M_{2i, 2i+1} of the covariance matrix. The cost is O(L).
+
+    Parameters
+    ----------
+    state : GaussianState
+        State of the chain.
+
+    Returns
+    -------
+    mz : np.ndarray
+        The L values.
+
+    Examples
+    --------
+    >>> from freefermions import GaussianState, XYHamiltonian, correlators
+    >>> state = GaussianState.ground(XYHamiltonian(4, 1.0, 0.0, 2.0))
+    >>> correlators.magnetization_z(state).round(4)
+    array([0.9224, 0.9224, 0.9224, 0.9224])
+    """
+    return state.covariance[0::2, 1::2].diagonal().copy()
+
+
+def expect(H: FermionicHamiltonian, state: GaussianState) -> float:
+    """
+    Expectation value of a quadratic Hamiltonian in a Gaussian state, pure or mixed.
+
+        <H> = sum_ij A_ij (2 G_ji - δ_ij) + 2 Re sum_ij B_ij F*_ij
+
+    The order of the arguments is that of QuTiP. H can be any quadratic observable, not only
+    the Hamiltonian of the state. It has no constant term: `c†_i c_i` alone is not of this form,
+    since A_ii multiplies c†_i c_i - c_i c†_i = 2 n_i - 1. An occupation comes out up to 1/2, as
+    in the example. The cost is O(L^2).
+
+    Parameters
+    ----------
+    H : FermionicHamiltonian
+        Observable, with the same number of sites as the state.
+    state : GaussianState
+        State of the chain.
+
+    Returns
+    -------
+    value : float
+        The expectation value.
+
+    Examples
+    --------
+    The energy of a ground state:
+
+    >>> import numpy as np
+    >>> from freefermions import FermionicHamiltonian, GaussianState, XYHamiltonian, expect
+    >>> H = XYHamiltonian(4, 1.0, 0.0, 0.5, pbc=False)
+    >>> state = GaussianState.ground(H)
+    >>> abs(expect(H, state) - H.ground_state_energy()) < 1e-12
+    True
+
+    The occupation of the site 2: with A_22 = 1/2 the observable is n_2 - 1/2, and 1/2 must be
+    added to its expectation value:
+
+    >>> A = np.zeros((4, 4))
+    >>> A[2, 2] = 0.5
+    >>> n_2 = FermionicHamiltonian(A, np.zeros((4, 4)))
+    >>> bool(abs(expect(n_2, state) + 0.5 - state.G[2, 2].real) < 1e-12)
+    True
+    """
+    _check_same_size(state, H)
+    hopping = np.sum(H.A * (2 * state.G.T - np.eye(state.L)))
+    pairing = 2 * np.sum(H.B * state.F.conj())
+    return float((hopping + pairing).real)
