@@ -1,13 +1,19 @@
-import matplotlib
-import matplotlib.pyplot as plt
-from matplotlib.colors import to_hex
+import subprocess
+import sys
 
-from freefermions import visualization
+from matplotlib.colors import is_color_like, to_hex
+
+from freefermions.visualization import COLORS, olive
 
 
-def test_use_style_sets_the_colours_and_olive_starts_from_the_background():
-    with matplotlib.rc_context():
-        visualization.use_style()
-        assert plt.rcParams["figure.facecolor"] == visualization.PAPER
-        assert plt.rcParams["text.color"] == visualization.INK
-    assert to_hex(visualization.olive(0.0)).upper() == visualization.PAPER
+def test_the_colors_are_valid_and_the_colormap_starts_from_white():
+    assert all(is_color_like(color) for color in COLORS.values())
+    assert to_hex(olive(0.0)).upper() == "#FFFFFF"
+
+
+def test_the_import_does_not_change_the_defaults_of_matplotlib():
+    code = (
+        "import matplotlib; before = dict(matplotlib.rcParams); "
+        "import freefermions.visualization; assert dict(matplotlib.rcParams) == before"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)

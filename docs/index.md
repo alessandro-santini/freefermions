@@ -12,7 +12,7 @@ freefermions computes ground states, correlation functions, entanglement entropy
 pip install freefermions
 ```
 
-The `fast` extra, `freefermions[fast]`, installs numba, which compiles the XX correlations and the entropy profile.
+Python 3.12 or newer. The XX correlations and the entropies are compiled with numba the first time they are computed, which takes a few seconds; where numba is not available, the same code runs on numpy. See [Performance](https://github.com/alessandro-santini/freefermions#performance) for the timings and the number of threads.
 
 ## Example
 
