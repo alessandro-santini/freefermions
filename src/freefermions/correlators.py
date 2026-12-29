@@ -264,7 +264,8 @@ class CorrelationFunctions:
 
         This computes `<sigma^x_i sigma^x_j>` for all pairs i, j.
         It needs one O(n³) Pfaffian per pair, O(L⁵) in total. The loop over the
-        pairs is compiled and run in parallel when numba is installed.
+        pairs is compiled with numba and runs in parallel; without numba the
+        same loop runs on numpy.
 
         Returns
         -------

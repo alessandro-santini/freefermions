@@ -30,13 +30,6 @@ uv add freefermions
 pip install freefermions
 ```
 
-For large systems add the `fast` extra, which installs numba (see
-[Performance](#performance)):
-
-```bash
-uv add "freefermions[fast]"
-```
-
 ## Quick start
 
 ```python
@@ -89,17 +82,31 @@ print(result["xx"].shape)  # (51, 32, 32)
 
 ## Performance
 
-The XX correlation matrix needs one Pfaffian per pair of sites and dominates the
-cost. With the `fast` extra the Pfaffians are compiled with numba and computed
-in parallel; without it the same code runs on numpy.
+The most expensive quantities are the XX correlation matrix, which needs one
+Pfaffian per pair of sites, and the entropy profile, which needs the eigenvalues
+of one matrix per block. Both loops are compiled with
+[numba](https://numba.pydata.org) and run in parallel. The correlation of a
+single pair and the entropy of a single block are compiled too. Everything else
+is numpy.
 
 | XX matrix | numpy | numba (8 cores) |
 |---|---|---|
 | L = 64 | 0.6 s | 0.03 s |
 | L = 128 | 11.6 s | 0.8 s |
 
-The first call with numba in a new environment compiles the kernels, which takes
-a second or two.
+- **First call**: each of these functions is compiled the first time it is
+  called, which takes up to about three seconds. The compiled code is saved on
+  disk, so later sessions load it in about a tenth of a second.
+- **Threads**: the parallel loops use all the cores. To use fewer, set the
+  environment variable `NUMBA_NUM_THREADS=4` before starting Python, or call
+  `numba.set_num_threads(4)` at any time. On macOS do not call them from several
+  Python threads at once, because numba stops the process: use processes instead.
+- **Without numba** the same code runs on numpy, with the same results within
+  rounding errors. This happens by itself when numba is missing, when it does not
+  load, or when it finds no writable folder for the compiled code
+  (`NUMBA_CACHE_DIR` sets one). `freefermions.correlators.HAVE_NUMBA` tells which
+  version is running. Where numba cannot be installed, use
+  `pip install matplotlib numpy tqdm`, then `pip install --no-deps freefermions`.
 
 ## Examples
 
@@ -116,14 +123,24 @@ uv run python examples/example_ising.py
 ## Development
 
 ```bash
-uv sync               # library, test and lint tools (numpy code path)
+uv sync                     # library, test and lint tools
 uv run pre-commit install   # once: lint and format on every commit
 uv run pytest
 uv run ruff check && uv run ruff format --check
-uv sync --extra fast  # switch to the numba code path, then run pytest again
 ```
 
 The tests compare against exact diagonalization of small chains with QuTiP.
+
+These commands test the code compiled with numba. The numpy version must pass
+the same tests, in an environment without numba:
+
+```bash
+uv sync --no-install-package numba --no-install-package llvmlite
+uv run --no-sync pytest     # without --no-sync, uv installs numba again
+uv sync                     # back to numba
+```
+
+The CI runs both versions on Python 3.12 and 3.14.
 
 Build the documentation:
 

@@ -18,12 +18,14 @@ classifiers = [
 requires-python = ">=3.12"
 dependencies = [
     "matplotlib",
+    "numba",
     "numpy",
+    "scipy",  # not used directly: the kernels compiled by numba need its LAPACK
     "tqdm",
 ]
 
 [project.optional-dependencies]
-fast = ["numba", "scipy"]  # compiled, multithreaded XX correlators and entropy profiles
+fast = []  # numba is now a dependency; kept so that freefermions[fast] still installs
 
 [project.urls]
 Repository = "https://github.com/alessandro-santini/freefermions"

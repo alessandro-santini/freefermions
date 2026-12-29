@@ -4,6 +4,12 @@
 
 ### Changed
 
+- numba and scipy are now dependencies, so `pip install freefermions` gives the
+  compiled and parallel XX correlations and entropies. The installation is
+  larger, about 380 MB instead of 130 MB on macOS, and the first call of these
+  functions takes up to a few seconds to compile them. The extra `fast` is empty
+  and kept, so `freefermions[fast]` still installs. Without numba the same code
+  runs on numpy.
 - The theory page derives the formulas it states, in the conventions of the
   library: the Bogoliubov transformation and the zero modes, the
   Jordan-Wigner identities, the matrices of the XY chain, the boundary bond
@@ -23,6 +29,12 @@
 - The docstrings of the XX correlations and of `SuddenQuench.evolve_to` use the
   notation of the theory pages: Γ is the matrix <γ_m γ_n> without its unit
   diagonal, and the eigenvectors of the post-quench Hamiltonian are R1.
+
+### Fixed
+
+- `import freefermions` failed when numba was installed but its LLVM library did
+  not load, or when no folder was writable for the compiled code, as in some
+  containers. The numpy version is used in these cases.
 
 ## 0.4.3 - 2026-12-28
 
