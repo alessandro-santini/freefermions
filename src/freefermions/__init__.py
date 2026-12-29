@@ -27,7 +27,7 @@ Example:
 
 from importlib.metadata import version as _version
 
-from . import measurement, quantum_info, thermodynamics
+from . import correlators, dynamics, measurement, quantum_info, thermodynamics
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions, expect
 from .dynamics import RampEvolution, SuddenQuench
@@ -51,6 +51,8 @@ __all__ = [
     "RampEvolution",
     "SuddenQuench",
     "XYHamiltonian",
+    "correlators",
+    "dynamics",
     "expect",
     "ground_state_energy_and_parity",
     "measurement",

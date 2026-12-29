@@ -30,6 +30,26 @@ def _check_type(name: str, value: object, expected: type) -> None:
         raise TypeError(f"{name} must be a {expected.__name__}, got {type(value).__name__}")
 
 
+def _site_index(name: str, site: Any) -> int:
+    try:
+        return operator.index(site)
+    except TypeError:
+        raise TypeError(f"the site {site!r} in the argument {name} is not an integer") from None
+
+
+def _site_list(name: str, sel: int | Iterable[int], L: int) -> list[int]:
+    """The sites given in the argument `name`, one or several, in ascending order."""
+    sites = [_site_index(name, site) for site in (sel if isinstance(sel, Iterable) else [sel])]
+    sites.sort()
+    if not sites:
+        raise ValueError(f"{name} must hold at least one site")
+    if sites[0] < 0 or sites[-1] >= L:
+        raise ValueError(f"the sites in {name} must be between 0 and {L - 1}, got {sel}")
+    if len(set(sites)) < len(sites):
+        raise ValueError(f"{name} holds repeated sites: {sel}")
+    return sites
+
+
 def _read_only(array: np.ndarray) -> np.ndarray:
     view = array.view()
     view.flags.writeable = False
@@ -53,7 +73,12 @@ def _majorana_components(vectors: np.ndarray) -> np.ndarray:
 def _covariance_of_modes(U: np.ndarray, V: np.ndarray, polarization: np.ndarray) -> np.ndarray:
     """Covariance matrix of independent quasiparticles with the given values of 1 - 2<n_k>."""
     y = _majorana_components(np.vstack([U, V]))
-    return ((y * polarization) @ y.conj().T).imag
+    M = ((y * polarization) @ y.conj().T).imag
+    if np.all(polarization == 1):
+        # A pure state, for which M^T M = 1. The vectors of the modes of small energy are orthogonal
+        # to the others only up to rounding errors: this step makes the deviation quadratic.
+        M = M + M @ (np.eye(len(M)) - M.T @ M) / 2
+    return M
 
 
 def _rounding(H: FermionicHamiltonian) -> float:
@@ -106,7 +131,7 @@ class GaussianState:
     is_pure : bool
         Whether the state is pure: all the singular values of M are 1 within 1e-10. The rounding
         errors of repeated calls of `evolve` add up, and after some 1e4 of them a pure state may no
-        longer be reported as pure. Computed in O(L^3).
+        longer be reported as pure; with `dynamics.sesolve` it stays pure. Computed in O(L^3).
     parity_expectation : float
         Expectation value of the fermion parity P = prod_i Z_i, equal to the Pfaffian of M. It is
         1 or -1 for a pure state and between them for a mixed one. The argument `parity` of
@@ -519,14 +544,7 @@ class GaussianState:
         >>> state.ptrace([2, 3]).is_pure
         False
         """
-        sites: Iterable[Any] = [sel] if isinstance(sel, int | np.integer) else sel
-        kept = np.array(sorted(operator.index(site) for site in sites), dtype=int)
-        if kept.size == 0:
-            raise ValueError("sel must hold at least one site")
-        if kept[0] < 0 or kept[-1] >= self.L:
-            raise ValueError(f"the sites in sel must be between 0 and {self.L - 1}, got {sel}")
-        if np.any(np.diff(kept) == 0):
-            raise ValueError(f"sel holds repeated sites: {sel}")
+        kept = np.array(_site_list("sel", sel, self.L))
         indices = np.stack([2 * kept, 2 * kept + 1], axis=1).ravel()
         return self._new(self._covariance[np.ix_(indices, indices)])
 
