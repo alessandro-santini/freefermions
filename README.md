@@ -99,8 +99,9 @@ is numpy.
   disk, so later sessions load it in about a tenth of a second.
 - **Threads**: the parallel loops use all the cores. To use fewer, set the
   environment variable `NUMBA_NUM_THREADS=4` before starting Python, or call
-  `numba.set_num_threads(4)` at any time. On macOS do not call them from several
-  Python threads at once, because numba stops the process: use processes instead.
+  `numba.set_num_threads(4)` at any time. If several Python threads call them,
+  they run one at a time. Do not run parallel numba code of your own at the same
+  time in another thread: on macOS numba stops the process.
 - **Without numba** the same code runs on numpy, with the same results within
   rounding errors. This happens by itself when numba is missing, when it does not
   load, or when it finds no writable folder for the compiled code

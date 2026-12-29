@@ -6,6 +6,10 @@ or does not load, the same code runs on numpy.
 Private module: it works on plain arrays and imports nothing from the package.
 """
 
+import functools
+import os
+import threading
+
 import numpy as np
 
 try:
@@ -20,6 +24,29 @@ except (ImportError, OSError, RuntimeError):  # OSError: the LLVM library does n
 
     def njit(*args, **kwargs):
         return lambda f: f
+
+
+# numba can abort the process if two Python threads are in its parallel loops at the same time.
+_parallel_lock = threading.Lock()
+if hasattr(os, "register_at_fork"):  # not on Windows. A forked child must not find it locked.
+    os.register_at_fork(
+        before=_parallel_lock.acquire,
+        after_in_parent=_parallel_lock.release,
+        after_in_child=_parallel_lock.release,
+    )
+
+
+def _one_thread_at_a_time(kernel):
+    """For every kernel with parallel=True: they all share one lock."""
+    if not HAVE_NUMBA:
+        return kernel
+
+    @functools.wraps(kernel)
+    def locked(*args, **kwargs):
+        with _parallel_lock:
+            return kernel(*args, **kwargs)
+
+    return locked
 
 
 def _pfaffian_numpy(A):
@@ -87,6 +114,7 @@ def _fixed_permutation(n):
     return np.random.default_rng(0).permutation(n)
 
 
+@_one_thread_at_a_time
 @njit(parallel=True, cache=True)
 def _xx_matrix(Gamma, rows, cols):
     """
@@ -129,6 +157,7 @@ def _entropy(G, F, ell):
     return -np.sum(occupations * np.log(occupations) + (1 - occupations) * np.log(1 - occupations))
 
 
+@_one_thread_at_a_time
 @njit(parallel=True, cache=True)
 def _entropy_profile(G, F, sizes):
     S = np.empty(sizes.size)

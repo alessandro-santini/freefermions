@@ -35,6 +35,9 @@
 - `import freefermions` failed when numba was installed but its LLVM library did
   not load, or when no folder was writable for the compiled code, as in some
   containers. The numpy version is used in these cases.
+- With numba, the process could stop on macOS when several Python threads
+  computed XX matrices or entropy profiles at the same time. These calls now run
+  one at a time.
 
 ## 0.4.3 - 2026-12-28
 

@@ -48,3 +48,51 @@ def test_import_without_a_writable_cache_folder():
     env = {**os.environ, "NUMBA_CACHE_LOCATOR_CLASSES": "IPythonCacheLocator"}
     code = "from freefermions.correlators import HAVE_NUMBA; assert not HAVE_NUMBA"
     subprocess.run([sys.executable, "-c", code], env=env, check=True)
+
+
+def test_parallel_kernels_from_several_python_threads():
+    # In a subprocess: the threads of numba on macOS abort the process if they are entered twice.
+    code = """
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+from freefermions import CorrelationFunctions, XYHamiltonian
+
+corr = CorrelationFunctions(XYHamiltonian(16, 1.0, 0.3, 0.5, pbc=False))
+with ThreadPoolExecutor(4) as pool:
+    xx = [pool.submit(corr.xx_correlator_matrix) for _ in range(40)]
+    entropy = [pool.submit(corr.entanglement_entropy_profile) for _ in range(40)]
+for futures, serial in (
+    (xx, corr.xx_correlator_matrix()),
+    (entropy, corr.entanglement_entropy_profile()),
+):
+    for future in futures:
+        np.testing.assert_allclose(future.result(), serial, rtol=0, atol=1e-13)
+"""
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="needs os.fork")
+def test_parallel_kernels_after_a_fork_during_a_computation():
+    # Another thread is inside a kernel when the process forks: the child must not wait for it.
+    code = """
+import os, signal, threading
+from freefermions import CorrelationFunctions, XYHamiltonian, _kernels
+
+corr = CorrelationFunctions(XYHamiltonian(8, 1.0, 0.3, 0.5, pbc=False))
+corr.xx_correlator_matrix()
+inside = threading.Event()
+
+def slow_kernel():
+    inside.set()
+    threading.Event().wait(0.5)
+
+threading.Thread(target=_kernels._one_thread_at_a_time(slow_kernel)).start()
+inside.wait()
+pid = os.fork()
+if pid == 0:
+    signal.alarm(10)  # stops the child if it hangs
+    corr.xx_correlator_matrix()
+    os._exit(0)
+assert os.waitpid(pid, 0)[1] == 0
+"""
+    subprocess.run([sys.executable, "-c", code], check=True)
