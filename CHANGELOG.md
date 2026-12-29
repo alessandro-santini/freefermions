@@ -11,6 +11,12 @@
   `F`, `is_pure`, `parity_expectation`, `purity()` and `overlap(other)`. The
   methods `ptrace(sel)`, the partial trace of the fermions, and `evolve(H, t)`
   return a new state: a state cannot be modified.
+- `GaussianSum`: a weighted sum of a few Gaussian operators, for states that are
+  not Gaussian. `GaussianSum.thermal(H_even, H_odd, beta)` is the thermal state
+  of a periodic spin chain, with both parity sectors, and
+  `GaussianSum.mixture(states, probabilities)` a mixture of Gaussian states.
+  `xx`, `zz`, `magnetization_z`, `expect`, `ptrace` and `evolve` accept it, the
+  last one and `expect` also with the pair of Hamiltonians of the two sectors.
 - `expect(oper, state)`, the expectation value of a quadratic observable, and
   `xx(state)`, `zz(state)` and `magnetization_z(state)` in
   `freefermions.correlators`. `xx` and `zz` return the matrix, or one element

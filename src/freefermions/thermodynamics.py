@@ -5,7 +5,7 @@ The functions of (H, beta) describe the thermal state of a quadratic Hamiltonian
 GaussianState.thermal(H, beta). With open boundaries it is also the thermal state of the spin
 chain. With periodic boundaries the spin chain has a different Hamiltonian in each parity sector:
 the functions `projected_*` of (H_even, H_odd, beta) give the same quantities for the states of
-the two sectors together.
+the two sectors together, and GaussianSum.thermal(H_even, H_odd, beta) gives the thermal state.
 
 All the quantities are those of the whole chain, not per site, and the Boltzmann constant is 1.
 """
@@ -245,8 +245,8 @@ def projected_log_partition_function(
     between the two products. The cost is O(L) after the diagonalizations, plus O(L^3) for the
     parity of the vacua, and it is the same for all the functions `projected_*`.
 
-    The thermal state of a periodic spin chain is in general not Gaussian, so that the library does
-    not return it as a `GaussianState`.
+    The thermal state of a periodic spin chain is in general not Gaussian. `GaussianSum.thermal`
+    returns it, with its correlations.
 
     Parameters
     ----------
