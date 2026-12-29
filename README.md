@@ -107,8 +107,11 @@ is numpy.
   calls it. If several Python threads call the loops, they run one at a time. Do
   not run parallel numba code of your own at the same time in another thread: on
   macOS numba stops the process.
-- **Processes**: in a process started with `fork`, as in a `multiprocessing` pool
-  on Linux up to Python 3.13, the loops use one core.
+- **Processes**: each worker of a `multiprocessing` pool started with `fork` uses
+  one core. On Python 3.14 this holds also for `forkserver`, if the main module
+  imports freefermions. A `fork` while another thread compiles numba code, yours
+  included, can leave the new process waiting forever: start the pool before the
+  threads, or use `spawn`.
 - **Without numba** the same code runs on numpy, with the same results within
   rounding errors. This happens by itself when numba is missing or does not load,
   in the second case with a warning. `freefermions.correlators.HAVE_NUMBA` tells

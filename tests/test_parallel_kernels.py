@@ -10,6 +10,8 @@ import sys
 
 import pytest
 
+from freefermions.correlators import HAVE_NUMBA
+
 SETUP = """
 import multiprocessing, os, signal, threading, time
 from concurrent.futures import ThreadPoolExecutor
@@ -50,6 +52,19 @@ needs_fork = pytest.mark.skipif(not hasattr(os, "fork"), reason="needs os.fork")
 
 def run(code):
     subprocess.run([sys.executable, "-W", "ignore", "-c", SETUP + code], check=True, timeout=120)
+
+
+@pytest.mark.skipif(not HAVE_NUMBA, reason="needs numba")
+def test_the_parallel_version_runs_in_a_normal_process():
+    # threading_layer raises an error until a parallel loop has run in the process.
+    code = """
+import numba
+from freefermions import CorrelationFunctions, XYHamiltonian
+
+CorrelationFunctions(XYHamiltonian(8, 1.0, 0.3, 0.5, pbc=False)).xx_correlator_matrix()
+numba.threading_layer()
+"""
+    subprocess.run([sys.executable, "-c", code], check=True, timeout=120)
 
 
 def test_several_python_threads():
