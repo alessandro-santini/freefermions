@@ -8,7 +8,13 @@ import pytest
 import qutip as qt
 from test_states import close, exact_hamiltonian, random_hamiltonian, some_states
 
-from freefermions import CorrelationFunctions, GaussianState, XYHamiltonian
+from freefermions import (
+    CorrelationFunctions,
+    FermionicHamiltonian,
+    GaussianState,
+    XYHamiltonian,
+    thermodynamics,
+)
 from freefermions import quantum_info as qi
 
 ALPHAS = [0, 0.3, 0.5, 0.99, 1, 1.01, 1.7, 2, 30.0, np.inf]
@@ -161,6 +167,22 @@ def test_singular_values_above_1_are_clipped():
     assert close(qi.entropy_vn(state), expected)
     assert close(qi.entropy_renyi(state, 0), np.log(2))
     assert np.isfinite(qi.fidelity(state, GaussianState.random(2, pure=False, rng=0)))
+
+
+@pytest.mark.parametrize("beta", [0, 0.3, 2.0, 50.0, np.inf])
+def test_entropy_of_a_thermal_state_agrees_with_thermodynamics(beta):
+    H = random_hamiltonian(6)
+    # the same quasiparticles, with the lowest energy set to zero
+    U, V = H.U, H.V
+    energies = np.where(H.energies == H.energies.min(), 0.0, H.energies)
+    A = (U * energies) @ U.conj().T - (V.conj() * energies) @ V.T
+    B = (U * energies) @ V.conj().T - (V.conj() * energies) @ U.T
+    zero_mode = FermionicHamiltonian(A, B)
+    for hamiltonian in (H, zero_mode):
+        entropy = qi.entropy_vn(GaussianState.thermal(hamiltonian, beta))
+        assert close(entropy, thermodynamics.entropy(hamiltonian, beta))
+    if beta == np.inf:
+        assert close(entropy, np.log(2))
 
 
 # ---------- Mutual information ----------

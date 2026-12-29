@@ -217,21 +217,21 @@ Four values of $\alpha$ are special:
 - For $\alpha = 2$, $S_2 = -\ln \mathrm{Tr} \, \rho^2$ is minus the logarithm of the [purity](gaussian-states.md#purity).
 - For $\alpha \to \infty$ only the larger of the two probabilities, $p_q$, remains: $S_\infty = -\sum_q \ln p_q$ is minus the logarithm of the largest eigenvalue of $\rho$.
 
-As it is written, the formula loses precision near $\alpha = 1$, where the logarithm and $1 - \alpha$ vanish together. We take $p_q$ out of the logarithm, with $r_q = (1 - p_q) / p_q \le 1$ and $1 + r_q = 1 / p_q$:
+As it is written, the formula loses precision near $\alpha = 1$, where the logarithm and $1 - \alpha$ vanish together. We take $p_q$ out of the logarithm, with $x_q = (1 - p_q) / p_q \le 1$ and $1 + x_q = 1 / p_q$:
 
 $$
 \frac{\ln \left[ p_q^\alpha + (1 - p_q)^\alpha \right]}{1 - \alpha}
-= \frac{\alpha \ln p_q + \ln (1 + r_q^\alpha)}{1 - \alpha}
-= -\ln p_q + \frac{1}{1 - \alpha} \ln \frac{1 + r_q^\alpha}{1 + r_q} .
+= \frac{\alpha \ln p_q + \ln (1 + x_q^\alpha)}{1 - \alpha}
+= -\ln p_q + \frac{1}{1 - \alpha} \ln \frac{1 + x_q^\alpha}{1 + x_q} .
 $$
 
-The argument of the last logarithm is $1 + (r_q^\alpha - r_q) / (1 + r_q) = 1 + (1 - p_q) (r_q^{\alpha - 1} - 1)$, therefore
+The argument of the last logarithm is $1 + (x_q^\alpha - x_q) / (1 + x_q) = 1 + (1 - p_q) (x_q^{\alpha - 1} - 1)$, therefore
 
 $$
-S_\alpha = \sum_q \left\{ -\ln p_q + \frac{1}{1 - \alpha} \ln \left[ 1 + (1 - p_q) \left( e^{(\alpha - 1) \ln r_q} - 1 \right) \right] \right\} .
+S_\alpha = \sum_q \left\{ -\ln p_q + \frac{1}{1 - \alpha} \ln \left[ 1 + (1 - p_q) \left( e^{(\alpha - 1) \ln x_q} - 1 \right) \right] \right\} .
 $$
 
-Both terms are non-negative for every $\alpha$, since $\ln r_q \le 0$ and the sign of the logarithm is that of $1 - \alpha$: there is no cancellation. The library uses this form, with the functions that compute $e^x - 1$ and $\ln (1 + x)$ at small $x$.
+Both terms are non-negative for every $\alpha$, since $\ln x_q \le 0$ and the sign of the logarithm is that of $1 - \alpha$: there is no cancellation. The library uses this form, with `expm1` and `log1p`, which are precise also when their results are small.
 
 For $\alpha < 1$ the entropy is not a smooth function of $M$ at the pure modes. If $p_q = 1$ exactly, an error $\delta$ on $\lambda_q$ gives $1 - p_q = \delta / 2$ and a contribution of about $(\delta / 2)^\alpha / (1 - \alpha)$: for $\delta = 10^{-15}$ and $\alpha = 1/2$ it is $4 \cdot 10^{-8}$, while the von Neumann entropy has the error $2 \cdot 10^{-14}$. For this reason the library takes $p_q = 1$ for $\alpha < 1$ if $\lambda_q > 1 - 10^{-13}$, the same value as for the entanglement spectrum. If such a mode is not pure the error is at most $(5 \cdot 10^{-14})^\alpha / (1 - \alpha)$, that is $4.5 \cdot 10^{-7}$ for $\alpha = 1/2$. The rounding errors of many operations are larger than this value and are not removed: a pure state of $L = 100$ sites evolved 100 times in a sequence has $1 - \lambda_q$ up to $4 \cdot 10^{-13}$, and $S_{1/2} = 2 \cdot 10^{-5}$ instead of 0.
 
