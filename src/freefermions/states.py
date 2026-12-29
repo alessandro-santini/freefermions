@@ -49,6 +49,13 @@ def _real(name: str, value: Any) -> float:
     raise TypeError(f"{name} must be a real number, got {value!r}")
 
 
+def _number_of_sites(L: Any) -> int:
+    L = _integer("L", L)
+    if L < 1:
+        raise ValueError(f"L must be at least 1, got {L}")
+    return L
+
+
 def _site_index(name: str, site: Any, L: int | None = None) -> int:
     """The site given in the argument `name`, checked to be on the chain if L is given."""
     try:
@@ -425,9 +432,7 @@ class GaussianState:
         >>> GaussianState.random(4, pure=False, rng=0).is_pure
         False
         """
-        L = _integer("L", L)
-        if L < 1:
-            raise ValueError(f"L must be at least 1, got {L}")
+        L = _number_of_sites(L)
         generator = np.random.default_rng(rng)
         O, R = np.linalg.qr(generator.normal(size=(2 * L, 2 * L)))
         O = O * np.sign(np.diag(R))  # without the signs the distribution is not uniform

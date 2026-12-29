@@ -179,10 +179,10 @@ The error of $C_V$ at $\beta = 2 / \Delta$, where the two levels give $C_V = 1/\
 
 | $L$ | $\Delta$ | relative error of $C_V$ |
 |---|---|---|
-| 20 | $2.1 \times 10^{-7}$ | $2 \times 10^{-8}$ |
-| 30 | $1.7 \times 10^{-10}$ | $2 \times 10^{-5}$ |
+| 20 | $2.1 \times 10^{-7}$ | $6 \times 10^{-9}$ |
+| 30 | $1.7 \times 10^{-10}$ | $3 \times 10^{-5}$ |
 | 36 | $2.4 \times 10^{-12}$ | $5 \times 10^{-4}$ |
-| 40 | $1.4 \times 10^{-13}$ | $6 \times 10^{-2}$ |
+| 40 | $1.4 \times 10^{-13}$ | $2 \times 10^{-3}$ |
 | 44 | $8.5 \times 10^{-15}$ | 1 |
 
 The error is a few times larger on the sides of the peak. For $L = 44$ the two states are taken as degenerate: the specific heat is 0, and the entropy is $\ln 2$ at any larger $\beta$. The energies and the free energy are always accurate.
