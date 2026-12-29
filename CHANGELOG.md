@@ -15,9 +15,22 @@
   `xx(state)`, `zz(state)` and `magnetization_z(state)` in
   `freefermions.correlators`. `xx` and `zz` return the matrix, or one element
   with `xx(state, i, j)`.
+- `freefermions.thermodynamics`, with `log_partition_function`, `free_energy`,
+  `internal_energy`, `entropy` and `specific_heat` of a quadratic Hamiltonian,
+  functions of `(H, beta)` for any `beta` from 0 to infinity. For periodic spin
+  chains, the same five functions with the prefix `projected_`, of
+  `(H_even, H_odd, beta)`, add the states of the two parity sectors. The formulas are derived in a new theory page.
 - The theory pages derive the covariance matrices of the thermal states and of
   the reduced states, its relation with the parity, the purity and the
   overlap, and its evolution in time.
+- `freefermions.visualization.COLORS`, a dictionary from the name of a color to
+  its hex value, for the curves of a plot.
+
+### Removed
+
+- **Breaking:** `use_style()` and the constants `PAPER`, `INK`, `GREY` and
+  `RULE` of `freefermions.visualization`. The colors for the curves are now in
+  `COLORS`, and the look of the plots is left to matplotlib.
 
 ### Changed
 
@@ -27,6 +40,9 @@
   functions takes up to a few seconds to compile them. The extra `fast` is empty
   and kept, so `freefermions[fast]` still installs. Without numba the same code
   runs on numpy.
+- The colormap `freefermions.visualization.olive` starts from white. The
+  figures of the examples have the standard look of matplotlib, with the data
+  in olive, and the fits and the reference lines in black.
 - The theory page derives the formulas it states, in the conventions of the
   library: the Bogoliubov transformation and the zero modes, the
   Jordan-Wigner identities, the matrices of the XY chain, the boundary bond
