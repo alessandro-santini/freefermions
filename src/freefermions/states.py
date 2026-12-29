@@ -614,8 +614,9 @@ class GaussianState:
         t = _real("t", t)
         if not math.isfinite(t):
             raise ValueError(f"t must be finite, got {t}")
-        y = _majorana_components(H.bdg_eigenvectors)
-        Q = ((y * np.exp(-2j * H.bdg_eigenvalues * t)) @ y.conj().T).real / 2
+        y = _majorana_components(np.vstack([H.U, H.V]))
+        z = y * np.exp(-2j * H.energies * t)
+        Q = z.real @ y.real.T + z.imag @ y.imag.T  # Re(z y†)
         return self._new(Q @ self._covariance @ Q.T)
 
 
