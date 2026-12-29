@@ -23,9 +23,20 @@
 - The theory pages derive the covariance matrices of the thermal states and of
   the reduced states, its relation with the parity, the purity and the
   overlap, and its evolution in time.
+- `freefermions.visualization.COLORS`, a dictionary from the name of a color to
+  its hex value, for the curves of a plot.
+
+### Removed
+
+- **Breaking:** `use_style()` and the constants `PAPER`, `INK`, `GREY` and
+  `RULE` of `freefermions.visualization`. The colors for the curves are now in
+  `COLORS`, and the look of the plots is left to matplotlib.
 
 ### Changed
 
+- The colormap `freefermions.visualization.olive` starts from white. The
+  figures of the examples have the standard look of matplotlib, with the data
+  in olive, and the fits and the reference lines in black.
 - The theory page derives the formulas it states, in the conventions of the
   library: the Bogoliubov transformation and the zero modes, the
   Jordan-Wigner identities, the matrices of the XY chain, the boundary bond
