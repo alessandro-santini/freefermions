@@ -213,3 +213,8 @@ def test_the_symmetry_of_the_matrices_is_checked_in_the_units_of_the_hamiltonian
 def test_vanishing_matrices_are_accepted():
     H = FermionicHamiltonian(np.zeros((3, 3)), np.zeros((3, 3)))
     assert np.array_equal(H.energies, np.zeros(3))
+
+
+def test_an_infinite_element_does_not_hide_the_others():
+    with pytest.raises(ValueError, match="A must be Hermitian"):
+        FermionicHamiltonian(np.array([[np.inf, 1.0], [0.0, 1.0]]), np.zeros((2, 2)))

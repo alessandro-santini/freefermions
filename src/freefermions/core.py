@@ -40,8 +40,8 @@ def _antidiagonal_blocks(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndar
         rest += np.stack([r, s], axis=1) @ np.stack([s, -r])
         reflections[k + 1 :, k] = r
 
-    # The product of all the reflections, in order, is 1 - r S^-1 r^T, where the columns of r are their
-    # vectors and S is the upper triangle of r^T r with 1/2 on the diagonal.
+    # The product of all the reflections, in order, is 1 - r S^-1 r^T, where the columns of r are
+    # their vectors and S is the upper triangle of r^T r with 1/2 on the diagonal.
     S = np.triu(reflections.T @ reflections, 1) + np.eye(n) / 2
     O = np.eye(n) - reflections @ np.linalg.solve(S, reflections.T)
 
@@ -143,7 +143,9 @@ class FermionicHamiltonian:
         """Validate that A is Hermitian and B is antisymmetric."""
         if A.size == 0:
             raise ValueError("A and B must have at least one site")
-        atol = 1e-8 * max(np.abs(A).max(), np.abs(B).max(initial=0))  # the units of H do not matter
+        elements = np.concatenate([A.ravel(), B.ravel()])
+        # relative to the largest element, so that the units of H do not matter
+        atol = 1e-8 * np.abs(elements[np.isfinite(elements)]).max(initial=0)
         if not np.allclose(A, A.conj().T, atol=atol):
             raise ValueError("A must be Hermitian (A = A†)")
         if not np.allclose(B, -B.T, atol=atol):
