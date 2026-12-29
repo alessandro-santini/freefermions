@@ -5,9 +5,9 @@ This module provides factory functions for common spin chain models
 that can be mapped to free fermions via Jordan-Wigner transformation:
 
 - XY chain (transverse-field Ising for Jy = 0): H = -Jx XX - Jy YY - hz Z
-- Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i X_j - hz Z
+- Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i (prod_{i<k<j} Z_k) X_j - hz Z
 
-For periodic boundary conditions, the Jordan-Wigner transformation
+With periodic boundaries the Jordan-Wigner transformation
 introduces a parity-dependent sign in the boundary term. The system
 splits into two parity sectors that should be handled separately.
 """
@@ -29,7 +29,7 @@ def XYHamiltonian(
     pbc: bool = True,
 ) -> FermionicHamiltonian:
     """
-    Create the XY chain Hamiltonian (the transverse-field Ising chain for Jy = 0).
+    XY chain (the transverse-field Ising chain for Jy = 0).
 
         H = -sum_i [Jx_i X_i X_{i+1} + Jy_i Y_i Y_{i+1}] - sum_i hz_i Z_i
 
@@ -44,16 +44,19 @@ def XYHamiltonian(
     L : int
         Number of sites.
     Jx : float or np.ndarray
-        XX coupling strength(s). If array, Jx[i] couples sites i and i+1.
+        XX coupling strength(s). An array has length L, and Jx[i] couples the
+        sites i and i+1. The last entry is the bond between the last and the first
+        site: it must be given also with pbc=False, where it is not used.
     Jy : float or np.ndarray
-        YY coupling strength(s). If array, Jy[i] couples sites i and i+1.
+        YY coupling strength(s), in the same form as Jx.
     hz : float or np.ndarray
         Transverse field strength(s).
     parity : int
         Fermion parity sector (0 = even, 1 = odd).
-        Only affects PBC: determines sign of boundary term.
+        It gives the sign of the bond between the last and the first site, and
+        has no effect with pbc=False.
     pbc : bool
-        If True, use periodic boundary conditions.
+        If True, use periodic boundaries.
 
     Returns
     -------
@@ -62,7 +65,7 @@ def XYHamiltonian(
 
     Notes
     -----
-    For PBC, the boundary term `X_{L-1} X_0` (or `Y_{L-1} Y_0`) involves a
+    With periodic boundaries the term `X_{L-1} X_0` (or `Y_{L-1} Y_0`) involves a
     Jordan-Wigner string across the whole chain: it equals `-P` times the bulk
     form, where `P = prod_i Z_i` is the fermion parity. The parity parameter
     selects the sector: the fermions are antiperiodic for parity=0 (even) and
@@ -72,7 +75,6 @@ def XYHamiltonian(
 
     - `Jx = J, Jy = 0`: Transverse-field Ising model
     - `Jx = Jy = J`: XX model (free fermion hopping)
-    - `Jx = -Jy = J`: XY model in rotating frame
     """
     # Convert scalar parameters to arrays
     if isinstance(Jx, (float, int)):
@@ -138,16 +140,19 @@ def LongRangeKitaevHamiltonian(
     kac_normalize: bool = True,
 ) -> FermionicHamiltonian:
     """
-    Create the long-range Kitaev chain Hamiltonian.
+    Long-range Kitaev chain.
 
-        H = -sum_{i<j} J_{ij} X_i X_j - hz sum_i Z_i
+        H = -sum_{i<j} J_ij X_i (prod_k Z_k) X_j - sum_i hz_i Z_i,    J_ij = J / d_ij^α
 
-    where `J_{ij} = J / |i-j|^α` (with optional Kac normalization).
+    where d_ij is the distance of the two sites and the product is over the sites between i and
+    j, along the shorter path with periodic boundaries. In terms of the fermions each coupling is
+    quadratic,
 
-    After Jordan-Wigner transformation and discarding the string operator
-    (mean-field / free-fermion approximation), for `i < j`:
+        X_i (prod_k Z_k) X_j = (c†_i - c_i)(c†_j + c_j)    (i < j, not across the boundary)
 
-        X_i X_j -> (c†_i - c_i)(c†_j + c_j)
+    and the results are exact for this spin chain. It is the long-range Ising chain
+    `-sum J_ij X_i X_j` with the Jordan-Wigner string between the two sites: the two coincide only
+    for nearest-neighbor couplings. See the theory page on the models.
 
     Parameters
     ----------
@@ -157,18 +162,20 @@ def LongRangeKitaevHamiltonian(
         Transverse field strength(s).
     alpha : float
         Power-law exponent for the long-range coupling.
-        alpha -> infinity recovers nearest-neighbor Ising.
-        alpha = 0 is all-to-all coupling.
+        For alpha -> infinity only nearest neighbors are coupled, and for
+        alpha = 0 all the couplings are equal.
     J : float
         Overall coupling strength.
     parity : int
         Fermion parity sector (0 = even, 1 = odd).
     pbc : bool
-        If True, use periodic boundary conditions.
-        For PBC, distance is minimum of `|i-j|` and `L-|i-j|`.
+        If True, use periodic boundaries. The distance is then the minimum of
+        `|i-j|` and `L-|i-j|`.
     kac_normalize : bool
-        If True, normalize couplings by Kac prescription:
-        `J_{ij} -> J_{ij} / (sum_{j>0} J_{0j})`
+        If True, divide the couplings by the sum of `d_0j^-α` over the sites j > 0
+        (Kac normalization). For large alpha the coupling between neighbors is
+        then J with open boundaries, and J/2 on a ring, where each site has two
+        neighbors: the ring tends to the Ising chain with Jx = J/2.
 
     Returns
     -------
@@ -177,9 +184,6 @@ def LongRangeKitaevHamiltonian(
 
     Notes
     -----
-    Since the string is discarded, the fermionic model coincides with the spin
-    chain only for nearest-neighbour couplings.
-
     The parity sectors arise because the Jordan-Wigner string wrapping around
     the periodic boundary gives a sign depending on total fermion number:
     couplings whose shorter path crosses the boundary are antiperiodic in the
@@ -256,7 +260,7 @@ def parity_sector_hamiltonians(
     model_func: Callable[..., FermionicHamiltonian], *args: Any, **kwargs: Any
 ) -> tuple[FermionicHamiltonian, FermionicHamiltonian]:
     """
-    Get Hamiltonians for both parity sectors.
+    Hamiltonians of both parity sectors.
 
     Parameters
     ----------
@@ -268,9 +272,9 @@ def parity_sector_hamiltonians(
     Returns
     -------
     H_even : FermionicHamiltonian
-        Hamiltonian in even parity sector.
+        Hamiltonian of the even sector.
     H_odd : FermionicHamiltonian
-        Hamiltonian in odd parity sector.
+        Hamiltonian of the odd sector.
     """
     kwargs_even = kwargs.copy()
     kwargs_odd = kwargs.copy()
@@ -295,7 +299,7 @@ def ground_state_energy_and_parity(
     model_func: Callable[..., FermionicHamiltonian], *args: Any, **kwargs: Any
 ) -> tuple[float, float, int]:
     """
-    Find the ground state energy and its parity by checking both sectors.
+    Ground state energy and its parity, from the lowest energies of both sectors.
 
     The Hamiltonian of a sector describes the spin chain only on the states of
     that parity. When its Bogoliubov vacuum has the other parity, the lowest

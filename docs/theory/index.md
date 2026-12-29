@@ -1,6 +1,6 @@
 # Theory
 
-The library computes the ground states and the thermal states of spin chains that map to free fermions, the reduced states of a part of the chain, their spin correlations and entanglement entropy, and the evolution of pure and mixed states, for example after a quench or along a ramp, also with loss and gain of fermions. The states are fermionic Gaussian states, so that every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites. These pages define the quantities and derive the formulas that the library uses.
+The library computes the ground states and the thermal states of spin chains that map to free fermions, the reduced states of a part of the chain, their spin correlations and entanglement entropy, and the evolution of pure and mixed states, for example after a quench or along a ramp. The states are fermionic Gaussian states, so that every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites. These pages define the quantities and derive the formulas that the library uses.
 
 ## Pages
 
@@ -9,8 +9,9 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace.
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
 - [Correlations](correlations.md): Wick's theorem, spin correlations, entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
-- [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, and Hamiltonians that depend on time.
+- [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, Hamiltonians that depend on time, and periodic drives.
 - [Open systems](open-systems.md): the Lindblad equation with loss and gain of fermions, its solution and its steady state, and the decay of a spin.
+- [Measurements](measurements.md): the state after a measurement of the occupation of a site, and the sampling of all the sites.
 
 ## Conventions
 
@@ -89,8 +90,30 @@ The library computes the ground states and the thermal states of spin chains tha
 | $Q(t)$ | propagator on the Majorana operators, real and orthogonal | [Time evolution](time-evolution.md#evolution-of-the-covariance-matrix) |
 | $N(t)$ | generator of $Q(t)$, real and antisymmetric | [Time evolution](time-evolution.md#equation-for-the-majorana-operators) |
 | $N_1$, $N_2$, $\Omega_1$, $\Omega_2$, $r_\pm$ | values of $N(t)$ in a step, exponents of the step, and their coefficients | [Time evolution](time-evolution.md#one-step) |
+| $T$, $\mathcal{U}_T$, $Q_T$ | period of a drive, and the propagators $\mathcal{U}$ and $Q$ of one period | [Time evolution](time-evolution.md#periodic-drives) |
+| $\mu_k$, $\theta_k$ | half the quasienergy of an excitation, and its phase $2 \mu_k T$ in one period | [Time evolution](time-evolution.md#quasienergies) |
+| $\mathcal{V}$, $H_F$ | propagator of the many-body states over one period, and constant Hamiltonian with the same modes | [Time evolution](time-evolution.md#phase-of-the-many-body-states) |
+| $\theta_h$ | angle $2 h t_2$ of the field in an Ising chain driven in two steps | [Time evolution](time-evolution.md#modes-at-0-and-at-pit) |
+| $X_0$, $X_\pi$ | Cayley transforms of $Q_T$ | [Time evolution](time-evolution.md#computing-the-modes) |
 | $L_k$, $u_{kj}$, $v_{kj}$, $l_{km}$ | jump operators, and their components on the $c_j$, on the $c^\dagger_j$ and on the $\gamma_m$ | [Open systems](open-systems.md) |
 | $\mathcal{J}$ | matrix of the jump operators, $\sum_k l_{km} l^*_{kn}$ | [Open systems](open-systems.md#equation-for-the-covariance-matrix) |
 | $X$ | generator of the evolution of $M$ in an open system, $N - 2 \, \mathrm{Re} \, \mathcal{J}$ | [Open systems](open-systems.md#equation-for-the-covariance-matrix) |
 | $Q(t) = e^{Xt}$, $M_0(t)$ | propagator of an open system, no longer orthogonal, and covariance matrix that evolves from $M = 0$ | [Open systems](open-systems.md#solution) |
 | $M_\infty$, $r$ | covariance matrix of the steady state, and smallest decay rate | [Open systems](open-systems.md#steady-state) |
+| $o_i$ | outcome of the measurement of $\sigma^z_i$, 1 or $-1$ | [Measurements](measurements.md) |
+| $\Pi_i$ | projector on the states with $\sigma^z_i = o_i$ | [Measurements](measurements.md#state-after-a-measurement) |
+| $\rho'$, $M'$ | state after a measurement, and its covariance matrix | [Measurements](measurements.md) |
+| $X(u)$ | matrix with the free element $u$ whose Pfaffian gives the averages in $\rho'$ | [Measurements](measurements.md#state-after-a-measurement) |
+| $M_o$ | covariance matrix of the state with all the outcomes $o_0, \dots, o_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |
+
+Some letters have more than one meaning:
+
+- $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi entropy.
+- $\sigma$ with an upper index is a Pauli matrix, and $\sigma_j$ is a singular value of $\mathcal{N}$.
+- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p_q$, with the index of a mode, is a probability too.
+- $s$ is the schedule of a ramp, and an index or an auxiliary variable in the page on the [correlations](correlations.md).
+- $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
+- $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
+- $f$ is the fidelity of two states, and a mode of the environment in the page on the [open systems](open-systems.md#the-state-stays-gaussian).
+- $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and $N(t)$ is the generator of $Q(t)$.
+- $\Gamma$ is $i M$ for the whole chain, and its block for the operators between two sites in the first formula of the [XX correlations](correlations.md#spin-correlations).

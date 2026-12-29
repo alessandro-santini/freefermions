@@ -34,9 +34,13 @@
 
 ::: freefermions.dynamics.Result
 
+::: freefermions.Floquet
+
 ::: freefermions.thermodynamics
 
 ::: freefermions.quantum_info
+
+::: freefermions.measurement
 
 ::: freefermions.CorrelationFunctions
 
