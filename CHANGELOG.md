@@ -32,6 +32,11 @@
   `entropy_renyi`, `entropy_mutual`, `entanglement_spectrum`, `fidelity` (not
   squared, as in QuTiP) and `entropy_profile`, the entropies of the first l
   sites. The entropy of a part of the chain is `entropy_vn(state.ptrace(sites))`.
+- `freefermions.measurement`: `measure_occupation(state, i)` measures the
+  occupation of one site, that is σ^z_i of the spin chain, and returns the
+  outcome, random or forced, and the state after it. `sample_occupations(state,
+  shots)` returns random configurations of all the sites, bit strings in the Z
+  basis.
 - `freefermions.visualization.COLORS`, a dictionary from the name of a color to
   its hex value, for the curves of a plot.
 
