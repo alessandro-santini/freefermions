@@ -1,38 +1,30 @@
 """
-Plot style of the documentation: the colours of alessandrosantini.dev.
+Colors for plots.
 
-`PAPER`, `INK`, `GREY` and `RULE` are the background, the text, the tick labels
-and the grid lines. `olive` is a sequential colormap from the background to a
-dark olive. `use_style` applies them to matplotlib.
+`COLORS` maps the name of a color to its hex value: `olive` is for data,
+`purple` for fits and reference lines, `rust`, `teal` and `darkolive` for
+further curves, `ink` and `gray` for notes. Some of these colors look the same
+in grey scale or to color-blind readers: give the curves of one plot also
+different lines or markers. `olive` is a sequential colormap from white to a
+dark olive, for heat maps.
 """
 
-import matplotlib.pyplot as plt
+from collections.abc import Mapping
+
 from matplotlib.colors import LinearSegmentedColormap
 
-PAPER = "#FBFBF9"
-INK = "#1B1B1B"
-GREY = "#6B6B66"
-RULE = "#E2E1DB"
+__all__ = ["COLORS", "olive"]
+
+COLORS: Mapping[str, str] = {
+    "olive": "#7A8B00",
+    "purple": "#5B63A6",
+    "rust": "#C0643F",
+    "teal": "#4A7484",
+    "darkolive": "#4A5400",
+    "ink": "#1B1B1B",
+    "gray": "#6B6B66",
+}
 
 olive = LinearSegmentedColormap.from_list(
-    "olive", [PAPER, "#DDE3B0", "#B8C46A", "#7A8B00", "#4C5700", "#1F2400"]
+    "olive", ["#FFFFFF", "#DDE3B0", "#B8C46A", "#7A8B00", "#4C5700", "#1F2400"]
 )
-
-
-def use_style() -> None:
-    """Set the matplotlib defaults (`plt.rcParams`) to the colours of this module."""
-    plt.rcParams.update(
-        {
-            "figure.facecolor": PAPER,
-            "axes.facecolor": PAPER,
-            "savefig.facecolor": PAPER,
-            "text.color": INK,
-            "axes.labelcolor": INK,
-            "axes.edgecolor": RULE,
-            "xtick.color": GREY,
-            "ytick.color": GREY,
-            "font.size": 11,
-            "axes.spines.top": False,
-            "axes.spines.right": False,
-        }
-    )

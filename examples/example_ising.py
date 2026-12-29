@@ -20,6 +20,7 @@ from freefermions import (
     XYHamiltonian,
     ground_state_energy_and_parity,
 )
+from freefermions.visualization import COLORS
 
 
 def main():
@@ -94,7 +95,7 @@ def main():
     ax = axes[0, 0]
     distances = np.arange(1, L // 2)
     zz_vs_dist = [ZZ[0, d] for d in distances]
-    ax.plot(distances, zz_vs_dist, "b.-")
+    ax.plot(distances, zz_vs_dist, ".-", color=COLORS["olive"])
     ax.set_xlabel("Distance r")
     ax.set_ylabel(r"$\langle\sigma^z_0 \sigma^z_r\rangle$")
     ax.set_title("ZZ Correlation Function")
@@ -103,7 +104,7 @@ def main():
     # Plot 2: Entanglement entropy profile
     ax = axes[0, 1]
     subsystem_sizes = np.arange(1, L)
-    ax.plot(subsystem_sizes, entropy, "g.-")
+    ax.plot(subsystem_sizes, entropy, ".-", color=COLORS["olive"])
     ax.set_xlabel("Subsystem size l")
     ax.set_ylabel("Entanglement entropy S(l)")
     ax.set_title("Entanglement Entropy Profile")
@@ -111,8 +112,10 @@ def main():
 
     # Plot 3: Energy after quench
     ax = axes[1, 0]
-    ax.plot(times, results["energy"], "b-", linewidth=2)
-    ax.axhline(y=H1.ground_state_energy(), color="r", linestyle="--", label="GS energy of H₁")
+    ax.plot(times, results["energy"], color=COLORS["olive"], linewidth=2)
+    ax.axhline(
+        y=H1.ground_state_energy(), color=COLORS["purple"], linestyle="--", label="GS energy of H₁"
+    )
     ax.set_xlabel("Time t")
     ax.set_ylabel("Energy ⟨H₁⟩")
     ax.set_title("Energy After Quench")
@@ -122,7 +125,7 @@ def main():
     # Plot 4: Magnetization after quench
     ax = axes[1, 1]
     avg_mz = np.mean(results["mz"], axis=1)
-    ax.plot(times, avg_mz, "m-", linewidth=2)
+    ax.plot(times, avg_mz, color=COLORS["olive"], linewidth=2)
     ax.set_xlabel("Time t")
     ax.set_ylabel(r"$\langle\sigma^z\rangle$")
     ax.set_title("Average Magnetization After Quench")
