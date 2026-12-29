@@ -35,6 +35,7 @@ from .states import (
     _check_same_size,
     _check_type,
     _majorana_components,
+    _site_index,
 )
 
 
@@ -752,11 +753,10 @@ def spin_decay(site: int, rate: float) -> _SpinDecay:
     >>> result.final_state.is_pure
     False
     """
-    if not isinstance(site, int | np.integer):
-        raise TypeError(f"site must be an integer, got {site!r}")
+    site = _site_index("site", site)
     if site < 0:
         raise ValueError(f"site cannot be negative, got {site}")
-    return _SpinDecay(int(site), float(_check_rates("rate", rate, 0)))
+    return _SpinDecay(site, float(_check_rates("rate", rate, 0)))
 
 
 def _solve(
