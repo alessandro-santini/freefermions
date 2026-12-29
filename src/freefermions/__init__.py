@@ -7,7 +7,7 @@ correlation functions, entanglement, and time evolution after quenches.
 Modules:
 - core: FermionicHamiltonian, a general quadratic Hamiltonian
 - models: XY (Ising) and long-range Kitaev chains
-- states: GaussianState, a Gaussian state, pure or mixed
+- states: GaussianState, a Gaussian state, pure or mixed, and GaussianSum, a weighted sum of them
 - thermodynamics: partition function, energy, entropy and specific heat
 - correlators: XX and ZZ correlations, entanglement entropy, energy
 - quantum_info: entropies, entanglement spectrum and fidelity of a GaussianState
@@ -39,7 +39,7 @@ from .models import (
     ground_state_energy_and_parity,
     parity_sector_hamiltonians,
 )
-from .states import GaussianState
+from .states import GaussianState, GaussianSum
 
 __version__ = _version("freefermions")
 
@@ -48,6 +48,7 @@ __all__ = [
     "FermionicHamiltonian",
     "Floquet",
     "GaussianState",
+    "GaussianSum",
     "LongRangeKitaevHamiltonian",
     "RampEvolution",
     "SuddenQuench",

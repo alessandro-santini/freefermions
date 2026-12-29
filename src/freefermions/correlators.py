@@ -1,10 +1,12 @@
 """
-Spin correlations and magnetization of Gaussian states, pure and mixed.
+Spin correlations and magnetization of Gaussian states, pure and mixed, and of their sums.
 
-The functions act on a GaussianState. The XX correlations are Pfaffians of blocks of its covariance
+The functions act on a GaussianState or on a GaussianSum. The XX correlations are Pfaffians of blocks of its covariance
 matrix, which include the Jordan-Wigner string. The class CorrelationFunctions holds the
 correlations and the entropies of a pure state given by its Bogoliubov matrices.
 """
+
+from collections.abc import Callable, Iterable
 
 import numpy as np
 
@@ -15,10 +17,20 @@ from ._kernels import (
     _fixed_permutation,
     _pfaffian_numpy,  # noqa: F401  used by the tests
     _xx_matrix,
+    _xx_matrix_with_parity,
     pfaffian,
 )
 from .core import FermionicHamiltonian
-from .states import GaussianState, _check_same_size, _check_type, _site_index
+from .states import (
+    GaussianState,
+    GaussianSum,
+    _check_same_size,
+    _check_type,
+    _pfaffian_cofactors,
+    _sector_pair,
+    _site_index,
+    _type_error,
+)
 
 
 class CorrelationFunctions:
@@ -361,9 +373,16 @@ class CorrelationFunctions:
 
 
 # ---------- Functions of a Gaussian state ----------
-def _site_pair(state: GaussianState, i: int | None, j: int | None) -> tuple[int, int] | None:
+def _check_state(state: GaussianState | GaussianSum) -> None:
+    if not isinstance(state, GaussianSum):
+        _check_type("state", state, GaussianState)
+
+
+def _site_pair(
+    state: GaussianState | GaussianSum, i: int | None, j: int | None
+) -> tuple[int, int] | None:
     """The two sites as integers i <= j, or None if none is given."""
-    _check_type("state", state, GaussianState)
+    _check_state(state)
     if i is None and j is None:
         return None
     if i is None or j is None:
@@ -372,9 +391,66 @@ def _site_pair(state: GaussianState, i: int | None, j: int | None) -> tuple[int,
     return i, j
 
 
-def xx(state: GaussianState, i: int | None = None, j: int | None = None) -> np.ndarray | float:
+# ---------- Functions of a sum ----------
+def _without(M: np.ndarray, indices: Iterable[int]) -> np.ndarray:
+    """The matrix M without these rows and columns."""
+    others = np.delete(np.arange(len(M)), list(indices))
+    return M[np.ix_(others, others)]
+
+
+def _correlation_of_sum(
+    state: GaussianSum,
+    pair: tuple[int, int] | None,
+    correlation: Callable,
+    matrix_with_parity: Callable,
+    indices: Callable,
+) -> np.ndarray | float:
     """
-    XX correlations `<sigma^x_i sigma^x_j>` of a Gaussian state, pure or mixed.
+    XX or ZZ correlations of a sum, the matrix or the element of a pair of sites.
+
+    `correlation` is xx or zz, and `matrix_with_parity` gives the averages with P from the matrix M
+    of a term. For one element these are the Pfaffian of M without the rows and the columns
+    `indices(i, j)`, those of the Majorana operators in the product of the two spin operators.
+    """
+    if pair is None:
+        matrix = state._average(correlation, lambda M: matrix_with_parity(M, state.L))
+        np.fill_diagonal(matrix, 1.0)
+        return matrix
+    i, j = pair
+    if i == j:
+        return 1.0
+    return state._average(
+        lambda rho: correlation(rho, i, j),
+        lambda M: float(pfaffian(_without(M, indices(i, j))).real),
+    )
+
+
+def _xx_with_parity(M: np.ndarray, L: int) -> np.ndarray:
+    """The averages <P σ^x_i σ^x_j> of the first L sites, with 0 on the diagonal."""
+    rows, cols = np.triu_indices(L, 1)
+    order = _fixed_permutation(rows.size)
+    return _xx_matrix_with_parity(M, rows[order], cols[order])[:L, :L]
+
+
+def _zz_with_parity(M: np.ndarray, L: int) -> np.ndarray:
+    """
+    The averages <P σ^z_i σ^z_j> of the first L sites, with 0 on the diagonal.
+
+    For a fixed i they are derivatives of the Pfaffian of M without the site i.
+    """
+    ZZ = np.zeros((L, L))
+    for i in range(L - 1):
+        others = _pfaffian_cofactors(_without(M, [2 * i, 2 * i + 1]))[0::2, 1::2].diagonal()
+        ZZ[i, i + 1 :] = ZZ[i + 1 :, i] = others[i : L - 1]
+    return ZZ
+
+
+# ---------- Correlations and averages ----------
+def xx(
+    state: GaussianState | GaussianSum, i: int | None = None, j: int | None = None
+) -> np.ndarray | float:
+    """
+    XX correlations `<sigma^x_i sigma^x_j>` of a Gaussian state, pure or mixed, or of a sum.
 
     For i < j, by the Jordan-Wigner transformation and Wick's theorem,
 
@@ -386,9 +462,13 @@ def xx(state: GaussianState, i: int | None = None, j: int | None = None) -> np.n
     One element costs O(|i-j|^3) and the matrix O(L^5). The loop over the pairs is compiled
     with numba and runs in parallel; without numba the same loop runs on numpy.
 
+    For a GaussianSum the formula holds for each term. The terms of a thermal state that contain the
+    parity of the chain need the Pfaffian of the other rows and columns of M: one element costs
+    O(L^3), and the matrix several times that of a GaussianState.
+
     Parameters
     ----------
-    state : GaussianState
+    state : GaussianState or GaussianSum
         State of the chain.
     i, j : int, optional
         Two sites, in any order.
@@ -409,6 +489,10 @@ def xx(state: GaussianState, i: int | None = None, j: int | None = None) -> np.n
     0.7433
     """
     pair = _site_pair(state, i, j)
+    if isinstance(state, GaussianSum):
+        return _correlation_of_sum(
+            state, pair, xx, _xx_with_parity, lambda i, j: range(2 * i + 1, 2 * j + 1)
+        )
     if pair is not None:
         block = slice(2 * pair[0] + 1, 2 * pair[1] + 1)
         return float(pfaffian(state.covariance[block, block]).real)
@@ -418,19 +502,23 @@ def xx(state: GaussianState, i: int | None = None, j: int | None = None) -> np.n
     return _xx_matrix(1j * state.covariance, rows[order], cols[order]).real.copy()
 
 
-def zz(state: GaussianState, i: int | None = None, j: int | None = None) -> np.ndarray | float:
+def zz(
+    state: GaussianState | GaussianSum, i: int | None = None, j: int | None = None
+) -> np.ndarray | float:
     """
-    ZZ correlations `<sigma^z_i sigma^z_j>` of a Gaussian state, pure or mixed.
+    ZZ correlations `<sigma^z_i sigma^z_j>` of a Gaussian state, pure or mixed, or of a sum.
 
     For i != j, from σ^z = 1 - 2 c†c and Wick's theorem,
 
         <σ^z_i σ^z_j> = <σ^z_i> <σ^z_j> + 4 (|F_ij|² - |G_ij|²)
 
-    The cost is O(L^2).
+    The cost is O(L^2). For a GaussianSum the formula holds for each term, and the terms of a thermal
+    state that contain the parity of the chain need a Pfaffian: O(L^3) for one element and O(L^4)
+    for the matrix.
 
     Parameters
     ----------
-    state : GaussianState
+    state : GaussianState or GaussianSum
         State of the chain.
     i, j : int, optional
         Two sites, in any order.
@@ -451,21 +539,25 @@ def zz(state: GaussianState, i: int | None = None, j: int | None = None) -> np.n
     0.1343
     """
     pair = _site_pair(state, i, j)
+    if isinstance(state, GaussianSum):
+        return _correlation_of_sum(
+            state, pair, zz, _zz_with_parity, lambda i, j: (2 * i, 2 * i + 1, 2 * j, 2 * j + 1)
+        )
     mz = magnetization_z(state)
     ZZ = np.outer(mz, mz) + 4 * (np.abs(state.F) ** 2 - np.abs(state.G) ** 2)
     np.fill_diagonal(ZZ, 1.0)
     return ZZ if pair is None else float(ZZ[pair])
 
 
-def magnetization_z(state: GaussianState) -> np.ndarray:
+def magnetization_z(state: GaussianState | GaussianSum) -> np.ndarray:
     """
-    Magnetization `<sigma^z_i> = 1 - 2 <n_i>` of a Gaussian state, pure or mixed.
+    Magnetization `<sigma^z_i> = 1 - 2 <n_i>` of a Gaussian state, pure or mixed, or of a sum.
 
     It is the element M_{2i, 2i+1} of the covariance matrix. The cost is O(L).
 
     Parameters
     ----------
-    state : GaussianState
+    state : GaussianState or GaussianSum
         State of the chain.
 
     Returns
@@ -480,13 +572,16 @@ def magnetization_z(state: GaussianState) -> np.ndarray:
     >>> correlators.magnetization_z(state).round(4)
     array([0.9224, 0.9224, 0.9224, 0.9224])
     """
-    _check_type("state", state, GaussianState)
+    _check_state(state)
     return state.covariance[0::2, 1::2].diagonal().copy()
 
 
-def expect(oper: FermionicHamiltonian, state: GaussianState) -> float:
+def expect(
+    oper: FermionicHamiltonian | tuple[FermionicHamiltonian, FermionicHamiltonian],
+    state: GaussianState | GaussianSum,
+) -> float:
     """
-    Expectation value of a quadratic observable in a Gaussian state, pure or mixed.
+    Expectation value of a quadratic observable in a Gaussian state, pure or mixed, or in a sum.
 
         <oper> = sum_ij A_ij (2 G_ji - δ_ij) + 2 Re sum_ij B_ij F*_ij
 
@@ -498,9 +593,12 @@ def expect(oper: FermionicHamiltonian, state: GaussianState) -> float:
 
     Parameters
     ----------
-    oper : FermionicHamiltonian
-        Observable, with the same number of sites as the state.
-    state : GaussianState
+    oper : FermionicHamiltonian, or tuple of two
+        Observable, with the same number of sites as the state. For a GaussianSum it can also be the
+        pair (H_even, H_odd) of `parity_sector_hamiltonians`: the result is then the average of the
+        Hamiltonian of the periodic spin chain, which is H_even on the states with parity P = 1 and
+        H_odd on the others.
+    state : GaussianState or GaussianSum
         State of the chain.
 
     Returns
@@ -528,8 +626,12 @@ def expect(oper: FermionicHamiltonian, state: GaussianState) -> float:
     >>> bool(abs(expect(n_2, state) + 0.5 - state.G[2, 2].real) < 1e-12)
     True
     """
-    _check_type("oper", oper, FermionicHamiltonian)
-    _check_type("state", state, GaussianState)
+    if not isinstance(oper, FermionicHamiltonian):
+        if isinstance(state, GaussianSum):
+            pairs = zip(_sector_pair("oper", oper), state._by_parity(), strict=True)
+            return sum(expect(H, part) for H, part in pairs)
+        raise _type_error("oper", oper, FermionicHamiltonian)
+    _check_state(state)
     _check_same_size(state, oper)
     hopping = np.sum(oper.A * (2 * state.G.T - np.eye(state.L)))
     pairing = 2 * np.sum(oper.B * state.F.conj())
