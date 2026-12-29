@@ -151,7 +151,7 @@ Without jump operators $Q(t)$ is the orthogonal matrix of the closed system. In 
 
 ### Computing the solution
 
-The two matrices $Q$ and $M_0$ can be read from the exponential of $t$ times the $4L \times 4L$ matrix with the blocks $X$, $-4 \, \mathrm{Im} \, \mathcal{J}$, 0 and $-X^T$. This exponential also contains $e^{-X^T t}$, which grows with time while $M(t)$ is bounded: large numbers must cancel, and the digits are lost, as noted in section 6.1 of [1]. Let $\|X\|$ be the largest singular value of $X$. For random matrices with $L = 6$ and rates of order one, the error of $M_0$ is already $5 \cdot 10^{-11}$ when $\|X\| t = 34$.
+The two matrices $Q$ and $M_0$ can be read from the exponential of $t$ times the $4L \times 4L$ matrix with the blocks $X$, $-4 \, \mathrm{Im} \, \mathcal{J}$, 0 and $-X^T$. This exponential also contains $e^{-X^T t}$, which grows with time while $M(t)$ is bounded: large numbers must cancel, and the digits are lost, as noted in section 6.1 of [1]. Let $\|X\|$ be the largest singular value of $X$. For $L = 6$, with $H$ and three jump operators made of random numbers of order one, the error of $M_0$ at $\|X\| t = 34$ can reach $10^{-2}$.
 
 The library uses instead that two evolutions in a row are again of the same form. If the pairs $(Q_1, M_1)$ and $(Q_2, M_2)$ describe the first and the second, together they give
 
@@ -230,7 +230,7 @@ X \, \delta M + \delta M \, X^T = - \left( \delta X \, M_\infty + M_\infty \, \d
 \delta M = \int_0^\infty Q(s) \left( \delta X \, M_\infty + M_\infty \, \delta X^T \right) Q(s)^T \, ds .
 $$
 
-Since $Q(s)$ decreases as $e^{-r s}$ and the singular values of $M_\infty$ are at most 1, $\delta M$ is of the order of $\|\delta X\| / r$. The rounding errors of $X$ are about $10^{-16} \, \|X\|$, so that the steady state is known with an error of about $10^{-16} \, \|X\| / r$. The function gives a warning when this is larger than $10^{-8}$.
+Since $Q(s)$ decreases as $e^{-r s}$ and the singular values of $M_\infty$ are at most 1, $\delta M$ is of the order of $\|\delta X\| / r$. The rounding errors of $X$ are of the order of the machine precision, $2.2 \cdot 10^{-16}$, times $\|X\|$, so that the error of the steady state is of the order of $2.2 \cdot 10^{-16} \, \|X\| / r$, or smaller. The function gives a warning when this number is larger than $10^{-8}$.
 
 ## Loss of a fermion and decay of a spin
 

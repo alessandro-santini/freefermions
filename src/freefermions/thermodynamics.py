@@ -15,7 +15,7 @@ import math
 import numpy as np
 
 from .core import FermionicHamiltonian
-from .states import _check_same_size, _check_type, _rounding, _thermal_modes
+from .states import _check_same_size, _check_type, _real, _rounding, _thermal_modes
 
 # exp(-2x) is exactly zero in double precision for x above this value
 _LARGE = 400.0
@@ -352,7 +352,9 @@ def projected_entropy(
 
     It is computed without the difference of the two large terms of ln(Z) + beta <H>. For beta = inf
     it is the logarithm of the number of lowest states. Two levels whose distance is close to the
-    rounding error may be taken as degenerate, as explained in `projected_specific_heat`.
+    rounding error are taken as degenerate, as explained in `projected_specific_heat`: in a long
+    ordered chain, where the two lowest levels are exponentially close, the result is ln 2 and not
+    0.
 
     Parameters
     ----------
@@ -427,7 +429,7 @@ def _projected_levels(
     _check_type("H_even", H_even, FermionicHamiltonian)
     _check_type("H_odd", H_odd, FermionicHamiltonian)
     _check_same_size(H_even, H_odd)
-    beta = float(beta)
+    beta = _real("beta", beta)
     even, odd = (_sector_levels(H, parity, beta) for parity, H in enumerate((H_even, H_odd)))
     return _join(even, odd, beta, max(_rounding(H_even), _rounding(H_odd)))
 

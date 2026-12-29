@@ -13,23 +13,13 @@ splits into two parity sectors that should be handled separately.
 """
 
 import contextlib
-import operator
 from collections.abc import Callable
 from typing import Any
 
 import numpy as np
 
 from .core import FermionicHamiltonian
-
-
-def _number_of_sites(L: int) -> int:
-    try:
-        L = operator.index(L)
-    except TypeError:
-        raise TypeError(f"L must be an integer, got {L!r}") from None
-    if L < 1:
-        raise ValueError(f"L must be at least 1, got {L}")
-    return L
+from .states import _number_of_sites
 
 
 def _site_values(name: str, value: float | np.ndarray, L: int) -> np.ndarray:

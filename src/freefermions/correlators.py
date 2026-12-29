@@ -1,17 +1,9 @@
 """
-Correlation functions for free fermion systems.
+Spin correlations and magnetization of Gaussian states, pure and mixed.
 
-This module computes various correlation functions from the Bogoliubov
-transformation matrices, including:
-- Fermionic correlators: the normal (G) and anomalous (F) correlation matrices
-- Spin correlators: <σ^x σ^x>, <σ^z σ^z>
-- Entanglement entropy
-
-The XX correlator is computed using the Pfaffian method, which properly
-accounts for the Jordan-Wigner string.
-
-The functions `xx`, `zz`, `magnetization_z` and `expect` act on a GaussianState,
-pure or mixed.
+The functions act on a GaussianState. The XX correlations are Pfaffians of blocks of its covariance
+matrix, which include the Jordan-Wigner string. The class CorrelationFunctions holds the
+correlations and the entropies of a pure state given by its Bogoliubov matrices.
 """
 
 import numpy as np
@@ -376,9 +368,7 @@ def _site_pair(state: GaussianState, i: int | None, j: int | None) -> tuple[int,
         return None
     if i is None or j is None:
         raise ValueError("give both i and j for one element, or neither for the matrix")
-    i, j = sorted((_site_index("i", i), _site_index("j", j)))
-    if i < 0 or j >= state.L:
-        raise ValueError(f"the sites must be between 0 and {state.L - 1}, got {i} and {j}")
+    i, j = sorted((_site_index("i", i, state.L), _site_index("j", j, state.L)))
     return i, j
 
 

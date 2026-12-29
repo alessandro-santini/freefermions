@@ -14,7 +14,7 @@ from collections.abc import Iterable
 import numpy as np
 
 from ._kernels import _entropy_profile, _fixed_permutation
-from .states import GaussianState, _check_same_size, _check_type, _site_list
+from .states import GaussianState, _check_same_size, _check_type, _real, _site_list
 
 # A mode is taken as pure if 1 - λ_q is below this value. The pure states built by GaussianState
 # have 1 - λ_q of about 1e-14 at most, measured for L up to 900. The tolerance of
@@ -150,7 +150,7 @@ def entropy_renyi(state: GaussianState, alpha: float) -> float:
     (1.827, 1.827)
     """
     lam = _mode_values(state)
-    alpha = float(alpha)
+    alpha = _real("alpha", alpha)
     if not alpha >= 0:
         raise ValueError(f"alpha must be between 0 and infinity, got {alpha}")
     return _entropy_of_modes(_with_pure_modes(lam) if alpha < 1 else lam, alpha)

@@ -275,6 +275,10 @@ def test_an_invalid_beta_is_rejected(beta):
 
 def test_wrong_arguments_are_named():
     H = random_hamiltonian(2)
+    for functions, args in ((FUNCTIONS, (H,)), (PROJECTED, (H, H))):
+        for function in functions:
+            with pytest.raises(TypeError, match="beta must be a real number, got 1j"):
+                function(*args, 1j)
     for function in FUNCTIONS:
         with pytest.raises(TypeError, match="H must be a FermionicHamiltonian"):
             function(GaussianState.random(2, rng=0), 1.0)

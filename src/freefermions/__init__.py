@@ -14,6 +14,7 @@ Modules:
 - dynamics: time evolution with sesolve, open systems with mesolve, sudden quenches and ramps
 - floquet: propagator of one period and quasienergies of a periodic drive
 - measurement: measurements of the occupations, and sampling of all the sites
+- visualization: colors for the plots
 
 Example:
     from freefermions import XYHamiltonian, CorrelationFunctions

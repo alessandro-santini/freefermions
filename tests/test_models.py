@@ -193,8 +193,9 @@ def test_wrong_inputs_of_the_models_raise_an_error(model):
     for L in (0, -1):
         with pytest.raises(ValueError, match="L must be at least 1"):
             model(1.0, L)
-    with pytest.raises(TypeError, match="L must be an integer"):
-        model(1.0, 4.0)
+    for L in (4.0, True):
+        with pytest.raises(TypeError, match="L must be an integer"):
+            model(1.0, L)
     for x in (np.nan, np.inf):
         with pytest.raises(ValueError, match=r"(Jx|hz) must be finite"):
             model(x)

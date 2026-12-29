@@ -124,7 +124,12 @@ Some letters have more than one meaning:
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
 - $f$ is the fidelity of two states, and a mode of the environment in the page on the [open systems](open-systems.md#the-state-stays-gaussian). $f_k$ and $g_k$ are singular vectors, and $z$ is an eigenvector, in the section on [computing the modes](hamiltonians.md#computing-the-modes).
-- $r$ is the vector of a reflection in the same section, and the smallest decay rate of an open system.
+- $g$ is a rate in the page on the [open systems](open-systems.md) and a coupling in the [driven Ising chain](time-evolution.md#modes-at-0-and-at-pit). In the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector) $g_k = e^{-2 \beta e_k}$.
+- $r$ is the smallest decay rate of an open system, the vector of a reflection in the section on [computing the modes](hamiltonians.md#computing-the-modes), the number of indices of a set $I$, and the rotation of one site in the [driven Ising chain](time-evolution.md#modes-at-0-and-at-pit). $r_\pm$ and $r_a$ have an index.
+- $T$ is the duration of a ramp or of an evolution, the period of a drive, and a matrix in the section on the [state after a measurement](measurements.md#state-after-a-measurement).
+- $u$ and $v$ are the halves of a vector $w$. $u_{kj}$ and $v_{kj}$ are the components of a jump operator, $u_a$ and $v_a$ the average and the variance of the energy, and in $X(u)$ they are an element and a block.
+- $w$ is an eigenvector of $\mathcal{H}$, of $W$ and, in the section on the [modes that are not damped](open-systems.md#modes-that-are-not-damped), of $X$.
+- $Y$ is the matrix of the averages in [Wick's theorem](correlations.md#wicks-theorem), and $Y_n$ are the terms of the series of $M_0(t)$.
 - $O$ is an orthogonal matrix, and an operator in the page on the [open systems](open-systems.md#equation-for-the-covariance-matrix).
 - $y_k$, with the index of a mode, is a vector, and $y_m$ is an average before a [jump](open-systems.md#state-after-a-jump).
 - $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and $N(t)$ is the generator of $Q(t)$.

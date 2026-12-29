@@ -475,7 +475,9 @@ def test_ptrace_rejects_invalid_sites(sel):
         GaussianState.random(3, rng=0).ptrace(sel)
 
 
-@pytest.mark.parametrize("sel", [[0, 0.5], 0.5, None, "a"])
+@pytest.mark.parametrize(
+    "sel", [[0, 0.5], 0.5, None, "a", True, [True, False], np.array([True, False])]
+)
 def test_ptrace_rejects_sites_that_are_not_integers(sel):
     with pytest.raises(TypeError, match="sel is not an integer"):
         GaussianState.random(3, rng=0).ptrace(sel)
@@ -489,6 +491,10 @@ def test_arguments_of_the_wrong_kind_are_named():
         (lambda: expect(H, corr), "state must be a GaussianState, got CorrelationFunctions"),
         (lambda: state.overlap(H), "other must be a GaussianState"),
         (lambda: state.evolve(state, 1.0), "H must be a FermionicHamiltonian"),
+        (lambda: state.evolve(H, 1j), "t must be a real number, got 1j"),
+        (lambda: state.evolve(H, np.complex128(1j)), "t must be a real number"),
+        (lambda: GaussianState.thermal(H, "1"), "beta must be a real number, got '1'"),
+        (lambda: GaussianState.random(2.0), "L must be an integer, got 2.0"),
         (lambda: GaussianState.thermal(state, 1.0), "H must be a FermionicHamiltonian"),
         (lambda: GaussianState.ground(state), "H must be a FermionicHamiltonian"),
         (lambda: correlators.xx(corr), "state must be a GaussianState"),
@@ -529,9 +535,11 @@ def test_correlators_reject_invalid_sites(function):
         with pytest.raises(ValueError, match="both"):
             function(state, i, j)
     for i, j in ((0, 3), (3, 3), (-1, 1)):
-        with pytest.raises(ValueError, match="between 0 and 2"):
+        with pytest.raises(ValueError, match=r"in the argument [ij] is not between 0 and 2"):
             function(state, i, j)
     with pytest.raises(TypeError, match=r"0\.5 in the argument i "):
         function(state, 0.5, 1)
     with pytest.raises(TypeError, match=r"0\.5 in the argument j "):
         function(state, 1, 0.5)
+    with pytest.raises(TypeError, match=r"True in the argument i "):
+        function(state, True, 0)

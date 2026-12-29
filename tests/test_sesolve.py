@@ -160,15 +160,15 @@ def test_ramp_is_the_limit_of_the_midpoint_steps(schedule):
 
 
 # ---------- Length of the steps ----------
-@pytest.mark.parametrize("atol", [1e-4, 1e-7, 1e-10])
-def test_atol_bounds_the_error_at_the_final_time(atol):
+def test_atol_bounds_the_error_at_the_final_time():
     H, _ = random_drive(4)
     state0 = GaussianState.random(4, rng=1)
     tlist = np.linspace(0.0, 5.0, 4)
     reference = sesolve(H, state0, tlist, args=ARGS, options={"max_step": 2e-3, "atol": 1e-12})
-    state = sesolve(H, state0, tlist, args=ARGS, options={"atol": atol}).final_state
-    error = np.linalg.norm(state.covariance - reference.final_state.covariance, 2)
-    assert 1e-3 * atol < error < 2 * atol
+    for atol in (1e-4, 1e-7, 1e-10):
+        state = sesolve(H, state0, tlist, args=ARGS, options={"atol": atol}).final_state
+        error = np.linalg.norm(state.covariance - reference.final_state.covariance, 2)
+        assert 1e-3 * atol < error < 2 * atol
 
 
 def test_piecewise_constant_protocol_is_exact():

@@ -14,31 +14,23 @@
 
 ::: freefermions.expect
 
-::: freefermions.correlators.xx
+::: freefermions.correlators
+    options:
+      members: [xx, zz, magnetization_z]
 
-::: freefermions.correlators.zz
-
-::: freefermions.correlators.magnetization_z
-
-::: freefermions.dynamics.sesolve
-
-::: freefermions.dynamics.mesolve
-
-::: freefermions.dynamics.steadystate
-
-::: freefermions.dynamics.mcsolve
-
-::: freefermions.dynamics.fermion_loss
-
-::: freefermions.dynamics.fermion_gain
-
-::: freefermions.dynamics.spin_decay
-
-::: freefermions.dynamics.dephasing
-
-::: freefermions.dynamics.Result
-
-::: freefermions.dynamics.McResult
+::: freefermions.dynamics
+    options:
+      members:
+        - Result
+        - McResult
+        - sesolve
+        - mesolve
+        - mcsolve
+        - steadystate
+        - fermion_loss
+        - fermion_gain
+        - spin_decay
+        - dephasing
 
 ::: freefermions.Floquet
 
