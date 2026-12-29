@@ -157,25 +157,25 @@ for any value of the $\varepsilon_k$. The matrix $R$ is therefore unitary, with 
 **Complex $A$ and $B$.** We multiply the second equation by $-i$ and write both of them for the vector $z = (\phi, -i\psi)$:
 
 $$
-i \, \mathcal{T} z = \varepsilon z ,
+i \, \mathcal{X} z = \varepsilon z ,
 \qquad
-\mathcal{T} = \begin{pmatrix} \mathrm{Im}(A + B) & \mathrm{Re}(A - B) \\ -\mathrm{Re}(A + B) & \mathrm{Im}(A - B) \end{pmatrix}.
+\mathcal{X} = \begin{pmatrix} \mathrm{Im}(A + B) & \mathrm{Re}(A - B) \\ -\mathrm{Re}(A + B) & \mathrm{Im}(A - B) \end{pmatrix}.
 $$
 
-The matrix $\mathcal{T}$ is real. It is also antisymmetric, because $\mathrm{Im} \, A$ and $B$ are antisymmetric and $\mathrm{Re} \, A$ is symmetric. An orthogonal matrix $O$ brings it to the form that it has for real $A$ and $B$,
+The matrix $\mathcal{X}$ is real. It is also antisymmetric, because $\mathrm{Im} \, A$ and $B$ are antisymmetric and $\mathrm{Re} \, A$ is symmetric. An orthogonal matrix $O$ brings it to the form that it has for real $A$ and $B$,
 
 $$
-O^T \mathcal{T} O = \begin{pmatrix} 0 & \mathcal{C} \\ -\mathcal{C}^T & 0 \end{pmatrix},
+O^T \mathcal{X} O = \begin{pmatrix} 0 & \mathcal{C} \\ -\mathcal{C}^T & 0 \end{pmatrix},
 $$
 
-with $\mathcal{C}$ real. To find $O$, we take one row of $\mathcal{T}$ at a time, and reflect the space of the indices that follow it so that only the first of the elements after the diagonal remains. The reflections are the matrices $1 - 2 r r^T$ with $r$ a unit vector, and they do not change the rows already treated. At the end the only elements different from zero are those between two consecutive indices, that is between an even and an odd one. With the even indices first and the odd ones after them the matrix has the form above.
+with $\mathcal{C}$ real. To find $O$, we take one row of $\mathcal{X}$ at a time, and reflect the space of the indices that follow it so that only the first of the elements after the diagonal remains. The reflections are the matrices $1 - 2 r r^T$ with $r$ a unit vector, and they do not change the rows already treated. At the end the only elements different from zero are those between two consecutive indices, that is between an even and an odd one. With the even indices first and the odd ones after them the matrix has the form above.
 
 From the singular value decomposition $\mathcal{C} = \sum_k \varepsilon_k \, f_k g_k^T$ we obtain the eigenvectors
 
 $$
 z_k = O \begin{pmatrix} f_k \\ -i g_k \end{pmatrix},
 \qquad
-i \, \mathcal{T} z_k
+i \, \mathcal{X} z_k
 = O \begin{pmatrix} \mathcal{C} g_k \\ -i \, \mathcal{C}^T f_k \end{pmatrix}
 = \varepsilon_k z_k ,
 $$
