@@ -5,6 +5,7 @@ import qutip as qt
 
 from freefermions import (
     CorrelationFunctions,
+    FermionicHamiltonian,
     LongRangeKitaevHamiltonian,
     XYHamiltonian,
     ground_state_energy_and_parity,
@@ -163,3 +164,36 @@ def test_kitaev_with_periodic_boundaries_is_translation_invariant(L, parity):
     shift[0, -1] *= -((-1) ** parity)
     assert np.allclose(shift @ H.A @ shift.T, H.A)
     assert np.allclose(shift @ H.B @ shift.T, H.B)
+
+
+MODELS = {
+    "XY": lambda x, L=4: XYHamiltonian(L, x, x, x),
+    "Kitaev": lambda x, L=4: LongRangeKitaevHamiltonian(L, x, 1.5),
+}
+
+
+@pytest.mark.parametrize("model", MODELS.values(), ids=MODELS.keys())
+def test_every_real_number_is_accepted_as_a_uniform_value(model):
+    reference = model(np.full(4, 2.0))
+    for x in (2, 2.0, np.int64(2), np.uint8(2), np.float32(2), np.array(2), [2, 2, 2, 2]):
+        assert np.array_equal(model(x).bdg_matrix, reference.bdg_matrix)
+
+
+@pytest.mark.parametrize("model", MODELS.values(), ids=MODELS.keys())
+def test_wrong_inputs_of_the_models_raise_an_error(model):
+    for x in (1 + 1j, np.complex64(1), np.full(4, 1 + 1j)):
+        with pytest.raises(TypeError, match="must be real"):
+            model(x)
+    for x in (np.ones(3), np.ones(1), np.ones((4, 1))):
+        with pytest.raises(ValueError, match="one number or L = 4 numbers"):
+            model(x)
+    for L in (0, -1):
+        with pytest.raises(ValueError, match="L must be at least 1"):
+            model(1.0, L)
+    with pytest.raises(TypeError, match="L must be an integer"):
+        model(1.0, 4.0)
+
+
+def test_a_hamiltonian_without_sites_raises_an_error():
+    with pytest.raises(ValueError, match="at least one site"):
+        FermionicHamiltonian(np.zeros((0, 0)), np.zeros((0, 0)))
