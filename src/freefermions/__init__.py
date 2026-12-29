@@ -12,6 +12,7 @@ Modules:
 - correlators: XX and ZZ correlations, entanglement entropy, energy
 - quantum_info: entropies, entanglement spectrum and fidelity of a GaussianState
 - dynamics: time evolution with sesolve, sudden quenches and ramps
+- floquet: propagator of one period and quasienergies of a periodic drive
 
 Example:
     from freefermions import XYHamiltonian, CorrelationFunctions
@@ -29,6 +30,7 @@ from . import quantum_info, thermodynamics
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions, expect
 from .dynamics import RampEvolution, SuddenQuench
+from .floquet import Floquet
 from .models import (
     LongRangeKitaevHamiltonian,
     XYHamiltonian,
@@ -42,6 +44,7 @@ __version__ = _version("freefermions")
 __all__ = [
     "CorrelationFunctions",
     "FermionicHamiltonian",
+    "Floquet",
     "GaussianState",
     "LongRangeKitaevHamiltonian",
     "RampEvolution",

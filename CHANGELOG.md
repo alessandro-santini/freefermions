@@ -23,6 +23,11 @@
   a pure state stays pure for any number of steps. Constant Hamiltonians, and
   those that are constant between the points of `tlist`, have no time-step
   error. The theory page on the time evolution derives the method.
+- `Floquet(H, T)`, for a periodic drive with H in the forms of `sesolve`: the
+  `propagator` of one period, the `quasienergies` of the excitations,
+  `evolve(state, n)`, the state after n periods at a cost that does not depend
+  on n, and `mode_state(filled)`, the state with the chosen modes filled. The
+  modes at 0 and at π/T are built as exact pairs with their holes.
 - `freefermions.thermodynamics`, with `log_partition_function`, `free_energy`,
   `internal_energy`, `entropy` and `specific_heat` of a quadratic Hamiltonian,
   functions of `(H, beta)` for any `beta` from 0 to infinity. For periodic spin
