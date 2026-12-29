@@ -12,7 +12,7 @@ The library computes the ground states of spin chains that map to free fermions,
 
 ## Conventions
 
-- The Hamiltonian is $H = \sum_{ij} A_{ij} (c^\dagger_i c_j - c_j c^\dagger_i) + \sum_{ij} (B_{ij} c^\dagger_i c^\dagger_j + B^*_{ij} c_j c_i)$, with $A$ Hermitian and $B$ antisymmetric. It is equal to $\sum_k \varepsilon_k (2 n_k - 1)$, where $n_k$ is the number of quasiparticles in the mode $k$: one excitation costs $2 \varepsilon_k$, and the attribute `energies` holds $\varepsilon_k$.
+- The Hamiltonian is $H = \sum_{ij} A_{ij} (c^\dagger_i c_j - c_j c^\dagger_i)$ $+ \sum_{ij} (B_{ij} c^\dagger_i c^\dagger_j + B^*_{ij} c_j c_i)$, with $A$ Hermitian and $B$ antisymmetric. It is equal to $\sum_k \varepsilon_k (2 n_k - 1)$, where $n_k$ is the number of quasiparticles in the mode $k$: one excitation costs $2 \varepsilon_k$, and the attribute `energies` holds $\varepsilon_k$.
 - Spins and fermions are related by $c_i = (\prod_{k<i} \sigma^z_k) \, \sigma^+_i$ and $\sigma^z_i = 1 - 2 c^\dagger_i c_i$: a spin down is a fermion.
 - The parity is $P = \prod_i \sigma^z_i$. The argument `parity` is 0 for the even sector, $P = 1$, and 1 for the odd sector, $P = -1$. With periodic boundaries the Hamiltonian depends on the parity.
 - The correlation matrices are $G_{ij} = \langle c^\dagger_j c_i \rangle$ and $F_{ij} = \langle c_j c_i \rangle$, in this order of the indices.
