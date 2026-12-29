@@ -2,12 +2,6 @@
 """
 Example: Small System Analysis with QuTiP Verification
 
-Demonstrates:
-1. Comparison with exact diagonalization (QuTiP)
-2. Both parity sectors
-3. Excited states analysis
-4. Correlation functions verification
-
 Run with: uv run --group examples python examples/example_small_system.py
 """
 
@@ -47,9 +41,7 @@ def build_qutip_ising(L, Jx, hz, pbc=True):
 
 
 def main():
-    print("=" * 60)
     print("Small System Analysis: Free Fermions vs Exact Diagonalization")
-    print("=" * 60)
 
     L = 6  # Small system for exact comparison
     Jx = 1.0
@@ -58,7 +50,7 @@ def main():
     print(f"\nSystem size: L = {L}")
     print(f"Parameters: Jx = {Jx}, hz = {hz}")
 
-    # ============ QuTiP Exact Diagonalization ============
+    # QuTiP Exact Diagonalization
     print("\n--- QuTiP Exact Diagonalization ---")
 
     H_qt = build_qutip_ising(L, Jx, hz, pbc=True)
@@ -72,7 +64,7 @@ def main():
     E0_qt = energies_qt[0]
     psi0 = states_qt[0]
 
-    # ============ Free Fermion Calculation ============
+    # Free Fermion Calculation
     print("\n--- Free Fermion Calculation ---")
 
     # Both parity sectors
@@ -81,15 +73,15 @@ def main():
     E_even = H_even.ground_state_energy()
     E_odd = H_odd.ground_state_energy()
 
-    print(f"Even parity sector ground state: E = {E_even:.6f}")
-    print(f"Odd parity sector ground state: E = {E_odd:.6f}")
+    print(f"Vacuum of the even sector: E = {E_even:.6f}")
+    print(f"Vacuum of the odd sector: E = {E_odd:.6f}")
 
     # Single-particle spectrum
     print("\nSingle-particle energies (even sector):")
     for i, eps in enumerate(H_even.energies[:5]):
         print(f"  ε_{i} = {eps:.6f}")
 
-    # ============ Comparison ============
+    # Comparison
     print("\n--- Comparison ---")
 
     E0_ff, _, gs_parity = ground_state_energy_and_parity(XYHamiltonian, L, Jx, 0, hz, pbc=True)
@@ -126,10 +118,9 @@ def main():
     for j in range(min(3, L)):  # Only show first few
         xx_qt = qt.expect(spin_op(sx, 0) * spin_op(sx, j), psi0)
         xx_ff = corr.xx_correlator(0, j).real
-        status = "✓" if abs(xx_qt - xx_ff) < 0.01 else "~"
-        print(f"  {j} | {xx_qt:7.4f} | {xx_ff:11.4f} | {abs(xx_qt - xx_ff):.2e} {status}")
+        print(f"  {j} | {xx_qt:7.4f} | {xx_ff:11.4f} | {abs(xx_qt - xx_ff):.2e}")
 
-    # ============ Excited States Analysis ============
+    # Excited States Analysis
     print("\n--- Excited States (Parity Sectors) ---")
 
     print("\nThe many-body spectrum can be built from single-particle energies:")
@@ -138,7 +129,7 @@ def main():
     # Build some excited state energies from single-particle spectrum
     eps_even = H_even.energies
 
-    print("\nEven sector excitations (ε_k):")
+    print("\nEven sector, energies ε_k (one excitation costs 2 ε_k):")
     for k in range(min(4, len(eps_even))):
         print(f"  ε_{k} = {eps_even[k]:.6f}")
 
@@ -147,13 +138,13 @@ def main():
     print(f"  GS: E = {E0_ff:.6f} (parity {gs_parity})")
     # A state of the even sector holds an even number of quasiparticles
     print(f"  Even sector, two quasiparticles: E = {E_even + 2 * (eps_even[0] + eps_even[1]):.6f}")
-    print(f"  Odd sector GS: E = {E_odd:.6f}")
+    print(f"  Vacuum of the odd sector: E = {E_odd:.6f}")
 
     print("\nQuTiP many-body spectrum (first 6):")
     for i in range(min(6, len(energies_qt))):
         print(f"  E_{i} = {energies_qt[i]:.6f}")
 
-    # ============ Phase Transition ============
+    # Phase Transition
     print("\n--- Phase Transition Signature ---")
 
     h_values = np.linspace(0.2, 2.0, 10)
@@ -170,7 +161,7 @@ def main():
         else:
             print(f"  {h:.1f} | {gap:.6f}")
 
-    print("\nGap closes at h = J = 1 (critical point)")
+    print("\nThe two sectors are almost degenerate for h < J and split for h > J")
 
 
 if __name__ == "__main__":

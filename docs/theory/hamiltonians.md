@@ -118,7 +118,7 @@ c_i = \Big( \prod_{k<i} \sigma^z_k \Big) \sigma^+_i ,
 \sigma^z_i = 1 - 2 c^\dagger_i c_i ,
 $$
 
-hence a site with spin down holds one fermion. For neighbouring sites we obtain
+hence a site with spin down holds one fermion. For neighboring sites we obtain
 
 $$
 \sigma^x_i \sigma^x_{i+1} = (c^\dagger_i - c_i)(c^\dagger_{i+1} + c_{i+1}),

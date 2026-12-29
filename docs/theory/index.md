@@ -99,3 +99,13 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\rho'$, $M'$ | state after a measurement, and its covariance matrix | [Measurements](measurements.md) |
 | $X(u)$ | matrix with the free element $u$ whose Pfaffian gives the averages in $\rho'$ | [Measurements](measurements.md#state-after-a-measurement) |
 | $M_o$ | covariance matrix of the state with all the outcomes $o_0, \dots, o_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |
+
+Some letters have more than one meaning:
+
+- $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi entropy.
+- $\sigma$ with an upper index is a Pauli matrix, and $\sigma_j$ is a singular value of $\mathcal{N}$.
+- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p_q$, with the index of a mode, is a probability too.
+- $s$ is the schedule of a ramp, and an index or an auxiliary variable in the page on the [correlations](correlations.md).
+- $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
+- $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and $N(t)$ is the generator of $Q(t)$.
+- $\Gamma$ is $i M$ for the whole chain, and its block for the operators between two sites in the first formula of the [XX correlations](correlations.md#spin-correlations).

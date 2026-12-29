@@ -388,14 +388,11 @@ def projected_specific_heat(
     with its own Hamiltonian, as in `projected_log_partition_function`. It holds for the whole
     chain, and the Boltzmann constant is 1.
 
-    Accuracy at very low temperature: the distance between two levels is known only up to the
-    rounding error of the energies. Two levels closer than 8L times the machine precision times the
-    largest ε_k, which is a few times this error, are taken as degenerate and give no specific heat.
-    If the distance is just above, the peak at a temperature of the order of the distance is not
-    accurate. This is the case of the two ground states of a long ordered chain. In the Ising chain
-    `XYHamiltonian(L, 1.0, 0.0, 0.5)` the relative error of the peak is about 1e-4 for L = 30, where
-    the distance is 1.7e-10, and of the order of 10 % for L = 40, where it is 1.4e-13. From L = 42 the
-    result is 0. At higher temperatures the distance does not matter.
+    At very low temperature the result depends on distances between levels that are known only up
+    to the rounding error of the energies. Two levels closer than 8L times the machine precision
+    times the largest ε_k are taken as degenerate and give no specific heat, and the peak due to
+    two levels just above this distance is not accurate. This is the case of the two ground states
+    of a long ordered chain: see the theory page on the thermodynamics.
 
     Parameters
     ----------

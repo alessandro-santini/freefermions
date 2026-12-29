@@ -2,12 +2,6 @@
 """
 Example: Transverse-Field Ising Model
 
-Demonstrates:
-1. Creating Ising Hamiltonian with periodic boundary conditions
-2. Computing ground state energy and correlations
-3. Entanglement entropy
-4. Quench dynamics
-
 Run with: uv run --group examples python examples/example_ising.py
 """
 
@@ -24,10 +18,8 @@ from freefermions.visualization import COLORS
 
 
 def main():
-    print("=" * 60)
     print("Transverse-Field Ising Model")
     print("H = -J Σ σ^x_i σ^x_{i+1} - h Σ σ^z_i")
-    print("=" * 60)
 
     # System parameters
     L = 64  # Chain length
@@ -68,10 +60,8 @@ def main():
     S_half = corr.entanglement_entropy(L // 2)
     print(f"Half-chain entanglement entropy: S(L/2) = {S_half:.6f}")
 
-    # ============ Quench Dynamics ============
-    print("\n" + "=" * 60)
-    print("Quench Dynamics: h = 10 → h = 1 (paramagnetic → critical)")
-    print("=" * 60)
+    # Quench dynamics
+    print("\nQuench Dynamics: h = 10 → h = 1 (paramagnetic → critical)")
 
     # Initial state: ground state of paramagnetic Hamiltonian
     H0 = XYHamiltonian(L, Jx=J, Jy=0, hz=10.0, parity=0, pbc=True)
@@ -86,9 +76,9 @@ def main():
 
     print(f"Initial energy: {results['energy'][0]:.6f}")
     print(f"Final energy (t=10): {results['energy'][-1]:.6f}")
-    print(f"Target GS energy: {H1.ground_state_energy():.6f}")
+    print(f"Ground state energy of H1: {H1.ground_state_energy():.6f}")
 
-    # ============ Plotting ============
+    # Plots
     _, axes = plt.subplots(2, 2, figsize=(12, 10))
 
     # Plot 1: ZZ correlation vs distance
@@ -113,7 +103,9 @@ def main():
     # Plot 3: Energy after quench
     ax = axes[1, 0]
     ax.plot(times, results["energy"], color=COLORS["olive"], linewidth=2)
-    ax.axhline(y=H1.ground_state_energy(), color="black", linestyle="--", label="GS energy of H₁")
+    ax.axhline(
+        y=H1.ground_state_energy(), color="black", linestyle="--", label="Ground state energy of H₁"
+    )
     ax.set_xlabel("Time t")
     ax.set_ylabel("Energy ⟨H₁⟩")
     ax.set_title("Energy After Quench")

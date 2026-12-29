@@ -78,7 +78,7 @@ The partners evolve in the same way: from $\mathcal{H} \bar{w} = -\overline{\mat
 
 For a constant Hamiltonian $H_1$, whose Bogoliubov-de Gennes matrix we call $\mathcal{H}_1$, the propagator is $\mathcal{U}(t) = e^{-2i \mathcal{H}_1 t}$. With $\mathcal{H}_1 = R E R^\dagger$ we have $\mathcal{U}(t) = R e^{-2iEt} R^\dagger$, which is the formula above, and it does not depend on the choice of the eigenvectors in a degenerate subspace.
 
-In a ramp each step takes the Hamiltonian constant, with its value at the middle of the step, so that each step is unitary. The exact propagator of a step differs from the exponential of $-2i \int \mathcal{H}(t) \, dt$ by terms of order $dt^3$, which contain the commutators of $\mathcal{H}$ at different times, and the value at the middle of the step gives the integral up to terms of order $dt^3$. The error at a fixed final time is therefore of order $dt^2$.
+In a ramp each step takes the Hamiltonian constant, with its value at the middle of the step, so that each step is unitary. The exact propagator of a step differs from the exponential of $-2i \int \mathcal{H}(t) \, dt$ by terms of order $dt^3$, which contain the commutators of $\mathcal{H}$ at different times, and the value at the middle of the step gives the integral up to terms of order $dt^3$: both statements follow from the first two terms of the Magnus expansion, written [below](#one-step) for $N(t)$. The error at a fixed final time is therefore of order $dt^2$.
 
 ## Evolution of the correlations
 
@@ -132,6 +132,21 @@ N(t) = 2 D^\dagger \left( -2i \, \mathcal{H}(t) \right) D .
 $$
 
 The matrix $N$ is anti-Hermitian, since $\mathcal{H}$ is Hermitian. It is also real: for a constant Hamiltonian $e^{Nt} = 2 D^\dagger e^{-2i\mathcal{H}t} D$ is the real matrix $Q(t)$ [found above](#evolution-of-the-covariance-matrix), and $N$ is its derivative at $t = 0$. Hence $N(t)$ is real and antisymmetric, linear in the matrices $A$ and $B$ of $H(t)$, and the exponential of a combination of its values with real coefficients is a real orthogonal matrix. In terms of $M$ the equation is $dM/dt = [N(t), M]$.
+
+Explicitly, $H = \Psi^\dagger \mathcal{H} \Psi = \gamma^T D^\dagger \mathcal{H} D \, \gamma$, since the $\gamma_m$ are Hermitian, and $D^\dagger \mathcal{H} D = \frac{i}{4} N$. With the elements of $D$ this is
+
+$$
+H = \frac{i}{4} \sum_{mn} \gamma_m N_{mn} \gamma_n ,
+$$
+
+$$
+\begin{aligned}
+N_{2i,2j} &= 2 \, \mathrm{Im} \, (A_{ij} + B_{ij}) , & N_{2i,2j+1} &= 2 \, \mathrm{Re} \, (A_{ij} - B_{ij}) , \\
+N_{2i+1,2j} &= -2 \, \mathrm{Re} \, (A_{ij} + B_{ij}) , & N_{2i+1,2j+1} &= 2 \, \mathrm{Im} \, (A_{ij} - B_{ij}) ,
+\end{aligned}
+$$
+
+and the thermal state $e^{-\beta H} / Z$ is the Gaussian state with $W = i \beta N$.
 
 If $H$ does not depend on time, $Q(t) = e^{N (t - t_0)}$ is computed from the eigenvectors of $\mathcal{H}$ and there is no time step.
 
@@ -197,13 +212,11 @@ $$
 = \| \tilde{Q}_2 - Q_2 \| + \| \tilde{Q}_1 - Q_1 \| .
 $$
 
-A step is accepted if its estimated error is smaller than $\mathtt{atol} \cdot dt / T$. The sum of the errors is then at most `atol`, and that of $M = Q M Q^T$ at most twice as large, because the singular values of $M$ do not exceed 1. The next length is $dt$ times $0.9 \, (\text{tolerance} / \text{error})^{1/4}$, and this factor is kept between 0.2 and 5. No step is longer than the option `max_step`, by default $T/100$, or than the distance from the next point of `tlist`.
+A step is accepted if its estimated error is smaller than $\mathtt{atol} \cdot dt / T$. The sum of the errors is then at most `atol`, and that of $M = Q M Q^T$ at most twice as large, because the singular values of $M$ do not exceed 1. The next length is $dt$ times $0.9 \, (\text{tolerance} / \text{error})^{1/4}$, and this factor is kept between 0.2 and 5. The exponent is $1/4$ and not $1/5$ because the tolerance is itself proportional to $dt$: the ratio of the error to the tolerance scales as $dt^4$. No step is longer than the option `max_step`, by default $T/100$, or than the distance from the next point of `tlist`.
 
-This has three consequences:
+Where $H$ is constant the two results coincide and every step is accepted: if $H$ is constant by pieces and jumps only at points of `tlist`, the evolution is exact for any `atol`. If $H$ jumps at another time, the steps become shorter until the jump is inside a step of negligible length. A jump between one end of a step and the nearest Gauss point would not change any of the values that are used: for this reason $N(t)$ is computed also next to the two ends and compared with the polynomial of third degree through the four Gauss points of the two halves, and a large difference makes the step shorter.
 
-- where $H$ is constant the difference vanishes, and every step is accepted. If $H$ is constant by pieces and jumps only at points of `tlist`, the evolution is exact for any `atol`;
-- if $H$ jumps at another time, the steps become shorter and shorter until the jump is inside a step of negligible length. A jump between one end of a step and the nearest of its Gauss points would not change any of the values that are used. For this reason $N(t)$ is computed also next to the two ends, and compared with the polynomial of third degree through the four Gauss points of the two halves: a difference that is not small makes the step shorter;
-- a pulse that falls between two of the points where $N(t)$ is computed is skipped. In units of the step these points are 0, 0.106, 0.211, 0.394, 0.606, 0.789, 0.894 and 1, and the largest distance between two of them is 0.21. With the default `max_step` only pulses shorter than $0.0021 \, T$ can be skipped. Their beginning and their end should be points of `tlist`, or `max_step` not longer than the pulse.
+A pulse that falls between two of the points where $N(t)$ is computed is not seen. These points are at most $0.21 \, dt$ apart, so that with the default `max_step` only pulses shorter than $0.0021 \, T$ can be missed: put their beginning and their end in `tlist`, or set `max_step` to less than their length.
 
 ### Rounding errors
 
@@ -213,9 +226,9 @@ $$
 Q + \frac{1}{2} Q \, (1 - Q^T Q) .
 $$
 
-If $Q = O \, (1 + S)$, with $O$ orthogonal and $S$ symmetric and small, this matrix is $O \, (1 + S) \left( 1 - S - \frac{1}{2} S^2 \right) = O \left( 1 - \frac{3}{2} S^2 - \frac{1}{2} S^3 \right)$: the deviation becomes quadratic, below the machine precision. This costs two products of matrices, out of more than 30 for one step. A pure state then stays pure for any number of steps. The other rounding errors, which rotate $Q$ and do not change the purity, still add up.
+If $Q = O \, (1 + S)$, with $O$ orthogonal and $S$ symmetric and small, this matrix is $O \, (1 + S) \left( 1 - S - \frac{1}{2} S^2 \right) = O \left( 1 - \frac{3}{2} S^2 - \frac{1}{2} S^3 \right)$: the deviation becomes quadratic, below the machine precision. A pure state then stays pure for any number of steps. The other rounding errors, which rotate $Q$ and do not change the purity, still add up.
 
-The rounding errors limit also the estimate of the error of a step. Those of $N \, dt$, and those of the time $t$ in $N(t)$, are proportional to $dt$, as the largest error accepted in a step: over a very long time, or at a very late one, they would exceed it at any length. An estimate at the level of these errors is therefore taken as zero, and the step is accepted. The final error is then larger than `atol`: with couplings of order one, about $10^{-5}$ for $T = 10^{10}$.
+The rounding errors limit also the estimate of the error of a step. They are proportional to $dt$, as the error accepted in a step, so that where they are the larger of the two no shorter step would help: the step is then accepted. This happens only over very long times, and the final error is then larger than `atol`: with couplings of order one, about $10^{-5}$ for $T = 10^{10}$.
 
 ## Periodic drives
 

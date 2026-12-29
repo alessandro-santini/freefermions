@@ -12,7 +12,7 @@ The Boltzmann constant is 1, so that the temperature is $1/\beta$, and all the q
 
 ### Partition function and free energy
 
-The eigenstates of $H = \sum_k \varepsilon_k (2 n_k - 1)$ are labelled by the occupations $n_k = 0, 1$ of the $L$ modes, which are independent. The trace over them is a product,
+The eigenstates of $H = \sum_k \varepsilon_k (2 n_k - 1)$ are labeled by the occupations $n_k = 0, 1$ of the $L$ modes, which are independent. The trace over them is a product,
 
 $$
 Z = \mathrm{Tr} \, e^{-\beta H}
@@ -122,6 +122,8 @@ $$
 
 In the expansion of the two products the terms with an odd number of factors $g_k$ cancel, and those with an even number are added. The factor in front contains the energy $-\sum_k e_k$ of the lowest state of the sector, which is $E_0$ or $E_0 + 2 \varepsilon_q$, and the other factor is the sum over the states with an even number of excitations with respect to it.
 
+If $p_0 \neq p$ the factor of the mode $q$ is $g_q = e^{2 \beta \varepsilon_q} \ge 1$: this excitation removes the quasiparticle $\eta_q$ and lowers the energy by $2 \varepsilon_q$. It never comes alone, since the number of excitations is even, and $g_q g_k = e^{-2 \beta (\varepsilon_k - \varepsilon_q)} \le 1$ for every other mode $k$, because $q$ is the mode of lowest energy. Every term of the sum is therefore at most 1, and the state without excitations is the lowest of the sector.
+
 ### Adding the modes one at a time
 
 We call $Z_+$ and $Z_-$ the sums of the products of an even and of an odd number of different factors $g_k$, for the modes considered so far. With no modes $Z_+ = 1$ and $Z_- = 0$. A new mode $k$ is either empty or full, and in the second case it changes the parity of the number of excitations:
@@ -165,9 +167,15 @@ $$
 
 ### Degenerate levels
 
-The distance of two levels is known only up to the rounding error of the energies. At very large $\beta$ this error, multiplied by $\beta$, would decide which of two degenerate levels is occupied, and would give a specific heat. Two average energies that differ by less than $8L$ times the machine precision times the largest $\varepsilon_k$ are therefore taken as equal. This is four times the value below which an $\varepsilon_k$ is taken as zero, since the energy of a state is a sum over all the modes.
+The distance of two levels is known only up to the rounding error of the energies. At very large $\beta$ this error, multiplied by $\beta$, would decide which of two degenerate levels is occupied, and would give a specific heat. Two average energies that differ by less than $8L$ times the machine precision times the largest $\varepsilon_k$ are therefore taken as equal.
 
-In the ordered phase of a long chain the lowest energies of the two sectors differ by an amount $\Delta$ that is exponentially small in $L$. The two ground states give a peak of the specific heat at $\beta \Delta$ of order 1, which is accurate only if $\Delta$ is much larger than the rounding error. For the Ising chain with $J = 1$ and $h = 0.5$ the exact $\Delta$ follows from the energies $\varepsilon(k)$ of the [momenta](models.md#momenta-of-the-uniform-chain). The error of $C_V$ at $\beta = 2 / \Delta$, where the two levels give $C_V = 1/\cosh^2 1 = 0.41997$, is
+In the ordered phase of a long chain the lowest energies of the two sectors differ by an amount $\Delta$ that is exponentially small in $L$. The two ground states give a peak of the specific heat at $\beta \Delta$ of order 1, which is accurate only if $\Delta$ is much larger than the rounding error. For the Ising chain with $J = 1$ and $h = 0.5$ and even $L$ the vacuum of each sector belongs to it ([example](models.md#momenta-of-the-uniform-chain)), so that the two lowest energies are $-\sum_k \varepsilon(k)$ over the momenta of each sector and
+
+$$
+\Delta = \sum_{n=0}^{L-1} \left[ \varepsilon \Big( \frac{(2n+1) \pi}{L} \Big) - \varepsilon \Big( \frac{2 n \pi}{L} \Big) \right] .
+$$
+
+The error of $C_V$ at $\beta = 2 / \Delta$, where the two levels give $C_V = 1/\cosh^2 1 = 0.41997$, is
 
 | $L$ | $\Delta$ | relative error of $C_V$ |
 |---|---|---|
@@ -177,7 +185,7 @@ In the ordered phase of a long chain the lowest energies of the two sectors diff
 | 40 | $1.4 \times 10^{-13}$ | $6 \times 10^{-2}$ |
 | 44 | $8.5 \times 10^{-15}$ | 1 |
 
-The error is a few times larger on the sides of the peak, and it depends on the computer. For $L = 44$ the two states are taken as degenerate: the specific heat is 0, and the entropy is $\ln 2$ at any larger $\beta$. The energies and the free energy are always accurate.
+The error is a few times larger on the sides of the peak. For $L = 44$ the two states are taken as degenerate: the specific heat is 0, and the entropy is $\ln 2$ at any larger $\beta$. The energies and the free energy are always accurate.
 
 ### Effect of the projection
 

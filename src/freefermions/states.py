@@ -105,9 +105,8 @@ class GaussianState:
         Anomalous correlation matrix, `F[i, j] = <c_j c_i>`, computed from M in O(L^2).
     is_pure : bool
         Whether the state is pure: all the singular values of M are 1 within 1e-10. The rounding
-        errors add up at every evolution, by about 1e-15 for L = 100 and a few times more for
-        L = 400: after some 1e4 evolutions a pure state may no longer be reported as pure.
-        Computed in O(L^3).
+        errors of repeated calls of `evolve` add up, and after some 1e4 of them a pure state may no
+        longer be reported as pure. Computed in O(L^3).
     parity_expectation : float
         Expectation value of the fermion parity P = prod_i Z_i, equal to the Pfaffian of M. It is
         1 or -1 for a pure state and between them for a mixed one. The argument `parity` of
@@ -204,9 +203,8 @@ class GaussianState:
         If some ε_k vanish it is mixed, with `<n_k> = 1/2` in these modes, and it differs from
         `ground(H)`, which is one of these states. An ε_k below the rounding error of the
         diagonalization, 2L times the machine precision times the largest ε_k, is taken as zero.
-        A larger one is not, however small it is. For L = 50 and a largest ε_k of 1 this threshold
-        is 2e-14: a mode with ε_k = 1e-13 is mixed at beta = 1e10 and empty at beta = 1e15. The
-        threshold grows with L, and from L = 226 the same mode is taken as a zero mode.
+        A larger one is not, however small: its mode is mixed for beta ε_k << 1 and empty for
+        beta ε_k >> 1.
 
         Periodic boundaries: the quadratic Hamiltonian of a parity sector describes the spin chain
         only on the states of that parity, while this state contains both parities. The thermal
@@ -496,8 +494,8 @@ class GaussianState:
         order they have in the chain. The new covariance matrix is the block of M with the
         Majorana operators of these sites, and the cost is that of the copy.
 
-        This is the partial trace of the fermions. For a block of neighbouring sites, anywhere in
-        the chain, it is also the partial trace of the spins. For sites that are not neighbours it
+        This is the partial trace of the fermions. For a block of neighboring sites, anywhere in
+        the chain, it is also the partial trace of the spins. For sites that are not neighbors it
         differs in general from that of the spins, since the spin operators that act on two
         separate sites contain the Jordan-Wigner string of the sites in between.
 
