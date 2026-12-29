@@ -5,10 +5,10 @@ import numpy as np
 import pytest
 
 from freefermions import (
-    CorrelationFunctions,
     FermionicHamiltonian,
     GaussianState,
     XYHamiltonian,
+    expect,
 )
 from freefermions import quantum_info as qi
 
@@ -35,7 +35,7 @@ def test_quasiparticles_are_fermions(H):
 
     modes = np.vstack([H.U, H.V])
     np.testing.assert_allclose(H.bdg_matrix @ modes, modes * H.energies, atol=1e-10)
-    assert CorrelationFunctions(H).energy(H) == pytest.approx(H.ground_state_energy())
+    assert expect(H, GaussianState.ground(H)) == pytest.approx(H.ground_state_energy())
 
 
 def with_phases(H):

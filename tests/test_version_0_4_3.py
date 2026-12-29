@@ -1,4 +1,4 @@
-"""The new interface against the results of version 0.4.3, stored in tests/data/version_0_4_3.npz."""
+"""The results of version 0.4.3, stored in tests/data/version_0_4_3.npz."""
 
 import numpy as np
 from data.version_0_4_3 import DATA, RAMP_STEPS, RAMP_TIME, SIZES, TIMES, hamiltonians, post_quench
@@ -19,7 +19,7 @@ def rows(state):
 
 
 def ramp(H0, H1):
-    """The steps of RampEvolution, each with the Hamiltonian at its middle, as a list for sesolve."""
+    """The ramp of version 0.4.3, whose steps have the Hamiltonian at their middle, for sesolve."""
     dt = RAMP_TIME / RAMP_STEPS
 
     def s(t):
@@ -47,5 +47,5 @@ def test_results_of_version_0_4_3():
         new[f"{name} ramp"] = rows(after_ramp)
     assert set(new) == set(old)
     for key, values in new.items():
-        # the largest difference is 2e-12, on an entropy, and 5e-14 on the other quantities
+        # the largest difference is 2e-12, on an entropy, and 9e-14 on the other quantities
         np.testing.assert_allclose(values, old[key], rtol=0, atol=1e-10, err_msg=key)

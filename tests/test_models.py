@@ -6,13 +6,16 @@ import pytest
 import qutip as qt
 
 from freefermions import (
-    CorrelationFunctions,
     FermionicHamiltonian,
+    GaussianState,
     LongRangeKitaevHamiltonian,
     XYHamiltonian,
+    expect,
     ground_state_energy_and_parity,
     parity_sector_hamiltonians,
 )
+from freefermions.correlators import xx, zz
+from freefermions.quantum_info import entropy_profile
 
 
 @pytest.mark.parametrize("kac_normalize", [True, False])
@@ -93,17 +96,17 @@ def test_correlations_of_the_lowest_state_of_a_sector_match_exact_diagonalizatio
     H = XYHamiltonian(L, Jx, Jy, hz, parity=parity, pbc=True)
     assert H.vacuum_parity() != parity
 
-    corr = CorrelationFunctions(H, parity=parity)
+    state = GaussianState.ground(H, parity=parity)
 
     H_exact = exact.xy_hamiltonian(L, Jx, Jy, hz, pbc=True)
     psi = exact.lowest_state_by_parity(H_exact, L, parity)
     XX_exact, ZZ_exact = exact.correlators(psi, L)
 
-    assert np.isclose(corr.energy(H), qt.expect(H_exact, psi))
-    assert np.allclose(corr.zz_correlator_matrix(), ZZ_exact, atol=1e-10)
-    assert np.allclose(corr.xx_correlator_matrix(), XX_exact, atol=1e-10)
+    assert np.isclose(expect(H, state), qt.expect(H_exact, psi))
+    assert np.allclose(zz(state), ZZ_exact, atol=1e-10)
+    assert np.allclose(xx(state), XX_exact, atol=1e-10)
     assert np.allclose(
-        corr.entanglement_entropy_profile(),
+        entropy_profile(state),
         [exact.entropy(psi, ell) for ell in range(1, L)],
         atol=1e-8,
     )
@@ -112,7 +115,7 @@ def test_correlations_of_the_lowest_state_of_a_sector_match_exact_diagonalizatio
 def test_requesting_the_parity_of_the_vacuum_gives_the_vacuum():
     H = XYHamiltonian(6, 1.0, 0.0, 0.5, parity=0, pbc=True)
     assert H.vacuum_parity() == 0
-    assert np.allclose(CorrelationFunctions(H, parity=0).G, CorrelationFunctions(H).G)
+    assert np.allclose(GaussianState.ground(H, parity=0).G, GaussianState.ground(H).G)
 
 
 @pytest.mark.parametrize("kac_normalize", [True, False])

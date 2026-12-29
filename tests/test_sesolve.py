@@ -1,4 +1,4 @@
-"""sesolve against QuTiP on small chains, and against SuddenQuench and RampEvolution."""
+"""sesolve against QuTiP on small chains."""
 
 import exact
 import numpy as np
@@ -9,9 +9,8 @@ from test_states import close, exact_hamiltonian, random_hamiltonian
 from freefermions import (
     FermionicHamiltonian,
     GaussianState,
-    RampEvolution,
-    SuddenQuench,
     XYHamiltonian,
+    correlators,
     expect,
 )
 from freefermions.dynamics import sesolve
@@ -118,19 +117,32 @@ def test_zero_modes_of_the_state_and_of_the_hamiltonian():
     assert close(state.covariance, exact.covariance(U * rho0 * U.dag(), L), 1e-9)
 
 
-# ---------- Against the classes for quenches and ramps ----------
+# ---------- Quenches and ramps ----------
 @pytest.mark.parametrize("H1_as_list", [False, True])
-def test_constant_hamiltonian_gives_the_sudden_quench(H1_as_list):
-    H0, H1 = random_hamiltonian(6), random_hamiltonian(6, seed=1)
-    tlist = [0.0, 0.7, 30.0]
-    H = [XYHamiltonian(6, 1.0, 0.2, 0.3), H1] if H1_as_list else H1
-    total = FermionicHamiltonian(H[0].A + H1.A, H[0].B + H1.B) if H1_as_list else H1
-    quench = SuddenQuench(H0, total)
-    result = sesolve(H, GaussianState.ground(H0), tlist)
-    for t, state in zip(tlist, result.states, strict=True):
-        corr = quench.evolve_to(t)
-        assert close(state.G, corr.G)
-        assert close(state.F, corr.F)
+def test_sudden_quench_matches_exact_evolution(H1_as_list):
+    L, tlist = 4, [0.0, 0.7, 30.0]
+    H0, H1, H2 = (random_hamiltonian(L, seed) for seed in range(3))
+    H = [H1, H2] if H1_as_list else H1
+    H_exact = exact_hamiltonian(H1) + H1_as_list * exact_hamiltonian(H2)
+    psi0 = exact.lowest_state_by_parity(exact_hamiltonian(H0), L, 1)
+    states = sesolve(H, GaussianState.ground(H0, parity=1), tlist).states
+    for t, state in zip(tlist, states, strict=True):
+        assert close(state.covariance, exact.covariance(exact.evolve(H_exact, psi0, t), L), 1e-11)
+
+
+def test_quench_of_a_ring_from_a_state_with_one_quasiparticle():
+    # In the odd sector at hz > Jx the vacuum is even: the initial state holds one quasiparticle.
+    L, parity, t = 6, 1, 0.7
+    H0 = XYHamiltonian(L, 1.0, 0.0, 1.5, parity=parity)
+    H1 = XYHamiltonian(L, 1.0, 0.3, 0.6, parity=parity)
+    assert H0.vacuum_parity() != parity
+    state = sesolve(H1, GaussianState.ground(H0, parity), [0.0, t]).final_state
+
+    psi0 = exact.lowest_state_by_parity(exact.xy_hamiltonian(L, 1.0, 0.0, 1.5, pbc=True), L, parity)
+    psi = exact.evolve(exact.xy_hamiltonian(L, 1.0, 0.3, 0.6, pbc=True), psi0, t)
+    XX, ZZ = exact.correlators(psi, L)
+    assert close(correlators.xx(state), XX, 1e-10)
+    assert close(correlators.zz(state), ZZ, 1e-10)
 
 
 def test_constant_hamiltonian_counts_the_time_from_the_first_point():
@@ -141,7 +153,8 @@ def test_constant_hamiltonian_counts_the_time_from_the_first_point():
 
 
 @pytest.mark.parametrize("schedule", ["linear", "cosine"])
-def test_ramp_is_the_limit_of_the_midpoint_steps(schedule):
+def test_ramp_is_the_limit_of_steps_with_a_constant_hamiltonian(schedule):
+    # the integrator of version 0.4.3: in each step H has its value at the middle
     L, T = 5, 1.5
     H0, H1 = random_hamiltonian(L), random_hamiltonian(L, seed=1)
 
@@ -153,10 +166,28 @@ def test_ramp_is_the_limit_of_the_midpoint_steps(schedule):
     G = sesolve(H, state0, [0.0, T], options={"atol": 1e-10}).final_state.G
     errors = []
     for steps in (400, 800):
-        ramp = RampEvolution(H0, H1, T, schedule=schedule, parity=1)
-        errors.append(np.abs(ramp.evolve(T / steps, steps).G - G).max())
+        state, dt = state0, T / steps
+        for n in range(steps):
+            x = s((n + 0.5) * dt)
+            middle = FermionicHamiltonian((1 - x) * H0.A + x * H1.A, (1 - x) * H0.B + x * H1.B)
+            state = state.evolve(middle, dt)
+        errors.append(np.abs(state.G - G).max())
     assert errors[1] < 2e-4
     assert 3.9 < errors[0] / errors[1] < 4.1  # order dt^2
+
+
+def test_slow_ramp_follows_the_ground_state():
+    H0 = XYHamiltonian(6, 1.0, 0.0, 2.0, pbc=False)
+    H1 = XYHamiltonian(6, 1.0, 0.0, 1.5, pbc=False)
+
+    def excess_energy(T):
+        H = [[H0, lambda t: 1 - t / T], [H1, lambda t: t / T]]
+        result = sesolve(H, GaussianState.ground(H0), [0.0, T], e_ops=H1)
+        return result.expect[0][-1] - H1.ground_state_energy()
+
+    slow, fast = excess_energy(20.0), excess_energy(1.0)
+    assert 0 <= slow < 1e-4
+    assert fast > 10 * slow
 
 
 # ---------- Length of the steps ----------
