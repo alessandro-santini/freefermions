@@ -113,9 +113,7 @@ def main():
     # Plot 3: Energy after quench
     ax = axes[1, 0]
     ax.plot(times, results["energy"], color=COLORS["olive"], linewidth=2)
-    ax.axhline(
-        y=H1.ground_state_energy(), color=COLORS["purple"], linestyle="--", label="GS energy of H₁"
-    )
+    ax.axhline(y=H1.ground_state_energy(), color="black", linestyle="--", label="GS energy of H₁")
     ax.set_xlabel("Time t")
     ax.set_ylabel("Energy ⟨H₁⟩")
     ax.set_title("Energy After Quench")

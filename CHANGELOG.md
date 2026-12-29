@@ -30,8 +30,8 @@
 ### Changed
 
 - The colormap `freefermions.visualization.olive` starts from white. The
-  figures of the examples have the standard look of matplotlib, and only the
-  curves take their colors from `COLORS`.
+  figures of the examples have the standard look of matplotlib, with the data
+  in olive, and the fits and the reference lines in black.
 - The theory page derives the formulas it states, in the conventions of the
   library: the Bogoliubov transformation and the zero modes, the
   Jordan-Wigner identities, the matrices of the XY chain, the boundary bond

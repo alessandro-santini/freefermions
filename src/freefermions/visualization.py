@@ -2,11 +2,11 @@
 Colors for plots.
 
 `COLORS` maps the name of a color to its hex value: `olive` is for data,
-`purple` for fits and reference lines, `rust`, `teal` and `darkolive` for
-further curves, `ink` and `gray` for notes. Some of these colors look the same
-in grey scale or to color-blind readers: give the curves of one plot also
-different lines or markers. `olive` is a sequential colormap from white to a
-dark olive, for heat maps.
+`purple`, `rust`, `teal` and `darkolive` for further curves, `ink` and `gray`
+for notes. Fits and reference lines are black in the examples. Some of these
+colors look the same in grey scale or to color-blind readers: give the curves
+of one plot also different lines or markers. `olive` is a sequential colormap
+from white to a dark olive, for heat maps.
 """
 
 from collections.abc import Mapping
