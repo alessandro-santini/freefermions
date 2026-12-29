@@ -1,5 +1,6 @@
 site_name: freefermions
 site_url: https://alessandrosantini.dev/freefermions/
+site_description: Ground states, correlations, entanglement entropy and quench dynamics of spin chains that map to free fermions.
 repo_url: https://github.com/alessandro-santini/freefermions
 copyright: <a href="https://alessandrosantini.dev">Alessandro Santini</a>. <a href="https://github.com/alessandro-santini/freefermions/blob/main/LICENSE">MIT License</a>.
 
@@ -17,9 +18,11 @@ nav:
   - Examples:
       - Quench: example/quench_correlations.md
       - Critical ground state: example/critical_ground_state.md
+  - Performance: performance.md
   - API: api.md
 
 theme:
+  custom_dir: overrides
   logo: images/icon.svg
   favicon: images/icon.svg
   palette:

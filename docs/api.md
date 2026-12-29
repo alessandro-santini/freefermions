@@ -20,6 +20,10 @@
 
 ::: freefermions.correlators.magnetization_z
 
+::: freefermions.dynamics.sesolve
+
+::: freefermions.dynamics.Result
+
 ::: freefermions.thermodynamics
 
 ::: freefermions.quantum_info
