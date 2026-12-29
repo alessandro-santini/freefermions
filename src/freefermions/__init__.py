@@ -1,9 +1,9 @@
 """
-freefermions: ground and thermal states, correlations, entanglement, measurements, and closed and
-open dynamics of free-fermion spin chains.
+Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of
+spin chains that map to free fermions.
 
-The Hamiltonians are quadratic in the fermions, and the states are Gaussian: every quantity follows
-from matrices of size L or 2L, where L is the number of sites.
+The states are Gaussian: every quantity follows from matrices of size L or 2L, where L is the number
+of sites.
 
 Modules:
 - core: FermionicHamiltonian, a general quadratic Hamiltonian

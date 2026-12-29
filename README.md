@@ -9,18 +9,26 @@
 
 Documentation: <https://alessandrosantini.dev/freefermions/>
 
-Ground states, correlation functions, entanglement and quench dynamics of spin
-chains that map to free fermions. Everything is computed from L x L matrices,
-so chains of hundreds of sites take seconds instead of the 2^L cost of exact
-diagonalization.
+Ground and thermal states, correlations, entanglement, measurements, and closed
+and open dynamics of spin chains that map to free fermions. The states are
+Gaussian, and everything is computed from matrices of size L or 2L: chains of
+hundreds of sites are possible, while the cost of exact diagonalization grows
+as 2^L.
 
 - **Models**: the XY / transverse-field Ising chain, the long-range Kitaev
   chain, and any quadratic Hamiltonian through `FermionicHamiltonian(A, B)`.
-- **States**: `GaussianState`, pure or mixed: ground and thermal states, reduced
-  states, purity, overlap and time evolution.
-- **Observables**: energy, magnetization, ZZ and XX correlations, entanglement
-  entropy.
-- **Dynamics**: sudden quenches evaluated directly at any time, and slow ramps.
+- **States**: `GaussianState`, pure or mixed: ground, thermal and reduced
+  states, with their purity, parity and overlap.
+- **Thermodynamics**: free energy, internal energy, entropy and specific heat,
+  also for periodic spin chains.
+- **Correlations and entanglement**: XX and ZZ correlations, magnetization,
+  von Neumann and Rényi entropies, mutual information and fidelity.
+- **Dynamics**: quenches, ramps and periodic drives, open systems with loss and
+  gain of fermions, and quantum trajectories with spin decay and dephasing.
+- **Measurements**: of the occupation of a site, and sampling of all the sites.
+
+When QuTiP has the same quantity, its name and the order of its arguments are the
+same here.
 
 ## Install
 
@@ -36,21 +44,26 @@ pip install freefermions
 
 ```python
 import numpy as np
-from freefermions import CorrelationFunctions, XYHamiltonian, SuddenQuench
+from freefermions import GaussianState, XYHamiltonian, correlators, quantum_info
+from freefermions.dynamics import sesolve
 
-# Transverse-field Ising chain with open boundaries
+# Ground state of a transverse-field Ising chain with open boundaries
 H = XYHamiltonian(L=32, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
-print(H.ground_state_energy())
+state = GaussianState.ground(H)  # or GaussianState.thermal(H, beta=2.0)
 
-corr = CorrelationFunctions(H)
-xx = corr.xx_correlator_matrix()  # <X_i X_j>, shape (32, 32)
-zz = corr.zz_correlator_matrix()  # <Z_i Z_j>
-entropy = corr.entanglement_entropy_profile()  # S(l) for l = 1 .. 31, in nats
+xx = correlators.xx(state)  # <X_i X_j>, shape (32, 32)
+zz = correlators.zz(state)  # <Z_i Z_j>
+entropy = quantum_info.entropy_profile(state)  # S(l) for l = 1 .. 31, in nats
 
-# Quench the field from 2.0 to 0.5 and follow the state in time
-quench = SuddenQuench(XYHamiltonian(32, 1.0, 0.0, 2.0, pbc=False), H)
-result = quench.time_series(np.linspace(0, 5, 51), observables=["mz", "entropy", "xx"])
-print(result["xx"].shape)  # (51, 32, 32)
+
+# Quench of the field from 2.0 to 0.5: the magnetization <Z_i> in time
+def mz(t, state):
+    return correlators.magnetization_z(state)
+
+
+H0 = XYHamiltonian(L=32, Jx=1.0, Jy=0.0, hz=2.0, pbc=False)
+result = sesolve(H, GaussianState.ground(H0), np.linspace(0, 5, 51), e_ops=mz)
+print(result.expect[0].shape)  # (51, 32)
 ```
 
 ## AI disclosure
