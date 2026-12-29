@@ -227,9 +227,10 @@ def test_steady_state_of_loss_and_gain_on_every_site():
 
 
 def test_steady_state_where_the_eigenvectors_are_not_a_basis():
-    # two sites with hopping, loss only on the first: the eigenvalues of X coincide at the rate 16
+    # two sites with hopping, loss and gain only on the first: at the total rate 8 the eigenvalues of
+    # X are all equal to -2, with only two eigenvectors
     H = XYHamiltonian(2, 1.0, 1.0, 0.0, pbc=False)
-    c_ops = [*fermion_loss([15.9, 0.0]), *fermion_gain([0.1, 0.0])]
+    c_ops = [*fermion_loss([7.9, 0.0]), *fermion_gain([0.1, 0.0])]
     rho = qt.steadystate(exact_hamiltonian(H), exact_jumps(c_ops, 2))
     assert close(steadystate(H, c_ops).covariance, exact.covariance(rho, 2), 1e-12)
 
