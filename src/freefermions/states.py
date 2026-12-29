@@ -56,6 +56,27 @@ def _covariance_of_modes(U: np.ndarray, V: np.ndarray, polarization: np.ndarray)
     return ((y * polarization) @ y.conj().T).imag
 
 
+def _rounding(H: FermionicHamiltonian) -> float:
+    """Rounding error of the energies of H: those below it are taken as zero."""
+    return 2 * H.L * float(np.finfo(float).eps * H.energies.max())
+
+
+def _thermal_modes(H: FermionicHamiltonian, beta: float) -> tuple[np.ndarray, np.ndarray]:
+    """
+    The energies ε_k, exactly zero for the zero modes, and beta ε_k, which vanishes for them.
+
+    The arguments are checked here. beta can be infinite, and then beta ε_k is 0 or infinity.
+    """
+    _check_type("H", H, FermionicHamiltonian)
+    beta = float(beta)
+    if not beta >= 0:
+        raise ValueError(f"beta must be between 0 and infinity, got {beta}")
+    energies = np.where(H.energies <= _rounding(H), 0.0, H.energies)
+    with np.errstate(over="ignore"):
+        beta_energies = np.multiply(beta, energies, out=np.zeros(H.L), where=energies > 0)
+    return energies, beta_energies
+
+
 class GaussianState:
     """
     Fermionic Gaussian state of L sites, pure or mixed. It cannot be modified.
@@ -217,15 +238,8 @@ class GaussianState:
         >>> round(GaussianState.ground(H).purity(), 6)
         1.0
         """
-        _check_type("H", H, FermionicHamiltonian)
-        beta = float(beta)
-        if not beta >= 0:
-            raise ValueError(f"beta must be between 0 and infinity, got {beta}")
-        rounding = 2 * H.L * np.finfo(float).eps * H.energies.max()
-        energies = np.where(H.energies <= rounding, 0.0, H.energies)
-        with np.errstate(over="ignore"):  # tanh(inf) = 1
-            polarization = np.sign(energies) if math.isinf(beta) else np.tanh(beta * energies)
-        return cls._new(_covariance_of_modes(H.U, H.V, polarization))
+        _, beta_energies = _thermal_modes(H, beta)
+        return cls._new(_covariance_of_modes(H.U, H.V, np.tanh(beta_energies)))
 
     @classmethod
     def from_correlations(cls, G: np.ndarray, F: np.ndarray) -> "GaussianState":
@@ -568,8 +582,10 @@ class GaussianState:
         return self._new(Q @ self._covariance @ Q.T)
 
 
-def _check_same_size(state: GaussianState, other: GaussianState | FermionicHamiltonian) -> None:
-    if other.L != state.L:
+def _check_same_size(
+    first: GaussianState | FermionicHamiltonian, second: GaussianState | FermionicHamiltonian
+) -> None:
+    if first.L != second.L:
         raise ValueError(
-            f"both arguments must have the same number of sites, got {state.L} and {other.L}"
+            f"both arguments must have the same number of sites, got {first.L} and {second.L}"
         )
