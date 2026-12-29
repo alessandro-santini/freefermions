@@ -11,6 +11,7 @@ Modules:
 - thermodynamics: partition function, energy, entropy and specific heat
 - correlators: XX and ZZ correlations, entanglement entropy, energy
 - dynamics: sudden quenches and ramps
+- measurement: measurements of the occupations, and sampling of all the sites
 
 Example:
     from freefermions import XYHamiltonian, CorrelationFunctions
@@ -24,7 +25,7 @@ Example:
 
 from importlib.metadata import version as _version
 
-from . import thermodynamics
+from . import measurement, thermodynamics
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions, expect
 from .dynamics import RampEvolution, SuddenQuench
@@ -48,6 +49,7 @@ __all__ = [
     "XYHamiltonian",
     "expect",
     "ground_state_energy_and_parity",
+    "measurement",
     "parity_sector_hamiltonians",
     "thermodynamics",
 ]

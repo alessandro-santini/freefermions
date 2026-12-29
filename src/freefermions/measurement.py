@@ -110,8 +110,8 @@ def sample_occupations(
     Each row is an independent measurement of all the sites of the state, with the exact joint
     probability. It is obtained by measuring one site after the other, as `measure_occupation`
     does. Only the sites still to measure are updated, and the cost is O(L^3) for each shot. The
-    loop over the sites is compiled when numba is installed: about 1 ms for L = 100 and 60 ms for
-    L = 400 on a laptop. The result for a given seed is the same without numba.
+    loop over the sites is compiled with numba: about 1 ms for L = 100 and 70 ms for L = 400 on a
+    laptop. The result for a given seed is the same without numba.
 
     Parameters
     ----------

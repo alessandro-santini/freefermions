@@ -13,6 +13,7 @@ nav:
       - Thermodynamics: theory/thermodynamics.md
       - Correlations: theory/correlations.md
       - Time evolution: theory/time-evolution.md
+      - Measurements: theory/measurements.md
   - Examples:
       - Quench: example/quench_correlations.md
       - Critical ground state: example/critical_ground_state.md

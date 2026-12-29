@@ -1,6 +1,6 @@
 # Theory
 
-The library computes the ground states and the thermal states of spin chains that map to free fermions, the reduced states of a part of the chain, their spin correlations and entanglement entropy, and the evolution of pure and mixed states, for example after a quench or along a ramp. The states are fermionic Gaussian states, so that every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites. These pages define the quantities and derive the formulas that the library uses.
+The library computes the ground states and the thermal states of spin chains that map to free fermions, the reduced states of a part of the chain, their spin correlations and entanglement entropy, and the evolution of pure and mixed states, for example after a quench or along a ramp. It simulates measurements of the occupations of the sites. The states are fermionic Gaussian states, so that every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites. These pages define the quantities and derive the formulas that the library uses.
 
 ## Pages
 
@@ -10,6 +10,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
 - [Correlations](correlations.md): Wick's theorem, spin correlations and entanglement entropy.
 - [Time evolution](time-evolution.md): quenches and ramps, and the evolution of the covariance matrix of any Gaussian state.
+- [Measurements](measurements.md): the state after a measurement of the occupation of a site, and the sampling of all the sites.
 
 ## Conventions
 
@@ -82,3 +83,8 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\eta_k(t)$, $U(t)$, $V(t)$ | quasiparticles whose vacuum is $\lvert \psi(t) \rangle$, and their matrices | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $\mathcal{U}(t)$ | propagator | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $Q(t)$ | propagator on the Majorana operators, real and orthogonal | [Time evolution](time-evolution.md#evolution-of-the-covariance-matrix) |
+| $x_i$ | outcome of the measurement of $\sigma^z_i$, 1 or $-1$ | [Measurements](measurements.md) |
+| $\Pi_i$ | projector on the states with $\sigma^z_i = x_i$ | [Measurements](measurements.md#state-after-a-measurement) |
+| $\rho'$, $M'$ | state after a measurement, and its covariance matrix | [Measurements](measurements.md) |
+| $X(u)$ | matrix with the free element $u$ whose Pfaffian gives the averages in $\rho'$ | [Measurements](measurements.md#state-after-a-measurement) |
+| $M_x$ | covariance matrix of the state with all the outcomes $x_0, \dots, x_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |

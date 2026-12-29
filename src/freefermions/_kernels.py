@@ -189,7 +189,7 @@ def _entropy_profile(G, F, sizes):
     return S
 
 
-@njit(cache=True)
+@njit(cache=_CACHE)
 def _project_site(M, j, x):
     """
     Covariance matrix after a measurement of the site j that gave σ^z_j = x, +1 or -1. In place.
@@ -213,7 +213,7 @@ def _project_site(M, j, x):
     M[b, a] = -x
 
 
-@njit(cache=True)
+@njit(cache=_CACHE)
 def _sample_sites(M, uniform):
     """Occupations of all the sites, measured in order, from one uniform number for each site."""
     occupations = np.empty(uniform.size, dtype=np.int64)
