@@ -391,14 +391,10 @@ version = "0.4.3"
 source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },
-    { name = "numpy" },
-    { name = "tqdm" },
-]
-
-[package.optional-dependencies]
-fast = [
     { name = "numba" },
+    { name = "numpy" },
     { name = "scipy" },
+    { name = "tqdm" },
 ]
 
 [package.dev-dependencies]
@@ -422,9 +418,9 @@ examples = [
 [package.metadata]
 requires-dist = [
     { name = "matplotlib" },
-    { name = "numba", marker = "extra == 'fast'" },
+    { name = "numba" },
     { name = "numpy" },
-    { name = "scipy", marker = "extra == 'fast'" },
+    { name = "scipy" },
     { name = "tqdm" },
 ]
 provides-extras = ["fast"]

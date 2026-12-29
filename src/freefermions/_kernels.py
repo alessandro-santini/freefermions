@@ -1,23 +1,77 @@
 """
 Numerical kernels shared by the other modules: the Pfaffian, and the loops over
-site pairs and over blocks. They are compiled when numba is installed.
+site pairs and over blocks. They are compiled with numba; where numba is missing
+or does not load, the same code runs on numpy.
 
 Private module: it works on plain arrays and imports nothing from the package.
 """
 
+import functools
+import os
+import threading
+import types
+import warnings
+
 import numpy as np
 
-try:  # optional accelerator: pip install numba scipy
+try:
+    import numba  # noqa: F401  first, so that a missing numba is recognized
     import scipy  # noqa: F401  numba needs scipy's LAPACK and aborts without it
     from numba import njit, prange
 
     HAVE_NUMBA = True
-except ImportError:
+except (ImportError, OSError) as error:  # OSError: the LLVM library does not load
+    if not (isinstance(error, ModuleNotFoundError) and error.name == "numba"):
+        warnings.warn(f"numba cannot be used, the slower numpy version runs: {error}", stacklevel=2)
     HAVE_NUMBA = False
     prange = range
 
     def njit(*args, **kwargs):
         return lambda f: f
+
+
+try:
+    njit(cache=True)(lambda: None)
+    _CACHE = True
+except RuntimeError:  # no folder is writable: compile again in every process
+    _CACHE = False
+
+
+# The threads of numba are not safe in two cases: two Python threads in a parallel loop at the same
+# time (macOS), and a parallel loop in a forked process whose parent ran one (OpenMP on Linux). Both
+# abort the process. Hence one lock for all the parallel kernels, reentrant because a signal handler
+# may call them, and a version without threads for the forked processes, which needs no lock.
+_parallel_lock = threading.RLock()
+_forked = False
+
+
+def _after_fork():
+    global _forked
+    _forked = True
+
+
+if HAVE_NUMBA and hasattr(os, "register_at_fork"):  # not on Windows
+    os.register_at_fork(after_in_child=_after_fork)
+
+
+def _parallel_kernel(kernel):
+    """Compile a kernel with a prange loop. For every kernel that runs in parallel."""
+    if not HAVE_NUMBA:
+        return kernel
+    parallel = njit(parallel=True, cache=_CACHE)(kernel)
+    # The cache on disk tells two functions apart by their name, not by the options of njit.
+    copy = types.FunctionType(kernel.__code__, kernel.__globals__, kernel.__name__)
+    copy.__qualname__ = kernel.__qualname__ + "_serial"
+    serial = njit(cache=_CACHE)(copy)
+
+    @functools.wraps(kernel)
+    def run(*args, **kwargs):
+        if _forked:
+            return serial(*args, **kwargs)
+        with _parallel_lock:
+            return parallel(*args, **kwargs)
+
+    return run
 
 
 def _pfaffian_numpy(A):
@@ -42,7 +96,7 @@ def _pfaffian_numpy(A):
     return pf
 
 
-@njit(cache=True)
+@njit(cache=_CACHE)
 def _pfaffian_loops(A):
     """Same algorithm as _pfaffian_numpy with explicit loops, for numba."""
     n = A.shape[0]
@@ -85,7 +139,7 @@ def _fixed_permutation(n):
     return np.random.default_rng(0).permutation(n)
 
 
-@njit(parallel=True, cache=True)
+@_parallel_kernel
 def _xx_matrix(Gamma, rows, cols):
     """
     <sigma^x_i sigma^x_j> for the site pairs (rows[p], cols[p]), rows[p] < cols[p].
@@ -105,7 +159,7 @@ def _xx_matrix(Gamma, rows, cols):
     return XX
 
 
-@njit(cache=True)
+@njit(cache=_CACHE)
 def _entropy(G, F, ell):
     """Entanglement entropy of sites [0, ell) from the stored correlators G, F."""
     G_sub, F_sub, I = G[:ell, :ell], F[:ell, :ell], np.eye(ell)
@@ -127,7 +181,7 @@ def _entropy(G, F, ell):
     return -np.sum(occupations * np.log(occupations) + (1 - occupations) * np.log(1 - occupations))
 
 
-@njit(parallel=True, cache=True)
+@_parallel_kernel
 def _entropy_profile(G, F, sizes):
     S = np.empty(sizes.size)
     for p in prange(sizes.size):
