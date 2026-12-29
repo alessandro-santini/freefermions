@@ -10,6 +10,7 @@ nav:
       - Hamiltonians: theory/hamiltonians.md
       - Models: theory/models.md
       - Gaussian states: theory/gaussian-states.md
+      - Thermodynamics: theory/thermodynamics.md
       - Correlations: theory/correlations.md
       - Time evolution: theory/time-evolution.md
   - Examples:

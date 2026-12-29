@@ -7,6 +7,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Hamiltonians](hamiltonians.md): quadratic Hamiltonians, the Bogoliubov transformation, zero modes, and the Jordan-Wigner transformation.
 - [Models](models.md): the XY chain, the long-range Kitaev chain, periodic boundaries and parity.
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace.
+- [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
 - [Correlations](correlations.md): Wick's theorem, spin correlations, entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
 - [Time evolution](time-evolution.md): quenches and ramps, and the evolution of the covariance matrix of any Gaussian state.
 
@@ -60,6 +61,12 @@ The library computes the ground states and the thermal states of spin chains tha
 | $I$, $\gamma_I$, $M_I$ | set of indices of Majorana operators, their ordered product, and block of $M$ | [Gaussian states](gaussian-states.md#overlap) |
 | $\mathcal{M}$ | $4L \times 4L$ matrix whose Pfaffian gives the overlap of two states | [Gaussian states](gaussian-states.md#overlap) |
 | $\mathcal{S}$, $\rho_{\mathcal{S}}$, $M_{\mathcal{S}}$ | set of sites, their reduced state, and its covariance matrix | [Gaussian states](gaussian-states.md#partial-trace) |
+| $Z$, $\mathcal{F}$, $S$, $C_V$ | partition function, free energy, entropy and specific heat | [Thermodynamics](thermodynamics.md#quadratic-hamiltonians) |
+| $Z_p$ | partition function of the parity sector $p$ of a periodic chain | [Thermodynamics](thermodynamics.md#periodic-spin-chains) |
+| $e_k$, $g_k$ | half the energy of an excitation above the lowest state of a sector, and $e^{-2 \beta e_k}$ | [Thermodynamics](thermodynamics.md#projection-on-a-sector) |
+| $Z_+$, $Z_-$ | sums of the products of an even and of an odd number of factors $g_k$ | [Thermodynamics](thermodynamics.md#adding-the-modes-one-at-a-time) |
+| $S_a$, $u_a$, $v_a$, $r_a$ | entropy, average and variance of the energy, and probability of a set $a$ of states | [Thermodynamics](thermodynamics.md#adding-the-modes-one-at-a-time) |
+| $\Delta$ | distance of the lowest energies of the two sectors | [Thermodynamics](thermodynamics.md#degenerate-levels) |
 | $f_r$, $Y$ | linear combinations of the $\gamma_m$, and matrix of their averages | [Correlations](correlations.md#wicks-theorem) |
 | $\mathrm{Pf}$ | Pfaffian | [Correlations](correlations.md#wicks-theorem) |
 | $d$ | distance $j - i$ of two spins | [Correlations](correlations.md#spin-correlations) |
@@ -69,7 +76,7 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\rho_\ell$, $W_\ell$ | reduced density matrix of the block, and the matrix that defines it | [Correlations](correlations.md#reduced-density-matrix) |
 | $i_0$, $\tilde{c}_i$ | first site of a block, and fermions of the block alone | [Correlations](correlations.md#other-blocks-and-the-string) |
 | $S_\alpha$ | Rényi entropy of order $\alpha$ | [Correlations](correlations.md#renyi-entropies) |
-| $r_q$ | ratio of the two probabilities of the mode $q$, $(1 - p_q)/p_q$ | [Correlations](correlations.md#renyi-entropies) |
+| $x_q$ | ratio of the two probabilities of the mode $q$, $(1 - p_q)/p_q$ | [Correlations](correlations.md#renyi-entropies) |
 | $\mathcal{A}$, $\mathcal{B}$ | two sets of sites | [Correlations](correlations.md#mutual-information) |
 | $f$, $\mathcal{N}$, $\sigma_j$ | fidelity of two states, the matrix that gives it, and its singular values | [Correlations](correlations.md#fidelity) |
 | $H_0$, $H_1$ | Hamiltonians before and after a quench, or at the ends of a ramp | [Time evolution](time-evolution.md) |

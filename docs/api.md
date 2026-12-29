@@ -20,6 +20,8 @@
 
 ::: freefermions.correlators.magnetization_z
 
+::: freefermions.thermodynamics
+
 ::: freefermions.quantum_info
 
 ::: freefermions.CorrelationFunctions

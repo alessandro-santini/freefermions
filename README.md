@@ -107,7 +107,7 @@ a second or two.
 
 `examples/` contains two scripts and two notebooks: correlation spreading after a
 quench, and the entanglement entropy and correlations of the critical ground
-state. The notebooks take their colours from `freefermions.visualization`.
+state. The colors of the curves are in `freefermions.visualization`.
 They need a few extra packages:
 
 ```bash
