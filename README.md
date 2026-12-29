@@ -57,7 +57,7 @@ print(result["xx"].shape)  # (51, 32, 32)
 
 `freefermions` is designed and maintained by Alessandro Santini, who wrote the original package
 and defined its physics, conventions, interface and validation strategy. It was
-developed further under his direction with Claude Code (Anthropic), which was used extensively to
+developed further under his direction with Claude Code (Anthropic), which was used to
 write code, tests and documentation. The numerical results are validated against exact
 diagonalization with QuTiP and against the previous version. The author reviewed the
 derivations and the public interface, and takes responsibility for the content of the package.
