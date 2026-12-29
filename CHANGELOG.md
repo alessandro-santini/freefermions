@@ -15,6 +15,7 @@
   with open and with periodic boundaries. In the evolution formula the matrix
   of the eigenvectors of the Bogoliubov-de Gennes matrix is now called R (it
   was W). No other formula and no code changed.
+- The theory is divided into several pages, with a table of the symbols.
 
 ## 0.4.3 - 2026-12-28
 

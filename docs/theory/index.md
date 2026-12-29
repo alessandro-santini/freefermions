@@ -1,0 +1,70 @@
+# Theory
+
+The library computes the ground states of spin chains that map to free fermions, their spin correlations and entanglement entropy, and the evolution of these quantities after a quench or along a ramp. The states are fermionic Gaussian states, so that every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites. These pages define the quantities and derive the formulas that the library uses.
+
+## Pages
+
+- [Hamiltonians](hamiltonians.md): quadratic Hamiltonians, the Bogoliubov transformation, zero modes, and the Jordan-Wigner transformation.
+- [Models](models.md): the XY chain, the long-range Kitaev chain, periodic boundaries and parity.
+- [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states.
+- [Correlations](correlations.md): Wick's theorem, spin correlations and entanglement entropy.
+- [Time evolution](time-evolution.md): quenches and ramps.
+
+## Conventions
+
+- The Hamiltonian is $H = \sum_{ij} A_{ij} (c^\dagger_i c_j - c_j c^\dagger_i)$ $+ \sum_{ij} (B_{ij} c^\dagger_i c^\dagger_j + B^*_{ij} c_j c_i)$, with $A$ Hermitian and $B$ antisymmetric. It is equal to $\sum_k \varepsilon_k (2 n_k - 1)$, where $n_k$ is the number of quasiparticles in the mode $k$: one excitation costs $2 \varepsilon_k$, and the attribute `energies` holds $\varepsilon_k$.
+- Spins and fermions are related by $c_i = (\prod_{k<i} \sigma^z_k) \, \sigma^+_i$ and $\sigma^z_i = 1 - 2 c^\dagger_i c_i$: a spin down is a fermion.
+- The parity is $P = \prod_i \sigma^z_i$. The argument `parity` is 0 for the even sector, $P = 1$, and 1 for the odd sector, $P = -1$. With periodic boundaries the Hamiltonian depends on the parity.
+- The correlation matrices are $G_{ij} = \langle c^\dagger_j c_i \rangle$ and $F_{ij} = \langle c_j c_i \rangle$, in this order of the indices.
+- The Majorana operators are $a_j = c_j + c^\dagger_j$ and $b_j = i (c^\dagger_j - c_j)$. We call them $\gamma_0, \gamma_1, \dots$ in the order $a_0, b_0, a_1, b_1, \dots$. Their covariance matrix $M$ is defined by $\langle \gamma_m \gamma_n \rangle = \delta_{mn} + i M_{mn}$.
+- In the time evolution $\hbar = 1$.
+- The entropies use the natural logarithm.
+
+## Symbols
+
+| Symbol | Meaning | Defined in |
+|---|---|---|
+| $L$ | number of sites, $i = 0, \dots, L-1$ | [Hamiltonians](hamiltonians.md#quadratic-hamiltonians) |
+| $c_i$, $c^\dagger_i$ | fermionic operators on the site $i$ | [Hamiltonians](hamiltonians.md#quadratic-hamiltonians) |
+| $H$, $A$, $B$ | quadratic Hamiltonian and its matrices | [Hamiltonians](hamiltonians.md#quadratic-hamiltonians) |
+| $\mathcal{H}$ | Bogoliubov-de Gennes matrix of $H$ | [Hamiltonians](hamiltonians.md#quadratic-hamiltonians) |
+| $\pm\varepsilon_k$ | eigenvalues of $\mathcal{H}$, with $\varepsilon_k \ge 0$ | [Hamiltonians](hamiltonians.md#quadratic-hamiltonians) |
+| $U$, $V$ | blocks of the eigenvectors of $\mathcal{H}$ with the eigenvalues $\varepsilon_k$ | [Hamiltonians](hamiltonians.md#quadratic-hamiltonians) |
+| $E_0$ | energy of the vacuum, $-\sum_k \varepsilon_k$ | [Hamiltonians](hamiltonians.md#quadratic-hamiltonians) |
+| $\Psi$ | column vector of the $c_i$ and the $c^\dagger_i$ | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
+| $w_k$, $\bar{w}_k$ | eigenvector of $\mathcal{H}$ with the eigenvalue $\varepsilon_k$, and its partner | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
+| $R$, $E$ | matrix of all the eigenvectors of $\mathcal{H}$, and diagonal matrix of its eigenvalues | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
+| $\eta_k$, $n_k$ | quasiparticle operators, and their occupations $\eta^\dagger_k \eta_k$ | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
+| $\lvert 0 \rangle$ | Bogoliubov vacuum | [Hamiltonians](hamiltonians.md#bogoliubov-transformation) |
+| $\sigma^x_i$, $\sigma^y_i$, $\sigma^z_i$, $\sigma^\pm_i$ | Pauli matrices of the site $i$, and $\sigma^\pm_i = (\sigma^x_i \pm i \sigma^y_i)/2$ | [Hamiltonians](hamiltonians.md#jordan-wigner-transformation) |
+| $K_i$ | Jordan-Wigner string, $\prod_{k<i} \sigma^z_k$ | [Hamiltonians](hamiltonians.md#jordan-wigner-transformation) |
+| $J^x_i$, $J^y_i$, $h_i$ | couplings and field of the XY chain | [Models](models.md#xy-chain) |
+| $J_{ij}$, $J$, $\alpha$, $d_{ij}$ | long-range couplings, their strength and exponent, and distance of two sites | [Models](models.md#long-range-kitaev-chain) |
+| $H_{\text{Ising}}$, $H_{\text{Kitaev}}$ | long-range spin chains without and with the string | [Models](models.md#long-range-kitaev-chain) |
+| $P$ | fermion parity, $\prod_i \sigma^z_i$ | [Models](models.md#periodic-boundaries-and-parity) |
+| $p$, $H^{(p)}$ | parity sector, 0 or 1, and its quadratic Hamiltonian | [Models](models.md#boundary-bond) |
+| $p_0$ | parity of the vacuum, 0 or 1 | [Models](models.md#parity-of-the-eigenstates) |
+| $k$, $c_k$ | momentum, and fermionic operator with this momentum | [Models](models.md#momenta-of-the-uniform-chain) |
+| $A(k)$, $B(k)$, $\varepsilon(k)$ | elements of $\mathcal{H}$ and energy at the momentum $k$ | [Models](models.md#momenta-of-the-uniform-chain) |
+| $G$, $F$ | normal and anomalous correlation matrices | [Gaussian states](gaussian-states.md#correlation-matrices) |
+| $C$ | matrix of the correlations of $\Psi$, $\langle \Psi_a \Psi^\dagger_b \rangle$ | [Gaussian states](gaussian-states.md#correlation-matrices) |
+| $a_j$, $b_j$, $\gamma_m$ | Majorana operators, and all of them in one list | [Gaussian states](gaussian-states.md#covariance-matrix) |
+| $M$, $\Gamma$ | covariance matrix, and $\Gamma = i M$ | [Gaussian states](gaussian-states.md#covariance-matrix) |
+| $\rho$, $W$, $Z(W)$ | Gaussian state, the matrix that defines it, and its normalization | [Gaussian states](gaussian-states.md#gaussian-states) |
+| $\pm z_q$, $w_q$ | eigenvalues of $W$, and eigenvectors with the eigenvalues $-z_q$ | [Gaussian states](gaussian-states.md#gaussian-states) |
+| $d_q$ | fermionic modes of a Gaussian state | [Gaussian states](gaussian-states.md#gaussian-states) |
+| $\beta$ | inverse temperature | [Gaussian states](gaussian-states.md#gaussian-states) |
+| $f_r$, $Y$ | linear combinations of the $\gamma_m$, and matrix of their averages | [Correlations](correlations.md#wicks-theorem) |
+| $\mathrm{Pf}$ | Pfaffian | [Correlations](correlations.md#wicks-theorem) |
+| $d$ | distance $j - i$ of two spins | [Correlations](correlations.md#spin-correlations) |
+| $\ell$, $S_\ell$ | number of sites of a block, and its entropy | [Correlations](correlations.md#entanglement-entropy) |
+| $M_\ell$, $\Gamma_\ell$ | restrictions of $M$ and $\Gamma$ to the block | [Correlations](correlations.md#entanglement-entropy) |
+| $\pm\lambda_q$, $p_q$ | eigenvalues of $\Gamma_\ell$, and $p_q = (1 + \lambda_q)/2$ | [Correlations](correlations.md#entanglement-entropy) |
+| $\rho_\ell$, $W_\ell$ | reduced density matrix of the block, and the matrix that defines it | [Correlations](correlations.md#reduced-density-matrix) |
+| $i_0$, $\tilde{c}_i$ | first site of a block, and fermions of the block alone | [Correlations](correlations.md#other-blocks-and-the-string) |
+| $H_0$, $H_1$ | Hamiltonians before and after a quench, or at the ends of a ramp | [Time evolution](time-evolution.md) |
+| $\mathcal{H}_1$ | Bogoliubov-de Gennes matrix of $H_1$ | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
+| $\lvert \psi(t) \rangle$ | state at the time $t$ | [Time evolution](time-evolution.md) |
+| $T$, $s$, $dt$ | duration, schedule and time step of a ramp | [Time evolution](time-evolution.md) |
+| $\eta_k(t)$, $U(t)$, $V(t)$ | quasiparticles whose vacuum is $\lvert \psi(t) \rangle$, and their matrices | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
+| $\mathcal{U}(t)$ | propagator | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
