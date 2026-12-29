@@ -370,7 +370,8 @@ def test_progress_bar(capsys):
 # ---------- Wrong arguments ----------
 H2, STATE2 = random_hamiltonian(2), GaussianState.random(2, rng=0)
 H3 = random_hamiltonian(3)
-INFINITE = FermionicHamiltonian(np.diag([np.inf, 0.0]), np.zeros((2, 2)), auto_diagonalize=False)
+INFINITE = FermionicHamiltonian(np.eye(2), np.zeros((2, 2)))
+INFINITE.bdg_matrix[0, 0] = np.inf
 
 
 @pytest.mark.parametrize(

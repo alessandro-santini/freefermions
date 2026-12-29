@@ -12,6 +12,63 @@ The Bogoliubov-de Gennes formalism is used for diagonalization.
 import numpy as np
 
 
+def _antidiagonal_blocks(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Orthogonal transformation of a real antisymmetric matrix X, 2L x 2L, to two blocks C and -C^T.
+
+        O^T X O = [[0, C], [-C^T, 0]]
+
+    Returns the first L columns of O, the last L, and C. X is overwritten.
+
+    Householder reflections 1 - 2 r r^T bring X to a tridiagonal form, where the elements that do
+    not vanish connect an even index with an odd one.
+    """
+    n = len(X)
+    reflections = np.zeros((n, n))  # the vectors r, as columns
+    for k in range(n - 2):
+        r = X[k, k + 1 :].copy()
+        scale = np.abs(r).max()
+        if scale == 0:
+            continue
+        r /= scale  # the squares of very small elements would underflow
+        norm = np.linalg.norm(r)
+        X[k, k + 1] = -np.copysign(norm * scale, r[0])
+        r[0] += np.copysign(norm, r[0])
+        r /= np.linalg.norm(r)
+        rest = X[k + 1 :, k + 1 :]
+        s = 2 * (rest @ r)
+        rest += np.stack([r, s], axis=1) @ np.stack([s, -r])
+        reflections[k + 1 :, k] = r
+
+    # The product of all the reflections, in order, is 1 - r S^-1 r^T, where the columns of r are
+    # their vectors and S is the upper triangle of r^T r with 1/2 on the diagonal.
+    S = np.triu(reflections.T @ reflections, 1) + np.eye(n) / 2
+    O = np.eye(n) - reflections @ np.linalg.solve(S, reflections.T)
+
+    above = np.diagonal(X, 1)
+    C = np.diag(above[::2]) - np.diag(above[1::2], -1)
+    return O[:, ::2], O[:, 1::2], C
+
+
+def _singular_vectors(C: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Singular value decomposition C = f diag(s) g^T of a real square matrix.
+
+    Returns f, s (in descending order) and g. When the elements of C have very different sizes,
+    numpy.linalg.svd rarely gives vectors that are orthonormal only to 1e-10, or does not converge.
+    """
+    try:
+        f, s, gt = np.linalg.svd(C)
+    except np.linalg.LinAlgError:
+        # a random rotation gives a matrix with the same s and g, and elements of similar sizes
+        Q = np.linalg.qr(np.random.default_rng(0).normal(size=C.shape))[0]
+        f, s, gt = np.linalg.svd(Q @ C)
+        f = Q.T @ f
+    # a step towards the closest orthogonal matrix, which makes the deviation quadratic
+    f, g = (x + x @ (np.eye(len(x)) - x.T @ x) / 2 for x in (f, gt.T))
+    return f, s, g
+
+
 class FermionicHamiltonian:
     """
     Quadratic fermionic Hamiltonian.
@@ -103,9 +160,16 @@ class FermionicHamiltonian:
     @staticmethod
     def _validate_matrices(A: np.ndarray, B: np.ndarray) -> None:
         """Validate that A is Hermitian and B is antisymmetric."""
-        if not np.allclose(A, A.conj().T):
+        if A.size == 0:
+            raise ValueError("A and B must have at least one site")
+        if not (np.isfinite(A).all() and np.isfinite(B).all()):
+            raise ValueError("the elements of A and B must be finite")
+        # Relative to the largest element, so that the units of H do not matter. The rounding errors
+        # of matrices of order one, up to 1e-14, are accepted also when these matrices cancel.
+        atol = max(1e-8 * max(np.abs(A).max(), np.abs(B).max(initial=0)), 1e-14)
+        if not np.allclose(A, A.conj().T, atol=atol):
             raise ValueError("A must be Hermitian (A = A†)")
-        if not np.allclose(B, -B.T):
+        if not np.allclose(B, -B.T, atol=atol):
             raise ValueError("B must be antisymmetric (B = -B^T)")
         if A.shape != B.shape:
             raise ValueError(f"A and B must have same shape, got {A.shape} and {B.shape}")
@@ -117,6 +181,11 @@ class FermionicHamiltonian:
         Its eigenvalues come in pairs ±ε_k. The eigenvectors with the eigenvalues
         ε_k >= 0 are the columns of the matrix with blocks U and V.
 
+        The energies are the singular values of a real L x L matrix, A - B if A and
+        B are real, and its singular vectors give the modes: see the theory page on the
+        Hamiltonians. Those below 2L times the machine precision times the largest one
+        are set to zero. The cost is O(L^3).
+
         Returns
         -------
         energies : np.ndarray
@@ -127,68 +196,34 @@ class FermionicHamiltonian:
             Hole component of Bogoliubov transformation.
         """
         L = self.L
+        A, B = self.bdg_matrix[:L, :L], self.bdg_matrix[:L, L:]
 
-        # Diagonalize the full BdG Hamiltonian
-        eigvals, eigvecs = np.linalg.eigh(self.bdg_matrix)
-        bdg_eigenvalues = eigvals.copy()
-        bdg_eigenvectors = eigvecs.copy()
+        # An eigenvector (u, v) with φ = u + v and ψ = u - v gives i X z = ε z, with z = (φ, -iψ)
+        # and X real and antisymmetric.
+        X = np.block([[(A + B).imag, (A - B).real], [-(A + B).real, (A - B).imag]])
+        X = (X - X.T) / 2
 
-        # Roll to get positive eigenvalues in first L positions
-        # (eigh returns sorted eigenvalues, so negative ones come first)
-        eigvals = np.roll(eigvals, L)
-        eigvecs = np.roll(eigvecs, L, axis=1)
+        # X = O [[0, C], [-C^T, 0]] O^T with O orthogonal, whose two halves are first and second.
+        if X[:L, :L].any() or X[L:, L:].any():
+            first, second, C = _antidiagonal_blocks(X)
+        else:  # A and B are real
+            first, second, C = np.eye(2 * L, L), np.eye(2 * L, L, -L), X[:L, L:]
 
-        # Within a (nearly) degenerate zero-energy subspace eigh returns vectors
-        # that are not particle-hole partners: rebuild them as exact pairs.
-        num_zero = int(np.sum(eigvals[:L] <= 1e-6 * eigvals[L - 1]))
-        if num_zero:
-            eigvals[:num_zero], eigvecs[:, :num_zero] = self._pair_zero_modes(
-                np.hstack([eigvecs[:, :num_zero], eigvecs[:, 2 * L - num_zero :]])
-            )
+        # The singular vectors f and g of C give the modes, also those of zero energy, as exact
+        # particle-hole pairs. The order is reversed, so that the energies are ascending.
+        f, energies, g = _singular_vectors(C)
+        energies = energies[::-1].copy()
+        energies[energies <= 2 * L * np.finfo(float).eps * energies[-1]] = 0.0
+        phi, minus_i_psi = np.split(first @ f[:, ::-1] - 1j * (second @ g[:, ::-1]), 2)
+        U = (phi + 1j * minus_i_psi) / 2
+        V = (phi - 1j * minus_i_psi) / 2
 
-        # Extract Bogoliubov matrices
-        energies = eigvals[:L]
-        U = eigvecs[:L, :L].copy()
-        V = eigvecs[L:, :L].copy()
+        holes = np.vstack([V.conj(), U.conj()])
+        bdg_eigenvalues = np.concatenate([0.0 - energies[::-1], energies])
+        bdg_eigenvectors = np.hstack([holes[:, ::-1], np.vstack([U, V])])
         self._solution = (energies, U, V, bdg_eigenvalues, bdg_eigenvectors)
 
         return energies, U, V
-
-    def _pair_zero_modes(self, subspace: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """
-        Particle-hole pairs spanning a subspace of 2m near-zero eigenvectors.
-
-        In the Majorana basis the subspace is spanned by 2m real vectors, and
-        the BdG matrix restricted to it is i times a real antisymmetric K. Each
-        pair of real vectors with K x = e y, K y = -e x gives the mode
-        (x + iy) / sqrt(2) of energy e >= 0, orthogonal to its hole.
-
-        Returns the m energies, ascending, and the modes as columns (2L x m).
-        """
-        L = self.L
-        I = np.eye(L)
-        majorana = np.block([[I, 1j * I], [I, -1j * I]]) / np.sqrt(2)
-        coords = majorana.conj().T @ subspace
-        # the projector on the subspace is real in this basis
-        basis = np.linalg.eigh((coords @ coords.conj().T).real)[1][:, -subspace.shape[1] :]
-        bdg = majorana.conj().T @ self.bdg_matrix @ majorana
-
-        energies: list[float] = []
-        modes: list[np.ndarray] = []
-        while basis.shape[1]:
-            K = basis.T @ bdg.imag @ basis
-            K = (K - K.T) / 2
-            _, vecs = np.linalg.eigh(K.T @ K)
-            x = vecs[:, 0]  # smallest energy first
-            y = K @ x
-            y -= x * (x @ y)
-            e = float(np.linalg.norm(y))
-            y = y / e if e > 1e-14 else vecs[:, 1]
-            energies.append(e if e > 1e-14 else 0.0)
-            modes.append(majorana @ basis @ (x + 1j * y) / np.sqrt(2))
-            rest = np.linalg.svd(np.column_stack([x, y]))[0][:, 2:]
-            basis = basis @ rest
-        return np.array(energies), np.column_stack(modes)
 
     def ground_state_energy(self) -> float:
         """

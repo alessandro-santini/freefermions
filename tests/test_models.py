@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 import exact
 import numpy as np
 import pytest
@@ -5,6 +7,7 @@ import qutip as qt
 
 from freefermions import (
     CorrelationFunctions,
+    FermionicHamiltonian,
     LongRangeKitaevHamiltonian,
     XYHamiltonian,
     ground_state_energy_and_parity,
@@ -163,3 +166,87 @@ def test_kitaev_with_periodic_boundaries_is_translation_invariant(L, parity):
     shift[0, -1] *= -((-1) ** parity)
     assert np.allclose(shift @ H.A @ shift.T, H.A)
     assert np.allclose(shift @ H.B @ shift.T, H.B)
+
+
+MODELS = {
+    "XY": lambda x, L=4: XYHamiltonian(L, x, x, x),
+    "Kitaev": lambda x, L=4: LongRangeKitaevHamiltonian(L, x, 1.5),
+}
+
+
+@pytest.mark.parametrize("model", MODELS.values(), ids=MODELS.keys())
+def test_every_real_number_is_accepted_as_a_uniform_value(model):
+    reference = model(np.full(4, 2.0))
+    numbers = (2, 2.0, np.int64(2), np.uint8(2), np.float32(2), np.array(2), Fraction(2))
+    for x in (*numbers, [2, 2, 2, 2], [Fraction(2)] * 4):
+        assert np.array_equal(model(x).bdg_matrix, reference.bdg_matrix)
+
+
+@pytest.mark.parametrize("model", MODELS.values(), ids=MODELS.keys())
+def test_wrong_inputs_of_the_models_raise_an_error(model):
+    for x in (1 + 1j, np.complex64(1), np.full(4, 1 + 1j), "1", None, ["1"] * 4, [None] * 4):
+        with pytest.raises(TypeError, match=r"(Jx|hz) must be real"):
+            model(x)
+    for x in (np.ones(3), np.ones(1), np.ones((4, 1))):
+        with pytest.raises(ValueError, match="one number or L = 4 numbers"):
+            model(x)
+    for L in (0, -1):
+        with pytest.raises(ValueError, match="L must be at least 1"):
+            model(1.0, L)
+    with pytest.raises(TypeError, match="L must be an integer"):
+        model(1.0, 4.0)
+    for x in (np.nan, np.inf):
+        with pytest.raises(ValueError, match=r"(Jx|hz) must be finite"):
+            model(x)
+
+
+def test_the_arrays_of_the_caller_do_not_change():
+    J = np.ones(4)
+    XYHamiltonian(4, J, J, J, pbc=False)
+    assert np.array_equal(J, np.ones(4))
+
+
+def test_a_hamiltonian_without_sites_raises_an_error():
+    with pytest.raises(ValueError, match="at least one site"):
+        FermionicHamiltonian(np.zeros((0, 0)), np.zeros((0, 0)))
+
+
+@pytest.mark.parametrize("unit", [1e-5, 1.0, 1e9])
+def test_the_symmetry_of_the_matrices_is_checked_in_the_units_of_the_hamiltonian(unit):
+    A, B = np.eye(2), np.array([[0.0, 1.0], [-1.0, 0.0]])
+    corner, zero = np.array([[0.0, 1.0], [0.0, 0.0]]), np.zeros((2, 2))
+    FermionicHamiltonian(unit * (A + 1e-9 * corner), unit * (B + 1e-9 * corner))
+    # the largest element of the two matrices together
+    FermionicHamiltonian(unit * 1e-9 * corner, unit * B)
+    FermionicHamiltonian(unit * A, unit * 1e-9 * corner)
+    for wrong in (1e-7, 1.0):
+        with pytest.raises(ValueError, match="A must be Hermitian"):
+            FermionicHamiltonian(unit * (A + wrong * corner), unit * B)
+        with pytest.raises(ValueError, match="B must be antisymmetric"):
+            FermionicHamiltonian(unit * A, unit * (B + wrong * np.eye(2)))
+    with pytest.raises(ValueError, match="A must be Hermitian"):
+        FermionicHamiltonian(1e-9 * (A + corner), zero)
+
+
+def test_matrices_of_rounding_errors_and_zero_matrices_are_accepted():
+    zero, noise = np.zeros((3, 3)), 1e-16 * np.random.default_rng(0).normal(size=(3, 3))
+    assert np.array_equal(FermionicHamiltonian(zero, zero).energies, np.zeros(3))
+    FermionicHamiltonian(noise, noise)
+    FermionicHamiltonian(1e-9 * np.eye(3), noise)
+
+
+@pytest.mark.parametrize("imaginary", [0, 1j])
+def test_the_symmetric_part_of_the_matrices_is_used(imaginary):
+    A, B, errors = np.random.default_rng(3).normal(size=(3, 4, 4))
+    A, B = A + A.T + imaginary * (A - A.T), B - B.T + imaginary * (B - B.T)
+    hermitian = FermionicHamiltonian(A + 1e-9 * (errors + errors.T) / 2, B)
+    assert np.abs(hermitian.energies - FermionicHamiltonian(A, B).energies).max() > 1e-11
+    changed = FermionicHamiltonian(A + 1e-9 * errors, B)
+    assert np.allclose(changed.energies, hermitian.energies, rtol=0, atol=1e-14)
+
+
+@pytest.mark.parametrize("value", [np.inf, np.nan])
+def test_elements_that_are_not_finite_raise_an_error(value):
+    for A, B in ((np.diag([value, 1.0]), np.zeros((2, 2))), (np.eye(2), np.diag([value, 0]))):
+        with pytest.raises(ValueError, match="must be finite"):
+            FermionicHamiltonian(A, B, auto_diagonalize=False)
