@@ -96,6 +96,7 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\theta_h$ | angle $2 h t_2$ of the field in an Ising chain driven in two steps | [Time evolution](time-evolution.md#modes-at-0-and-at-pit) |
 | $X_0$, $X_\pi$ | Cayley transforms of $Q_T$ | [Time evolution](time-evolution.md#computing-the-modes) |
 | $L_k$, $u_{kj}$, $v_{kj}$, $l_{km}$ | jump operators, and their components on the $c_j$, on the $c^\dagger_j$ and on the $\gamma_m$ | [Open systems](open-systems.md) |
+| $f$, $H_{\text{int}}$ | mode of the environment, and its interaction with the chain | [Open systems](open-systems.md#the-state-stays-gaussian) |
 | $\mathcal{J}$ | matrix of the jump operators, $\sum_k l_{km} l^*_{kn}$ | [Open systems](open-systems.md#equation-for-the-covariance-matrix) |
 | $X$ | generator of the evolution of $M$ in an open system, $N - 2 \, \mathrm{Re} \, \mathcal{J}$ | [Open systems](open-systems.md#equation-for-the-covariance-matrix) |
 | $Q(t) = e^{Xt}$, $M_0(t)$ | propagator of an open system, no longer orthogonal, and covariance matrix that evolves from $M = 0$ | [Open systems](open-systems.md#solution) |

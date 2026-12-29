@@ -28,19 +28,35 @@ where the numbers $l_{km}$ follow from $c_j = (a_j + i b_j)/2$. The rate of the 
 
 ## The state stays Gaussian
 
-A Lindblad equation is the limit of many short collisions with modes of the environment. Let $f$ be one fermionic mode of the environment, added at the end of the chain and initially empty, and let the two evolve for a short time with the Hamiltonian $V / \sqrt{dt}$, where
+A Lindblad equation is the limit of many short collisions with modes of the environment. Let $f$ be one fermionic mode of the environment, added at the end of the chain and initially empty, and let the two evolve for a time $dt$ with the Hamiltonian $H_{\text{int}} / \sqrt{dt}$, where
 
 $$
-V = f^\dagger L_k + L^\dagger_k f .
+H_{\text{int}} = f^\dagger L_k + L^\dagger_k f .
 $$
 
-The propagator is $e^{-i \sqrt{dt} \, V}$. Then the mode $f$ is traced out. We expand the result in powers of $\sqrt{dt}$. The odd powers contain an odd number of operators $f$ and $f^\dagger$, and their trace on $f$ vanishes. In the second order there are two terms. Since $f f^\dagger = 1$ on the empty mode and $f^2 = 0$, the part of $V^2$ that is diagonal on it is $L^\dagger_k f f^\dagger L_k = L^\dagger_k L_k$, while $V \rho \, V$ leaves $f$ full and gives $L_k \, \rho \, L^\dagger_k$. Hence
+Before the collision the state of the two is $\rho \, f f^\dagger$, since $f f^\dagger$ projects on the empty mode. After it,
+
+$$
+e^{-i \sqrt{dt} \, H_{\text{int}}} \, \rho \, f f^\dagger \, e^{i \sqrt{dt} \, H_{\text{int}}}
+= \rho \, f f^\dagger - i \sqrt{dt} \, [H_{\text{int}}, \rho \, f f^\dagger]
++ dt \left( H_{\text{int}} \, \rho \, f f^\dagger H_{\text{int}} - \frac{1}{2} \{ H_{\text{int}}^2, \rho \, f f^\dagger \} \right) + O(dt^{3/2}) .
+$$
+
+Then the mode $f$ is traced out. The terms with an odd power of $\sqrt{dt}$ contain an odd number of operators $f$ and $f^\dagger$, and their trace on $f$ vanishes. For the others we use that $f^2 = 0$ and that $f$ anticommutes with $L_k$:
+
+$$
+H_{\text{int}}^2 = L^\dagger_k L_k \, f f^\dagger + L_k L^\dagger_k \, f^\dagger f ,
+\qquad
+H_{\text{int}} \, \rho \, f f^\dagger H_{\text{int}} = f^\dagger L_k \, \rho \, L^\dagger_k f = L_k \, \rho \, L^\dagger_k \, f^\dagger f .
+$$
+
+The second formula holds because $\rho$, as every Gaussian state, is a sum of products of an even number of $\gamma_m$: so is $L_k \, \rho \, L^\dagger_k$, and both commute with $f$ and $f^\dagger$. The trace on $f$ of $f f^\dagger$ and of $f^\dagger f$ is 1, hence the collision changes the state of the chain as
 
 $$
 \rho \;\to\; \rho + dt \left( L_k \, \rho \, L^\dagger_k - \frac{1}{2} \{ L^\dagger_k L_k, \rho \} \right) + O(dt^2) .
 $$
 
-For linear jump operators $V$ is a quadratic Hamiltonian, and the state before the collision, with $f$ empty, is Gaussian if $\rho$ is. The [evolution](time-evolution.md#evolution-of-the-covariance-matrix) keeps it Gaussian, and so does the [partial trace](gaussian-states.md#partial-trace) on $f$. The Lindblad evolution is the limit $dt \to 0$ of these collisions, one for each $L_k$, alternated with short evolutions with $H$, and the limit of a sequence of Gaussian states is Gaussian. This argument is that of Lemma 1 of [1]. It is therefore enough to know the evolution of $M$, whose singular values are at most 1 at all times.
+For linear jump operators $H_{\text{int}}$ is a quadratic Hamiltonian, and the state before the collision, with $f$ empty, is Gaussian if $\rho$ is. The [evolution](time-evolution.md#evolution-of-the-covariance-matrix) keeps it Gaussian, and so does the [partial trace](gaussian-states.md#partial-trace) on $f$. The Lindblad evolution is the limit $dt \to 0$ of these collisions, one for each $L_k$, alternated with short evolutions with $H$, and the limit of a sequence of Gaussian states is Gaussian. This argument is that of Lemma 1 of [1]. It is therefore enough to know the evolution of $M$, whose singular values are at most 1 at all times.
 
 ## Equation for the covariance matrix
 
@@ -91,7 +107,7 @@ $$
 
 The matrix $X$ is real, and it is in general not normal: its eigenvectors are not orthogonal, and they may not even be a basis. The symmetric matrix $X + X^T = -4 \, \mathrm{Re} \, \mathcal{J}$ has no positive eigenvalues, since $\mathrm{Re} \, \mathcal{J} = \frac{1}{2} (\mathcal{J} + \mathcal{J}^*)$ is positive semidefinite.
 
-This is eq. (32) of [1], where the Lindblad equation has a factor 2, so that $\mathcal{J}$ is twice their matrix, and where the operators $b_j$ and the covariance matrix are defined with the opposite sign. It is also eq. (15) of [2], where the Majorana operators are $\gamma_m / \sqrt{2}$: there $\mathcal{J}$ is half of their matrix $B$, and $M$ is $-2$ times their $\Gamma$.
+This is eq. (32) of [1], where the Lindblad equation has a factor 2, so that $\mathcal{J}$ is twice their matrix, and where the operators $b_j$ and the covariance matrix are defined with the opposite sign. It is also eq. (3) of [2], with the matrices of their eq. (15). There the Majorana operators are $a_j / \sqrt{2}$ and $-b_j / \sqrt{2}$, in another order: apart from the order and the signs, $\mathcal{J}$ is half of their matrix $B$, and $M$ is $-2$ times their $\Gamma$.
 
 ### Loss and gain
 
@@ -123,11 +139,18 @@ M(t) = Q(t) \, M \, Q(t)^T + M_0(t) ,
 M_0(t) = -4 \int_0^t Q(s) \; \mathrm{Im} \, \mathcal{J} \; Q(s)^T \, ds ,
 $$
 
-as one verifies by differentiation. Without jump operators $Q(t)$ is the orthogonal matrix of the closed system. In general it is not orthogonal, but its singular values are at most 1: for any vector $y$, the square norm of $Q(t) \, y$ has the derivative $y^T Q^T (X + X^T) Q \, y \le 0$. The matrix $M_0(t)$ is itself a covariance matrix, that of the state that evolves from the maximally mixed one, $M = 0$.
+because $M_0(0) = 0$ and, since $dQ/ds = X Q$,
+
+$$
+X M_0 + M_0 X^T = -4 \int_0^t \frac{d}{ds} \left[ Q(s) \; \mathrm{Im} \, \mathcal{J} \; Q(s)^T \right] ds
+= \frac{dM_0}{dt} + 4 \, \mathrm{Im} \, \mathcal{J} .
+$$
+
+Without jump operators $Q(t)$ is the orthogonal matrix of the closed system. In general it is not orthogonal, but its singular values are at most 1: for any vector $y$, the square norm of $Q(t) \, y$ has the derivative $y^T Q^T (X + X^T) Q \, y \le 0$. The matrix $M_0(t)$ is itself a covariance matrix, that of the state that evolves from the maximally mixed one, $M = 0$.
 
 ### Computing the solution
 
-The two matrices $Q$ and $M_0$ can be read from the exponential of the $4L \times 4L$ matrix with the blocks $X$, $-4 \, \mathrm{Im} \, \mathcal{J}$, 0 and $-X^T$. This exponential also contains $e^{-X^T t}$, which grows with time while $M(t)$ is bounded: the large numbers must cancel, and the digits are lost. For random matrices with $L = 6$ and rates of order one, the error of $M_0$ is $5 \cdot 10^{-11}$ when $\|X\| t = 34$, and $3 \cdot 10^{24}$ when $\|X\| t = 340$. The same warning is in section 6.1 of [1].
+The two matrices $Q$ and $M_0$ can be read from the exponential of $t$ times the $4L \times 4L$ matrix with the blocks $X$, $-4 \, \mathrm{Im} \, \mathcal{J}$, 0 and $-X^T$. This exponential also contains $e^{-X^T t}$, which grows with time while $M(t)$ is bounded: large numbers must cancel, and the digits are lost, as noted in section 6.1 of [1]. Let $\|X\|$ be the largest singular value of $X$. For random matrices with $L = 6$ and rates of order one, the error of $M_0$ is already $5 \cdot 10^{-11}$ when $\|X\| t = 34$.
 
 The library uses instead that two evolutions in a row are again of the same form. If the pairs $(Q_1, M_1)$ and $(Q_2, M_2)$ describe the first and the second, together they give
 
@@ -135,21 +158,19 @@ $$
 Q = Q_2 Q_1 , \qquad M_0 = Q_2 M_1 Q_2^T + M_2 .
 $$
 
-For the time $t / 2^s$, with $s$ such that $\|X\| t / 2^s \le 1/4$, $M_0$ is computed from its Taylor series: with $Y = -4 \, \mathrm{Im} \, \mathcal{J}$,
+The two matrices are first computed for a time so short that $\|X\| t \le 1/4$. With $Y_1 = -4 \, \mathrm{Im} \, \mathcal{J}$, the derivatives of $M_0$ at $t = 0$ give its Taylor series
 
 $$
 M_0(t) = \sum_{n \ge 1} \frac{t^n}{n!} \, Y_n ,
 \qquad
-Y_1 = Y , \quad Y_{n+1} = X Y_n + Y_n X^T = X Y_n - (X Y_n)^T ,
+Y_{n+1} = X Y_n + Y_n X^T = X Y_n - (X Y_n)^T ,
 $$
 
-where the last form holds because the $Y_n$ are antisymmetric. The term $n$ is smaller than the first by the factor $(1/2)^{n-1} / n!$ at least, and 14 terms are enough for the machine precision. Then the time is doubled $s$ times with the formula above. Since the singular values of $Q$ and those of $M_0$ never exceed 1, no digits are lost: in the two cases above the errors are $2 \cdot 10^{-14}$ and $4 \cdot 10^{-15}$. This doubling is known for the integrals that appear in control theory [3], where the matrix in the place of $\mathrm{Im} \, \mathcal{J}$ is symmetric.
-
-The error of the doublings grows linearly with $\|X\| t$ only in the modes that are not damped, and is about $10^{-15} \, \|X\| t$.
+where the last form holds because the $Y_n$ are antisymmetric. The time is then doubled as many times as needed with the formula above, where the two evolutions are the same. Nothing grows, since the singular values of $Q$ and of $M_0$ are at most 1. This doubling is known for the integrals that appear in control theory [3], where the matrix in the place of $\mathrm{Im} \, \mathcal{J}$ is symmetric.
 
 ### Hamiltonians that depend on time
 
-If $H$ depends on time, the evolution is a product of steps, the same as those of [`sesolve`](time-evolution.md#one-step). The derivation of their order uses only that the equation is linear, $d\mathbf{M}/dt = \mathcal{G}(t) \, \mathbf{M}$, where now $\mathbf{M}$ is the vector of the elements of $M$ and of the number 1, and $\mathcal{G}$ contains $X(t)$ and $\mathrm{Im} \, \mathcal{J}$. With $\mathcal{G}_1$ and $\mathcal{G}_2$ the values of $\mathcal{G}$ at the two Gauss points, a step is the product of the exponentials of $dt \, (r_+ \mathcal{G}_1 + r_- \mathcal{G}_2)$ and of $dt \, (r_- \mathcal{G}_1 + r_+ \mathcal{G}_2)$. Only $N(t)$ depends on time, and $r_+ + r_- = \frac{1}{2}$: each exponential is the evolution for a time $dt/2$ with the same jump operators and with the constant generator
+If $H$ depends on time, the evolution is a product of steps, the same as those of [`sesolve`](time-evolution.md#one-step). The derivation of their order uses only that the equation is linear. This is true here too: if $\mathbf{M}$ is the vector of the elements of $M$ and of the number 1, then $d\mathbf{M}/dt = \mathcal{G}(t) \, \mathbf{M}$, where $\mathcal{G}$ contains $X(t)$ and $\mathrm{Im} \, \mathcal{J}$. Let $N_1$, $N_2$, $\mathcal{G}_1$ and $\mathcal{G}_2$ be the values of $N$ and $\mathcal{G}$ at the two Gauss points, and $r_\pm = \frac{1}{4} \pm \frac{\sqrt{3}}{6}$. A step is the product of the exponentials of $dt \, (r_+ \mathcal{G}_1 + r_- \mathcal{G}_2)$ and of $dt \, (r_- \mathcal{G}_1 + r_+ \mathcal{G}_2)$. Only $N(t)$ depends on time, and $r_+ + r_- = \frac{1}{2}$: each exponential is the evolution for a time $dt/2$ with the same jump operators and with the constant generator
 
 $$
 2 \, (r_+ N_1 + r_- N_2)
@@ -184,13 +205,31 @@ No eigenvalue of $X$ has a positive real part, because $Q(t)$ is bounded. Let an
 - the jump operators do not act on this mode. From $w^\dagger (\mathcal{J} + \mathcal{J}^*) \, w = \sum_k ( |\sum_m l^*_{km} w_m|^2 + |\sum_m l_{km} w_m|^2 ) = 0$, the vectors $l_k$ have no component along $w$ or $w^*$. The mode evolves with $H$ alone and keeps the memory of the initial state;
 - $N w = i \omega w$ and $X^T w = -i\omega w$: the mode is orthogonal to all the others, and it is an ordinary eigenvector, also when those of the damped modes are not a basis. A small error of $X$ then moves this eigenvalue by an amount of the same size and not larger.
 
-That an imaginary eigenvalue has ordinary eigenvectors is part of Lemma 2.3 of [4]. The second point gives the threshold of `steadystate`. The eigenvalues are computed with an error of about the machine precision times $\|X\|$, and the function raises an error if one of them has a real part above $-2L \cdot 2.2 \cdot 10^{-16} \, \|X\|$. For a uniform chain with $L$ from 3 to 201 and losses only on the site in the middle, where half of the modes vanish, the computed real parts of the modes that are not damped are smaller than 2 in units of $2.2 \cdot 10^{-16} \, \|X\|$. Without jump operators no mode is damped, and there is no unique steady state.
+That an imaginary eigenvalue has ordinary eigenvectors is part of Lemma 2.3 of [4].
+
+The computed eigenvalues of $X$ have rounding errors. By the second point, those of the modes that are not damped have an error of about the machine precision, $2.2 \cdot 10^{-16}$, times $\|X\|$, and `steadystate` raises an error if the real part of one eigenvalue is above $-2L \cdot 2.2 \cdot 10^{-16} \, \|X\|$. A mode that is damped more slowly than this is refused in the same way, although its steady state is unique: the rounding errors of the state, discussed below, would be as large as the state itself. Without jump operators no mode is damped, and there is no unique steady state.
 
 ### Computing the steady state
 
-The function computes $M_0(t)$ for $t = 1/\|X\|$ and doubles the time until $\|Q\|^2 < 10^{-16}$. The next doubling would change $M_0$ by $Q M_0 Q^T$, which is smaller than $\|Q\|^2$. The number of doublings is about the logarithm in base 2 of $20 \, \|X\| / r$, at most some tens, and each of them costs three products of matrices. In the numerical literature this is the squared Smith method [5]. It does not use the eigenvectors of $X$, so it is accurate also when they are not a basis.
+The function computes $M_0(t)$ for $t = 1/\|X\|$ and doubles the time until $\|Q\|^2 < 10^{-16}$. The next doubling would change $M_0$ by $Q M_0 Q^T$, which is not larger than $\|Q\|^2$. In the numerical literature this is the squared Smith method [5]. It does not use the eigenvectors of $X$, so that it works also when they are not a basis.
 
-The rounding errors change $X$ by about $10^{-16} \, \|X\|$, and the solution by this amount divided by $r$. For example, in a uniform chain with loss and gain only at the two ends $r$ decreases as $L^{-3}$. For $J^x = J^y = 1$, $h = 0.3$, loss rate 1 and gain rate 0.5, and $L = 200$, $r$ is $1.7 \cdot 10^{-6}$ and the result differs by $1.5 \cdot 10^{-11}$ from that of the Bartels-Stewart algorithm of scipy. When this estimate is larger than $10^{-8}$ the function gives a warning.
+The rounding errors of the first steps are amplified by the doublings, and one correction removes them. Let $M$ be the result. The difference $\delta M = M_\infty - M$ obeys
+
+$$
+X \, \delta M + \delta M \, X^T = - \left( X M + M X^T - 4 \, \mathrm{Im} \, \mathcal{J} \right) ,
+$$
+
+which is the equation of the steady state with the bracket in the place of $-4 \, \mathrm{Im} \, \mathcal{J}$. It is solved in the same way, and $\delta M$ is added to $M$.
+
+The error that remains is that of the matrix $X$ itself. A small change $\delta X$ gives in the same way
+
+$$
+X \, \delta M + \delta M \, X^T = - \left( \delta X \, M_\infty + M_\infty \, \delta X^T \right) ,
+\qquad
+\delta M = \int_0^\infty Q(s) \left( \delta X \, M_\infty + M_\infty \, \delta X^T \right) Q(s)^T \, ds .
+$$
+
+Since $Q(s)$ decreases as $e^{-r s}$ and the singular values of $M_\infty$ are at most 1, $\delta M$ is of the order of $\|\delta X\| / r$. The rounding errors of $X$ are about $10^{-16} \, \|X\|$, so that the steady state is known with an error of about $10^{-16} \, \|X\| / r$. The function gives a warning when this is larger than $10^{-8}$.
 
 ## Loss of a fermion and decay of a spin
 
@@ -198,9 +237,9 @@ A spin down is a fermion, and the operator that turns it up is $\sigma^+_j = K_j
 
 - On the first site $K_0 = 1$ and $\sigma^+_0 = c_0$.
 - On the last site $K_{L-1} = P \, \sigma^z_{L-1}$, and $\sigma^z_{L-1} \, c_{L-1} = c_{L-1}$ because after $c_{L-1}$ the site is empty: hence $\sigma^+_{L-1} = P \, c_{L-1}$. In the Lindblad equation $\sigma^-_{L-1} \sigma^+_{L-1} = c^\dagger_{L-1} c_{L-1}$, and $\sigma^+_{L-1} \, \rho \, \sigma^-_{L-1} = P \, c_{L-1} \, \rho \, c^\dagger_{L-1} P$. A Gaussian state contains only products of an even number of $\gamma_m$ and commutes with $P$, and so does $c_{L-1} \, \rho \, c^\dagger_{L-1}$. The two factors $P$ cancel.
-- On the other sites take $O = \gamma_m \gamma_n$ with $\gamma_m$ on a site before $j$ and $\gamma_n$ on a site after $j$. It anticommutes with the string and commutes with $c_j$, so that $\sigma^-_j O \, \sigma^+_j - \frac{1}{2} \{ \sigma^-_j \sigma^+_j, O \} = -2 \, c^\dagger_j c_j \, O$. For the loss $c_j$ the result would be zero. The two-point functions depend now on functions of four operators: the equation for $M$ is not closed, and the state does not stay Gaussian.
+- On the other sites take $O = \gamma_m \gamma_n$ with $\gamma_m$ on a site before $j$ and $\gamma_n$ on a site after $j$. It anticommutes with the string and commutes with $c_j$, so that $\sigma^-_j O \, \sigma^+_j - \frac{1}{2} \{ \sigma^-_j \sigma^+_j, O \} = -2 \, c^\dagger_j c_j \, O$. For the loss $c_j$ the result would be zero. The two-point functions now depend on products of four operators, and the equation for $M$ is not closed.
 
-In an open chain the decay of a spin on one of the two end sites is therefore the same process as the loss of a fermion, for all the observables. `spin_decay` is accepted there, and refused on the other sites. The difference is not small: in the ground state of an XY chain with $L = 4$, $J^x = 1$, $J^y = 0.4$ and $h = 0.3$, after a time 2 with one decaying spin at the rate 1, the exact $M$ and that of the loss of a fermion on the same site agree within $10^{-14}$ on the end sites, and differ by 0.46 on the other two.
+In an open chain the decay of a spin on one of the two end sites is therefore the same process as the loss of a fermion, for all the observables. `spin_decay` is accepted there, and refused on the other sites, where the state does not stay Gaussian. For example, take the ground state of an XY chain with $L = 4$, $J^x = 1$, $J^y = 0.4$ and $h = 0.3$. After a time 2 with one spin on a middle site that decays with the rate 1, the density matrix has elements that differ by 0.05 from those of the Gaussian state with the same $M$.
 
 ## Periodic boundaries
 
