@@ -15,6 +15,12 @@
   `xx(state)`, `zz(state)` and `magnetization_z(state)` in
   `freefermions.correlators`. `xx` and `zz` return the matrix, or one element
   with `xx(state, i, j)`.
+- `freefermions.thermodynamics`, with `log_partition_function`, `free_energy`,
+  `internal_energy`, `entropy` and `specific_heat` of a quadratic Hamiltonian,
+  functions of `(H, beta)` for any `beta` from 0 to infinity. For periodic spin
+  chains, `projected_log_partition_function`, `projected_internal_energy` and
+  `projected_specific_heat` of `(H_even, H_odd, beta)` add the states of the two
+  parity sectors. The formulas are derived in a new theory page.
 - The theory pages derive the covariance matrices of the thermal states and of
   the reduced states, its relation with the parity, the purity and the
   overlap, and its evolution in time.

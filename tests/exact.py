@@ -190,3 +190,36 @@ def fermionic_ptrace(rho, sites, L):
         average = np.trace(rho.full() @ product.conj().T)
         reduced = reduced + average * product_small / 2 ** len(sites)
     return qt.Qobj(reduced, dims=[[2] * len(sites)] * 2)
+
+
+def levels_by_parity(H, L):
+    """The eigenvalues of H in the even and in the odd sector of P = prod_i Z_i."""
+    parity = qt.tensor([qt.sigmaz()] * L).diag().real
+    matrix = H.full()
+    return tuple(
+        np.linalg.eigvalsh(matrix[np.ix_(parity == sign, parity == sign)]) for sign in (1, -1)
+    )
+
+
+def thermodynamics(levels, beta):
+    """
+    ln Z, <H>, entropy and specific heat of a system with the given energy levels.
+
+    The levels closer than 1e-9 to the lowest one are taken as degenerate with it. For beta = inf
+    ln Z is not defined, and the first value is the logarithm of the degeneracy.
+    """
+    lowest = min(levels)
+    gaps = np.array(levels) - lowest
+    gaps[gaps < 1e-9] = 0.0
+    weights = (gaps == 0).astype(float) if np.isinf(beta) else np.exp(-beta * gaps)
+    p = weights / weights.sum()
+    gap = p @ gaps
+    if np.isinf(beta):
+        return np.log(weights.sum()), lowest, np.log(weights.sum()), 0.0
+    log_z = np.log(weights.sum())
+    return (
+        log_z - beta * lowest,
+        lowest + gap,
+        log_z + beta * gap,
+        beta**2 * (p @ (gaps - gap) ** 2),
+    )

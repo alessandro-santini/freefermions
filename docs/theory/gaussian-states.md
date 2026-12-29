@@ -271,7 +271,7 @@ $$
 \frac{1}{Z} \sum_{p = 0, 1} \frac{1 + (-1)^p P}{2} \; e^{-\beta H^{(p)}} ,
 $$
 
-where $Z$ is the trace of the sum. Each term contains the projector on the sector, and the two Hamiltonians are different: the sum is in general not the exponential of a quadratic form, and Wick's theorem does not hold for it. An exception is $\beta = 0$, where the sum of the two projectors is 1. `GaussianState.thermal(H, beta)` for the Hamiltonian of one sector is the Gaussian state $e^{-\beta H^{(p)}} / \mathrm{Tr} \, e^{-\beta H^{(p)}}$, without the projector: it contains states of both parities, and the eigenstates of $H^{(p)}$ with the parity $1 - p$ are in general not eigenstates of the spin chain.
+where $Z$ is the trace of the sum, computed [in the page on the thermodynamics](thermodynamics.md#periodic-spin-chains). Each term contains the projector on the sector, and the two Hamiltonians are different: the sum is in general not the exponential of a quadratic form, and Wick's theorem does not hold for it. An exception is $\beta = 0$, where the sum of the two projectors is 1. `GaussianState.thermal(H, beta)` for the Hamiltonian of one sector is the Gaussian state $e^{-\beta H^{(p)}} / \mathrm{Tr} \, e^{-\beta H^{(p)}}$, without the projector: it contains states of both parities, and the eigenstates of $H^{(p)}$ with the parity $1 - p$ are in general not eigenstates of the spin chain.
 
 ## Parity, purity and overlap
 
