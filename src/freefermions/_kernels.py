@@ -87,12 +87,18 @@ def _fixed_permutation(n):
 
 @njit(parallel=True, cache=True)
 def _xx_matrix(Gamma, rows, cols):
-    """<sigma^x_i sigma^x_j> for the site pairs (rows[p], cols[p]), rows[p] < cols[p]."""
+    """
+    <sigma^x_i sigma^x_j> for the site pairs (rows[p], cols[p]), rows[p] < cols[p].
+
+    The argument Gamma is the matrix <γ_m γ_n> = 1 + Γ, with 1 on the diagonal, while
+    Γ = iM of the theory pages has zero diagonal.
+    """
     XX = np.eye(Gamma.shape[0] // 2, dtype=np.complex128)
     for p in prange(rows.size):
         i, j = rows[p], cols[p]
         # operators (b_i, a_{i+1}, b_{i+1}, ..., a_j): contiguous indices 2i+1..2j
         Gamma_sub = Gamma[2 * i + 1 : 2 * j + 1, 2 * i + 1 : 2 * j + 1]
+        # the antisymmetric part of 1 + Γ is Γ, whose Pfaffian is needed
         value = (-1j) ** (j - i) * _pfaffian_inplace((Gamma_sub - Gamma_sub.T) / 2)
         XX[i, j] = value
         XX[j, i] = value
@@ -104,7 +110,11 @@ def _entropy(G, F, ell):
     """Entanglement entropy of sites [0, ell) from the stored correlators G, F."""
     G_sub, F_sub, I = G[:ell, :ell], F[:ell, :ell], np.eye(ell)
 
-    # 2 ell x 2 ell Majorana covariance matrix of the subsystem
+    # 2 ell x 2 ell matrix of the Majorana correlations of the subsystem. It is the
+    # opposite of the covariance matrix M of the theory pages, <γ_m γ_n> = δ_mn + i M_mn,
+    # and in the order (a_0, ..., a_{ell-1}, b_0, ..., b_{ell-1}) instead of the interleaved
+    # one. The spectrum of i*cov is the same as that of iM, since it is symmetric around
+    # zero, but the two matrices must not be mixed.
     cov = np.empty((2 * ell, 2 * ell), dtype=np.complex128)
     cov[:ell, :ell] = -1j * (G_sub - G_sub.T + F_sub - F_sub.conj())
     cov[:ell, ell:] = -I + G_sub + G_sub.T - F_sub - F_sub.conj()

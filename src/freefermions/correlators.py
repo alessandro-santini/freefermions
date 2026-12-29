@@ -69,7 +69,7 @@ class CorrelationFunctions:
         self.V: np.ndarray
         self.G: np.ndarray
         self.F: np.ndarray
-        # Majorana two-point matrix <γ_m γ_n>, built on demand
+        # Majorana two-point matrix <γ_m γ_n> = 1 + Γ, built on demand
         self._Gamma: np.ndarray | None = None
 
         if H is not None:
@@ -109,21 +109,22 @@ class CorrelationFunctions:
 
     def _majorana_correlator(self) -> np.ndarray:
         """
-        The Majorana two-point matrix Γ, built once and kept in self._Gamma.
+        The Majorana two-point matrix <γ_m γ_n>, built once and kept in self._Gamma.
 
-        For Majorana fermions a_j = c_j + c†_j, b_j = i(c†_j - c_j), Γ is
-        the matrix Γ[m,n] = <γ_m γ_n> with interleaved ordering:
-        γ_{2j} = a_j, γ_{2j+1} = b_j
+        The Majorana fermions a_j = c_j + c†_j, b_j = i(c†_j - c_j) are in the
+        interleaved ordering γ_{2j} = a_j, γ_{2j+1} = b_j.
 
-        This matrix is used for computing XX correlators via Pfaffian.
-        The off-diagonal part is antisymmetric (Γ[m,n] = -Γ[n,m] for m≠n)
-        while Γ[m,m] = 1 (Majorana normalization).
+        Despite the name of the attribute, this matrix is 1 + Γ. In the theory
+        pages <γ_m γ_n> = δ_mn + Γ_mn, where Γ = iM is antisymmetric with zero
+        diagonal and M is the covariance matrix. Here the diagonal is 1, since
+        γ_m² = 1. The XX correlators are Pfaffians of blocks of Γ: they use the
+        antisymmetric part of the stored matrix.
 
         With n_ij = <c†_i c_j> (normal) and p_ij = <c_i c_j> (anomalous):
         <a_i a_j> = n_ij - n_ji + 2i*Im(p_ij) + δ_ij
         <b_i b_j> = n_ij - n_ji - 2i*Im(p_ij) + δ_ij
         <a_i b_j> = i[δ_ij - n_ij - n_ji - 2*Re(p_ij)]
-        <b_i a_j> = -<a_i b_j>
+        <b_i a_j> = -<a_j b_i>
         """
         if self._Gamma is not None:
             return self._Gamma
@@ -222,8 +223,9 @@ class CorrelationFunctions:
 
             <σ^x_i σ^x_j> = (-i)^d × Pf(Γ_sub)
 
-        where `Γ_sub` is the 2d × 2d antisymmetric matrix of Majorana correlators
-        for the operators `(b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j)`.
+        where `Γ_sub` is the 2d × 2d block of the antisymmetric matrix
+        `Γ_mn = <γ_m γ_n> - δ_mn` for the operators
+        `(b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j)`. Its diagonal is zero.
 
         Parameters
         ----------
@@ -247,11 +249,11 @@ class CorrelationFunctions:
 
         # Majorana operators (b_i, a_{i+1}, b_{i+1}, ..., a_{j-1}, b_{j-1}, a_j).
         # With interleaved indexing γ_{2k} = a_k, γ_{2k+1} = b_k these are the
-        # contiguous indices 2i+1 ... 2j, so the submatrix is a slice.
+        # contiguous indices 2i+1 ... 2j, so the submatrix is a slice of 1 + Γ.
         Gamma_sub = Gamma[2 * i + 1 : 2 * j + 1, 2 * i + 1 : 2 * j + 1]
 
         # The diagonal <γ_m γ_m> = 1 is not part of the Pfaffian: keep the
-        # antisymmetric part only.
+        # antisymmetric part only, which is the block of Γ.
         Gamma_antisym = (Gamma_sub - Gamma_sub.T) / 2
 
         return ((-1j) ** distance) * pfaffian(Gamma_antisym)

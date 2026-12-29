@@ -16,6 +16,13 @@
   of the eigenvectors of the Bogoliubov-de Gennes matrix is now called R (it
   was W). No other formula and no code changed.
 - The theory is divided into several pages, with a table of the symbols.
+- The numerical kernels (the Pfaffian, the entropy and the XX loop) are in the
+  private module `freefermions._kernels`. The results do not change, and
+  `pfaffian` and `HAVE_NUMBA` are still imported from
+  `freefermions.correlators`.
+- The docstrings of the XX correlations and of `SuddenQuench.evolve_to` use the
+  notation of the theory pages: Γ is the matrix <γ_m γ_n> without its unit
+  diagonal, and the eigenvectors of the post-quench Hamiltonian are R1.
 
 ## 0.4.3 - 2026-12-28
 
