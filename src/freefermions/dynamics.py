@@ -814,8 +814,9 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
 
     The accuracy depends on the smallest decay rate r. Let |X| be the largest singular value of the
     matrix X in the equation dM/dt = X M + M X^T + Y of the covariance matrix, and ε the machine
-    precision. The error of M is of the order of ε |X| / r or smaller. If r is below 2L ε |X| the mode cannot be told from one
-    that is not damped, and there is an error as above. The cost is O(L^3).
+    precision. The error of M is of the order of ε |X| / r or smaller. If r is below 2L ε |X| the
+    mode cannot be told from one that is not damped, and there is an error as above. The cost is
+    O(L^3).
 
     With periodic boundaries the result is that of a ring of fermions, not of spins, as in
     `mesolve`.
