@@ -8,7 +8,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Models](models.md): the XY chain, the long-range Kitaev chain, periodic boundaries and parity.
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace.
 - [Correlations](correlations.md): Wick's theorem, spin correlations and entanglement entropy.
-- [Time evolution](time-evolution.md): quenches and ramps, and the evolution of the covariance matrix of any Gaussian state.
+- [Time evolution](time-evolution.md): quenches and ramps, and the evolution of the covariance matrix of any Gaussian state, and Hamiltonians that depend on time.
 
 ## Conventions
 
@@ -75,3 +75,5 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\eta_k(t)$, $U(t)$, $V(t)$ | quasiparticles whose vacuum is $\lvert \psi(t) \rangle$, and their matrices | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $\mathcal{U}(t)$ | propagator | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $Q(t)$ | propagator on the Majorana operators, real and orthogonal | [Time evolution](time-evolution.md#evolution-of-the-covariance-matrix) |
+| $N(t)$ | generator of $Q(t)$, real and antisymmetric | [Time evolution](time-evolution.md#equation-for-the-majorana-operators) |
+| $N_1$, $N_2$, $\Omega_1$, $\Omega_2$, $r_\pm$ | values of $N(t)$ in a step, exponents of the step, and their coefficients | [Time evolution](time-evolution.md#one-step) |
