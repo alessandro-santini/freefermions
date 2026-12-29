@@ -31,6 +31,13 @@
   as in `sesolve`. `spin_decay(site, rate)` is accepted at the ends of an open
   chain, where it is the loss of a fermion. `steadystate` raises an error if
   the steady state is not unique.
+- `mcsolve(H, state0, tlist, c_ops)` in `freefermions.dynamics`, with the
+  interface of QuTiP: quantum trajectories for jumps that `mesolve` does not
+  accept, the decay of a spin on any site of an open chain,
+  `spin_decay(site, rate)`, and `dephasing(site, rate)`. H may depend on time.
+  The result has the averages of `e_ops` and their `standard_error`, the jumps
+  of each trajectory and, on request, its states. The time of a jump has no
+  time-step error.
 - `Floquet(H, T)`, for a periodic drive with H in the forms of `sesolve`: the
   `propagator` of one period, the `quasienergies` of the excitations,
   `evolve(state, n)`, the state after n periods at a cost that does not depend

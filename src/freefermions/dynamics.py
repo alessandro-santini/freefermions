@@ -13,12 +13,16 @@ where |psi_0> is the ground state of H0.
 The function sesolve evolves any Gaussian state, pure or mixed, with a Hamiltonian that may depend
 on time. The function mesolve adds the losses and gains of an open system, described by jump
 operators that are linear in the fermions, and steadystate gives the state reached at long times.
+The function mcsolve averages over quantum trajectories, also for the decay of a spin on any site and
+for the dephasing, whose averaged state is not Gaussian.
 """
 
 import functools
 import inspect
+import itertools
 import math
 import numbers
+import operator
 import warnings
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -27,6 +31,7 @@ from typing import Any, NamedTuple
 import numpy as np
 from tqdm import tqdm
 
+from ._kernels import _project_site
 from .core import FermionicHamiltonian
 from .correlators import CorrelationFunctions, expect
 from .states import (
@@ -359,6 +364,49 @@ class Result:
         return [np.array(values) for values in self.e_data.values()]
 
 
+@dataclass
+class McResult:
+    """
+    Result of `mcsolve`. The names are those of QuTiP, except `standard_error`.
+
+    Attributes
+    ----------
+    times : np.ndarray
+        The times in `tlist`.
+    e_data : dict
+        The average over the trajectories of each item of `e_ops`, an array whose first index is the
+        time. The keys are those of `e_ops` if it is a dict, and the positions 0, 1, ... otherwise.
+    expect : list of np.ndarray
+        The same averages, in the order of `e_ops`.
+    standard_error : list of np.ndarray
+        The standard error of each average in `expect`: the standard deviation over the
+        trajectories, which is `std_expect` in QuTiP, divided by the square root of their number.
+        It is nan for a single trajectory.
+    collapse : list of list
+        For each trajectory, its jumps in the order of time, as pairs (time, index of the jump
+        operator in `c_ops`).
+    seeds : list of np.random.SeedSequence
+        The seed of each trajectory. They can be given to `mcsolve` to repeat the same ones.
+    runs_expect : list of np.ndarray
+        For each item of `e_ops`, its values in every trajectory: the first index is the trajectory
+        and the second the time. Empty without the option `keep_runs_results`.
+    runs_states : list of list of GaussianState
+        For each trajectory, its state at each time. Empty without the option `keep_runs_results`.
+    """
+
+    times: np.ndarray
+    e_data: dict[Any, np.ndarray]
+    standard_error: list[np.ndarray]
+    collapse: list[list[tuple[float, int]]]
+    seeds: list[np.random.SeedSequence]
+    runs_expect: list[np.ndarray]
+    runs_states: list[list[GaussianState]]
+
+    @property
+    def expect(self) -> list[np.ndarray]:
+        return list(self.e_data.values())
+
+
 def sesolve(
     H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian],
     state0: GaussianState,
@@ -499,8 +547,8 @@ def mesolve(
         L_k = sum_j (u_kj c_j + v_kj c†_j)
 
     The jump operators are linear in the fermions and constant in time, so that the state stays
-    Gaussian. Dephasing, L_k = sqrt(rate) n_j, does not keep it Gaussian and is not supported.
-    Neither is the decay of a spin, except at the ends of an open chain: see `spin_decay`.
+    Gaussian. The `dephasing` of a site does not keep it Gaussian, and neither does the decay of a
+    spin, except at the ends of an open chain (see `spin_decay`): for them use `mcsolve`.
 
     If H is constant, every state is computed directly from the initial one, and otherwise with
     the steps of `sesolve`: the cost is O(L^3) for each time or for each step. If H depends on time
@@ -555,6 +603,208 @@ def mesolve(
     [0.375, 0.3338, 0.25]
     """
     return _solve("mesolve", H, state0, tlist, c_ops, e_ops, args, options)
+
+
+def mcsolve(
+    H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian],
+    state0: GaussianState,
+    tlist: Any,
+    c_ops: Any = (),
+    *,
+    e_ops: Any = None,
+    ntraj: int = 500,
+    args: dict[str, Any] | None = None,
+    options: dict[str, Any] | None = None,
+    seeds: Any = None,
+) -> McResult:
+    """
+    Quantum trajectories of an open system: averages for jumps that `mesolve` does not accept.
+
+    The interface is that of `qutip.mcsolve`. The jump operators L_k can be the decay of a spin on
+    any site of an open chain (`spin_decay`), the `dephasing` of a site, and those of `mesolve`.
+    The state averaged over the trajectories obeys the Lindblad equation of `mesolve`. In general it
+    is not Gaussian, and it is not returned, but every trajectory is Gaussian:
+
+    - without jumps the state evolves with H - (i/2) sum_k L_k† L_k and is normalized. For its
+      covariance matrix this is M -> (Re E M + Im E) (Re E - Im E M)^-1, where E is the exponential
+      of the matrix of this operator on the Majorana operators;
+    - the time of a jump is that where the probability of no jump is equal to a random number,
+      within a relative error of 1e-8. There is no time step;
+    - the operator L_k is chosen with a probability proportional to <L_k† L_k>, and the state
+      becomes L_k ρ L_k† / <L_k† L_k>.
+
+    What the averages mean: the average of a quantity that is linear in the density matrix, such as
+    an energy, a two-point function or `zz`, is its value in the averaged state. The average of any
+    other quantity, such as an entropy, is not that of the averaged state. It depends on the jump
+    operators and not only on the Lindblad equation: see `dephasing`.
+
+    The cost of a trajectory is O(L^3) for each jump, about 0.5 ms for L = 50 and 1.5 ms for L = 100,
+    and with jump operators on all the sites the number of jumps grows as L. If H depends on time
+    each jump takes about 10 times as long, and the matrices of all the steps are kept in memory.
+    Between two jumps the steps are not longer than 2 / g, where g is the largest total rate on one
+    site: very strong rates and long times need many of them.
+
+    Periodic boundaries: the dephasing keeps the parity, and H must be the Hamiltonian of the sector
+    of the state. `spin_decay` needs an open chain. With loss and gain the result is that of a ring
+    of fermions, as in `mesolve`.
+
+    Parameters
+    ----------
+    H : FermionicHamiltonian, list or callable
+        The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts.
+    state0 : GaussianState
+        State at the time `tlist[0]`, pure or mixed. If it is pure, every trajectory is pure.
+    tlist : array_like
+        Times of the results, finite and strictly increasing. Discontinuities of H(t) should be
+        points of `tlist`, as in `sesolve`.
+    c_ops : list, optional
+        The jump operators: `spin_decay`, `dephasing`, and pairs `(u, v)` of vectors as in
+        `mesolve`. A single operator can be given without the list.
+    e_ops : FermionicHamiltonian, callable, or list or dict of them, optional
+        Quantities to average, as in `sesolve`. A function `f(t, state)` receives the state of one
+        trajectory, and returns a number or an array. Without `e_ops` and without the option
+        `keep_runs_results` the result contains only the jumps.
+    ntraj : int, optional
+        Number of trajectories. The standard errors decrease as its square root.
+    args : dict, optional
+        Keyword arguments of the coefficients, or of `H` if it is a function.
+    options : dict, optional
+        - `keep_runs_results`: whether to keep also the results of the single trajectories,
+          `runs_expect` and `runs_states`, False by default.
+        - `store_states`: whether the states are among them. By default they are only without
+          `e_ops`.
+        - `atol`, `max_step`: as in `sesolve`, used only if H depends on time. Here `atol` bounds the
+          sum of the estimated errors of the steps, those of the matrices E.
+        - `progress_bar`: "tqdm" or True for a progress bar, "" or False for none (default).
+    seeds : int, np.random.SeedSequence or list of them, optional
+        Seed from which those of the trajectories are generated, or a list with at least one seed for
+        each trajectory. The same seed gives the same result. To divide the trajectories among several
+        processes give a different seed to each of them.
+
+    Returns
+    -------
+    result : McResult
+        Object with `times`, `expect`, `e_data`, `standard_error`, `collapse`, `seeds`,
+        `runs_expect` and `runs_states`.
+
+    Examples
+    --------
+    Decay of the spins of a chain, initially all down. For the total number of spins down n the
+    average is n(t) = L exp(-rate t) if H conserves it, as here:
+
+    >>> import numpy as np
+    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions.dynamics import mcsolve, spin_decay
+    >>> L = 8
+    >>> H = XYHamiltonian(L, 1.0, 1.0, 0.0, pbc=False)
+    >>> down = GaussianState.from_correlations(np.eye(L), np.zeros((L, L)))
+    >>> c_ops = [spin_decay(j, 0.5) for j in range(L)]
+    >>> number = lambda t, state: np.trace(state.G).real
+    >>> result = mcsolve(H, down, [0.0, 1.0], c_ops, e_ops=number, ntraj=200, seeds=0)
+    >>> bool(abs(result.expect[0][1] - L * np.exp(-0.5)) < 3 * result.standard_error[0][1])
+    True
+
+    Average entanglement entropy of half of a chain whose occupations are monitored:
+
+    >>> from freefermions.dynamics import dephasing
+    >>> from freefermions.quantum_info import entropy_vn
+    >>> c_ops = [dephasing(j, 0.5) for j in range(L)]
+    >>> half = lambda t, state: entropy_vn(state.ptrace(range(L // 2)))
+    >>> neel = GaussianState.from_correlations(np.diag([1.0, 0.0] * (L // 2)), np.zeros((L, L)))
+    >>> result = mcsolve(H, neel, [0.0, 2.0], c_ops, e_ops=half, ntraj=50, seeds=0)
+    >>> print(f"{result.expect[0][1]:.2f} +- {result.standard_error[0][1]:.2f}")
+    1.36 +- 0.05
+    """
+    _check_type("state0", state0, GaussianState)
+    times = _check_times(tlist)
+    observables = _observables(e_ops, state0)
+    settings = _check_options(options, _MC_OPTIONS)
+    ntraj = operator.index(ntraj)
+    if ntraj < 1:
+        raise ValueError(f"ntraj must be at least 1, got {ntraj}")
+    keep = settings["keep_runs_results"]
+    keep_states = settings["store_states"]
+    if keep_states and not keep:
+        raise ValueError(
+            "the option store_states needs keep_runs_results: only the states of the single "
+            "trajectories can be stored, since their average is not Gaussian"
+        )
+    if keep_states is None:
+        keep_states = not observables
+    evolution = _prepare_hamiltonian(H, state0, args or {})
+    c_ops = _list_of_operators(c_ops)
+    vectors = _jump_vectors(c_ops, state0.L)
+    S = (vectors.T @ vectors.conj()).imag
+    # exp(-2i S dt) grows as exp(2 |S| dt): the steps keep it below e
+    longest = 0.5 / max(np.linalg.norm(S, 2), 1e-300)
+    segments: list[list[tuple]]
+    if isinstance(evolution, FermionicHamiltonian):
+        N = _check_open_chain(c_ops, _generator(evolution, state0))
+        longest = min(longest, max(np.diff(times), default=1.0))
+        propagator = _constant_propagator(N - 2j * S, longest)
+        segments = [[pair] for pair in itertools.pairwise(times.tolist())]
+    else:
+        generator = evolution
+
+        def X(t: float) -> np.ndarray:
+            return _check_open_chain(c_ops, generator(t)) - 2j * S
+
+        max_step = min(settings["max_step"] or (times[-1] - times[0]) / 100, longest)
+        # /16: a step computed again inside a segment is not made of two halves
+        steps = _steps(X, times, settings["atol"] / 16, max_step)
+        segments = [[] for _ in times[1:]]
+        for step in steps:
+            segments[int(np.searchsorted(times, step[1])) - 1].append(step)
+        propagator = _driven_propagator(X)
+
+    if not isinstance(seeds, list):
+        if not isinstance(seeds, np.random.SeedSequence):
+            seeds = np.random.SeedSequence(seeds)
+        seeds = seeds.spawn(ntraj)
+    if len(seeds) < ntraj:
+        raise ValueError(f"the list of seeds must hold at least {ntraj}, one for each trajectory")
+    seeds = [
+        seed if isinstance(seed, np.random.SeedSequence) else np.random.SeedSequence(seed)
+        for seed in seeds[:ntraj]
+    ]
+
+    mean: dict[Any, Any] = dict.fromkeys(observables, 0.0)
+    squares: dict[Any, Any] = dict.fromkeys(observables, 0.0)
+    runs: dict[Any, list] = {key: [] for key in observables}
+    result = McResult(times, {}, [], [], seeds, [], [])
+    hide_bar = not settings["progress_bar"]
+    for n, seed in enumerate(tqdm(seeds, desc="mcsolve", disable=hide_bar), start=1):
+        collapse: list[tuple[float, int]] = []
+        rng = np.random.default_rng(seed)
+        matrices = _trajectory(
+            state0.covariance, segments, propagator, c_ops, vectors, rng, collapse
+        )
+        states = itertools.chain([state0], (GaussianState._new(M) for M in matrices))
+        values: dict[Any, list] = {key: [] for key in observables}
+        kept = []
+        for t, state in zip(times.tolist(), states, strict=True):
+            for key, f in observables.items():
+                values[key].append(f(t, state))
+            if keep and keep_states:
+                kept.append(state)
+        result.collapse.append(collapse)
+        if keep and keep_states:
+            result.runs_states.append(kept)
+        for key, trajectory in values.items():
+            x = np.array(trajectory)
+            if keep:
+                runs[key].append(x)
+            # Welford's formulas for the average and for the sum of the square deviations
+            difference = x - mean[key]
+            mean[key] = mean[key] + difference / n
+            squares[key] = squares[key] + (difference.conj() * (x - mean[key])).real
+    result.e_data = mean
+    for value in squares.values():
+        variance = value / (ntraj - 1) if ntraj > 1 else np.full_like(value, np.nan)
+        result.standard_error.append(np.sqrt(variance / ntraj))
+    if keep:
+        result.runs_expect = [np.array(values) for values in runs.values()]
+    return result
 
 
 def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
@@ -660,9 +910,19 @@ class _SpinDecay(NamedTuple):
     rate: float
 
 
+class _Dephasing(NamedTuple):
+    site: int
+    rate: float
+
+
+_OneSite = _SpinDecay | _Dephasing
+
+
 def fermion_loss(rates: Any) -> list[tuple[np.ndarray, np.ndarray]]:
     """
-    Jump operators sqrt(rates[j]) c_j, which remove a fermion from the site j, for `mesolve`.
+    Jump operators sqrt(rates[j]) c_j, which remove a fermion from the site j.
+
+    They are the argument `c_ops` of `mesolve`, `steadystate` and `mcsolve`.
 
     Alone, they reduce the density on the site j as d<n_j>/dt = -rates[j] <n_j>.
 
@@ -692,7 +952,9 @@ def fermion_loss(rates: Any) -> list[tuple[np.ndarray, np.ndarray]]:
 
 def fermion_gain(rates: Any) -> list[tuple[np.ndarray, np.ndarray]]:
     """
-    Jump operators sqrt(rates[j]) c†_j, which add a fermion on the site j, for `mesolve`.
+    Jump operators sqrt(rates[j]) c†_j, which add a fermion on the site j.
+
+    They are the argument `c_ops` of `mesolve`, `steadystate` and `mcsolve`.
 
     Alone, they increase the density on the site j as d<n_j>/dt = rates[j] (1 - <n_j>).
 
@@ -718,24 +980,24 @@ def fermion_gain(rates: Any) -> list[tuple[np.ndarray, np.ndarray]]:
 
 def spin_decay(site: int, rate: float) -> _SpinDecay:
     """
-    Jump operator sqrt(rate) σ^+_site: the decay of a spin from down to up, for `mesolve`.
+    Jump operator sqrt(rate) σ^+_site: the decay of a spin from down to up.
 
-    A spin down is a fermion, and σ^+_j = K_j c_j, where K_j is the Jordan-Wigner string. `mesolve`
-    and `steadystate` accept this operator only on the two end sites of an open chain, where it is
-    the same process as `fermion_loss`: on the first site there is no string, and on the last one
-    the string is, up to a sign, the parity, which commutes with a Gaussian state. On the other
-    sites the state does not stay Gaussian.
+    A spin down is a fermion, and σ^+_j = K_j c_j, where K_j is the Jordan-Wigner string. `mcsolve`
+    accepts this operator on every site of an open chain. `mesolve` and `steadystate` accept it only
+    on the two end sites, where it is the same process as `fermion_loss`: on the first site there is
+    no string, and on the last one the string is, up to a sign, the parity, which commutes with a
+    Gaussian state. On the other sites the averaged state is not Gaussian.
 
     With periodic boundaries a decay changes the parity and with it the Hamiltonian, so that a
     Hamiltonian that couples the two end sites is refused. This includes an open chain with a
-    long-range coupling between its ends: use `fermion_loss` there, which is the same process.
-    A ring of two sites cannot be told from an open chain and is accepted, but the result is that
-    of a ring of fermions and not of spins: build the chain with `pbc=False`.
+    long-range coupling between its ends: there `fermion_loss` can be used on the end sites, where it
+    is the same process. A ring of two sites cannot be told from an open chain and is accepted, but
+    the result is that of a ring of fermions and not of spins: build the chain with `pbc=False`.
 
     Parameters
     ----------
     site : int
-        The site, 0 or L-1.
+        The site. For `mesolve` and `steadystate` only 0 or L-1.
     rate : float
         The rate, not negative.
 
@@ -753,10 +1015,44 @@ def spin_decay(site: int, rate: float) -> _SpinDecay:
     >>> result.final_state.is_pure
     False
     """
-    site = _site_index("site", site)
-    if site < 0:
-        raise ValueError(f"site cannot be negative, got {site}")
-    return _SpinDecay(site, float(_check_rates("rate", rate, 0)))
+    return _SpinDecay(*_site_and_rate(site, rate))
+
+
+def dephasing(site: int, rate: float) -> _Dephasing:
+    """
+    Jump operator sqrt(rate) n_site: the dephasing of a site, for `mcsolve`.
+
+    The occupation n_j = c†_j c_j is (1 - σ^z_j) / 2 for the spin chain. Dephasing reduces the
+    correlations of the site with the others and does not change the parity, so that it can be used
+    also on a periodic chain. For the averages it is the same process as the jump operator
+    sqrt(rate / 4) σ^z_j. The trajectories of the two are different: here a jump is a measurement
+    of n_j that finds a fermion.
+
+    `mesolve` and `steadystate` do not accept this operator: the averaged state is not Gaussian.
+
+    Parameters
+    ----------
+    site : int
+        The site.
+    rate : float
+        The rate, not negative.
+
+    Returns
+    -------
+    c_op : object
+        One jump operator, alone or as an item of the list `c_ops`.
+
+    Examples
+    --------
+    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions.dynamics import dephasing, mcsolve
+    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5)
+    >>> c_ops = [dephasing(j, 0.2) for j in range(8)]
+    >>> result = mcsolve(H, GaussianState.ground(H), [0.0, 1.0], c_ops, e_ops=H, ntraj=20, seeds=0)
+    >>> bool(result.expect[0][1] > result.expect[0][0])
+    True
+    """
+    return _Dephasing(*_site_and_rate(site, rate))
 
 
 def _solve(
@@ -829,15 +1125,24 @@ _OPTIONS: dict[str, Any] = {
     "store_final_state": False,
     "progress_bar": "",
 }
+_MC_OPTIONS: dict[str, Any] = {
+    "atol": 1e-8,
+    "max_step": None,
+    "store_states": None,
+    "keep_runs_results": False,
+    "progress_bar": "",
+}
 
 
-def _check_options(options: dict[str, Any] | None) -> dict[str, Any]:
+def _check_options(
+    options: dict[str, Any] | None, defaults: dict[str, Any] = _OPTIONS
+) -> dict[str, Any]:
     """The options, with the default values of those that are not given."""
     options = options or {}
-    settings = _OPTIONS | options
-    unknown = [name for name in options if name not in _OPTIONS]
+    settings = defaults | options
+    unknown = [name for name in options if name not in defaults]
     if unknown:
-        raise ValueError(f"unknown options {unknown}, the options are {list(_OPTIONS)}")
+        raise ValueError(f"unknown options {unknown}, the options are {list(defaults)}")
     for name in ("atol", "max_step"):
         value = options.get(name, 1.0)
         if not isinstance(value, numbers.Real) or not float(value) > 0:
@@ -907,6 +1212,13 @@ def _own_args(f: Callable, args: dict[str, Any]) -> dict[str, Any]:
     return {name: value for name, value in args.items() if name in names}
 
 
+def _site_and_rate(site: Any, rate: Any) -> tuple[int, float]:
+    site = _site_index("site", site)
+    if site < 0:
+        raise ValueError(f"site cannot be negative, got {site}")
+    return site, float(_check_rates("rate", rate, 0))
+
+
 def _check_rates(name: str, rates: Any, ndim: int) -> np.ndarray:
     array = np.asarray(rates)
     if array.ndim != ndim or array.size == 0 or array.dtype.kind not in "iuf":
@@ -925,41 +1237,38 @@ def _list_of_operators(c_ops: Any) -> list:
 
     if c_ops is None:
         return []
-    if isinstance(c_ops, _SpinDecay):
+    if isinstance(c_ops, _OneSite):
         return [c_ops]
     if not isinstance(c_ops, list | tuple | np.ndarray):
         raise TypeError(f"c_ops must be a list of jump operators, got {type(c_ops).__name__}")
     # in a list of pairs the items hold vectors, and in a single pair (u, v) they hold numbers
-    if len(c_ops) == 2 and all(is_vector(w) and not isinstance(w, _SpinDecay) for w in c_ops):
+    if len(c_ops) == 2 and all(is_vector(w) and not isinstance(w, _OneSite) for w in c_ops):
         return [c_ops]
     return list(c_ops)
 
 
-def _jump_matrix(c_ops: list, L: int) -> np.ndarray:
+def _jump_vectors(c_ops: list, L: int) -> np.ndarray:
     """
-    The matrix sum_k l_k l_k†, Hermitian, where L_k = sum_m l_km γ_m are the jump operators.
+    The components l_km of the jump operators L_k = sum_m l_km γ_m, one row for each operator.
 
     From c_j = (a_j + i b_j) / 2 the operator (u, v) has the components (u_j + v_j) / 2 on a_j and
-    i (u_j - v_j) / 2 on b_j.
+    i (u_j - v_j) / 2 on b_j. The rows of spin_decay and dephasing are those of sqrt(rate) c_j, which
+    gives the same product L† L.
     """
     vectors = np.zeros((len(c_ops), 2 * L), dtype=complex)
     for vector, item in zip(vectors, c_ops, strict=True):
-        if isinstance(item, _SpinDecay):
-            if item.site not in (0, L - 1):
-                if item.site >= L:
-                    raise ValueError(
-                        f"the site of spin_decay must be between 0 and {L - 1}, got {item.site}"
-                    )
+        if isinstance(item, _OneSite):
+            if item.site >= L:
+                name = "spin_decay" if isinstance(item, _SpinDecay) else "dephasing"
                 raise ValueError(
-                    f"spin_decay is accepted only on the two end sites, 0 and {L - 1}, got "
-                    f"{item.site}: on the other sites it contains the Jordan-Wigner string, and "
-                    "the state does not stay Gaussian. It needs an average over quantum "
-                    "trajectories (mcsolve), which is not available yet"
+                    f"the site of {name} must be between 0 and {L - 1}, got {item.site}"
                 )
             vector[2 * item.site : 2 * item.site + 2] = np.array([0.5, 0.5j]) * item.rate**0.5
             continue
         if not isinstance(item, list | tuple | np.ndarray) or len(item) != 2:
-            raise TypeError("each item of c_ops must be a pair (u, v) of vectors, or a spin_decay")
+            raise TypeError(
+                "each item of c_ops must be a pair (u, v) of vectors, a spin_decay or a dephasing"
+            )
         u, v = np.asarray(item[0]), np.asarray(item[1])
         for w in (u, v):
             if w.shape != (L,) or w.dtype.kind not in "biufc" or not (abs(w) < 1e100).all():
@@ -969,6 +1278,24 @@ def _jump_matrix(c_ops: list, L: int) -> np.ndarray:
                 )
         vector[0::2] = (u + v) / 2
         vector[1::2] = 0.5j * (u - v)
+    return vectors
+
+
+def _jump_matrix(c_ops: list, L: int) -> np.ndarray:
+    """The matrix sum_k l_k l_k†, Hermitian, for jump operators that keep the state Gaussian."""
+    vectors = _jump_vectors(c_ops, L)
+    for item in c_ops:
+        if isinstance(item, _Dephasing):
+            raise ValueError(
+                "with dephasing the state does not stay Gaussian. Use mcsolve, which averages over "
+                "quantum trajectories"
+            )
+        if isinstance(item, _SpinDecay) and item.site not in (0, L - 1):
+            raise ValueError(
+                f"spin_decay is accepted only on the two end sites, 0 and {L - 1}, got {item.site}: "
+                "on the other sites it contains the Jordan-Wigner string, and the state does not "
+                "stay Gaussian. Use mcsolve, which averages over quantum trajectories"
+            )
     return vectors.T @ vectors.conj()
 
 
@@ -977,9 +1304,9 @@ def _check_open_chain(c_ops: list, N: np.ndarray) -> np.ndarray:
     if len(N) > 4 and N[:2, -2:].any() and any(isinstance(item, _SpinDecay) for item in c_ops):
         raise ValueError(
             "spin_decay needs an open chain, but H couples the first and the last site. In a "
-            "periodic chain each decay changes the parity, and with it H, so that the state does "
-            "not stay Gaussian. If the chain is open and has a long-range coupling between its "
-            "ends, use fermion_loss, which is the same as spin_decay on the end sites"
+            "periodic chain each decay changes the parity, and with it H, which is not supported. "
+            "If the chain is open and has a long-range coupling between its ends, use fermion_loss "
+            "on the end sites, where it is the same as spin_decay"
         )
     return N
 
@@ -1146,28 +1473,25 @@ def _step_with_error(
     return halves, float(error) if error > rounding else 0.0
 
 
-def _propagators(
+def _steps(
     generator: Callable[[float], np.ndarray],
     times: np.ndarray,
     atol: float,
     max_step: float | None = None,
     jumps: np.ndarray | None = None,
-) -> Iterator[np.ndarray]:
+) -> Iterator[tuple[float, float, np.ndarray]]:
     """
-    The orthogonal matrices Q from times[0] to each of the following times, with dQ/dt = N(t) Q.
+    Steps (start, end, propagator) from times[0] to times[-1], of the equation dQ/dt = N(t) Q.
 
-    The error of a product of orthogonal matrices is at most the sum of the errors of the factors:
-    a step is accepted if its error is not larger than atol times its share of the total time, or
-    than the rounding errors. The default max_step is 1/100 of the total time.
-
-    With the matrix of the jump operators each Q is a pair (Q, M0), as in `_open_propagator`. The
-    errors still add up at most, since the singular values of Q are not larger than 1.
+    A step is accepted if its error is not larger than atol times its share of the total time, or
+    than the rounding errors. The default max_step is 1/100 of the total time. A step ends at each
+    of the times. With the matrix of the jump operators the propagator is a pair (Q, M0), as in
+    `_open_propagator`.
     """
     total = times[-1] - times[0]
     if max_step is None:
         max_step = total / 100
     t, dt = float(times[0]), math.inf
-    Q: Any = None
     short = 0
     for end in times[1:].tolist():
         while t < end:
@@ -1184,8 +1508,157 @@ def _propagators(
                 dt = next_dt
                 continue
             dt = next_dt if step == dt else max(dt, next_dt)
+            yield t, t_next, Q_step
             t = t_next
-            Q = Q_step if Q is None else _join(Q_step, Q)
-            if jumps is None:  # the rounding errors do not accumulate
-                Q = Q + Q @ (np.eye(len(Q)) - Q.T @ Q) / 2
-        yield Q
+
+
+def _propagators(
+    generator: Callable[[float], np.ndarray],
+    times: np.ndarray,
+    atol: float,
+    max_step: float | None = None,
+    jumps: np.ndarray | None = None,
+) -> Iterator[np.ndarray]:
+    """
+    The orthogonal matrices Q from times[0] to each of the following times, with dQ/dt = N(t) Q.
+
+    The error of a product of orthogonal matrices is at most the sum of the errors of the factors,
+    the `_steps`. With the matrix of the jump operators each Q is a pair (Q, M0), as in
+    `_open_propagator`. The errors still add up at most, since the singular values of Q are not
+    larger than 1.
+    """
+    Q: Any = None
+    ends = iter(times[1:].tolist())
+    end = next(ends, None)
+    for _, t, Q_step in _steps(generator, times, atol, max_step, jumps):
+        Q = Q_step if Q is None else _join(Q_step, Q)
+        if jumps is None:  # the rounding errors do not accumulate
+            Q = Q + Q @ (np.eye(len(Q)) - Q.T @ Q) / 2
+        if t == end:
+            yield Q
+            end = next(ends, None)
+
+
+# ---------- Quantum trajectories ----------
+# Precision of the time of a jump: the probability of no jump until then is the random number of the
+# trajectory, within this relative error.
+_JUMP_TOLERANCE = 1e-8
+
+
+def _constant_propagator(X: np.ndarray, longest: float) -> Callable:
+    """
+    The function (t, dt, segment) -> exp(X step), step, where step is dt or a shorter time.
+
+    It does not use t and the segment, which are needed if X depends on time.
+
+    For a time shorter than 1/4 of the inverse of the norm of X it adds the Taylor series, whose
+    powers of X are computed only once: the first neglected term is 1e-16. For longer times it takes
+    the longest of the matrices exp(2^k X dt0) that is not longer than dt. They are computed only
+    once too, up to the time `longest`.
+    """
+    norm = np.linalg.norm(X, 1)
+    dt0 = min(0.25 / norm, longest) if norm > 0 else longest
+    terms = [np.eye(len(X), dtype=complex)]
+    for n in range(1, 12):
+        terms.append(dt0 / n * X @ terms[-1])
+    series, powers = np.reshape(terms, (12, -1)), np.arange(12)
+    doubled = [np.sum(terms, axis=0)]
+    while dt0 * 2.0 ** len(doubled) <= longest:
+        doubled.append(doubled[-1] @ doubled[-1])
+
+    def propagator(t: float, dt: float, segment: tuple) -> tuple[np.ndarray, float]:
+        if dt < dt0:
+            return ((dt / dt0) ** powers @ series).reshape(X.shape), dt
+        k = min(math.frexp(dt / dt0)[1], len(doubled)) - 1
+        return doubled[k], dt0 * 2.0**k
+
+    return propagator
+
+
+def _driven_propagator(generator: Callable[[float], np.ndarray]) -> Callable:
+    """The same function for X(t): the propagator of a whole segment, or a new step inside it."""
+
+    def propagator(t: float, dt: float, segment: tuple) -> tuple[np.ndarray, float]:
+        start, end, E = segment
+        if t == start and dt >= end - start:
+            return E, dt
+        return _magnus_step(generator(t + _GAUSS[0] * dt), generator(t + _GAUSS[1] * dt), dt), dt
+
+    return propagator
+
+
+def _jump(M: np.ndarray, c_op: Any, vector: np.ndarray) -> np.ndarray:
+    """
+    Covariance matrix after a jump.
+
+    For L = sum_m l_m γ_m, with w = (1 + iM) l, the matrix changes by 2 Im(w* w^T) / (l† w). The
+    denominator is the average of L† L. It is at least |w|^2 / 2, and equal to it for a pure state.
+    """
+    if isinstance(c_op, _Dephasing):
+        M = M.copy()
+        _project_site(M, c_op.site, -1.0)
+        return M
+    w = vector + 1j * (M @ vector)
+    w /= max(np.vdot(vector, w).real, np.vdot(w, w).real / 2) ** 0.5
+    M = M + 2 * (np.outer(w.real, w.imag) - np.outer(w.imag, w.real))
+    if isinstance(c_op, _SpinDecay):  # the string changes the sign of the sites before
+        M[: 2 * c_op.site] *= -1
+        M[:, : 2 * c_op.site] *= -1
+    return M
+
+
+def _trajectory(
+    M: np.ndarray,
+    segments: list[list[tuple]],
+    propagator: Callable,
+    c_ops: list,
+    vectors: np.ndarray,
+    rng: np.random.Generator,
+    collapse: list[tuple[float, int]],
+) -> Iterator[np.ndarray]:
+    """
+    One quantum trajectory: the covariance matrix at the end of each list of segments.
+
+    `wait` is -ln of the ratio between the random number and the probability of no jump until t.
+    Newton's method finds the time where it vanishes: the derivative of -ln of the probability is the
+    rate of the jumps. The state moves on at every iteration that does not go beyond that time.
+    """
+    S = (vectors.T @ vectors.conj()).imag
+    norms = (np.abs(vectors) ** 2).sum(axis=1)
+    constant = float(norms.sum())
+
+    def total_rate(M: np.ndarray) -> float:
+        return max(constant + float(np.vdot(S, M)), 1e-300)
+
+    wait = rng.exponential()
+    for interval in segments:
+        for segment in interval:
+            t, end = segment[0], segment[1]
+            while True:
+                if wait <= _JUMP_TOLERANCE:
+                    rates = norms - 2 * ((vectors.real @ M) * vectors.imag).sum(axis=1)
+                    rates[rates < 1e-12 * norms] = 0  # the rounding errors of an impossible jump
+                    if rates.any():
+                        cumulative = np.cumsum(rates)
+                        u = rng.random() * cumulative[-1]
+                        k = int(np.searchsorted(cumulative[:-1], u, side="right"))
+                        M = _jump(M, c_ops[k], vectors[k])
+                        collapse.append((t, k))
+                    wait = rng.exponential()
+                if t >= end:
+                    break
+                dt = min(end - t, wait / total_rate(M))
+                while True:
+                    E, step = propagator(t, dt, segment)
+                    C, D = E.real.copy(), E.imag.copy()  # contiguous, for BLAS
+                    A = C - D @ M
+                    new = np.linalg.solve(A.T, (C @ M + D).T)  # the transpose of (C M + D) A^-1
+                    new = (new.T - new) / 2
+                    loss = constant * step - float(np.linalg.slogdet(A)[1]) / 2
+                    if loss <= wait + _JUMP_TOLERANCE:
+                        break
+                    dt = step - (loss - wait) / total_rate(new)
+                    if not 0 < dt < step:
+                        dt = step / 2
+                M, wait, t = new, wait - loss, min(t + step, end)
+        yield M

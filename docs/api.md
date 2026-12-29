@@ -26,13 +26,19 @@
 
 ::: freefermions.dynamics.steadystate
 
+::: freefermions.dynamics.mcsolve
+
 ::: freefermions.dynamics.fermion_loss
 
 ::: freefermions.dynamics.fermion_gain
 
 ::: freefermions.dynamics.spin_decay
 
+::: freefermions.dynamics.dephasing
+
 ::: freefermions.dynamics.Result
+
+::: freefermions.dynamics.McResult
 
 ::: freefermions.Floquet
 
