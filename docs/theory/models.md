@@ -46,7 +46,7 @@ $$
 
 where $d_{ij} = |i-j|$ with open boundaries and $d_{ij} = \min(|i-j|, L-|i-j|)$ with periodic boundaries. With `kac_normalize=True`, the default, the couplings are divided by $\sum_{j \neq 0} d_{0j}^{-\alpha}$.
 
-For $j > i+1$ the product $\sigma^x_i \sigma^x_j$ contains the string $\prod_{i<k<j} \sigma^z_k$. The library drops the string and uses $(c^\dagger_i - c_i)(c^\dagger_j + c_j)$. The fermionic model is therefore exact only for nearest-neighbour couplings.
+For $j > i+1$ the product $\sigma^x_i \sigma^x_j$ contains the string $\prod_{i<k<j} \sigma^z_k$. The library drops the string and uses $(c^\dagger_i - c_i)(c^\dagger_j + c_j)$. The fermionic model is therefore exact only for nearest-neighbor couplings.
 
 Each factor of the string is $\sigma^z_k = 1 - 2 c^\dagger_k c_k$, so that with the string the coupling is a product of up to $2(j-i)$ fermionic operators: the spin chain with the couplings $\sigma^x_i \sigma^x_j$, the long-range Ising chain, is a model of interacting fermions. Since the square of the string is one, the quadratic Hamiltonian that the library diagonalizes is, for open boundaries, the fermionic form of another spin chain,
 
@@ -60,7 +60,7 @@ $$
 H_{\text{Ising}} - H_{\text{Kitaev}} = -\sum_{j > i+1} J_{ij} \, \sigma^x_i \Big( 1 - \prod_{i<k<j} \sigma^z_k \Big) \sigma^x_j ,
 $$
 
-where $\frac{1}{2} (1 - \prod_{i<k<j} \sigma^z_k)$ is the projector on the states with an odd number of fermions on the sites between $i$ and $j$. Only the couplings beyond nearest neighbours appear, and each of them acts in the same way in the two models on the states with an even number of fermions between its two sites. Hence dropping the string is a good approximation in two cases. The first is a large $\alpha$, at any field: the couplings beyond nearest neighbours are at most $|J| \, 2^{-\alpha}$, and the two Hamiltonians coincide for $\alpha \to \infty$. The second is a low density of fermions, at any $\alpha$: this is the case of a strong positive field, where almost all the spins are up.
+where $\frac{1}{2} (1 - \prod_{i<k<j} \sigma^z_k)$ is the projector on the states with an odd number of fermions on the sites between $i$ and $j$. Only the couplings beyond nearest neighbors appear, and each of them acts in the same way in the two models on the states with an even number of fermions between its two sites. Hence dropping the string is a good approximation in two cases. The first is a large $\alpha$, at any field: the couplings beyond nearest neighbors are at most $|J| \, 2^{-\alpha}$, and the two Hamiltonians coincide for $\alpha \to \infty$. The second is a low density of fermions, at any $\alpha$: this is the case of a strong positive field, where almost all the spins are up.
 
 As an example of the second case we compare the ground state energies for a uniform field $h > 0$ and $|J_{ij}| \ll h$, with open boundaries, in perturbation theory in the couplings. The unperturbed ground state has all the spins up, hence no fermions, and energy $-hL$. A coupling flips the spins $i$ and $j$, at the cost $4h$, and the string is one on the unperturbed state: the first order vanishes, and the second order, $-\sum_{i<j} J_{ij}^2 / 4h$, is the same in the two models. The third order is $\sum_{m \neq n} H'_{0m} H'_{mn} H'_{n0} / (4h)^2$, where $H'$ is the coupling term, $0$ is the unperturbed state, and $m$ and $n$ are states with two flipped spins. The other term of the third order is proportional to $H'_{00}$, which vanishes as all the diagonal elements of $H'$, and the two denominators are $E_0 - E_m = E_0 - E_n = -4h$. Three sites $i < j < k$ give six ordered pairs $(m, n)$, and in the Ising chain each contributes $-J_{ij} J_{jk} J_{ik} / (4h)^2$. In $H_{\text{Kitaev}}$ the coupling between $i$ and $k$ contains $\sigma^z_j$, which is $-1$ when this coupling connects the state with the spins $i$ and $j$ flipped and the state with the spins $j$ and $k$ flipped: two of the six terms change sign. Therefore
 
@@ -68,7 +68,7 @@ $$
 E_{\text{Ising}} - E_{\text{Kitaev}} = -\frac{1}{4 h^2} \sum_{i<j<k} J_{ij} J_{jk} J_{ik} + O(J^4 / h^3) ,
 $$
 
-and the two energies differ from the third order on. When neither condition holds, that is when $\alpha$ is not large and there is no strong positive field, the density of fermions is finite and the terms that are dropped are not small. There the two are distinct models, with the same parity symmetry and the same limit of nearest-neighbour couplings.
+and the two energies differ from the third order on. Outside these two cases the density of fermions is finite and the terms that are dropped are not small: the two are distinct models, with the same parity symmetry and the same limit of nearest-neighbor couplings.
 
 ## Periodic boundaries and parity
 
@@ -84,7 +84,7 @@ In the long-range Kitaev chain every coupling whose shorter path crosses the bou
 
 !!! warning "Parity sector"
 
-    The Hamiltonian built with a given `parity` coincides with the spin Hamiltonian only on the states of that parity. When its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the quasiparticle of lowest energy. `ground_state_energy_and_parity` takes this into account. Pass `parity` also to `CorrelationFunctions`, `SuddenQuench` and `RampEvolution` to obtain that state: without it they describe the vacuum, as `ground_state_energy` does.
+    The Hamiltonian built with a given `parity` coincides with the spin Hamiltonian only on the states of that parity. When its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the quasiparticle of lowest energy. `ground_state_energy_and_parity` takes this into account. Pass `parity` also to `GaussianState.ground`, and to `CorrelationFunctions`, `SuddenQuench` and `RampEvolution`, to obtain that state: without it they describe the vacuum, as `ground_state_energy` does.
 
 ### Boundary bond
 

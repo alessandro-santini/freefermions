@@ -259,7 +259,7 @@ $$
 1 - 2 \langle n_k \rangle = \tanh \beta \varepsilon_k .
 $$
 
-The hyperbolic tangent is computed without overflow at any $\beta$. For $\beta = 0$ we obtain $M = 0$, the maximally mixed state.
+For $\beta = 0$ we obtain $M = 0$, the maximally mixed state.
 
 For $\beta \to \infty$ the factor $\tanh \beta \varepsilon_k$ tends to 1 if $\varepsilon_k > 0$, and vanishes at all $\beta$ if $\varepsilon_k = 0$. Without zero modes the limit is the vacuum, the ground state. With $m$ zero modes it is the vacuum of the other modes and has $\langle n_k \rangle = 1/2$ in the zero modes: it is the equal mixture of the $2^m$ [degenerate lowest states](hamiltonians.md#zero-modes), and not one of them. Its matrix $M$ does not contain the $y_k$ of the zero modes, hence it does not depend on their choice, while the vacuum does. For example, in the open Ising chain with $h = 0$ there is one zero mode: `GaussianState.thermal(H, np.inf)` is the mixture of the even and of the odd ground state, with $\langle P \rangle = 0$, and `GaussianState.ground(H)` is a pure state.
 
@@ -317,7 +317,7 @@ $$
 \mathcal{M} = \begin{pmatrix} M_1 & 1 \\ -1 & -M_2 \end{pmatrix}
 $$
 
-of size $4L$, whose indices we call $m$ in the first half and $m'$ in the second, with $m = 0, \dots, 2L-1$. A Pfaffian takes the sign of the permutation when its rows and columns are permuted together. In the order $0, 0', 1, 1', \dots$ the index $m'$ has moved to the left of the $2L - 1 - m$ indices larger than $m$: the number of exchanges is $\sum_m (2L - 1 - m) = L (2L - 1)$, which has the parity of $L$, and the sign is $(-1)^L$. In a pairing that contributes to $\mathrm{Pf} \, \mathcal{M}$, an index $m$ is either paired with $m'$, with the matrix element 1, or with an index of the same half, since the other elements between the two halves vanish. Let $I$ be the set of the $m$ that are not paired with $m'$. The pairs $(m, m')$ are neighbours in the new order and can be removed without a change of sign. The indices that remain are those of $I$ in the two halves, in the order $m_1, m'_1, m_2, m'_2, \dots$. Moving the second half back to the right costs $r(r-1)/2$ exchanges, with $r = 2n$ even because the indices are paired within each half: the sign is $(-1)^{n(2n-1)} = (-1)^n$. The two halves are then separate, and the sum over their pairings is $\mathrm{Pf} (M_1)_I \, \mathrm{Pf} (-M_2)_I = (-1)^n \, \mathrm{Pf} (M_1)_I \, \mathrm{Pf} (M_2)_I$. The two factors $(-1)^n$ cancel, and
+of size $4L$, whose indices we call $m$ in the first half and $m'$ in the second, with $m = 0, \dots, 2L-1$. A Pfaffian takes the sign of the permutation when its rows and columns are permuted together. In the order $0, 0', 1, 1', \dots$ the index $m'$ has moved to the left of the $2L - 1 - m$ indices larger than $m$: the number of exchanges is $\sum_m (2L - 1 - m) = L (2L - 1)$, which has the parity of $L$, and the sign is $(-1)^L$. In a pairing that contributes to $\mathrm{Pf} \, \mathcal{M}$, an index $m$ is either paired with $m'$, with the matrix element 1, or with an index of the same half, since the other elements between the two halves vanish. Let $I$ be the set of the $m$ that are not paired with $m'$. The pairs $(m, m')$ are neighbors in the new order and can be removed without a change of sign. The indices that remain are those of $I$ in the two halves, in the order $m_1, m'_1, m_2, m'_2, \dots$. Moving the second half back to the right costs $r(r-1)/2$ exchanges, with $r = 2n$ even because the indices are paired within each half: the sign is $(-1)^{n(2n-1)} = (-1)^n$. The two halves are then separate, and the sum over their pairings is $\mathrm{Pf} (M_1)_I \, \mathrm{Pf} (-M_2)_I = (-1)^n \, \mathrm{Pf} (M_1)_I \, \mathrm{Pf} (M_2)_I$. The two factors $(-1)^n$ cancel, and
 
 $$
 \mathrm{Pf} \, \mathcal{M} = (-1)^L \sum_I \mathrm{Pf} (M_1)_I \, \mathrm{Pf} (M_2)_I .
@@ -349,14 +349,14 @@ $$
 
 This state exists, since the singular values of $M_{\mathcal{S}}$ are not larger than 1: the bound on the [covariance matrices of states](#covariance-matrices-of-states) follows from $\langle d^\dagger_q d_q \rangle \ge 0$, and it holds also for the modes built only with the Majorana operators of $\mathcal{S}$. The reduced state is therefore Gaussian, and its covariance matrix is the block of $M$. Its singular values are in general smaller than 1 also if those of $M$ are 1: the reduced state of a pure state is in general mixed.
 
-This is the partial trace of the fermions, which `ptrace` computes. If $\mathcal{S}$ is a block of neighbouring sites, anywhere in the chain, $\rho_{\mathcal{S}}$ is also the reduced density matrix of the spins of the block, as derived for [the first sites](correlations.md#reduced-density-matrix) and for [the other blocks](correlations.md#other-blocks-and-the-string). For sites that are not neighbours the two differ in general. The simplest case is $\mathcal{S} = \{0, 2\}$ in a chain of three sites. For the spins the correlation of the two sites is
+This is the partial trace of the fermions, which `ptrace` computes. If $\mathcal{S}$ is a block of neighboring sites, anywhere in the chain, $\rho_{\mathcal{S}}$ is also the reduced density matrix of the spins of the block, as derived for [the first sites](correlations.md#reduced-density-matrix) and for [the other blocks](correlations.md#other-blocks-and-the-string). For sites that are not neighbors the two differ in general. The simplest case is $\mathcal{S} = \{0, 2\}$ in a chain of three sites. For the spins the correlation of the two sites is
 
 $$
 \langle \sigma^x_0 \sigma^x_2 \rangle = - \langle b_0 a_1 b_1 a_2 \rangle
 = M_{1,2} M_{3,4} - M_{1,3} M_{2,4} + M_{1,4} M_{2,3} ,
 $$
 
-while in $\rho_{\mathcal{S}}$, where the two sites are neighbours and there is no string between them, the same correlation is $-i \langle b_0 a_2 \rangle = M_{1,4}$. The two are equal if the site 1 is empty, that is $\sigma^z_1 = 1$: then $M_{2,3} = 1$ and the other elements with the indices 2 and 3 vanish. The correlations that do not contain the string, as $\langle \sigma^z_0 \sigma^z_2 \rangle$, are the same in the two states.
+while in $\rho_{\mathcal{S}}$, where the two sites are neighbors and there is no string between them, the same correlation is $-i \langle b_0 a_2 \rangle = M_{1,4}$. The two are equal if the site 1 is empty, that is $\sigma^z_1 = 1$: then $M_{2,3} = 1$ and the other elements with the indices 2 and 3 vanish. The correlations that do not contain the string, as $\langle \sigma^z_0 \sigma^z_2 \rangle$, are the same in the two states.
 
 ## References
 

@@ -22,20 +22,16 @@
   integrator is of fourth order, with steps chosen from the option `atol`, and
   a pure state stays pure for any number of steps. Constant Hamiltonians, and
   those that are constant between the points of `tlist`, have no time-step
-  error. The theory page on the time evolution derives the method.
+  error.
 - `freefermions.thermodynamics`, with `log_partition_function`, `free_energy`,
   `internal_energy`, `entropy` and `specific_heat` of a quadratic Hamiltonian,
   functions of `(H, beta)` for any `beta` from 0 to infinity. For periodic spin
   chains, the same five functions with the prefix `projected_`, of
-  `(H_even, H_odd, beta)`, add the states of the two parity sectors. The formulas are derived in a new theory page.
+  `(H_even, H_odd, beta)`, add the states of the two parity sectors.
 - `freefermions.quantum_info`, functions of a `GaussianState`: `entropy_vn`,
   `entropy_renyi`, `entropy_mutual`, `entanglement_spectrum`, `fidelity` (not
   squared, as in QuTiP) and `entropy_profile`, the entropies of the first l
   sites. The entropy of a part of the chain is `entropy_vn(state.ptrace(sites))`.
-  The theory pages derive the formulas.
-- The theory pages derive the covariance matrices of the thermal states and of
-  the reduced states, its relation with the parity, the purity and the
-  overlap, and its evolution in time.
 - `freefermions.visualization.COLORS`, a dictionary from the name of a color to
   its hex value, for the curves of a plot.
 
@@ -56,18 +52,10 @@
 - The colormap `freefermions.visualization.olive` starts from white. The
   figures of the examples have the standard look of matplotlib, with the data
   in olive, and the fits and the reference lines in black.
-- The theory page derives the formulas it states, in the conventions of the
-  library: the Bogoliubov transformation and the zero modes, the
-  Jordan-Wigner identities, the matrices of the XY chain, the boundary bond
-  and the momenta of each parity sector, the correlation matrices of the
-  vacuum, Wick's theorem and the Pfaffian, the entropy of a block, and the
-  time evolution. It defines the covariance matrix of the Majorana operators
-  and the Gaussian states, says which results hold for mixed states, and
-  describes the spin chain that the long-range Kitaev chain solves exactly,
-  with open and with periodic boundaries. In the evolution formula the matrix
-  of the eigenvectors of the Bogoliubov-de Gennes matrix is now called R (it
-  was W). No other formula and no code changed.
-- The theory is divided into several pages, with a table of the symbols.
+- The theory is divided into several pages, with a table of the symbols. It
+  derives every formula that the library uses, in its conventions, and says
+  which results hold for mixed states. The matrix of the eigenvectors of the
+  Bogoliubov-de Gennes matrix is now called R (it was W).
 - The numerical kernels (the Pfaffian, the entropy and the XX loop) are in the
   private module `freefermions._kernels`. The results do not change, and
   `pfaffian` and `HAVE_NUMBA` are still imported from
