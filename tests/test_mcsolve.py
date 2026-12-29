@@ -1,5 +1,7 @@
 """mcsolve against exact density matrices and QuTiP on small chains, with spin operators for the jumps."""
 
+import types
+
 import exact
 import numpy as np
 import pytest
@@ -9,6 +11,7 @@ from test_sesolve import ARGS, drive, pulse
 from test_states import close, exact_hamiltonian, random_hamiltonian
 
 from freefermions import FermionicHamiltonian, GaussianState, XYHamiltonian
+from freefermions import dynamics as dynamics_module
 from freefermions.correlators import zz
 from freefermions.dynamics import (
     dephasing,
@@ -52,14 +55,20 @@ def exact_trajectory(H, jumps, rho, tlist, collapse, seed):
     It also draws the same random numbers as the library, and checks that they give these jumps.
     """
     rng = np.random.default_rng(seed)
-    effective = qt.QobjEvo(H, args=ARGS) - 0.5j * sum(L.dag() * L for L in jumps)
-    options = PRECISE | {"normalize_output": False}
-    identity = qt.qeye(rho.dims[0])
+    dissipation = -0.5j * sum(L.dag() * L for L in jumps)
+
+    def propagator(t0, t1):
+        if isinstance(H, qt.Qobj):
+            return (-1j * (t1 - t0) * (H + dissipation)).expm()
+        effective = qt.QobjEvo(H, args=ARGS) + dissipation
+        options = PRECISE | {"normalize_output": False}
+        return qt.sesolve(effective, qt.qeye(rho.dims[0]), [t0, t1], options=options).states[-1]
+
     events = [(t, 0, None) for t in tlist[1:]] + [(t, 1, k) for t, k in collapse]
     t, rhos, no_jump, threshold = tlist[0], [rho], 1.0, np.exp(-rng.exponential())
     for time, is_jump, k in sorted(events, key=lambda event: event[:2]):
         if time > t:
-            U = qt.sesolve(effective, identity, [t, time], options=options).states[-1]
+            U = propagator(t, time)
             rho = U * rho * U.dag()
             no_jump, rho, t = no_jump * rho.tr().real, rho / rho.tr(), time
         if is_jump:
@@ -76,11 +85,34 @@ def exact_trajectory(H, jumps, rho, tlist, collapse, seed):
 
 
 # ---------- One trajectory, without statistical error ----------
-@pytest.mark.parametrize("pure", [True, False])
-@pytest.mark.parametrize("L", [1, 2, 3, 4])
-def test_a_trajectory_matches_the_exact_one(L, pure):
-    H, (c_ops, jumps) = open_chain(L), all_kinds_of_jumps(L)
-    state0, tlist = GaussianState.random(L, pure=pure, rng=3), [0.3, 0.7, 2.3]
+ISING = XYHamiltonian(6, 1.0, 0.0, 0.0, pbc=False)  # one zero mode
+XX_RING = XYHamiltonian(6, 1.0, 1.0, 0.0)  # two zero modes
+TRAJECTORIES = {  # Hamiltonian, initial state, whether the chain is open
+    **{
+        f"L={L}, {'pure' if pure else 'mixed'}": (
+            open_chain(L),
+            GaussianState.random(L, pure=pure, rng=3),
+            True,
+        )
+        for L in (1, 2, 3, 4)
+        for pure in (True, False)
+    },
+    "beta=0": (open_chain(3), GaussianState.thermal(open_chain(3), 0.0), True),
+    "beta=50, L=5": (open_chain(5), GaussianState.thermal(open_chain(5, seed=1), 50.0), True),
+    "zero mode, even": (ISING, GaussianState.ground(ISING, parity=0), True),
+    "zero mode, odd": (ISING, GaussianState.ground(ISING, parity=1), True),
+    "zero mode, beta=inf": (ISING, GaussianState.thermal(ISING, np.inf), True),
+    "two zero modes, ring": (XX_RING, GaussianState.thermal(XX_RING, np.inf), False),
+}
+
+
+@pytest.mark.parametrize("case", TRAJECTORIES)
+def test_a_trajectory_matches_the_exact_one(case):
+    H, state0, is_open = TRAJECTORIES[case]
+    L, tlist = H.L, [0.3, 0.7, 2.3]
+    c_ops, jumps = all_kinds_of_jumps(L)
+    if not is_open:  # without spin decay
+        c_ops, jumps = c_ops[1 : 2 * L : 2] + c_ops[2 * L :], jumps[1 : 2 * L : 2] + jumps[2 * L :]
     result = mcsolve(H, state0, tlist, c_ops, ntraj=3, seeds=5, options=KEEP)
     rho0 = exact.gaussian_state(state0.covariance)
     assert sum(len(collapse) for collapse in result.collapse) >= 5
@@ -124,6 +156,37 @@ def test_atol_bounds_the_error_without_jumps():
         assert result.collapse == [[]]
         M = result.runs_states[0][-1].covariance
         assert np.linalg.norm(M - exact_M, 2) < 2 * atol
+
+
+def test_atol_bounds_the_error_with_jumps_inside_a_step():
+    H = [open_chain(3), [open_chain(3, seed=1), lambda t: np.cos(3 * t)]]
+    state0, c_ops = GaussianState.random(3, rng=0), [dephasing(j, 0.5) for j in range(3)]
+
+    def run(atol, max_step):
+        options = KEEP | {"atol": atol, "max_step": max_step}
+        return mcsolve(H, state0, [0, 2], c_ops, ntraj=40, seeds=0, options=options)
+
+    result, precise = run(1e-2, 2.0), run(1e-6, 0.05)
+    assert sum(len(collapse) for collapse in result.collapse) > 40
+    for states, expected in zip(result.runs_states, precise.runs_states, strict=True):
+        assert np.linalg.norm(states[-1].covariance - expected[-1].covariance, 2) < 1e-2
+
+
+def test_a_jump_without_probability_does_not_happen(monkeypatch):
+    # the site is empty up to the rounding errors, and the random number asks for a jump at once
+    draws = iter([0.0, 1e9])
+    rng = types.SimpleNamespace(exponential=lambda: next(draws), random=lambda: 0.5)
+    monkeypatch.setattr(dynamics_module.np.random, "default_rng", lambda seed: rng)
+    H = FermionicHamiltonian(np.zeros((1, 1)), np.zeros((1, 1)))
+    state0 = GaussianState.from_correlations(np.array([[1e-14]]), np.zeros((1, 1)))
+    assert mcsolve(H, state0, [0, 1], spin_decay(0, 1.0), ntraj=1).collapse == [[]]
+
+
+def test_a_search_of_the_jump_that_does_not_end_is_an_error(monkeypatch):
+    monkeypatch.setattr(dynamics_module, "_MAX_TRIALS", 1)
+    H, state0 = open_chain(3), GaussianState.random(3, rng=0)
+    with pytest.raises(RuntimeError, match="next jump"):
+        mcsolve(H, state0, [0, 10], dephasing(1, 1.0), ntraj=1, seeds=0)
 
 
 # ---------- Averages, within the statistical error ----------
@@ -188,6 +251,26 @@ def test_the_decay_of_a_spin_is_not_the_loss_of_a_fermion():
     assert np.nanmax(np.abs(decay.expect[0][1] - lost[0][1]) / decay.standard_error[0][1]) > 20
     loss = mcsolve(H, state0, tlist, fermion_loss([0, 1.0, 0, 0]), e_ops=e_ops, ntraj=300, seeds=0)
     assert np.nanmax(np.abs(loss.expect[0][1] - lost[0][1]) / loss.standard_error[0][1]) < 4
+
+
+def test_an_open_chain_with_coupled_ends_and_one_more_site():
+    H, state0 = random_hamiltonian(3), GaussianState.random(3, pure=False, rng=0)
+    larger_H = FermionicHamiltonian(np.pad(H.A, (0, 1)), np.pad(H.B, (0, 1)))
+    larger_state = GaussianState.from_correlations(
+        np.pad(state0.G, (0, 1)), np.pad(state0.F, (0, 1))
+    )
+    c_ops, tlist = [spin_decay(j, 0.9) for j in range(3)], [0.0, 0.6, 2.0]
+    with pytest.raises(ValueError, match="one more site"):
+        mcsolve(H, state0, tlist, c_ops, ntraj=1)
+    result = mcsolve(larger_H, larger_state, tlist, c_ops, ntraj=3, seeds=0, options=KEEP)
+    jumps = [0.9**0.5 * op for op in exact.site_ops(qt.sigmap(), 3)]
+    rho0 = exact.gaussian_state(state0.covariance)
+    for states, collapse, seed in zip(
+        result.runs_states, result.collapse, result.seeds, strict=True
+    ):
+        rhos = exact_trajectory(exact_hamiltonian(H), jumps, rho0, tlist, collapse, seed)
+        for state, rho in zip(states, rhos, strict=True):
+            assert close(state.ptrace(range(3)).covariance, exact.covariance(rho, 3), 1e-10)
 
 
 # ---------- Limits ----------

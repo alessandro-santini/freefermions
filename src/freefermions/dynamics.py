@@ -369,6 +369,8 @@ class McResult:
     """
     Result of `mcsolve`. The names are those of QuTiP, except `standard_error`.
 
+    `expect` and `e_data` are always the averages, also with `keep_runs_results`.
+
     Attributes
     ----------
     times : np.ndarray
@@ -379,9 +381,9 @@ class McResult:
     expect : list of np.ndarray
         The same averages, in the order of `e_ops`.
     standard_error : list of np.ndarray
-        The standard error of each average in `expect`: the standard deviation over the
-        trajectories, which is `std_expect` in QuTiP, divided by the square root of their number.
-        It is nan for a single trajectory.
+        The standard error of each average in `expect`: the standard deviation over the n
+        trajectories, with n - 1 in its denominator, divided by sqrt(n). It is `std_expect` of QuTiP
+        divided by sqrt(n - 1). It is nan for a single trajectory, where QuTiP gives 0.
     collapse : list of list
         For each trajectory, its jumps in the order of time, as pairs (time, index of the jump
         operator in `c_ops`).
@@ -625,9 +627,7 @@ def mcsolve(
     The state averaged over the trajectories obeys the Lindblad equation of `mesolve`. In general it
     is not Gaussian, and it is not returned, but every trajectory is Gaussian:
 
-    - without jumps the state evolves with H - (i/2) sum_k L_k† L_k and is normalized. For its
-      covariance matrix this is M -> (Re E M + Im E) (Re E - Im E M)^-1, where E is the exponential
-      of the matrix of this operator on the Majorana operators;
+    - without jumps the state evolves with H - (i/2) sum_k L_k† L_k and is normalized;
     - the time of a jump is that where the probability of no jump is equal to a random number,
       within a relative error of 1e-8. If H is constant there is no time step;
     - the operator L_k is chosen with a probability proportional to <L_k† L_k>, and the state
@@ -638,11 +638,10 @@ def mcsolve(
     other quantity, such as an entropy, is not that of the averaged state. It depends on the jump
     operators and not only on the Lindblad equation: see `dephasing`.
 
-    The cost of a trajectory is O(L^3) for each jump, about 0.5 ms for L = 50 and 1.5 ms for L = 100,
-    and with jump operators on all the sites the number of jumps grows as L. If H depends on time
-    each jump takes about 10 times as long, and the matrices of all the steps are kept in memory.
-    Between two jumps the steps are not longer than 2 / g, where g is the largest total rate on one
-    site: very strong rates and long times need many of them.
+    The cost of a trajectory is O(L^3) for each jump, and with jump operators on all the sites the
+    number of jumps grows as L. If H depends on time each jump costs several times more, and the
+    matrices of all the steps are kept in memory. Between two jumps a step is not longer than 2 / g,
+    where g is the largest total rate on one site: strong rates and long times need many steps.
 
     Periodic boundaries: the dephasing keeps the parity, and H must be the Hamiltonian of the sector
     of the state. `spin_decay` needs an open chain. With loss and gain the result is that of a ring
@@ -665,7 +664,7 @@ def mcsolve(
         trajectory, and returns a number or an array. Without `e_ops` and without the option
         `keep_runs_results` the result contains only the jumps.
     ntraj : int, optional
-        Number of trajectories. The standard errors decrease as its square root.
+        Number of trajectories. The standard errors decrease as 1 / sqrt(ntraj).
     args : dict, optional
         Keyword arguments of the coefficients, or of `H` if it is a function.
     options : dict, optional
@@ -674,11 +673,12 @@ def mcsolve(
         - `store_states`: whether the states are among them. By default they are only without
           `e_ops`.
         - `atol`, `max_step`: as in `sesolve`, used only if H depends on time. Here `atol` bounds the
-          sum of the estimated errors of the steps, those of the matrices E.
+          sum of the estimated errors of the propagators of the steps without jumps.
         - `progress_bar`: "tqdm" or True for a progress bar, "" or False for none (default).
     seeds : int, np.random.SeedSequence or list of them, optional
         Seed from which those of the trajectories are generated, or a list with at least one seed for
-        each trajectory. The same seed gives the same result. To divide the trajectories among several
+        each trajectory. The same integer, or the list `result.seeds`, gives the same result; a
+        `SeedSequence` gives new trajectories at each call. To divide the trajectories among several
         processes give a different seed to each of them.
 
     Returns
@@ -1306,7 +1306,8 @@ def _check_open_chain(c_ops: list, N: np.ndarray) -> np.ndarray:
             "spin_decay needs an open chain, but H couples the first and the last site. In a "
             "periodic chain each decay changes the parity, and with it H, which is not supported. "
             "If the chain is open and has a long-range coupling between its ends, use fermion_loss "
-            "on the end sites, where it is the same as spin_decay"
+            "on the end sites, where it is the same as spin_decay, or mcsolve with one more site at "
+            "the end of the chain, empty and not coupled to the others"
         )
     return N
 
@@ -1543,6 +1544,7 @@ def _propagators(
 # Precision of the time of a jump: the probability of no jump until then is the random number of the
 # trajectory, within this relative error.
 _JUMP_TOLERANCE = 1e-8
+_MAX_TRIALS = 100  # of Newton's method for one jump, which needs only a few
 
 
 def _constant_propagator(X: np.ndarray, longest: float) -> Callable:
@@ -1634,6 +1636,7 @@ def _trajectory(
     for interval in segments:
         for segment in interval:
             t, end = segment[0], segment[1]
+            trials = 0
             while True:
                 if wait <= _JUMP_TOLERANCE:
                     rates = norms - 2 * ((vectors.real @ M) * vectors.imag).sum(axis=1)
@@ -1645,6 +1648,7 @@ def _trajectory(
                         M = _jump(M, c_ops[k], vectors[k])
                         collapse.append((float(t), k))
                     wait = rng.exponential()
+                    trials = 0
                 if t >= end:
                     break
                 dt = min(end - t, wait / total_rate(M))
@@ -1655,6 +1659,11 @@ def _trajectory(
                     new = np.linalg.solve(A.T, (C @ M + D).T)  # the transpose of (C M + D) A^-1
                     new = (new.T - new) / 2
                     loss = constant * step - float(np.linalg.slogdet(A)[1]) / 2
+                    trials += step == dt or loss > wait
+                    if trials > _MAX_TRIALS:
+                        raise RuntimeError(
+                            f"Newton's method did not find the next jump after t = {t}"
+                        )
                     if loss <= wait + _JUMP_TOLERANCE:
                         break
                     dt = step - (loss - wait) / total_rate(new)
