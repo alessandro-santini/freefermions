@@ -1,18 +1,20 @@
 """
 Numerical kernels shared by the other modules: the Pfaffian, and the loops over
-site pairs and over blocks. They are compiled when numba is installed.
+site pairs and over blocks. They are compiled with numba; where numba is missing
+or does not load, the same code runs on numpy.
 
 Private module: it works on plain arrays and imports nothing from the package.
 """
 
 import numpy as np
 
-try:  # optional accelerator: pip install numba scipy
+try:
     import scipy  # noqa: F401  numba needs scipy's LAPACK and aborts without it
     from numba import njit, prange
 
+    njit(cache=True)(lambda: None)  # RuntimeError if no folder is writable for the cache
     HAVE_NUMBA = True
-except ImportError:
+except (ImportError, OSError, RuntimeError):  # OSError: the LLVM library does not load
     HAVE_NUMBA = False
     prange = range
 
