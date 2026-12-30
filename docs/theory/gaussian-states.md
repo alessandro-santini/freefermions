@@ -512,7 +512,7 @@ No division by $\lambda_q$ is needed, and the result holds also if some of them 
 
 ### Low temperature
 
-In the sector $p$ the traces of the two terms add up to $a_p \, [ 1 + (-1)^{p + p_0} \prod_k \tanh \beta \varepsilon_k ]$. If the vacuum belongs to the sector, $p_0 = p$, there is no cancellation. If $p_0 \neq p$ the lowest states of the sector hold one quasiparticle, and at low temperature the two terms, both dominated by the vacuum, cancel almost completely. With $g_k = e^{-2 \beta \varepsilon_k}$ what is left is of order $g = \sum_k g_k$, so that a rounding error is multiplied by $1/g$. This is harmless if the other sector has a much lower energy, as in the Ising ring with $h > J > 0$. It is not in a ring where the vacua of both sectors have the wrong parity: the Ising chain with $J < 0$ and an odd number of sites, for $|h| < |J|$, is the simplest one.
+In the sector $p$ the traces of the two terms add up to $a_p \, [ 1 + (-1)^{p + p_0} \prod_k \tanh \beta \varepsilon_k ]$. If the vacuum belongs to the sector, $p_0 = p$, there is no cancellation. If $p_0 \neq p$ the lowest states of the sector hold one quasiparticle, and at low temperature the two terms, both dominated by the vacuum, cancel almost completely. With $g_k = e^{-2 \beta \varepsilon_k}$ what is left is of order $g = \sum_k g_k$, so that a rounding error is multiplied by $1/g$. This is harmless if the other sector has a much lower energy, as in the Ising chain with $h > J > 0$. It is not in a chain where the vacua of both sectors have the wrong parity: the Ising chain with $J < 0$ and an odd number of sites, for $|h| < |J|$, is the simplest one.
 
 In this case we separate the states by their number of quasiparticles. For a number $\theta$ let
 
@@ -571,7 +571,7 @@ a_j \propto \frac{1}{\theta_j} \prod_k (1 + \theta_j g_k) \prod_{i \neq j} \frac
 b_j = (-1)^p a_j ,
 $$
 
-and the trace of the sector, its probability in the thermal state, is computed [without cancellation](thermodynamics.md#adding-the-modes-one-at-a-time). The library uses this form when $a_p$ would be larger than 50, which is only the case for $g$ below about 0.01, where all the $\theta_j$ are larger than 1. For the Ising ring with $J = -1$, $h = 0.3$ and $L = 7$, the largest error of the XX correlations against exact diagonalization is
+and the trace of the sector, its probability in the thermal state, is computed [without cancellation](thermodynamics.md#adding-the-modes-one-at-a-time). The library uses this form when $a_p$ would be larger than 50, which is only the case for $g$ below about 0.01, where all the $\theta_j$ are larger than 1. For the Ising chain with $J = -1$, $h = 0.3$ and $L = 7$, the largest error of the XX correlations against exact diagonalization is
 
 | $\beta$ | $1 - \prod_k \tanh \beta \varepsilon_k$, even sector | with the two terms | with the four $\theta_j$ |
 |---|---|---|---|

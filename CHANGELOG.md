@@ -8,21 +8,21 @@ rounding errors.
 
 ### Breaking changes
 
-The models are open chains by default, `pbc=False`, and not rings. **A call without
+The models are open chains by default, `pbc=False`, and not periodic. **A call without
 `pbc` gives now the open chain, without an error.** For the same results as before
 add `pbc=True, parity=0`, or `pbc=True` if you give `parity`:
 
 | Call | 0.4.3 | Now |
 |---|---|---|
-| no `pbc`, no `parity` | even sector of the ring | open chain |
-| `parity=p` | sector p of the ring | `ValueError`: add `pbc=True`, or remove `parity` for an open chain |
-| `pbc=True` | even sector of the ring | the ring, a `RingHamiltonian` with both sectors |
-| `pbc=True, parity=p` | sector p of the ring | the same |
+| no `pbc`, no `parity` | even sector of the periodic chain | open chain |
+| `parity=p` | sector p of the periodic chain | `ValueError`: add `pbc=True`, or remove `parity` for an open chain |
+| `pbc=True` | even sector of the periodic chain | a `PeriodicSpinChain`, with both sectors |
+| `pbc=True, parity=p` | sector p of the periodic chain | the same |
 | `pbc=False` | open chain | the same |
-| `pbc=False, parity=p` | open chain | `ValueError`: remove `parity`, or give `pbc=True` for a ring |
+| `pbc=False, parity=p` | open chain | `ValueError`: remove `parity`, or give `pbc=True` for a periodic chain |
 
 `CorrelationFunctions`, `SuddenQuench`, `RampEvolution` and two functions for
-the rings are removed, and two models are renamed, without aliases.
+the periodic chains are removed, and two models are renamed, without aliases.
 `correlators`, `quantum_info`, `expect` and `GaussianState` are imported from
 `freefermions`, and `sesolve` from `freefermions.dynamics`.
 
@@ -30,8 +30,8 @@ the rings are removed, and two models are renamed, without aliases.
 |---|---|
 | `XYHamiltonian(L, Jx, Jy, hz, parity, pbc)` | `XYChain(L, Jx, Jy, hz, parity, pbc)` |
 | `LongRangeKitaevHamiltonian(L, hz, alpha, ...)` | `KitaevChain(L, hz, alpha, ...)` |
-| `parity_sector_hamiltonians(XYHamiltonian, L, ...)` | `ring = XYChain(L, ..., pbc=True)`, then `ring.even` and `ring.odd` |
-| `ground_state_energy_and_parity(XYHamiltonian, L, ...)` | `E_even, E_odd = ring.sector_energies()`: here the parity gives the order, and the energy of the ground state is the smaller one. `GaussianState.ground(ring)` is the state, and its `parity_expectation` is 1 (even) or -1 (odd) |
+| `parity_sector_hamiltonians(XYHamiltonian, L, ...)` | `H = XYChain(L, ..., pbc=True)`, then `H.even` and `H.odd` |
+| `ground_state_energy_and_parity(XYHamiltonian, L, ...)` | `E_even, E_odd = H.sector_energies()`: here the parity gives the order, and the energy of the ground state is the smaller one. `GaussianState.ground(H)` is the state, and its `parity_expectation` is 1 (even) or -1 (odd) |
 | `corr = CorrelationFunctions(H, parity)`, or `CorrelationFunctions.from_hamiltonian(H, parity)` | `state = GaussianState.ground(H, parity)` |
 | `CorrelationFunctions.from_bogoliubov(U, V)` | `GaussianState.from_correlations(V.conj() @ V.T, V.conj() @ U.T)` |
 | `corr.L`, `corr.G`, `corr.F` | `state.L`, `state.G`, `state.F` |
@@ -40,7 +40,7 @@ the rings are removed, and two models are renamed, without aliases.
 | `corr.xx_correlator_matrix()`, `corr.xx_correlator(i, j)` | `correlators.xx(state)`, `correlators.xx(state, i, j)` |
 | `corr.zz_correlator_matrix()`, `corr.zz_correlator(i, j)` | `correlators.zz(state)`, `correlators.zz(state, i, j)` |
 | `corr.magnetization_z()` | `correlators.magnetization_z(state)` |
-| `corr.magnetization_x()` | none: it is zero in every state |
+| `corr.magnetization_x()` | none: it is zero in every state. For an ordered chain see `correlators.magnetization_x` |
 | `corr.entanglement_entropy(l)` | `quantum_info.entropy_vn(state.ptrace(range(l)))` |
 | `corr.entanglement_entropy_profile()` | `quantum_info.entropy_profile(state)` |
 | `quench = SuddenQuench(H0, H1, parity)`, `quench.evolve_to(t)` | `state0 = GaussianState.ground(H0, parity)`, `state0.evolve(H1, t)` |
@@ -51,7 +51,7 @@ the rings are removed, and two models are renamed, without aliases.
 
 `FermionicHamiltonian` and `pfaffian` keep their names and arguments, and the
 two renamed models keep the order of theirs. The Hamiltonian of one sector of a
-ring and the state need the same `parity`, as before:
+periodic chain and the state need the same `parity`, as before:
 `GaussianState.ground(XYChain(L, Jx, Jy, hz, parity=p, pbc=True), parity=p)`.
 
 The five observables of `time_series`, and a ramp with the cosine schedule:
@@ -119,27 +119,30 @@ Other changes that can break a program:
 
 - `IsingChain(L, J, h, pbc, parity)`, the transverse-field Ising chain. Here
   `pbc` comes before `parity`: give the two by name.
-- `RingHamiltonian`, the Hamiltonian of a spin chain with periodic boundaries, which
+- `PeriodicSpinChain`, the Hamiltonian of a spin chain with periodic boundaries, which
   the models return with `pbc=True`. It holds the Hamiltonians of the two parity
   sectors, `even` and `odd`, and `sector_energies()` gives their lowest energies.
   `GaussianState.ground`, `GaussianSum.thermal` and the functions of `thermodynamics`
   give with it the exact results of the spins. `expect`, `evolve`, `sesolve` and
   `Floquet` use the Hamiltonian of the parity of the state, and so do `mcsolve` and
-  `ssesolve` with dephasing only. Where the parity changes, as with loss and gain, a
-  ring raises an error.
+  `ssesolve` with dephasing only. Where the parity changes, as with loss and gain, it
+  raises an error.
 - `GaussianState`, a fermionic Gaussian state, pure or mixed, described by the
   covariance matrix of its Majorana operators. The constructors are `ground`,
   `thermal`, `from_correlations`, `from_covariance` and `random`. The state has
   its purity, parity and `overlap` with another state, the partial trace `ptrace`
   and the evolution `evolve`. It cannot be modified.
 - `GaussianSum`, a weighted sum of a few Gaussian operators, for states that are
-  not Gaussian. `GaussianSum.thermal(ring, beta)` is the thermal state of
+  not Gaussian. `GaussianSum.thermal(H, beta)` is the thermal state of
   a periodic spin chain, with both parity sectors, and
   `GaussianSum.mixture(states, probabilities)` a mixture of Gaussian states. `xx`,
   `yy`, `zz`, `magnetization_z` and `expect` accept it, and it has `ptrace` and
   `evolve`.
 - `expect(oper, state)`, the expectation value of a quadratic observable, and the
   functions `xx`, `yy`, `zz` and `magnetization_z` in `freefermions.correlators`.
+- `correlators.magnetization_x` and `magnetization_y`, the magnetization of an open
+  chain whose direction is chosen by a field on the last site, in its ground state
+  and during the evolution with any Hamiltonian that `sesolve` accepts.
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
   information, entanglement spectrum, fidelity, and the entropies of the first l
   sites.
@@ -148,7 +151,8 @@ Other changes that can break a program:
   It is computed by sampling, and returned with its statistical error. It accepts
   mixed states and blocks of sites too.
 - `freefermions.thermodynamics`: partition function, free energy, internal
-  energy, entropy and specific heat at any temperature, also for a ring.
+  energy, entropy and specific heat at any temperature, also for a periodic
+  spin chain.
 - `freefermions.dynamics`, with the interface of the solvers of QuTiP and
   Hamiltonians that can depend on time:
     - `sesolve`, the evolution of a closed system;

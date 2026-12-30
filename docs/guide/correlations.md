@@ -12,8 +12,8 @@ from freefermions.correlators import xx
 
 
 def ground(h, L=200):
-    ring = IsingChain(L=L, J=1.0, h=h, pbc=True)
-    return GaussianState.ground(ring)
+    H = IsingChain(L=L, J=1.0, h=h, pbc=True)
+    return GaussianState.ground(H)
 
 
 critical, ordered = ground(1.0), ground(0.5)
@@ -21,10 +21,10 @@ xx_critical = [xx(critical, 0, d) for d in range(1, 101)]
 xx_ordered = [xx(ordered, 0, d) for d in range(1, 101)]
 ```
 
-![XX correlations of an Ising ring against the distance, at the critical field and in the ordered phase](../images/guide/correlations-light.svg#only-light)
-![XX correlations of an Ising ring against the distance, at the critical field and in the ordered phase](../images/guide/correlations-dark.svg#only-dark)
+![XX correlations of a periodic Ising chain against the distance, at the critical field and in the ordered phase](../images/guide/correlations-light.svg#only-light)
+![XX correlations of a periodic Ising chain against the distance, at the critical field and in the ordered phase](../images/guide/correlations-dark.svg#only-dark)
 
-For $h < 1$ the correlation tends to the constant $(1 - h^2)^{1/4}$: the chain is ordered, and its spontaneous magnetization is the square root, $(1 - h^2)^{1/8}$. At the critical field it decays as $0.645 \, d^{-1/4}$. The lines are these two results for an infinite chain. The chain here is a ring of 200 sites: at the critical field the points leave the line, by 1% at $d = 32$ and by 12% at $d = 100$.
+For $h < 1$ the correlation tends to the constant $(1 - h^2)^{1/4}$: the chain is ordered, and its spontaneous magnetization is the square root, $(1 - h^2)^{1/8}$. At the critical field it decays as $0.645 \, d^{-1/4}$. The lines are these two results for an infinite chain. The chain here is periodic, with 200 sites: at the critical field the points leave the line, by 1% at $d = 32$ and by 12% at $d = 100$.
 
 The examples below use the function `ground` and the imports above.
 
@@ -44,6 +44,24 @@ connected(critical)[0, 1]  # 0.1351
 ```
 
 `zz(state)[i, j]` is $\langle \sigma^z_i \sigma^z_j \rangle$. It contains the product of the two magnetizations, which `connected` subtracts.
+
+## Magnetization along x and y
+
+```python
+from freefermions.correlators import magnetization_x
+
+H0 = IsingChain(L=200, J=1.0, h=0.5)
+mx = magnetization_x(H0, 0.1)  # ground state, with a field 0.1 along x on the last site
+mx[100]  # 0.9647
+
+H1 = IsingChain(L=200, J=1.0, h=0.8)
+later = magnetization_x(H0, 0.1, H1, [0, 2, 4])  # evolution with H1, without that field
+later[2, 100]  # 0.6999
+```
+
+An ordered chain can point in two opposite directions, and a state of the library does not know which one: it has a definite parity, or it is a mixture of the two parities, and the average of $\sigma^x_i$ or $\sigma^y_i$ is zero in it. That of $\sigma^z_i$ is not, and `magnetization_z` needs only the state. Here you give the Hamiltonian of an open chain, and a small field on its last site chooses the direction. In a short chain the field cannot be too small: with 16 sites a field of $10^{-5}$ gives 0.58 in the middle, and one of $10^{-2}$ gives 0.965. For a field $h_y$ along $y$ give the pair $(h_x, h_y)$. `magnetization_y` has the same arguments.
+
+The value in the middle is $(1 - h^2)^{1/8}$, the spontaneous magnetization of the infinite chain. The [kicked chain](../example/kicked_ising.md) is an example with a periodic drive.
 
 ## How correlations spread after a quench
 
@@ -79,7 +97,7 @@ At any temperature above zero the XX correlation decays exponentially with the d
 
 - `yy` gives $\langle \sigma^y_i \sigma^y_j \rangle$, with the same arguments as `xx`.
 - `xx(state)` without sites returns the matrix of all the pairs. For a ground state of 200 sites it takes about 0.1 s, and the cost grows as $L^4$.
-- The average of a single $\sigma^x_i$ is zero in every state of the library, also in the ordered phase. The order appears in `xx` at large distance.
+- The average of a single $\sigma^x_i$ is zero in every state of the library, also in the ordered phase. The order appears in `xx` at large distance, and in `magnetization_x`, where a field on the last site chooses the direction.
 
 ## More
 

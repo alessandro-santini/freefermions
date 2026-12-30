@@ -33,8 +33,8 @@ def test_public_api():
         ("RampEvolution", "removed: use dynamics.sesolve"),
         ("XYHamiltonian", "renamed: use XYChain"),
         ("LongRangeKitaevHamiltonian", "renamed: use KitaevChain"),
-        ("ground_state_energy_and_parity", "removed: use GaussianState.ground"),
-        ("parity_sector_hamiltonians", "removed: a chain with pbc=True is a ring"),
+        ("ground_state_energy_and_parity", "removed: build the chain H with pbc=True"),
+        ("parity_sector_hamiltonians", "removed: a chain H with pbc=True holds the two"),
     ],
 )
 def test_the_error_for_an_old_name_gives_its_replacement(name, replacement):
@@ -50,7 +50,7 @@ def test_the_error_for_an_old_name_of_the_thermodynamics():
     for name in thermodynamics._REMOVED:
         new = name.removeprefix("projected_")
         assert callable(getattr(thermodynamics, new)) and not hasattr(thermodynamics, name)
-        message = f"^{name} was removed: use {new} with a ring.*CHANGELOG"
+        message = rf"^{name} was removed: use {new}\(H, beta\).*CHANGELOG"
         with pytest.raises(ImportError, match=message):
             exec(f"from freefermions.thermodynamics import {name}")
         with pytest.raises(AttributeError, match=message):

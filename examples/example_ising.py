@@ -1,5 +1,5 @@
 """
-Ground state of a ring of Ising spins in the ordered phase, and a quench to the critical point.
+Ground state of a periodic Ising chain in the ordered phase, and a quench to the critical point.
 
 Run with: uv run --group examples python examples/example_ising.py
 """
@@ -20,9 +20,9 @@ L = 64
 J = 1.0
 h = 0.5
 
-ring = IsingChain(L, J, h, pbc=True)
-state = GaussianState.ground(ring)
-E0 = min(ring.sector_energies())
+H = IsingChain(L, J, h, pbc=True)
+state = GaussianState.ground(H)
+E0 = min(H.sector_energies())
 mz = correlators.magnetization_z(state)
 zz = correlators.zz(state)
 entropy = quantum_info.entropy_profile(state)

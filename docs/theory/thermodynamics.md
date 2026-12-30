@@ -90,7 +90,7 @@ Z = Z_0 + Z_1 ,
 Z_p = \mathrm{Tr} \left[ \frac{1 + (-1)^p P}{2} \, e^{-\beta H^{(p)}} \right].
 $$
 
-With a `RingHamiltonian`, which holds the Hamiltonians of both sectors, the functions of `thermodynamics` compute the five quantities that follow from this $Z$. The thermal state of the spin chain is in general [not Gaussian](gaussian-states.md#periodic-boundaries). Its correlations are those of a [sum of Gaussian operators](gaussian-states.md#sums-of-gaussian-operators), `GaussianSum.thermal`.
+With a `PeriodicSpinChain`, which holds the Hamiltonians of both sectors, the functions of `thermodynamics` compute the five quantities that follow from this $Z$. The thermal state of the spin chain is in general [not Gaussian](gaussian-states.md#periodic-boundaries). Its correlations are those of a [sum of Gaussian operators](gaussian-states.md#sums-of-gaussian-operators), `GaussianSum.thermal`.
 
 ### Projection on a sector
 
