@@ -6,7 +6,7 @@ The library computes the ground states and the thermal states of spin chains tha
 
 - [Hamiltonians](hamiltonians.md): quadratic Hamiltonians, the Bogoliubov transformation, zero modes, the computation of the modes, and the Jordan-Wigner transformation.
 - [Models](models.md): the XY chain, the long-range Kitaev chain, periodic boundaries and parity.
-- [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace.
+- [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace, and the sums of Gaussian operators, as the thermal state of a periodic chain.
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
 - [Correlations](correlations.md): Wick's theorem, spin correlations, entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
 - [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, Hamiltonians that depend on time, and periodic drives.
@@ -66,6 +66,12 @@ The library computes the ground states and the thermal states of spin chains tha
 | $I$, $\gamma_I$, $M_I$ | set of indices of Majorana operators, their ordered product, and block of $M$ | [Gaussian states](gaussian-states.md#overlap) |
 | $\mathcal{M}$ | $4L \times 4L$ matrix whose Pfaffian gives the overlap of two states | [Gaussian states](gaussian-states.md#overlap) |
 | $\mathcal{S}$, $\rho_{\mathcal{S}}$, $M_{\mathcal{S}}$ | set of sites, their reduced state, and its covariance matrix | [Gaussian states](gaussian-states.md#partial-trace) |
+| $a_j$, $b_j$, $\rho_j$ | coefficients and Gaussian states of a sum, whose terms are $a_j \rho_j + b_j P \rho_j$ | [Gaussian states](gaussian-states.md#sums-of-gaussian-operators) |
+| $\bar{I}$, $\mathrm{sgn}(\bar{I}, I)$ | the indices that are not in $I$, and sign of the permutation that lists first $\bar{I}$ and then $I$ | [Gaussian states](gaussian-states.md#averages-with-the-parity) |
+| $N$ | averages of two Majorana operators with $P$, or derivatives of $\mathrm{Pf} \, M$ | [Gaussian states](gaussian-states.md#two-operators) |
+| $K$, $\lambda$, $\lambda'$ | form of $M$ with the singular values $\lambda_q$ in two blocks, their diagonal matrix, and that of the products of all of them but one | [Gaussian states](gaussian-states.md#two-operators) |
+| $T(\theta)$, $T_r$, $\rho_\theta$ | average as a function of the factor $\theta$ of each quasiparticle, its part with $r$ quasiparticles, and the Gaussian state that gives it | [Gaussian states](gaussian-states.md#low-temperature) |
+| $g$, $\theta_j$ | sum of the $g_k = e^{-2 \beta \varepsilon_k}$, and the four values of $\theta$ | [Gaussian states](gaussian-states.md#low-temperature) |
 | $Z$, $\mathcal{F}$, $S$, $C_V$ | partition function, free energy, entropy and specific heat | [Thermodynamics](thermodynamics.md#quadratic-hamiltonians) |
 | $Z_p$ | partition function of the parity sector $p$ of a periodic chain | [Thermodynamics](thermodynamics.md#periodic-spin-chains) |
 | $e_k$, $g_k$ | half the energy of an excitation above the lowest state of a sector, and $e^{-2 \beta e_k}$ | [Thermodynamics](thermodynamics.md#projection-on-a-sector) |
@@ -122,13 +128,16 @@ Some letters have more than one meaning:
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
 - $f$ is the fidelity of two states, and a mode of the environment in the page on the [open systems](open-systems.md#the-state-stays-gaussian). $f_k$ and $g_k$ are singular vectors, and $z$ is an eigenvector, in the section on [computing the modes](hamiltonians.md#computing-the-modes).
-- $g$ is a rate in the page on the [open systems](open-systems.md) and a coupling in the [driven Ising chain](time-evolution.md#modes-at-0-and-at-pit). In the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector) $g_k = e^{-2 \beta e_k}$.
+- $g$ is a rate in the page on the [open systems](open-systems.md) and a coupling in the [driven Ising chain](time-evolution.md#modes-at-0-and-at-pit). In the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector) $g_k = e^{-2 \beta e_k}$, where $e_k$ can be negative. In the section on the [low temperature](gaussian-states.md#low-temperature) of a sum $g_k = e^{-2 \beta \varepsilon_k}$, and $g$ is the sum of the $g_k$.
 - $r$ is the smallest decay rate of an open system, the vector of a reflection in the section on [computing the modes](hamiltonians.md#computing-the-modes), the number of indices of a set $I$, and the rotation of one site in the [driven Ising chain](time-evolution.md#modes-at-0-and-at-pit). $r_\pm$ and $r_a$ have an index.
-- $T$ is the duration of a ramp or of an evolution, the period of a drive, and a matrix in the section on the [state after a measurement](measurements.md#state-after-a-measurement).
+- $T$ is the duration of a ramp or of an evolution, the period of a drive, a function of $\theta$ in the section on the [low temperature](gaussian-states.md#low-temperature) of a sum, and a matrix in the section on the [state after a measurement](measurements.md#state-after-a-measurement).
 - $u$ and $v$ are the halves of a vector $w$. $u_{kj}$ and $v_{kj}$ are the components of a jump operator, $u_a$ and $v_a$ the average and the variance of the energy, and in $X(u)$ they are an element and a block.
 - $w$ is an eigenvector of $\mathcal{H}$, of $W$ and, in the section on the [modes that are not damped](open-systems.md#modes-that-are-not-damped), of $X$.
 - $Y$ is the matrix of the averages in [Wick's theorem](correlations.md#wicks-theorem), and $Y_n$ are the terms of the series of $M_0(t)$.
 - $O$ is an orthogonal matrix, and an operator in the page on the [open systems](open-systems.md#equation-for-the-covariance-matrix).
 - $y_k$, with the index of a mode, is a vector, and $y_m$ is an average before a [jump](open-systems.md#state-after-a-jump).
-- $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and $N(t)$ is the generator of $Q(t)$.
+- $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and the matrix of the averages with $P$ in a [sum](gaussian-states.md#two-operators). $N(t)$ is the generator of $Q(t)$.
+- $a_j$ and $b_j$ are Majorana operators, and the coefficients of a [sum of Gaussian operators](gaussian-states.md#sums-of-gaussian-operators).
+- $K$ is a matrix in the section on the [averages of two operators](gaussian-states.md#two-operators), and $K_i$ is the Jordan-Wigner string.
+- $\theta_k$ is the phase of a mode of a [drive](time-evolution.md#quasienergies), $\theta_h$ the angle of the field, and $\theta$ and $\theta_j$ are factors of the quasiparticles in the section on the [low temperature](gaussian-states.md#low-temperature) of a sum.
 - $\Gamma$ is $i M$ for the whole chain, and its block for the operators between two sites in the first formula of the [XX correlations](correlations.md#spin-correlations).
