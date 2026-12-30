@@ -12,6 +12,11 @@ rounding errors.
 aliases. `correlators`, `quantum_info`, `expect` and `GaussianState` are imported
 from `freefermions`, and `sesolve` from `freefermions.dynamics`.
 
+`FermionicHamiltonian`, the models, `ground_state_energy_and_parity`,
+`parity_sector_hamiltonians` and `pfaffian` keep their names and arguments. On a
+ring the Hamiltonian and the state need the same `parity`, as before:
+`GaussianState.ground(XYHamiltonian(L, Jx, Jy, hz, parity=p), parity=p)`.
+
 | Removed | Use instead |
 |---|---|
 | `corr = CorrelationFunctions(H, parity)`, or `CorrelationFunctions.from_hamiltonian(H, parity)` | `state = GaussianState.ground(H, parity)` |
@@ -81,7 +86,11 @@ Other changes that can break a program:
 - The models and `FermionicHamiltonian` check their arguments. A coupling of the
   wrong length raises a `ValueError` and not an `AssertionError`. An array of
   complex couplings, which lost its imaginary part, raises a `TypeError`.
-  Infinite elements, and matrices without sites, raise a `ValueError`.
+  Infinite elements, and matrices without sites, raise a `ValueError`, and so does
+  a `parity` different from 0 and 1, which the models took modulo 2.
+- The arrays of a `FermionicHamiltonian` are read-only. After a change of `H.A` the
+  energies and the modes were still those of the old matrix: change a copy, and
+  build a new Hamiltonian.
 - `use_style()` and the constants `PAPER`, `INK`, `GREY` and `RULE` of
   `freefermions.visualization` are removed. The colors of the curves are in the
   dictionary `COLORS`, and the look of the plots is that of matplotlib.

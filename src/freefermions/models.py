@@ -19,7 +19,7 @@ from typing import Any
 import numpy as np
 
 from .core import FermionicHamiltonian
-from .states import _number_of_sites
+from .states import _check_parity, _number_of_sites
 
 
 def _site_values(name: str, value: float | np.ndarray, L: int) -> np.ndarray:
@@ -94,6 +94,7 @@ def XYHamiltonian(
     - `Jx = Jy = J`: XX model (free fermion hopping)
     """
     L = _number_of_sites(L)
+    _check_parity(parity)
     Jx = _site_values("Jx", Jx, L)
     Jy = _site_values("Jy", Jy, L)
     hz = _site_values("hz", hz, L)
@@ -194,6 +195,7 @@ def LongRangeKitaevHamiltonian(
     even sector (parity=0) and periodic in the odd one, as in XYHamiltonian.
     """
     L = _number_of_sites(L)
+    _check_parity(parity)
     hz = _site_values("hz", hz, L)
 
     # Build the coupling matrix J_{ij}

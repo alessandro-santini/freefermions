@@ -56,6 +56,12 @@ def _number_of_sites(L: Any) -> int:
     return L
 
 
+def _check_parity(parity: Any, or_none: bool = False) -> None:
+    if parity not in (0, 1) and not (or_none and parity is None):
+        choices = "None, 0 (even)" if or_none else "0 (even)"
+        raise ValueError(f"parity must be {choices} or 1 (odd), got {parity!r}")
+
+
 def _site_index(name: str, site: Any, L: int | None = None) -> int:
     """The site given in the argument `name`, checked to be on the chain if L is given."""
     try:
@@ -231,8 +237,7 @@ class GaussianState:
         -1.0
         """
         _check_type("H", H, FermionicHamiltonian)
-        if parity not in (None, 0, 1):
-            raise ValueError(f"parity must be None, 0 (even) or 1 (odd), got {parity!r}")
+        _check_parity(parity, or_none=True)
         return cls._new(_covariance_of_modes(*H.bogoliubov_matrices(parity), np.ones(H.L)))
 
     @classmethod
@@ -294,8 +299,9 @@ class GaussianState:
 
         The conditions on G and F are checked within 1e-8. The cost is O(L^3).
 
-        The tolerance holds for the singular values of the covariance matrix and not for each element:
-        matrices rounded to 9 decimals can be refused when L is of the order of 100.
+        The singular values of the covariance matrix M must not exceed 1 by more than this, and the
+        rounding errors of all the elements add up in them: save G and F with all their digits, since
+        with 9 decimals they can be refused already for L of about 100.
 
         Parameters
         ----------

@@ -9,6 +9,8 @@ H = sum_{ij} A_{ij} (c†_i c_j - c_j c†_i) + sum_{ij} (B_{ij} c†_i c†_j +
 The Bogoliubov-de Gennes formalism is used for diagonalization.
 """
 
+from typing import Any
+
 import numpy as np
 
 
@@ -69,6 +71,11 @@ def _singular_vectors(C: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray
     return f, s, g
 
 
+def _set_read_only(*arrays: np.ndarray) -> None:
+    for array in arrays:
+        array.flags.writeable = False
+
+
 class FermionicHamiltonian:
     """
     Quadratic fermionic Hamiltonian.
@@ -76,7 +83,8 @@ class FermionicHamiltonian:
         H = sum_ij A_ij (c†_i c_j - c_j c†_i) + sum_ij (B_ij c†_i c†_j + B*_ij c_j c_i)
           = sum_k ε_k (2 η†_k η_k - 1)
 
-    with A Hermitian and B antisymmetric. One quasiparticle η_k costs the energy 2 ε_k.
+    with A Hermitian and B antisymmetric. One quasiparticle η_k costs the energy 2 ε_k. The arrays
+    are read-only: for another Hamiltonian change a copy of A or B and build a new one.
 
     Attributes
     ----------
@@ -123,12 +131,17 @@ class FermionicHamiltonian:
         self.bdg_matrix[:L, L:] = B
         self.bdg_matrix[L:, :L] = -B.conj()
         self.bdg_matrix[L:, L:] = -A.conj()
+        _set_read_only(self.A, self.B, self.bdg_matrix)
 
         # (energies, U, V, bdg_eigenvalues, bdg_eigenvectors), set by diagonalize()
         self._solution: tuple[np.ndarray, ...] | None = None
 
         if auto_diagonalize:
             self.diagonalize()
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.__dict__.update(state)  # the arrays of copies and pickles are read-only too
+        _set_read_only(self.A, self.B, self.bdg_matrix, *(self._solution or ()))
 
     def _solved(self) -> tuple[np.ndarray, ...]:
         """The diagonalization results, computed on first use."""
@@ -222,6 +235,7 @@ class FermionicHamiltonian:
         bdg_eigenvalues = np.concatenate([0.0 - energies[::-1], energies])
         bdg_eigenvectors = np.hstack([holes[:, ::-1], np.vstack([U, V])])
         self._solution = (energies, U, V, bdg_eigenvalues, bdg_eigenvectors)
+        _set_read_only(*self._solution)
 
         return energies, U, V
 

@@ -1,3 +1,5 @@
+import copy
+import pickle
 from fractions import Fraction
 
 import exact
@@ -204,10 +206,35 @@ def test_wrong_inputs_of_the_models_raise_an_error(model):
             model(x)
 
 
+def test_the_parity_of_the_models_must_be_0_or_1():
+    for parity in (2, -1, None):
+        for pbc in (True, False):
+            with pytest.raises(ValueError, match=r"parity must be 0 \(even\) or 1 \(odd\), got"):
+                XYHamiltonian(4, 1.0, 0.0, 0.5, parity=parity, pbc=pbc)
+            with pytest.raises(ValueError, match=r"parity must be 0 \(even\) or 1 \(odd\), got"):
+                LongRangeKitaevHamiltonian(4, 0.5, 1.5, parity=parity, pbc=pbc)
+
+
 def test_the_arrays_of_the_caller_do_not_change():
     J = np.ones(4)
     XYHamiltonian(4, J, J, J, pbc=False)
+    A = np.diag(J)
+    FermionicHamiltonian(A, np.zeros((4, 4)))
+    A[0, 0] = 1.0
     assert np.array_equal(J, np.ones(4))
+
+
+def test_a_hamiltonian_is_read_only():
+    H = XYHamiltonian(4, 1.0, 0.3, 0.5)
+    late = FermionicHamiltonian(H.A, H.B, auto_diagonalize=False)
+    for same in (H, late, H.copy(), copy.deepcopy(H), pickle.loads(pickle.dumps(H))):
+        matrices = (same.A, same.B, same.bdg_matrix, same.bdg_eigenvectors, same.bdg_eigenvalues)
+        for array in (*matrices, same.energies, same.U, same.V, *same.diagonalize()):
+            with pytest.raises(ValueError, match="read-only"):
+                array[0] = 0
+    U, _ = H.bogoliubov_matrices()
+    U[0] = 0  # a copy
+    assert H.U[0].any()
 
 
 def test_a_hamiltonian_without_sites_raises_an_error():
