@@ -23,7 +23,7 @@ from typing import Any, NamedTuple
 import numpy as np
 from tqdm import tqdm
 
-from ._kernels import _project_site
+from ._kernels import _measure_site
 from .core import FermionicHamiltonian
 from .correlators import expect
 from .states import (
@@ -1310,7 +1310,7 @@ def _jump(M: np.ndarray, c_op: Any, vector: np.ndarray) -> np.ndarray:
     """
     if isinstance(c_op, _Dephasing):
         M = M.copy()
-        _project_site(M, c_op.site, -1.0)
+        _measure_site(M, c_op.site, -1.0, 0.0)
         return M
     w = vector + 1j * (M @ vector)
     w /= max(np.vdot(vector, w).real, np.vdot(w, w).real / 2) ** 0.5

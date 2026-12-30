@@ -11,7 +11,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Correlations](correlations.md): Wick's theorem, spin correlations, entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
 - [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, Hamiltonians that depend on time, and periodic drives.
 - [Open systems](open-systems.md): the Lindblad equation with loss and gain of fermions, its solution and its steady state, the decay of a spin, dephasing, and quantum trajectories.
-- [Measurements](measurements.md): the state after a measurement of the occupation of a site, and the sampling of all the sites.
+- [Measurements](measurements.md): the state after a measurement of the occupation of a site, projective or weak, and the sampling of all the sites.
 
 ## Conventions
 
@@ -111,6 +111,9 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\Pi_i$ | projector on the states with $\sigma^z_i = o_i$ | [Measurements](measurements.md#state-after-a-measurement) |
 | $\rho'$, $M'$ | state after a measurement, and its covariance matrix | [Measurements](measurements.md) |
 | $X(u)$ | matrix with the free element $u$ whose Pfaffian gives the averages in $\rho'$ | [Measurements](measurements.md#state-after-a-measurement) |
+| $s$, $\zeta$ | strength of a weak measurement, and $\zeta = o_i s$ | [Measurements](measurements.md#weak-measurements) |
+| $\Pi_i(\zeta)$ | operator of a weak measurement, $(1 + \zeta \sigma^z_i)/2$ | [Measurements](measurements.md#weak-measurements) |
+| $\rho_+$, $\rho_-$ | parts of $\rho$ that commute and anticommute with $\sigma^z_i$ | [Measurements](measurements.md#average-over-the-outcomes) |
 | $M_o$ | covariance matrix of the state with all the outcomes $o_0, \dots, o_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |
 
 Some letters have more than one meaning:
@@ -118,7 +121,7 @@ Some letters have more than one meaning:
 - $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi entropy.
 - $\sigma$ with an upper index is a Pauli matrix, and $\sigma_j$ is a singular value of $\mathcal{N}$.
 - $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](open-systems.md#solution-without-jumps). $p_q$, with the index of a mode, is a probability too.
-- $s$ is the schedule of a ramp, and an index or an auxiliary variable in the page on the [correlations](correlations.md).
+- $s$ is the schedule of a ramp, the strength of a [weak measurement](measurements.md#weak-measurements), and an index or an auxiliary variable in the page on the [correlations](correlations.md).
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
 - $f$ is the fidelity of two states, and a mode of the environment in the page on the [open systems](open-systems.md#the-state-stays-gaussian). $f_k$ and $g_k$ are singular vectors, and $z$ is an eigenvector, in the section on [computing the modes](hamiltonians.md#computing-the-modes).
