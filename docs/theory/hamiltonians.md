@@ -96,6 +96,14 @@ The operators $n_k = \eta^\dagger_k \eta_k$ commute with each other and have the
 
 `ground_state_energy` returns $E_0$, the energy of the vacuum. With periodic boundaries the vacuum may not be a state of the spin chain, and for the Hamiltonian of a parity sector the function returns the lowest energy with that parity: see [the section on the parity](models.md#parity-of-the-eigenstates).
 
+### Lowest levels
+
+The energy of an eigenstate is $E_0$ plus the sum of the $2 \varepsilon_k$ of its excited modes. The levels in ascending order are therefore the sums of the subsets of these $L$ numbers in ascending order. `eigenenergies` and `eigenstates` find the lowest ones without the others.
+
+The modes are in the order of their energies, $\varepsilon_0 \le \varepsilon_1 \le \dots$, and $q$ is the last mode of a subset. Each subset gives two others: one with the mode $q + 1$ added, and one with $q + 1$ in the place of $q$. The empty one gives only $\{0\}$. In this way each subset comes from exactly one other: $\{0\}$ from the empty one, and any other from the one without $q$ if it contains also $q - 1$, and otherwise from the one with $q - 1$ in the place of $q$. Going back in this way, the sum of the indices plus the number of the modes decreases at each step: every subset is therefore reached from the empty one. No step forward lowers the energy. The search keeps the subsets that were obtained and not yet taken, beginning from the empty one, and at each step it takes the lowest of them and adds those that it gives. This is the lowest of all the subsets not yet taken: any other comes, in some steps, from one of those kept, and is not lower. For $n$ levels there are $n$ steps, with at most $n + 1$ subsets in memory.
+
+The covariance matrix of an eigenstate is the [formula for independent quasiparticles](gaussian-states.md#occupations-of-the-quasiparticles) with $n_k = 1$ for the excited modes and 0 for the others: `excited_state(modes)`.
+
 ### Zero modes
 
 If $m$ of the $\varepsilon_k$ vanish, the occupations of these modes do not change the energy: the lowest level contains $2^m$ states, and the vacuum is one of them, which depends on the choice of the eigenvectors. Moreover, in the subspace of the eigenvalue zero, of dimension $2m$, an eigenvector $w$ is not automatically orthogonal to its partner $\bar{w}$. A valid choice always exists. The map $w \to \bar{w}$ sends this subspace onto itself and its square is the identity, so that every vector of the subspace is $x + i y$ with $x = (w + \bar{w})/2$ and $y = (w - \bar{w})/2i$ equal to their partners. The vectors equal to their partners form a real vector space of dimension $2m$, on which the scalar product is real, since $x^\dagger y = \bar{x}^\dagger \bar{y} = (x^\dagger y)^*$. This space has therefore an orthonormal basis $x_1, \dots, x_{2m}$, and for $k = 1, \dots, m$

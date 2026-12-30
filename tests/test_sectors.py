@@ -306,9 +306,9 @@ def test_the_states_of_the_modes_have_the_parity_of_the_sector(parity):
     filled = {}
     for modes in ([], [0]):
         try:
-            state = floquet.mode_state(modes)
+            state = floquet.eigenstate(modes)
         except ValueError as error:
-            assert f"{NAMES[1 - parity]} parity" in str(error) and "one mode more" in str(error)
+            assert f"{NAMES[1 - parity]} parity" in str(error) and "add or remove one" in str(error)
         else:
             filled[len(modes)] = state
     ((_, state),) = filled.items()  # one of the two

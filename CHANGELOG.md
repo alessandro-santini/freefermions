@@ -132,6 +132,11 @@ Other changes that can break a program:
 - `IsingChain(L, J, h, *, pbc=False)`, the transverse-field Ising chain.
 - `FermionicHamiltonian.excitation_energies`, the energy of one excitation of each mode, twice
   the value in `energies`.
+- `H.eigenenergies(eigvals=n)` and `H.eigenstates(eigvals=n)`, the lowest many-body levels
+  and their states, with the names of QuTiP, for a `FermionicHamiltonian` and for a
+  `PeriodicSpinChain`. `parity` keeps the states of one parity, and without `eigvals` they
+  give all the levels of a short chain. `FermionicHamiltonian.excited_state(modes)` is the
+  eigenstate with one excitation of each of these modes.
 - `PeriodicSpinChain`, the Hamiltonian of a spin chain with periodic boundaries, which
   the models return with `pbc=True`. It holds the Hamiltonians of the two parity
   sectors, `even` and `odd`. `sector_energies()` gives their lowest energies, and
@@ -186,7 +191,8 @@ Other changes that can break a program:
       continuously, with the measured currents;
     - `fermion_loss`, `fermion_gain`, `spin_raising` and `dephasing`, the jump
       operators of one site, all with the arguments `(site, rate)`.
-- `Floquet(H, T)`: propagator, quasienergies and modes of a periodic drive.
+- `Floquet(H, T)`: propagator and quasienergies of a periodic drive, and its
+  eigenstates `eigenstate(modes)`.
 - `freefermions.measurement`: the measurement of the occupation of a site,
   projective or weak with the argument `strength`, and random configurations of all
   the sites.

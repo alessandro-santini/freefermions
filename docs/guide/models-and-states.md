@@ -1,6 +1,6 @@
 # Models and states
 
-You can build a spin chain that maps to free fermions, get the energies of its excitations, and take its ground state.
+You can build a spin chain that maps to free fermions, get the energies of its excitations, and take its ground state and its excited states.
 
 ## Excitation energies against the field
 
@@ -56,6 +56,37 @@ With `pbc=True` the last site is connected to the first. The chain returns a `Pe
 `H.even` and `H.odd` are the Hamiltonians for an even and for an odd number of fermions, and `sector_energies` gives the lowest energy of each. A sector, one of these two, acts only on the states of its parity: `GaussianState.ground(H.odd)` is the lowest state with an odd number of fermions, and `state.evolve(H.odd, t)` raises an error if the number is even. You rarely need them, because `H` takes the right one by itself. The ground state is the lower of the two, here with an odd number, and `state.parity_expectation` is $-1$.
 
 You can pass `H` also to the functions of the [thermodynamics](thermodynamics.md), to `GaussianSum.thermal(H, beta)`, to `state.evolve`, `sesolve` and `Floquet`: a state evolves with the Hamiltonian of its parity. If the Hamiltonian depends on time build all its terms with `pbc=True`, also the field: periodic chains, sectors and open chains together raise an error. With loss or gain of fermions the parity changes, and there is an error.
+
+## Lowest levels and their states
+
+```python
+H = IsingChain(L=10, J=1.0, h=0.5, pbc=True)
+energies, states = H.eigenstates(eigvals=3)
+energies[1] - energies[0]  # 0.0003
+energies[2] - energies[0]  # 2.1870
+```
+
+These are the three lowest levels of the spin chain, in ascending order, and `states` holds one `GaussianState` for each. For $h < J$ the first two are almost equal: one state is even and the other is odd, and the distance decreases exponentially with $L$. The gap is above them. In a long chain it is $4 (J - h)$, the energy of two excitations: one alone would change the parity.
+
+`eigenenergies` gives only the levels, and does not compute the states:
+
+```python
+E = IsingChain(L=100, J=1.0, h=1.5, pbc=True).eigenenergies(eigvals=1000)
+E[1] - E[0]  # 1.0000
+```
+
+For $h > J$ there is one ground state, and the gap is $2 (h - J)$, one excitation. Both methods work with any Hamiltonian, and `parity=0` or `parity=1` keeps only the states of that parity. Without `eigvals` you get all the $2^L$ levels, up to 20 sites, or all the states, up to 14 sites. A degenerate level is repeated.
+
+You can also choose the excitations, with a list of their indices in `excitation_energies`. An empty list gives the ground state of an open chain:
+
+```python
+H = ising(1.5)
+state = H.excited_state([0, 2])
+expect(H, state) - H.ground_state_energy()  # 2.0276
+H.excitation_energies[[0, 2]].sum()  # 2.0276
+```
+
+In a periodic chain use `H.even.excited_state(modes)` or the same with `H.odd`: the two have different modes. Only the choices that give the parity of the sector are states of the spin chain, and the others raise an error. The energies are counted from the state without excitations, `-H.odd.energies.sum()`, and not from `H.odd.ground_state_energy()`: for $h > J$ the lowest state of the odd sector already has one excitation.
 
 ## Write your own Hamiltonian
 
