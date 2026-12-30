@@ -446,6 +446,7 @@ def test_quantities_that_are_not_linear_are_refused():
         lambda: quantum_info.fidelity(single, state),
         lambda: measurement.measure_occupation(state, 0),
         lambda: measurement.sample_occupations(state, 1),
+        lambda: measurement.full_counting_statistics(state),
         lambda: sesolve(H, state, [0.0, 1.0]),
         lambda: mesolve(H, state, [0.0, 1.0]),
         lambda: mcsolve(H, state, [0.0, 1.0]),

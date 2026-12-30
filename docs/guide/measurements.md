@@ -1,6 +1,6 @@
-# Measurements: `measure_occupation` and `sample_occupations`
+# Measurements and counting
 
-An instrument looks at the chain at a given time. It can look at one site, and the chain then goes on from a new state, which depends on the outcome. Or it can look at all the sites at the end of an experiment, and give one string of zeros and ones. Use `measure_occupation` in the first case, and `sample_occupations` in the second.
+An instrument looks at the chain at a given time. It can look at one site, and the chain then goes on from a new state, which depends on the outcome. Or it can look at all the sites at the end of an experiment, and give one string of zeros and ones. Use `measure_occupation` in the first case, and `sample_occupations` in the second. If you need only how many fermions there are, `full_counting_statistics` gives the exact probabilities, without samples.
 
 ## The equation for the state
 
@@ -51,6 +51,8 @@ It returns the outcome, 0 or 1, and then the new state.
 
 `sample_occupations(state, shots, rng=...)` returns an array of integers with the shape `(shots, L)`, where $L$ is the number of sites. Each row is an independent measurement of the same state.
 
+`full_counting_statistics(state, sel)` returns the probabilities of 0, 1, ... fermions on the sites `sel`, by default all of them.
+
 ## One site of a chain
 
 Fermions hop on a chain of 100 sites, half full. We find a fermion on the site 50 of the ground state, with a projective and with a weak measurement.
@@ -58,7 +60,11 @@ Fermions hop on a chain of 100 sites, half full. We find a fermion on the site 5
 ```python
 import numpy as np
 from freefermions import GaussianState, XYChain
-from freefermions.measurement import measure_occupation, sample_occupations
+from freefermions.measurement import (
+    full_counting_statistics,
+    measure_occupation,
+    sample_occupations,
+)
 
 L = 100
 H = XYChain(L=L, Jx=0.5, Jy=0.5, h=0.0, pbc=False)
@@ -116,11 +122,7 @@ neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2))
 state = neel.evolve(H, 10.0)
 samples = sample_occupations(state, shots=2000, rng=0)
 number = samples[:, :50].sum(axis=1)  # one for each shot
-
-# Exact, since F = 0: independent modes, full with the eigenvalues of G as probabilities
-exact = np.ones(1)
-for p in np.linalg.eigvalsh(state.G[:50, :50]):
-    exact = np.convolve(exact, [1 - p, p])
+exact = full_counting_statistics(state, range(50))
 ```
 
 <details class="plot-code" markdown="1">
@@ -146,16 +148,34 @@ plt.show()
 
 The samples follow the exact probability within their errors. The number in half the chain has the average 24.8 and the standard deviation 1.8, while the number in the whole chain is always 50.
 
-An average over the samples has an error that decreases as $1 / \sqrt{\mathtt{shots}}$. For averages and correlations use the state itself, which gives them exactly. The samples are for what is not a simple average, such as a probability distribution, and to compare with an experiment.
+The exact probabilities give also the variance and the third cumulant, and the distribution of the magnetization $\sum_i \sigma^z_i = 50 - 2n$ of these sites:
+
+```python
+n = np.arange(51)
+average = exact @ n
+# variance
+exact @ (n - average) ** 2  # 3.1833
+# third cumulant
+exact @ (n - average) ** 3  # -0.0427
+# each value has the probability exact[n]
+magnetization = 50 - 2 * n
+```
+
+From the fourth on, a cumulant is not the central moment $m_k = \sum_n p_n (n - \bar{n})^k$, where $p_n$ are the probabilities and $\bar{n}$ is the average: the fourth one is $m_4 - 3 m_2^2$, here $-1.46$, while $m_4 = 28.94$.
+
+The function works for any Gaussian state, pure or mixed, also with pairing, and the sites need not be neighbors.
+
+An average over the samples has an error that decreases as $1 / \sqrt{\mathtt{shots}}$. For averages and correlations use the state itself, which gives them exactly. The samples are for what is not a simple average, such as the distribution of the longest row of full sites, and to compare with an experiment.
 
 ## What to use for something else
 
 - **An outcome that cannot happen.** To choose an outcome with a probability below $10^{-12}$ is an error, because the state after it is not defined. Below $10^{-6}$ there is a warning: the rounding errors of the state are divided by the probability.
 - **Other directions.** Only $\sigma^z_i$ can be measured. A measurement of $\sigma^x_i$ leaves a superposition of the two parities, which a `GaussianState` cannot describe.
 - **A measurement without its outcome.** The average state is not Gaussian. Choose the two outcomes in turn, and average with their probabilities the quantities that are linear in the state, such as the occupations. For $s = 1$ the outcome 1 has the probability `state.G[i, i].real`. Skip an outcome with probability zero.
+- **The number of fermions in a mixture.** For a `GaussianSum.mixture` average the probabilities of its states with their weights. The thermal state of a periodic spin chain is not in this form, and `full_counting_statistics` does not accept it.
 - **A site that is observed all the time.** Use [`ssesolve`](ssesolve.md) for a continuous signal. For the other detectors see [which solver](open-systems.md).
 
 ## More
 
-- Theory: [measurements](../theory/measurements.md), with the [sampling of all the sites](../theory/measurements.md#sampling-of-all-the-sites). [All the arguments](../api/open-systems.md#freefermions.measurement.measure_occupation).
+- Theory: [measurements](../theory/measurements.md), with the [sampling of all the sites](../theory/measurements.md#sampling-of-all-the-sites) and the [number of fermions](../theory/measurements.md#number-of-fermions-on-some-sites). [All the arguments](../api/open-systems.md#freefermions.measurement.measure_occupation).
 - Study: a chain [measured at random times](../example/monitored_chain.md).
