@@ -1,4 +1,4 @@
-"""Entanglement Hamiltonian of half a chain, in the page "Quantum information" of the guide."""
+"""Entanglement Hamiltonian of half a chain, in the page "Entanglement Hamiltonian" of the guide."""
 
 import warnings
 

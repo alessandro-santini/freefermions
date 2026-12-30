@@ -1,4 +1,4 @@
-"""Figure of the page "Quantum information" of the guide, for the light and the dark theme."""
+"""Figure of the page "Entropies" of the guide, for the light and the dark theme."""
 
 import matplotlib.pyplot as plt
 import numpy as np
