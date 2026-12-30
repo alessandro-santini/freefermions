@@ -1,6 +1,6 @@
 # Detectors that click: `mcsolve`
 
-An excited spin decays and emits a photon, or an atom leaves the chain and hits a detector. The detector clicks at random times, and at each click the state jumps. The state that follows from one history of clicks is a quantum trajectory. Use `mcsolve` to see single runs, to average jump operators that [`mesolve`](mesolve.md) does not accept, or to average quantities such as the entropy, which the averaged state does not give.
+An excited spin decays and emits a photon, or an atom leaves the chain and hits a detector. The detector clicks at random times, and at each click the state jumps. The state that follows from one history of clicks is a quantum trajectory. Use `mcsolve` to see single runs, for jump operators that [`mesolve`](mesolve.md) does not accept, or to average quantities such as the entropy.
 
 ## The equation for the state
 
@@ -22,11 +22,11 @@ and is normalized.
 
 Here $H$ is the Hamiltonian, with $\hbar = 1$, and $\langle \dots \rangle$ is the average in the state. The sum over $k$ is there because no click is also information: a spin that has not jumped is more likely to be already up.
 
-The average over the clicks of $|\psi\rangle\langle\psi|$ is the density matrix $\rho$ that obeys the Lindblad equation with the same $L_k$ ([proof](../theory/quantum-trajectories.md)).
+For a mixed state a click changes the density matrix $\rho$ to $L_k \, \rho \, L_k^\dagger / \langle L_k^\dagger L_k \rangle$. The average of $\rho$ over the clicks obeys the Lindblad equation with the same $L_k$ ([proof](../theory/quantum-trajectories.md)).
 
 ## The equation for the covariance matrix
 
-Each trajectory is Gaussian, also if it starts from a mixed state, and its covariance matrix $M$ is enough. First take the $L_k$ linear in the fermions, with the components $l_{km}$ on the Majorana operators and the matrix $\mathcal{J}_{mn} = \sum_k l_{km} \, l_{kn}^*$, [as for `mesolve`](mesolve.md#the-equation-for-the-covariance-matrix). Without clicks
+Each trajectory is Gaussian, and the [covariance matrix](conventions.md) $M$ of its Majorana operators is enough. First take the $L_k$ linear in the fermions, with the components $l_{km}$ on the Majorana operators and the matrix $\mathcal{J}_{mn} = \sum_k l_{km} \, l_{kn}^*$, [as for `mesolve`](mesolve.md#the-equation-for-the-covariance-matrix). Without clicks
 
 $$
 \frac{dM}{dt} = N M - M N - 2 \, \mathrm{Im} \, \mathcal{J} - 2 \, M \; \mathrm{Im} \, \mathcal{J} \; M ,
@@ -43,7 +43,7 @@ y_m &= \sum_n \left( \delta_{mn} + i M_{mn} \right) l_{kn} ,
 \end{aligned}
 $$
 
-The raising of a spin and the dephasing of a site, $L = \sqrt{g} \, n_j$ with $n_j = c_j^\dagger c_j$, are not linear. Without clicks they act as the loss $\sqrt{g} \, c_j$. A click of `spin_raising` is that of the loss, and then the elements of $M'$ between a site before $j$ and one from $j$ on change sign. A click of `dephasing` is a [measurement](measurements.md) that finds the site full ([derivation](../theory/quantum-trajectories.md#state-after-a-jump)).
+The raising of a spin and the dephasing of a site, $L = \sqrt{g} \, n_j$ with $n_j = c_j^\dagger c_j$, are not linear, where $c_j$ removes a fermion, a spin down, from the site $j$. Without clicks they act as the loss $\sqrt{g} \, c_j$. A click of `spin_raising` is that of the loss, and then the elements of $M'$ between a site before $j$ and one from $j$ on change sign. A click of `dephasing` is a [measurement](measurements.md) that finds the site full ([derivation](../theory/quantum-trajectories.md#state-after-a-jump)).
 
 The next click comes when the probability of no click falls to a random number between 0 and 1. If $H$ is constant there is no time step.
 
@@ -59,7 +59,7 @@ The next click comes when the probability of no click falls to a random number b
 
 In the result
 
-- `expect[k]` is the average of the item `k` of `e_ops`, and `standard_error[k]` its statistical error, which decreases as $1 / \sqrt{\mathtt{ntraj}}$;
+- `expect[k]` is the average of the item `k` of `e_ops`, and `standard_error[k]` its statistical error;
 - `collapse[n]` holds the clicks of the trajectory `n`: pairs of the time and the position in `c_ops` of the operator;
 - `runs_expect[k][n]` are the values in the trajectory `n`, with the option `keep_runs_results`.
 
@@ -85,7 +85,8 @@ def number(t, state):  # spins down
 times = np.linspace(0, 8, 17)
 result = mcsolve(H, down, times, c_ops, e_ops=number, ntraj=100, seeds=0)
 first = result.collapse[0]
-first[0]  # (0.329, 6): the time and the site of the first click
+time, site = first[0]  # of the first click
+time  # 0.329
 ```
 
 <details class="plot-code" markdown="1">
@@ -97,7 +98,7 @@ from freefermions.visualization import COLORS
 
 t = np.linspace(0, 8, 200)
 plt.plot(t, L * np.exp(-g * t), color="black", label="exact average")
-clicks = [time for time, site in first]
+clicks = [time for time, _ in first]
 left = L - np.arange(len(clicks) + 1)
 steps = {"baseline": None, "linewidth": 1.5, "color": COLORS["purple"]}
 plt.stairs(left, [0, *clicks, 8], label="one trajectory", **steps)
@@ -115,7 +116,7 @@ plt.show()
 ![Number of spins down against time. In one trajectory it falls from 20 by one at each click, at random times. The average of 100 trajectories follows the exact exponential](../images/guide/mcsolve-1-light.svg#only-light)
 ![Number of spins down against time. In one trajectory it falls from 20 by one at each click, at random times. The average of 100 trajectories follows the exact exponential](../images/guide/mcsolve-1-dark.svg#only-dark)
 
-In one trajectory every click is a step of one spin. The average over 100 trajectories follows $L \, e^{-g t}$ within 1.2 standard errors. This line holds for every $H$ that conserves the number of spins down.
+In one trajectory every click is a step of one spin. The average over 100 trajectories follows $L \, e^{-g t}$ within 1.3 standard errors. The error bars are smaller than the points. This line holds for every $H$ that conserves the number of spins down.
 
 ## Entropy of half the chain
 
@@ -158,16 +159,16 @@ plt.show()
 ![Entropy of half a chain that loses its fermions, against time. That of the averaged state rises to 6.9 and falls. The average over the trajectories also rises and falls, with a maximum of 2, and one trajectory has sudden drops](../images/guide/mcsolve-2-light.svg#only-light)
 ![Entropy of half a chain that loses its fermions, against time. That of the averaged state rises to 6.9 and falls. The average over the trajectories also rises and falls, with a maximum of 2, and one trajectory has sudden drops](../images/guide/mcsolve-2-dark.svg#only-dark)
 
-The entropy of the averaged state is large because this state does not tell which fermions have left. In each trajectory the clicks are known and the state is pure, so that its entropy is only the entanglement of the two halves. The clicks leave empty sites, which move along the chain and entangle its halves. Some clicks make the entropy fall suddenly, and at the end no fermions are left.
+The entropy of the averaged state is large because this state does not say which fermions have left. In each trajectory the clicks are known and the state is pure, so that its entropy is only the entanglement of the two halves. The clicks leave empty sites, which move along the chain and entangle its halves. Some clicks make the entropy fall suddenly, and at the end few fermions are left.
 
 For a quantity that is linear in $\rho$, such as a density or a correlation, the two are the same. The average of an entropy depends also on what the detectors see.
 
 ## What to use for something else
 
 - **Averages with loss and gain only.** Use [`mesolve`](mesolve.md), which has no statistical error, and `steadystate`.
-- **A continuous signal in the place of clicks.** Use [`ssesolve`](ssesolve.md) with `dephasing`, for homodyne detection. The averages linear in $\rho$ are the same, the [trajectories](open-systems.md#homodyne-detection-of-a-site) and the entropies are not.
+- **A continuous signal instead of clicks.** Use [`ssesolve`](ssesolve.md) with `dephasing`, for [homodyne detection](open-systems.md#homodyne-detection-of-a-site).
 - **The averaged state.** In general it is not Gaussian, and the result does not contain it. Ask in `e_ops` for the quantities you need.
-- **A periodic spin chain.** With `dephasing` alone it is accepted, if the initial state has a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain). The other jumps change the parity, and with it the Hamiltonian: a chain built with `pbc=True` raises an error.
+- **A periodic spin chain.** With `dephasing` alone it is accepted, if the initial state has a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain). The other jumps [change the Hamiltonian](mesolve.md#what-to-use-for-something-else), and raise an error.
 - **A spin that jumps from up to down.** At the ends of an open chain use `fermion_gain`. The library does not have it on the other sites.
 
 ## More

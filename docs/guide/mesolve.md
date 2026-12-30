@@ -1,6 +1,6 @@
 # Loss and gain: `mesolve` and `steadystate`
 
-Fermions can leave a chain or enter it: atoms escape from a trap, or two reservoirs are in contact with the ends of a wire. We do not observe when this happens, and the state becomes a mixture. Use `mesolve` for its evolution, and `steadystate` for its limit at long times. Neither uses random numbers.
+Fermions can leave a chain or enter it: atoms escape from a trap, or two reservoirs are in contact with the ends of a wire. We do not observe when this happens, and the state becomes a mixture. Use `mesolve` for its evolution, and `steadystate` for its limit at long times.
 
 ## The equation for the state
 
@@ -16,17 +16,11 @@ $$
 L_k = \sum_j \left( u_{kj} \, c_j + v_{kj} \, c_j^\dagger \right) .
 $$
 
-Here $c_j$ removes a fermion from the site $j$, and the numbers $u_{kj}$ and $v_{kj}$ contain the square root of the [rate](conventions.md). The loss of fermions from the site $j$ with the rate $g$ is $L = \sqrt{g} \, c_j$, and the gain is $L = \sqrt{g} \, c_j^\dagger$. For one site with the loss rate $g_-$, the gain rate $g_+$ and no hopping, the density $\langle n_j \rangle = \langle c_j^\dagger c_j \rangle$ obeys
-
-$$
-\frac{d \langle n_j \rangle}{dt} = - g_- \, \langle n_j \rangle + g_+ \left( 1 - \langle n_j \rangle \right) ,
-$$
-
-and it tends to $g_+ / (g_+ + g_-)$.
+Here $c_j$ removes a fermion from the site $j$, and the numbers $u_{kj}$ and $v_{kj}$ contain the square root of the [rate](conventions.md). The loss of fermions from the site $j$ with the rate $g$ is $L = \sqrt{g} \, c_j$, and the gain is $L = \sqrt{g} \, c_j^\dagger$. Without hopping, a site with the loss rate $g_-$ and the gain rate $g_+$ tends to the density $g_+ / (g_+ + g_-)$.
 
 ## The equation for the covariance matrix
 
-With these jump operators a Gaussian state stays Gaussian. It is enough to know its covariance matrix $M$, of size $2L$ for $L$ sites, which obeys a linear equation:
+With these jump operators a Gaussian state stays Gaussian. It is enough to know the [covariance matrix](conventions.md) $M$ of its $2L$ Majorana operators, two for each of the $L$ sites. It obeys a linear equation:
 
 $$
 \frac{dM}{dt} = X M + M X^T - 4 \, \mathrm{Im} \, \mathcal{J} ,
@@ -36,7 +30,7 @@ X = N - 2 \, \mathrm{Re} \, \mathcal{J} ,
 \mathcal{J}_{mn} = \sum_k l_{km} \, l_{kn}^* .
 $$
 
-The matrix $N$ is real and antisymmetric, and gives the [evolution with $H$](../theory/time-evolution.md#equation-for-the-majorana-operators). The numbers $l_{km}$ are the components of $L_k$ on the Majorana operators: $l_{k,2j} = (u_{kj} + v_{kj})/2$ and $l_{k,2j+1} = i \, (u_{kj} - v_{kj})/2$ ([derivation](../theory/open-systems.md#equation-for-the-covariance-matrix)).
+The matrix $N$ is real and antisymmetric, and gives the [evolution with $H$](../theory/time-evolution.md#equation-for-the-majorana-operators). The numbers $l_{km}$ are the components of $L_k$ on these operators: $l_{k,2j} = (u_{kj} + v_{kj})/2$ and $l_{k,2j+1} = i \, (u_{kj} - v_{kj})/2$ ([derivation](../theory/open-systems.md#equation-for-the-covariance-matrix)).
 
 The real part of $\mathcal{J}$ damps the correlations, and the imaginary part drives $M$ towards the steady state $M_\infty$, which solves $X M_\infty + M_\infty X^T = 4 \, \mathrm{Im} \, \mathcal{J}$. For a constant $H$ there are no time steps. For one that depends on time the steps are those of `sesolve`.
 
@@ -51,7 +45,7 @@ The real part of $\mathcal{J}$ damps the correlations, and the imaginary part dr
 
 At the first and at the last site of an open chain the list can also hold `spin_raising(j, g)`, which there is the same as the loss of a fermion. To put two lists together write `loss + gain`.
 
-`mesolve` returns the same result as `sesolve`: `expect` with the values of `e_ops`, or `states` without them. `steadystate(H, c_ops)` returns a `GaussianState`.
+`mesolve` returns the same result as `sesolve`, and `steadystate(H, c_ops)` a `GaussianState`.
 
 A pair is needed when one jump acts on more than one site. For example, the operators that remove the excitations of $H$ cool the chain to its ground state:
 
@@ -96,8 +90,8 @@ steady[2.0]  # 0.1910
 import matplotlib.pyplot as plt
 from freefermions.visualization import COLORS
 
-# Infinite chain: the momenta k and -k are both empty or both full, as a spin that
-# turns with the frequency w. The loss brings it back to "empty" with the rate g
+# Infinite chain: the averages for the momenta k and -k obey the equation of a spin that
+# turns with the frequency w, and that the loss damps towards "empty" with the rate g
 k = (np.arange(1000) + 0.5) * np.pi / 1000
 w = 4 * np.sqrt(1 + 0.5**2 - 2 * 0.5 * np.cos(k))
 largest = (4 * np.sin(k) / w) ** 2  # density of the mode after half a turn
@@ -125,7 +119,7 @@ The pairs enter, and the density oscillates until the loss has erased the memory
 
 ## A transition in the steady state
 
-Now only the two spins at the ends of an XY chain decay, with the rate 1. We compute how much the two halves know about each other in the steady state, the [mutual information](quantum-information.md#mutual-information-in-a-thermal-state), against the field $h$. The example uses the imports above.
+Now only the two spins at the ends of an XY chain decay, with the rate 1. We compute the [mutual information](quantum-information.md#mutual-information-in-a-thermal-state) of the two halves in the steady state, against the field $h$. The example uses the imports above.
 
 ```python
 from freefermions.quantum_info import entropy_mutual
@@ -162,14 +156,14 @@ plt.show()
 ![Mutual information of the two halves of a chain in the steady state, against the field, for three lengths. Above the field 0.75 the three lengths agree. Below it the values grow with the length](../images/guide/mesolve-2-light.svg#only-light)
 ![Mutual information of the two halves of a chain in the steady state, against the field, for three lengths. Above the field 0.75 the three lengths agree. Below it the values grow with the length](../images/guide/mesolve-2-dark.svg#only-dark)
 
-Above the dotted line, $h_c = 0.75$, the three lengths give the same value: only the sites near the middle share information. Below it, for $h > 0$, the value grows with the length, because distant sites are correlated. This is the transition of Prosen and Pižorn [1], who find $h_c = 1 - (J_x - J_y)^2$ for $J_x + J_y = 1$. The ground state is critical at $h = 1$ and not at $h_c$. At $h_c$ the excitation of lowest energy changes: above $h_c$ it has the momentum $k = 0$, and below it $\cos k = h / h_c$.
+Above the dotted line, $h_c = 0.75$, the three lengths give the same value: only the sites near the middle share information. Below it, for $h > 0$, the value grows with the length, because distant sites are correlated. This is the transition of Prosen and Pižorn [1], who find $h_c = 1 - (J_x - J_y)^2$ for $J_x + J_y = 1$. At each end they have jumps in both directions, $\sigma^+$ and $\sigma^-$, and their entropy is that of the density matrix taken as a vector. The ground state is critical at $h = 1$ and not at $h_c$. At $h_c$ the excitation of lowest energy changes: above $h_c$ it has the momentum $k = 0$, and below it $\cos k = h / h_c$.
 
 ## What to use for something else
 
 - **Dephasing.** $L = \sqrt{g} \, n_j$ is quadratic in the fermions, and the state does not stay Gaussian. Use [`mcsolve`](mcsolve.md) or [`ssesolve`](ssesolve.md), which average over random Gaussian states.
 - **`spin_raising` between the two ends.** The spin operator contains the signs of all the sites before it, a product that is not linear in the fermions. Use `mcsolve`. `fermion_loss` is accepted there, but it is a different process: the correlations of the spins are not the same.
-- **A periodic spin chain.** Each loss or gain changes the parity of the number of fermions, and with it the Hamiltonian ([theory](../theory/open-systems.md#periodic-boundaries)). A chain built with `pbc=True` raises an error: use an open one. For fermions on a closed chain, which are not spins, give `FermionicHamiltonian(A, B)`.
-- **A steady state that is not unique.** If a mode is not damped, the state at long times depends on the initial one, and `steadystate` raises an error. This happens with loss only at the middle site of a uniform chain with an odd $L$: some modes vanish there. Use `mesolve` with your initial state.
+- **A periodic spin chain.** Each loss or gain changes the parity, and [with it the Hamiltonian](../theory/open-systems.md#periodic-boundaries): a chain built with `pbc=True` raises an error. Use an open one. For fermions on a closed chain, which are not spins, give `FermionicHamiltonian(A, B)`.
+- **A steady state that is not unique.** If a mode is not damped, the state at long times depends on the initial one, and `steadystate` raises an error. This happens with loss only at the middle site of a uniform `XYChain` with $J_x = J_y$ and an odd $L$: some modes vanish there. Use `mesolve` with your initial state.
 
 ## More
 
