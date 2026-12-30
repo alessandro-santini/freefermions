@@ -128,7 +128,7 @@ def test_the_record_is_that_of_qutip_with_the_opposite_noise():
         for record in (rate**0.5 - dY / 1e-3, rate**0.5 + dY / 1e-3)
     ]
     final = result.runs_states[0][-1].covariance
-    assert close(final, covariances[0], 0.02)
+    assert close(final, covariances[0], 2e-3)
     assert not close(final, covariances[1], 0.2)
 
 
