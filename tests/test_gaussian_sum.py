@@ -272,6 +272,9 @@ def test_single_elements_are_those_of_the_matrices():
                 element = function(state, i, j)
                 assert isinstance(element, float)
                 assert close(element, matrix[i, j], 1e-14)
+            if function is not correlators.zz:
+                row = function(state, i)
+                assert row.shape == (5,) and close(row, matrix[i], 1e-14)
 
 
 # ---------- Partial trace ----------

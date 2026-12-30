@@ -21,7 +21,7 @@ from freefermions import GaussianState, XYChain, _kernels
 from freefermions.correlators import xx
 from freefermions.quantum_info import entropy_profile
 
-sizes = (16, 128 if _kernels.HAVE_NUMBA else 64)  # large: tens of ms in one kernel
+sizes = (16, 200 if _kernels.HAVE_NUMBA else 64)  # large: tens of ms in one kernel
 small, large = (GaussianState.ground(XYChain(L, 1.0, 0.3, 0.5, pbc=False)) for L in sizes)
 kernels = (lambda: xx(small), lambda: entropy_profile(small))
 expected = [kernel() for kernel in kernels]
