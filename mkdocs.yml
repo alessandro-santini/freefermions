@@ -13,9 +13,12 @@ nav:
       - Correlations: guide/correlations.md
       - Thermodynamics: guide/thermodynamics.md
       - Quantum information: guide/quantum-information.md
-      - Dynamics: guide/dynamics.md
+      - Dynamics:
+          - Closed chains: guide/dynamics.md
+          - Periodic drives: guide/floquet.md
       - Open systems:
           - Which solver: guide/open-systems.md
+          - Measurements: guide/measurements.md
           - Continuous monitoring: guide/ssesolve.md
   - Theory:
       - Overview: theory/index.md
