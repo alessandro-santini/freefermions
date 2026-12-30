@@ -23,7 +23,7 @@ as 2^L.
   also for periodic spin chains.
 - **Correlations and entanglement**: XX and ZZ correlations, magnetization,
   von Neumann, Rényi, relative and stabilizer entropies, entanglement Hamiltonian,
-  mutual information and fidelity.
+  mutual information, fidelity and quantum Fisher information.
 - **Dynamics**: quenches, ramps and periodic drives, open systems with loss and
   gain of fermions, and quantum trajectories with spin decay and dephasing.
 - **Measurements**: of the occupation of a site, projective or weak, continuous

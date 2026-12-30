@@ -1,5 +1,5 @@
 """
-Entropies, entanglement spectrum and Hamiltonian, fidelity and stabilizer entropies of Gaussian states.
+Entropies, entanglement, distance and magic of Gaussian states.
 
 The functions act on a GaussianState. The entropies of a part of the chain are those of its
 reduced state, `state.ptrace(sites)`. All of them, except the stabilizer entropies, which are
@@ -11,17 +11,27 @@ probability (1 - λ_q) / 2.
 import math
 import warnings
 from collections.abc import Iterable
+from typing import Any
 
 import numpy as np
 
 from ._kernels import _entropy_profile, _fixed_permutation, _log_probabilities
-from .core import FermionicHamiltonian, _antidiagonal_blocks, _singular_vectors
+from .core import (
+    FermionicHamiltonian,
+    PeriodicSpinChain,
+    _antidiagonal_blocks,
+    _singular_vectors,
+)
 from .states import (
+    _INPUT_TOLERANCE,
     _PURITY_TOLERANCE,
     GaussianState,
+    _check_hamiltonian,
     _check_same_size,
     _check_type,
+    _definite_parity,
     _integer,
+    _majorana_components,
     _real,
     _site_list,
 )
@@ -30,6 +40,9 @@ from .states import (
 # have 1 - λ_q of about 1e-14 at most, measured for L up to 900. The tolerance of
 # GaussianState.is_pure is much larger: a cold thermal state can have all its 1 - λ_q between the two.
 _ROUNDING = 1e-13
+# Error accepted in the derivative of quantum_fisher_information, relative to its norm. A central
+# difference with the step 1e-5 is below 3e-9 for a critical Ising chain of 400 sites.
+_DERIVATIVE_TOLERANCE = 1e-5
 # Number of strings that stabilizer_entropy draws together: it bounds the memory of the random numbers.
 _SHOTS_AT_A_TIME = 1000
 # Relative error of the average of stabilizer_entropy, for alpha = 2, above which there is a warning.
@@ -565,6 +578,161 @@ def fidelity(state1: GaussianState, state2: GaussianState) -> float:
     log_determinant = np.linalg.slogdet(matrix / 2)[1]
     log_fidelity = (log_determinant + np.log1p(np.minimum(sigma, 1.0)).sum()) / 4
     return min(math.exp(log_fidelity), 1.0)
+
+
+def quantum_fisher_information(
+    state: GaussianState,
+    generator: FermionicHamiltonian | PeriodicSpinChain | None = None,
+    *,
+    derivative: np.ndarray | None = None,
+) -> float:
+    """
+    Quantum Fisher information of a family of Gaussian states ρ(θ), at the point where it is `state`.
+
+        F_Q = 2 sum_ij |<i|dρ/dθ|j>|^2 / (p_i + p_j)
+            = 1/2 sum_ab |<a|dΓ/dθ|b>|^2 / (1 - g_a g_b),    Γ = iM
+
+    where p_i and `|i>` are the eigenvalues and the eigenvectors of ρ, and g_a and `|a>` those of Γ, with
+    M the covariance matrix. The variance of an estimate of θ from one measurement is at least 1 / F_Q
+    if the estimate has no bias. The cost is O(L^3).
+
+    The family is given in one of two ways:
+
+    - `generator` G: the states ρ(θ) = exp(-i G θ) ρ exp(i G θ). For a pure state
+      F_Q = 4 (<G^2> - <G>^2). With G = H, the Hamiltonian of an evolution, θ is the time.
+    - `derivative` dM/dθ, for any other family, as the ground states against a field.
+
+    F_Q measures how fast the state changes. For two states at a small distance d,
+    fidelity^2 = 1 - F_Q d^2 / 4, unless a pure mode becomes mixed: see the notes.
+
+    For a block of neighboring sites, anywhere in the chain, it is also the quantum Fisher information
+    of the spins. For sites that are not neighbors it is that of the fermions of these sites, which
+    differs in general from that of the spins.
+
+    Parameters
+    ----------
+    state : GaussianState
+        State, pure or mixed.
+    generator : FermionicHamiltonian or PeriodicSpinChain, optional
+        The generator G. With a `PeriodicSpinChain` the state must have a definite parity, as in
+        `GaussianState.evolve`.
+    derivative : np.ndarray, optional
+        The derivative of `state.covariance` with respect to θ: 2L x 2L, real and antisymmetric. Its
+        error should be small: see the notes.
+
+    Returns
+    -------
+    F_Q : float
+        The quantum Fisher information, 0 or larger, and possibly `inf`.
+
+    Warns
+    -----
+    RuntimeWarning
+        If the result is `inf`, or if small errors of the `derivative` could change it.
+
+    Notes
+    -----
+    A mode is taken as pure if its λ_q is above 1 - 1e-13, as in `entanglement_spectrum`. The occupation
+    of a pure mode is zero, its smallest value. Three cases are possible for a `derivative`:
+
+    - The occupations of the pure modes do not change to first order. This is always so if the family
+      goes on for both signs of dθ. The terms with g_a g_b = 1 are zero and are left out.
+    - Some of them change, all with the same sign: the family starts, or ends, at this state, as a pure
+      state that begins to lose fermions. An occupation n contributes (dn/dθ)^2 / [n (1 - n)], and the
+      result is `inf`.
+    - Some of them grow and others decrease: no family of states has this derivative, and there is
+      an error.
+
+    An occupation that vanishes only at this state, as n = θ^2 at θ = 0, does not contribute here, but
+    it does in the states next to it: F_Q is not continuous, and the fidelity gives the value of the
+    states next to it.
+
+    With a central difference, (M(θ+d) - M(θ-d)) / (2d), the error of the derivative is of order d^2.
+    For the occupations of the pure modes it is accepted up to 1e-5 times the norm of the derivative.
+    For the field of a critical Ising chain of 400 sites d = 1e-5 gives F_Q within 2e-6. The modes that are
+    almost pure, as in a cold thermal state, need a small step: d = 1e-2 can give a much larger F_Q, with a
+    warning. Do not use a forward difference, whose error is of order d and can give `inf` for a pure
+    state.
+
+    Examples
+    --------
+    The ground state of an Ising chain against its field:
+
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> def covariance(h):
+    ...     return GaussianState.ground(IsingChain(L=8, J=1.0, h=h), parity=0).covariance
+    >>> state, d = GaussianState.from_covariance(covariance(1.0)), 1e-5
+    >>> dM = (covariance(1.0 + d) - covariance(1.0 - d)) / (2 * d)
+    >>> round(quantum_info.quantum_fisher_information(state, derivative=dM), 4)
+    4.1407
+
+    The rotation of all the spins around z, whose generator is the sum of the Z_i / 2:
+
+    >>> G = IsingChain(L=8, J=0.0, h=-0.5)
+    >>> round(quantum_info.quantum_fisher_information(state, G), 4)
+    6.3148
+    """
+    _check_type("state", state, GaussianState)
+    if (generator is None) == (derivative is None):
+        raise TypeError("give either a generator or a derivative, and not both")
+    g, vectors = np.linalg.eigh(1j * state.covariance)
+    g = np.sign(g) * _with_pure_modes(np.abs(g))
+    limit = 0.0  # elements below it can be errors
+    hint = "If the derivative is a difference of two states, use a central one with a smaller step"
+    if generator is not None:
+        _check_hamiltonian("generator", generator)
+        _check_same_size(state, generator, "state and generator")
+        H: Any = generator
+        if isinstance(H, PeriodicSpinChain) or getattr(H, "parity", None) is not None:
+            H = H._sector(_definite_parity(state))
+        # dΓ/dθ = [N, Γ], with N the matrix of the evolution with G
+        N = _majorana_components(_majorana_components(H.bdg_matrix).conj().T).imag
+        elements = (vectors.conj().T @ N @ vectors) * (g - g[:, None])
+    else:
+        dM = np.asarray(derivative, dtype=complex)
+        if dM.shape != state.covariance.shape:
+            raise ValueError(
+                f"derivative must be a {2 * state.L} x {2 * state.L} matrix, got shape {dM.shape}"
+            )
+        if not np.isfinite(dM).all():
+            raise ValueError("derivative must be finite")
+        atol = _INPUT_TOLERANCE * np.abs(dM).max()
+        if np.abs(dM.imag).max() > atol:
+            raise ValueError("derivative must be real")
+        if np.abs(dM + dM.T).max() > atol:
+            raise ValueError("derivative must be antisymmetric")
+        elements = vectors.conj().T @ (1j * dM.real) @ vectors
+        # the derivatives of 1 - 2n for the occupations n of the pure modes
+        changes = np.linalg.eigvalsh(elements[np.ix_(g == 1, g == 1)])
+        limit = _DERIVATIVE_TOLERANCE * float(np.linalg.norm(elements))
+        if (np.abs(changes) > limit).any():
+            if changes[0] < -limit and changes[-1] > limit:
+                raise ValueError(
+                    "no family of states has this derivative: some modes of the state are pure, and "
+                    f"their occupations cannot become negative. {hint}"
+                )
+            warnings.warn(
+                "a pure mode of the state starts to be occupied, and the result is inf. This is right "
+                f"for a family that starts at this state. {hint}",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            return math.inf
+    denominators = 1 - np.outer(g, g)
+    squares = np.abs(elements) ** 2
+    # two pure modes, with g_a g_b = 1, do not contribute
+    terms = np.divide(squares, 2 * denominators, out=np.zeros_like(squares), where=denominators > 0)
+    fisher = float(terms.sum())
+    small = float(terms[(denominators < 1e-6) & (squares <= limit**2)].sum())
+    if small > 1e-3 * fisher:
+        warnings.warn(
+            f"{small / fisher:.1%} of the result comes from modes that are almost pure and from elements of "
+            f"the derivative below {_DERIVATIVE_TOLERANCE:g} of its norm: the derivative must be more precise "
+            f"than this. {hint}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    return fisher
 
 
 def stabilizer_entropy(
