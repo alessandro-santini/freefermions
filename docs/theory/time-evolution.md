@@ -224,7 +224,7 @@ $$
 It is orthogonal for any $dt$. If $N(t)$ is constant during the step, $\Omega_1 = \Omega_2 = N dt / 2$ and the step is exact. This is the fourth-order commutator-free propagator with two exponentials of Alvermann and Fehske [1]: eq. (38) in terms of the Legendre coefficients of the generator, and eq. (61) with the two Gauss points, where $r_\pm$ is written as $(3 \pm 2\sqrt{3})/12$. We derive its order by comparing the logarithms of $Q_{dt}$ and of the exact propagator of the step.
 
 <details markdown="1">
-<summary>Proof that the logarithms agree up to the fifth order</summary>
+<summary>Proof that the logarithms agree up to terms of order dt^5</summary>
 
 Let $N_m$, $N'_m$ and $N''_m$ be the values of $N(t)$ and of its derivatives at $t_m$. The logarithm of the exact propagator is given by the Magnus expansion. Its first term is the integral of $N$ over the step, and the second one contains the commutators at two times:
 
