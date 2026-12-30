@@ -10,7 +10,7 @@ from freefermions import (
     FermionicHamiltonian,
     Floquet,
     GaussianState,
-    XYHamiltonian,
+    XYChain,
     correlators,
     expect,
 )
@@ -91,9 +91,9 @@ def test_random_time_dependent_hamiltonian_matches_qutip(L):
 def test_driven_periodic_spin_chain_matches_qutip(parity):
     # each sector has its own boundary term, so a wrong sector gives another result
     L, tlist = 4, np.linspace(0.0, 2.0, 5)
-    H0 = XYHamiltonian(L, 1.0, 0.3, 0.4, parity=parity)
-    H1 = XYHamiltonian(L, 0.0, 0.0, 1.0, parity=parity)
-    Hi = XYHamiltonian(L, 1.0, 0.0, 1.5, parity=parity)
+    H0 = XYChain(L, 1.0, 0.3, 0.4, parity=parity)
+    H1 = XYChain(L, 0.0, 0.0, 1.0, parity=parity)
+    Hi = XYChain(L, 1.0, 0.0, 1.5, parity=parity)
     H0_exact = exact.xy_hamiltonian(L, 1.0, 0.3, 0.4, pbc=True)
     H1_exact = exact.xy_hamiltonian(L, 0.0, 0.0, 1.0, pbc=True)
     psi0 = exact.lowest_state_by_parity(exact.xy_hamiltonian(L, 1.0, 0.0, 1.5, pbc=True), L, parity)
@@ -108,7 +108,7 @@ def test_driven_periodic_spin_chain_matches_qutip(parity):
 
 def test_zero_modes_of_the_state_and_of_the_hamiltonian():
     L, tlist = 6, [0.0, 0.8]
-    H0, H1 = XYHamiltonian(L, 1.0, 1.0, 0.0), random_hamiltonian(L)
+    H0, H1 = XYChain(L, 1.0, 1.0, 0.0), random_hamiltonian(L)
     state0 = GaussianState.thermal(H0, np.inf)
     rho0 = exact.thermal_state(exact_hamiltonian(H0), np.inf)
     state = sesolve([H0, [H1, np.sin]], state0, tlist, options={"atol": 1e-10}).final_state
@@ -134,8 +134,8 @@ def test_sudden_quench_matches_exact_evolution(H1_as_list):
 def test_quench_of_a_ring_from_a_state_with_one_quasiparticle():
     # In the odd sector at hz > Jx the vacuum is even: the initial state holds one quasiparticle.
     L, parity, t = 6, 1, 0.7
-    H0 = XYHamiltonian(L, 1.0, 0.0, 1.5, parity=parity)
-    H1 = XYHamiltonian(L, 1.0, 0.3, 0.6, parity=parity)
+    H0 = XYChain(L, 1.0, 0.0, 1.5, parity=parity)
+    H1 = XYChain(L, 1.0, 0.3, 0.6, parity=parity)
     assert H0.vacuum_parity() != parity
     state = sesolve(H1, GaussianState.ground(H0, parity), [0.0, t]).final_state
 
@@ -178,8 +178,8 @@ def test_ramp_is_the_limit_of_steps_with_a_constant_hamiltonian(schedule):
 
 
 def test_slow_ramp_follows_the_ground_state():
-    H0 = XYHamiltonian(6, 1.0, 0.0, 2.0, pbc=False)
-    H1 = XYHamiltonian(6, 1.0, 0.0, 1.5, pbc=False)
+    H0 = XYChain(6, 1.0, 0.0, 2.0, pbc=False)
+    H1 = XYChain(6, 1.0, 0.0, 1.5, pbc=False)
 
     def excess_energy(T):
         H = [[H0, lambda t: 1 - t / T], [H1, lambda t: t / T]]

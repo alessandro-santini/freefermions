@@ -53,8 +53,8 @@ def log_partition_function(H: FermionicHamiltonian, beta: float) -> float:
 
     Examples
     --------
-    >>> from freefermions import XYHamiltonian, thermodynamics as th
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> from freefermions import IsingChain, thermodynamics as th
+    >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> round(th.log_partition_function(H, 2.0), 6)
     16.148266
     """
@@ -91,8 +91,8 @@ def free_energy(H: FermionicHamiltonian, beta: float) -> float:
     Examples
     --------
     >>> import numpy as np
-    >>> from freefermions import XYHamiltonian, thermodynamics as th
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> from freefermions import IsingChain, thermodynamics as th
+    >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> round(th.free_energy(H, 2.0), 6)
     -8.074133
     >>> abs(th.free_energy(H, np.inf) - H.ground_state_energy()) < 1e-12
@@ -130,8 +130,8 @@ def internal_energy(H: FermionicHamiltonian, beta: float) -> float:
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian, expect, thermodynamics as th
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> from freefermions import GaussianState, IsingChain, expect, thermodynamics as th
+    >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> energy = th.internal_energy(H, 2.0)
     >>> round(energy, 6)
     -7.371156
@@ -175,8 +175,8 @@ def entropy(H: FermionicHamiltonian, beta: float) -> float:
     The open Ising chain without field has one zero mode:
 
     >>> import numpy as np
-    >>> from freefermions import XYHamiltonian, thermodynamics as th
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.0, pbc=False)
+    >>> from freefermions import IsingChain, thermodynamics as th
+    >>> H = IsingChain(8, 1.0, 0.0, pbc=False)
     >>> round(th.entropy(H, np.inf), 6)  # ln 2
     0.693147
     """
@@ -211,8 +211,8 @@ def specific_heat(H: FermionicHamiltonian, beta: float) -> float:
 
     Examples
     --------
-    >>> from freefermions import XYHamiltonian, thermodynamics as th
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> from freefermions import IsingChain, thermodynamics as th
+    >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> round(th.specific_heat(H, 2.0), 6)
     1.709739
     """
@@ -265,9 +265,9 @@ def projected_log_partition_function(
 
     Examples
     --------
-    >>> from freefermions import XYHamiltonian, parity_sector_hamiltonians
+    >>> from freefermions import IsingChain, parity_sector_hamiltonians
     >>> from freefermions import thermodynamics as th
-    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
     >>> round(th.projected_log_partition_function(*sectors, 2.0), 6)
     17.734825
     """
@@ -300,9 +300,9 @@ def projected_free_energy(
 
     Examples
     --------
-    >>> from freefermions import XYHamiltonian, parity_sector_hamiltonians
+    >>> from freefermions import IsingChain, parity_sector_hamiltonians
     >>> from freefermions import thermodynamics as th
-    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
     >>> round(th.projected_free_energy(*sectors, 2.0), 6)
     -8.867413
     """
@@ -335,9 +335,9 @@ def projected_internal_energy(
 
     Examples
     --------
-    >>> from freefermions import XYHamiltonian, parity_sector_hamiltonians
+    >>> from freefermions import IsingChain, parity_sector_hamiltonians
     >>> from freefermions import thermodynamics as th
-    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
     >>> round(th.projected_internal_energy(*sectors, 2.0), 6)
     -8.436443
     """
@@ -371,9 +371,9 @@ def projected_entropy(
 
     Examples
     --------
-    >>> from freefermions import XYHamiltonian, parity_sector_hamiltonians
+    >>> from freefermions import IsingChain, parity_sector_hamiltonians
     >>> from freefermions import thermodynamics as th
-    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
     >>> round(th.projected_entropy(*sectors, 2.0), 6)
     0.861939
     """
@@ -412,9 +412,9 @@ def projected_specific_heat(
 
     Examples
     --------
-    >>> from freefermions import XYHamiltonian, parity_sector_hamiltonians
+    >>> from freefermions import IsingChain, parity_sector_hamiltonians
     >>> from freefermions import thermodynamics as th
-    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
     >>> round(th.projected_specific_heat(*sectors, 2.0), 6)
     0.858515
     """

@@ -2,9 +2,11 @@
 
 ::: freefermions.FermionicHamiltonian
 
-::: freefermions.XYHamiltonian
+::: freefermions.XYChain
 
-::: freefermions.LongRangeKitaevHamiltonian
+::: freefermions.IsingChain
+
+::: freefermions.KitaevChain
 
 ::: freefermions.parity_sector_hamiltonians
 

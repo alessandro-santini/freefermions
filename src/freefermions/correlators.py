@@ -140,8 +140,8 @@ def xx(
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian, correlators
-    >>> state = GaussianState.ground(XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False))
+    >>> from freefermions import GaussianState, IsingChain, correlators
+    >>> state = GaussianState.ground(IsingChain(8, 1.0, 0.5, pbc=False))
     >>> correlators.xx(state).shape
     (8, 8)
     >>> round(correlators.xx(state, 0, 7), 4)
@@ -189,8 +189,8 @@ def zz(
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian, correlators
-    >>> state = GaussianState.thermal(XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False), beta=1.0)
+    >>> from freefermions import GaussianState, IsingChain, correlators
+    >>> state = GaussianState.thermal(IsingChain(8, 1.0, 0.5, pbc=False), beta=1.0)
     >>> correlators.zz(state).shape
     (8, 8)
     >>> round(correlators.zz(state, 0, 1), 4)
@@ -225,8 +225,8 @@ def magnetization_z(state: GaussianState | GaussianSum) -> np.ndarray:
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian, correlators
-    >>> state = GaussianState.ground(XYHamiltonian(4, 1.0, 0.0, 2.0))
+    >>> from freefermions import GaussianState, IsingChain, correlators
+    >>> state = GaussianState.ground(IsingChain(4, 1.0, 2.0))
     >>> correlators.magnetization_z(state).round(4)
     array([0.9224, 0.9224, 0.9224, 0.9224])
     """
@@ -270,8 +270,8 @@ def expect(
     The energy of a ground state:
 
     >>> import numpy as np
-    >>> from freefermions import FermionicHamiltonian, GaussianState, XYHamiltonian, expect
-    >>> H = XYHamiltonian(4, 1.0, 0.0, 0.5, pbc=False)
+    >>> from freefermions import FermionicHamiltonian, GaussianState, IsingChain, expect
+    >>> H = IsingChain(4, 1.0, 0.5, pbc=False)
     >>> state = GaussianState.ground(H)
     >>> abs(expect(H, state) - H.ground_state_energy()) < 1e-12
     True

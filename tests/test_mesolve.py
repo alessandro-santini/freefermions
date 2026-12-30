@@ -7,7 +7,7 @@ import qutip as qt
 from test_sesolve import ARGS, drive, random_drive
 from test_states import close, exact_hamiltonian, random_hamiltonian
 
-from freefermions import FermionicHamiltonian, GaussianState, XYHamiltonian
+from freefermions import FermionicHamiltonian, GaussianState, XYChain
 from freefermions.dynamics import (
     fermion_gain,
     fermion_loss,
@@ -87,7 +87,7 @@ def test_time_dependent_hamiltonian_matches_qutip(L):
 def test_a_ring_is_a_ring_of_fermions_and_not_of_spins(parity):
     # a jump changes the parity, and with it the boundary term of the spin chain
     L, t = 3, 1.0
-    H = XYHamiltonian(L, 1.0, 0.3, 0.4, parity=parity)
+    H = XYChain(L, 1.0, 0.3, 0.4, parity=parity)
     c_ops = fermion_loss([0.5] * L)
     jumps = exact_jumps(c_ops, L)
     state0 = GaussianState.ground(H, parity)
@@ -128,7 +128,7 @@ def test_strong_losses_and_long_times(rate, t):
 def test_the_state_stays_valid_and_the_undamped_modes_stay_pure():
     # the loss on the site in the middle of a uniform chain does not act on half of its modes
     L = 21
-    H = XYHamiltonian(L, 1.0, 1.0, 0.3, pbc=False)
+    H = XYChain(L, 1.0, 1.0, 0.3, pbc=False)
     rates = np.zeros(L)
     rates[L // 2] = 1.0
     tlist = [0.0, 1.0, 1e2, 1e4]
@@ -229,7 +229,7 @@ def test_steady_state_of_loss_and_gain_on_every_site():
 def test_steady_state_where_the_eigenvectors_are_not_a_basis():
     # two sites with hopping, loss and gain only on the first: at the total rate 8 the eigenvalues of
     # X are all equal to -2, with only two eigenvectors
-    H = XYHamiltonian(2, 1.0, 1.0, 0.0, pbc=False)
+    H = XYChain(2, 1.0, 1.0, 0.0, pbc=False)
     c_ops = [*fermion_loss([7.9, 0.0]), *fermion_gain([0.1, 0.0])]
     rho = qt.steadystate(exact_hamiltonian(H), exact_jumps(c_ops, 2))
     assert close(steadystate(H, c_ops).covariance, exact.covariance(rho, 2), 1e-12)
@@ -238,7 +238,7 @@ def test_steady_state_where_the_eigenvectors_are_not_a_basis():
 def test_steady_state_of_a_long_chain_with_slow_modes():
     # loss at the first site only: the rates are of order L^-3, and the state is the vacuum of c
     L = 100
-    H = XYHamiltonian(L, 1.0, 1.0, 0.3, pbc=False)
+    H = XYChain(L, 1.0, 1.0, 0.3, pbc=False)
     state = steadystate(H, fermion_loss(np.eye(L)[0]))
     assert close(state.G, 0, 1e-9)
     assert largest_singular_value(state) < 1 + 1e-14
@@ -293,10 +293,10 @@ def test_a_very_slow_mode_gives_a_warning():
 
 def test_the_steady_state_must_be_unique():
     L = 5
-    uniform = XYHamiltonian(L, 1.0, 1.0, 0.3, pbc=False)
+    uniform = XYChain(L, 1.0, 1.0, 0.3, pbc=False)
     middle = fermion_loss([0, 0, 1.0, 0, 0])
     empty = FermionicHamiltonian(np.zeros((L, L)), np.zeros((L, L)))
-    zero_mode = XYHamiltonian(L, 1.0, 0.0, 0.0, pbc=False)  # b_0 commutes with H
+    zero_mode = XYChain(L, 1.0, 0.0, 0.0, pbc=False)  # b_0 commutes with H
     only_a0 = [(np.eye(L)[2], np.eye(L)[2])]
     for H, c_ops in (
         (uniform, middle),
@@ -314,8 +314,8 @@ def test_the_steady_state_must_be_unique():
 # ---------- Spin decay ----------
 @pytest.mark.parametrize("L", [1, 2, 4])
 def test_spin_decay_at_the_ends_of_an_open_chain(L):
-    H = XYHamiltonian(L, 1.0, 0.4, 0.3, pbc=False)
-    H1 = XYHamiltonian(L, 0.0, 0.0, 1.0, pbc=False)
+    H = XYChain(L, 1.0, 0.4, 0.3, pbc=False)
+    H1 = XYChain(L, 0.0, 0.0, 1.0, pbc=False)
     spin = exact.site_ops(qt.sigmap(), L)
     c_ops = [spin_decay(0, 0.7), spin_decay(L - 1, 0.4), *fermion_gain([0.2] + [0.0] * (L - 1))]
     jumps = [0.7**0.5 * spin[0], 0.4**0.5 * spin[-1], 0.2**0.5 * spin[0].dag()]
@@ -332,8 +332,8 @@ def test_spin_decay_at_the_ends_of_an_open_chain(L):
 
 
 def test_spin_decay_elsewhere_is_refused():
-    H, state0 = XYHamiltonian(4, 1.0, 0.0, 0.3, pbc=False), GaussianState.random(4, rng=0)
-    ring = XYHamiltonian(4, 1.0, 0.0, 0.3)
+    H, state0 = XYChain(4, 1.0, 0.0, 0.3, pbc=False), GaussianState.random(4, rng=0)
+    ring = XYChain(4, 1.0, 0.0, 0.3)
     for site in (1, 2):
         with pytest.raises(ValueError, match="mcsolve"):
             mesolve(H, state0, [0, 1], [spin_decay(site, 1.0)])
@@ -371,7 +371,7 @@ def test_wrong_spin_decay():
 
 def test_a_single_operator_does_not_need_a_list():
     for L in (1, 2, 3):
-        H = XYHamiltonian(L, 1.0, 0.4, 0.3, pbc=False)
+        H = XYChain(L, 1.0, 0.4, 0.3, pbc=False)
         state0, (u, v) = GaussianState.thermal(H, 0.5), random_jumps(L, number=1)[0]
         for single in (spin_decay(0, 0.7), (u, v), [u.tolist(), v.tolist()], np.array([u, v])):
             M = mesolve(H, state0, [0, 1], single).final_state.covariance

@@ -4,7 +4,8 @@ Model Hamiltonians for free fermion systems.
 This module provides factory functions for common spin chain models
 that can be mapped to free fermions via Jordan-Wigner transformation:
 
-- XY chain (transverse-field Ising for Jy = 0): H = -Jx XX - Jy YY - hz Z
+- XY chain: H = -Jx XX - Jy YY - hz Z
+- Transverse-field Ising chain: H = -J XX - h Z
 - Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i (prod_{i<k<j} Z_k) X_j - hz Z
 
 With periodic boundaries the Jordan-Wigner transformation
@@ -37,7 +38,7 @@ def _site_values(name: str, value: float | np.ndarray, L: int) -> np.ndarray:
     return np.full(L, values, dtype=float)
 
 
-def XYHamiltonian(
+def XYChain(
     L: int,
     Jx: float | np.ndarray,
     Jy: float | np.ndarray,
@@ -90,7 +91,7 @@ def XYHamiltonian(
 
     Special cases:
 
-    - `Jx = J, Jy = 0`: Transverse-field Ising model
+    - `Jx = J, Jy = 0`: Transverse-field Ising model, also given by `IsingChain`
     - `Jx = Jy = J`: XX model (free fermion hopping)
     """
     L = _number_of_sites(L)
@@ -135,7 +136,58 @@ def XYHamiltonian(
     return FermionicHamiltonian(A, B)
 
 
-def LongRangeKitaevHamiltonian(
+def IsingChain(
+    L: int,
+    J: float | np.ndarray,
+    h: float | np.ndarray,
+    pbc: bool = True,
+    parity: int = 0,
+) -> FermionicHamiltonian:
+    """
+    Transverse-field Ising chain, the `XYChain` with Jx = J, Jy = 0 and hz = h.
+
+        H = -sum_i J_i X_i X_{i+1} - sum_i h_i Z_i
+
+    `pbc` comes before `parity`, unlike in the other models: give the two by name.
+
+    Parameters
+    ----------
+    L : int
+        Number of sites.
+    J : float or np.ndarray
+        Coupling strength(s). An array has length L, and J[i] couples the sites i and
+        i+1. The last entry, between the last and the first site, is not used with
+        pbc=False.
+    h : float or np.ndarray
+        Transverse field strength(s).
+    pbc : bool
+        If True, use periodic boundaries.
+    parity : int
+        Fermion parity sector (0 = even, 1 = odd), as in `XYChain`. It has no effect
+        with pbc=False.
+
+    Returns
+    -------
+    H : FermionicHamiltonian
+        The fermionic Hamiltonian.
+
+    Examples
+    --------
+    The energy of the ground state of a ring at the critical point:
+
+    >>> from freefermions import IsingChain
+    >>> H = IsingChain(8, J=1.0, h=1.0, pbc=True, parity=0)
+    >>> round(H.ground_state_energy(), 4)
+    -10.2517
+    """
+    L = _number_of_sites(L)
+    if not isinstance(pbc, (bool, np.bool_)):  # such as the parity, in the order of XYChain
+        raise TypeError(f"pbc must be True or False, got {pbc!r}: it comes before parity")
+    J, h = _site_values("J", J, L), _site_values("h", h, L)
+    return XYChain(L, J, 0.0, h, parity=parity, pbc=pbc)
+
+
+def KitaevChain(
     L: int,
     hz: float | np.ndarray,
     alpha: float,
@@ -192,7 +244,7 @@ def LongRangeKitaevHamiltonian(
     The parity sectors arise because the Jordan-Wigner string wrapping around
     the periodic boundary gives a sign depending on total fermion number:
     couplings whose shorter path crosses the boundary are antiperiodic in the
-    even sector (parity=0) and periodic in the odd one, as in XYHamiltonian.
+    even sector (parity=0) and periodic in the odd one, as in XYChain.
     """
     L = _number_of_sites(L)
     _check_parity(parity)
@@ -229,7 +281,7 @@ def LongRangeKitaevHamiltonian(
     # With PBC a coupling whose short path crosses the boundary is a bond from
     # j to i (j is on its left along that path), and its Jordan-Wigner string
     # gives a factor -(-1)^N_f: the fermions are antiperiodic in the even
-    # sector and periodic in the odd one, as in XYHamiltonian. For two sites at
+    # sector and periodic in the odd one, as in XYChain. For two sites at
     # equal distance along both paths (even L) the coupling is split equally
     # between the two bonds, which keeps the Hamiltonian translation invariant.
     A = np.diag(hz).astype(complex)
@@ -268,7 +320,7 @@ def parity_sector_hamiltonians(
     Parameters
     ----------
     model_func : callable
-        Model function (XYHamiltonian or LongRangeKitaevHamiltonian).
+        Model function (XYChain, IsingChain or KitaevChain).
     *args, **kwargs
         Arguments to pass to model_func.
 
@@ -313,7 +365,7 @@ def ground_state_energy_and_parity(
     Parameters
     ----------
     model_func : callable
-        Model function (XYHamiltonian or LongRangeKitaevHamiltonian).
+        Model function (XYChain, IsingChain or KitaevChain).
     *args, **kwargs
         Arguments to pass to model_func.
 

@@ -96,9 +96,9 @@ class Floquet:
     at 0 and another at π/T, both at the ends of the chain:
 
     >>> import numpy as np
-    >>> from freefermions import Floquet, GaussianState, XYHamiltonian, expect
-    >>> bonds = XYHamiltonian(20, 1.4, 0.0, 0.0, pbc=False)
-    >>> field = XYHamiltonian(20, 0.0, 0.0, 0.7, pbc=False)
+    >>> from freefermions import Floquet, GaussianState, IsingChain, expect
+    >>> bonds = IsingChain(20, 1.4, 0.0, pbc=False)
+    >>> field = IsingChain(20, 0.0, 0.7, pbc=False)
     >>> H = [[bonds, lambda t: t < 1.0], [field, lambda t: t >= 1.0]]
     >>> floquet = Floquet(H, 2.0, jumps=[1.0], options={"max_step": 2.0})
     >>> print(np.round(floquet.quasienergies[[0, 1, -2, -1]] / (np.pi / 2.0), 3))
