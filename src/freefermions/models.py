@@ -18,8 +18,8 @@ from typing import Any
 
 import numpy as np
 
-from .core import FermionicHamiltonian
-from .states import _check_parity, _number_of_sites
+from .core import FermionicHamiltonian, _check_parity
+from .states import _number_of_sites
 
 
 def _site_values(name: str, value: float | np.ndarray, L: int) -> np.ndarray:

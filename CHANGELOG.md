@@ -89,6 +89,7 @@ Other changes that can break a program:
   complex couplings, which lost its imaginary part, raises a `TypeError`.
   Infinite elements, and matrices without sites, raise a `ValueError`, and so does
   a `parity` different from 0 and 1, which the models took modulo 2.
+  `bogoliubov_matrices` accepts only `None`, 0 and 1, as `GaussianState.ground`.
 - The arrays of a `FermionicHamiltonian` are read-only. After a change of `H.A` the
   energies and the modes were still those of the old matrix: change a copy, and
   build a new Hamiltonian.

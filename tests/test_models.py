@@ -215,6 +215,16 @@ def test_the_parity_of_the_models_must_be_0_or_1():
                 LongRangeKitaevHamiltonian(4, 0.5, 1.5, parity=parity, pbc=pbc)
 
 
+def test_the_parity_of_a_state_must_be_none_0_or_1():
+    H = XYHamiltonian(4, 1.0, 0.3, 0.5)
+    for function in (H.bogoliubov_matrices, lambda parity: GaussianState.ground(H, parity)):
+        for parity in (2, -1):
+            with pytest.raises(
+                ValueError, match=r"parity must be None, 0 \(even\) or 1 \(odd\), got"
+            ):
+                function(parity)
+
+
 def test_the_arrays_of_the_caller_do_not_change():
     J = np.ones(4)
     XYHamiltonian(4, J, J, J, pbc=False)

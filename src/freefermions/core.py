@@ -76,6 +76,12 @@ def _set_read_only(*arrays: np.ndarray) -> None:
         array.flags.writeable = False
 
 
+def _check_parity(parity: Any, or_none: bool = False) -> None:
+    if parity not in (0, 1) and not (or_none and parity is None):
+        choices = "None, 0 (even)" if or_none else "0 (even)"
+        raise ValueError(f"parity must be {choices} or 1 (odd), got {parity!r}")
+
+
 class FermionicHamiltonian:
     """
     Quadratic fermionic Hamiltonian.
@@ -291,6 +297,7 @@ class FermionicHamiltonian:
         U, V : np.ndarray
             Bogoliubov matrices of the state (copies).
         """
+        _check_parity(parity, or_none=True)
         U, V = self.U.copy(), self.V.copy()
         if parity is not None and parity != self.vacuum_parity():
             k = np.argmin(np.abs(self.energies))
