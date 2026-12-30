@@ -118,8 +118,11 @@ def xx(
     where M_sub is the block of the covariance matrix M with the rows and the columns from
     2i+1 to 2j, that is the operators (b_i, a_{i+1}, b_{i+1}, ..., a_j), and Γ = iM.
 
-    One element costs O(|i-j|^3) and the matrix O(L^5). The loop over the pairs is compiled
-    with numba and runs in parallel; without numba the same loop runs on numpy.
+    One element costs O(|i-j|^3). The matrix costs O(L^4): for each i the blocks of all the j are
+    nested, and one elimination gives their Pfaffians. Where its pivots are too small the
+    Pfaffians are computed one by one, up to O(L^5) if this happens for most of the pairs. The
+    loop over i is compiled with numba and runs in parallel; without numba the same loop runs on
+    numpy.
 
     For a GaussianSum the formula holds for each term. The terms of a thermal state that contain the
     parity of the chain need the Pfaffian of the other rows and columns of M: one element costs
@@ -155,9 +158,7 @@ def xx(
     if pair is not None:
         block = slice(2 * pair[0] + 1, 2 * pair[1] + 1)
         return float(pfaffian(state.covariance[block, block]).real)
-    rows, cols = np.triu_indices(state.L, 1)
-    order = _fixed_permutation(rows.size)
-    return _xx_matrix(state.covariance, rows[order], cols[order])
+    return _xx_matrix(state.covariance, _fixed_permutation(state.L - 1))
 
 
 def zz(
