@@ -565,11 +565,11 @@ def ssesolve(
     of half of the chain is not:
 
     >>> import numpy as np
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, IsingChain, XYChain
     >>> from freefermions.dynamics import dephasing, mcsolve, ssesolve
     >>> from freefermions.quantum_info import entropy_vn
     >>> L = 8
-    >>> H = XYHamiltonian(L, 1.0, 1.0, 0.0, pbc=False)
+    >>> H = XYChain(L, 1.0, 1.0, 0.0, pbc=False)
     >>> neel = GaussianState.from_correlations(np.diag([1.0, 0.0] * (L // 2)), np.zeros((L, L)))
     >>> half = lambda t, state: entropy_vn(state.ptrace(range(L // 2)))
     >>> ops = [dephasing(j, 2.0) for j in range(L)]
@@ -583,7 +583,7 @@ def ssesolve(
 
     >>> options = {"store_measurement": True, "max_step": 0.1}
     >>> full = GaussianState.from_correlations(np.eye(1), np.zeros((1, 1)))
-    >>> H = XYHamiltonian(1, 0.0, 0.0, 0.0, pbc=False)
+    >>> H = IsingChain(1, 0.0, 0.0, pbc=False)
     >>> result = ssesolve(H, full, [0.0, 400.0], dephasing(0, 1.0), ntraj=1, seeds=0, options=options)
     >>> dY, dt = result.measurement[0], np.diff(result.measurement_times)
     >>> dY.shape

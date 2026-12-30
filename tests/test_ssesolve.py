@@ -12,7 +12,14 @@ from test_mesolve import PRECISE
 from test_sesolve import ARGS, drive
 from test_states import ZERO_MODES, close, exact_hamiltonian, random_hamiltonian
 
-from freefermions import FermionicHamiltonian, GaussianState, XYHamiltonian, _kernels, dynamics
+from freefermions import (
+    FermionicHamiltonian,
+    GaussianState,
+    IsingChain,
+    XYChain,
+    _kernels,
+    dynamics,
+)
 from freefermions.dynamics import dephasing, fermion_loss, mcsolve, sesolve, spin_decay, ssesolve
 from freefermions.quantum_info import entropy_vn
 
@@ -145,10 +152,10 @@ def test_a_mixture_of_degenerate_states(H):
 
 def test_the_record_is_that_of_qutip():
     # for short steps QuTiP gives the same state from the record dY/dt
-    H, rate = XYHamiltonian(2, 1.0, 0.3, 0.4, pbc=False), 1.0
+    H, rate = XYChain(2, 1.0, 0.3, 0.4, pbc=False), 1.0
     c_ops = [dephasing(0, rate), dephasing(1, rate)]
     options = RECORDS | {"max_step": 1e-3}
-    state0 = GaussianState.ground(XYHamiltonian(2, 1.0, 0.3, 2.0, pbc=False))
+    state0 = GaussianState.ground(XYChain(2, 1.0, 0.3, 2.0, pbc=False))
     result = ssesolve(H, state0, [0.0, 0.5], c_ops, ntraj=1, seeds=1, options=options)
     dY, times = result.measurement[0], result.measurement_times
     psi0 = exact.gaussian_state(state0.covariance).eigenstates()[1][-1]
@@ -288,7 +295,7 @@ def test_the_averages_are_those_of_the_lindblad_equation(driven):
 
 def test_mcsolve_has_the_same_averages_and_another_entropy():
     L = 8
-    H = XYHamiltonian(L, 1.0, 1.0, 0.0, pbc=False)
+    H = XYChain(L, 1.0, 1.0, 0.0, pbc=False)
     neel = GaussianState.from_correlations(np.diag([1.0, 0.0] * (L // 2)), np.zeros((L, L)))
     c_ops = [dephasing(j, 2.0) for j in range(L)]
     e_ops = [
@@ -370,7 +377,7 @@ def test_an_occupation_that_is_certain_does_not_change(rate):
 
 def test_the_states_stay_valid_after_thousands_of_steps():
     L = 12
-    H = XYHamiltonian(L, 1.0, 0.4, 0.3)
+    H = XYChain(L, 1.0, 0.4, 0.3)
     c_ops = [dephasing(j, 1.0) for j in range(L)]
     options = KEEP | {"max_step": 0.05}
     for state0 in (GaussianState.ground(H), GaussianState.thermal(H, 0.2)):
@@ -413,7 +420,7 @@ def test_the_default_step_follows_the_hamiltonian(drive_of_H1):
     else:
         f = lambda t: 8 * np.exp(-(((t - 5.05) / 0.017) ** 2))  # noqa: E731
         tlist = tlist[[0, 1, 3, 4]]
-    H0, H1 = XYHamiltonian(L, 0.0, 0.0, 0.1, pbc=False), XYHamiltonian(L, 1.0, 0.5, 0.0, pbc=False)
+    H0, H1 = IsingChain(L, 0.0, 0.1, pbc=False), XYChain(L, 1.0, 0.5, 0.0, pbc=False)
     state0 = GaussianState.random(L, rng=1)
     generator = dynamics._prepare_hamiltonian([H0, [H1, f]], state0, {})
     steps = dynamics._monitoring_steps(generator, tlist, rate, None, 1e-6)
