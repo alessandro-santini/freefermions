@@ -8,13 +8,24 @@ from style import SQUARE, WIDE, save, themes
 
 from freefermions import visualization
 
-PAGES = ("distance", "dynamics", "floquet", "magic", "measurements", "open-systems", "ssesolve")
+PAGES = (
+    "distance",
+    "dynamics",
+    "floquet",
+    "magic",
+    "mcsolve",
+    "measurements",
+    "mesolve",
+    "open-systems",
+    "ssesolve",
+)
 SQUARES = (  # no time axis
     "distance-1",
     "floquet-2",
     "magic-1",
     "measurements-1",
     "measurements-2",
+    "mesolve-2",
     "open-systems-1",
 )
 GUIDE = Path(__file__).parents[2] / "docs" / "guide"

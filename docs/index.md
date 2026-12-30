@@ -13,7 +13,7 @@ The [guide](guide/index.md) begins with a table of what you can compute, and the
 - [Thermodynamics](guide/thermodynamics.md): thermal states, also of periodic chains, free energy, specific heat.
 - Quantum information: [entropies](guide/quantum-information.md) and mutual information, the [entanglement Hamiltonian](guide/entanglement-hamiltonian.md), the [distance between states](guide/distance.md), and [magic](guide/magic.md).
 - Dynamics: [quenches and ramps](guide/dynamics.md), and [periodic drives](guide/floquet.md).
-- [Open systems](guide/open-systems.md): loss and gain, spins that relax, dephasing, homodyne detection, and the solver for each of them. [Measurements](guide/measurements.md) and [continuous monitoring](guide/ssesolve.md) have pages of their own.
+- [Open systems](guide/open-systems.md): loss and gain, spins that relax, dephasing, homodyne detection, and the solver for each of them. [Loss and gain](guide/mesolve.md), [detectors that click](guide/mcsolve.md), [measurements](guide/measurements.md) and [continuous monitoring](guide/ssesolve.md) have pages of their own.
 
 All the formulas are derived in the [theory](theory/index.md) pages.
 
