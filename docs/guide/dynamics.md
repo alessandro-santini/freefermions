@@ -64,7 +64,7 @@ magnetization_z(later)[50]  # 0.5205
 
 ## Good to know
 
-- $\hbar = 1$: the time is in units of the inverse of the couplings.
+- $\hbar = 1$, as in the [conventions](conventions.md): the time is in units of the inverse of the couplings.
 - If the Hamiltonian jumps at some time, put this time in the list of times of `sesolve`, or in the argument `jumps` of `Floquet`. `jumps` holds only times inside the period, without its two ends.
 - With `e_ops` the states are not stored. Pass `options={"store_final_state": True}` for `result.final_state`.
 

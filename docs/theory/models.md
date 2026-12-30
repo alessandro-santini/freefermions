@@ -15,6 +15,9 @@ $$
 
 The case $J^y = 0$ is the transverse-field Ising chain. The matrices are $A_{ii} = h_i$, $A_{i,i+1} = A_{i+1,i} = -(J^x_i + J^y_i)/2$ and $B_{i,i+1} = -B_{i+1,i} = -(J^x_i - J^y_i)/2$.
 
+<details markdown="1">
+<summary>Derivation of the matrices</summary>
+
 To obtain them we expand the two identities of the [Jordan-Wigner transformation](hamiltonians.md#jordan-wigner-transformation),
 
 $$
@@ -34,7 +37,11 @@ H = {} & \sum_i h_i \left( c^\dagger_i c_i - c_i c^\dagger_i \right)
 \end{aligned}
 $$
 
-In the general form of the [quadratic Hamiltonians](hamiltonians.md#quadratic-hamiltonians) the two elements $A_{i,i+1} = A_{i+1,i}$ give $2 A_{i,i+1} (c^\dagger_i c_{i+1} + c^\dagger_{i+1} c_i)$, since $c^\dagger_i c_j - c_j c^\dagger_i = 2 c^\dagger_i c_j$ for $i \neq j$, and the two elements $B_{i,i+1} = -B_{i+1,i}$, which are real, give $2 B_{i,i+1} (c^\dagger_i c^\dagger_{i+1} + c_{i+1} c_i)$. The comparison gives the matrices above, and the mapping has no additive constant. The bond between the last and the first site of a periodic chain is treated [below](#boundary-bond).
+In the general form of the [quadratic Hamiltonians](hamiltonians.md#quadratic-hamiltonians) the two elements $A_{i,i+1} = A_{i+1,i}$ give $2 A_{i,i+1} (c^\dagger_i c_{i+1} + c^\dagger_{i+1} c_i)$, since $c^\dagger_i c_j - c_j c^\dagger_i = 2 c^\dagger_i c_j$ for $i \neq j$, and the two elements $B_{i,i+1} = -B_{i+1,i}$, which are real, give $2 B_{i,i+1} (c^\dagger_i c^\dagger_{i+1} + c_{i+1} c_i)$. The comparison gives the matrices above, and the mapping has no additive constant.
+
+</details>
+
+The bond between the last and the first site of a periodic chain is treated [below](#boundary-bond).
 
 ## Long-range Kitaev chain
 
@@ -58,7 +65,16 @@ $$
 
 where $\frac{1}{2} (1 - \prod_{i<k<j} \sigma^z_k)$ is the projector on the states with an odd number of fermions on the sites between $i$ and $j$. Only the couplings beyond nearest neighbors appear, and each of them acts in the same way in the two models on the states with an even number of fermions between its two sites. Hence $H_{\text{Kitaev}}$ is close to $H_{\text{Ising}}$ in two cases. The first is a large $\alpha$, at any field: the couplings beyond nearest neighbors are at most $|J| \, 2^{-\alpha}$, and the two Hamiltonians coincide for $\alpha \to \infty$. The second is a low density of fermions, at any $\alpha$: this is the case of a strong positive field, where almost all the spins are up.
 
-As an example of the second case we compare the ground state energies for a uniform field $h > 0$ and $|J_{ij}| \ll h$, with open boundaries, in perturbation theory in the couplings. The unperturbed ground state has all the spins up, hence no fermions, and energy $-hL$. A coupling flips the spins $i$ and $j$, at the cost $4h$, and the string is one on the unperturbed state: the first order vanishes, and the second order, $-\sum_{i<j} J_{ij}^2 / 4h$, is the same in the two models. The third order is $\sum_{m \neq n} H'_{0m} H'_{mn} H'_{n0} / (4h)^2$, where $H'$ is the coupling term, $0$ is the unperturbed state, and $m$ and $n$ are states with two flipped spins. The other term of the third order is proportional to $H'_{00}$, which vanishes as all the diagonal elements of $H'$, and the two denominators are $E_0 - E_m = E_0 - E_n = -4h$. Three sites $i < j < k$ give six ordered pairs $(m, n)$, and in the Ising chain each contributes $-J_{ij} J_{jk} J_{ik} / (4h)^2$. In $H_{\text{Kitaev}}$ the coupling between $i$ and $k$ contains $\sigma^z_j$, which is $-1$ when this coupling connects the state with the spins $i$ and $j$ flipped and the state with the spins $j$ and $k$ flipped: two of the six terms change sign. Therefore
+As an example of the second case we compare the ground state energies for a uniform field $h > 0$ and $|J_{ij}| \ll h$, with open boundaries, in perturbation theory in the couplings.
+
+<details markdown="1">
+<summary>Derivation of the third order</summary>
+
+The unperturbed ground state has all the spins up, hence no fermions, and energy $-hL$. A coupling flips the spins $i$ and $j$, at the cost $4h$, and the string is one on the unperturbed state: the first order vanishes, and the second order, $-\sum_{i<j} J_{ij}^2 / 4h$, is the same in the two models. The third order is $\sum_{m \neq n} H'_{0m} H'_{mn} H'_{n0} / (4h)^2$, where $H'$ is the coupling term, $0$ is the unperturbed state, and $m$ and $n$ are states with two flipped spins. The other term of the third order is proportional to $H'_{00}$, which vanishes as all the diagonal elements of $H'$, and the two denominators are $E_0 - E_m = E_0 - E_n = -4h$. Three sites $i < j < k$ give six ordered pairs $(m, n)$, and in the Ising chain each contributes $-J_{ij} J_{jk} J_{ik} / (4h)^2$. In $H_{\text{Kitaev}}$ the coupling between $i$ and $k$ contains $\sigma^z_j$, which is $-1$ when this coupling connects the state with the spins $i$ and $j$ flipped and the state with the spins $j$ and $k$ flipped: two of the six terms change sign.
+
+</details>
+
+Therefore
 
 $$
 E_{\text{Ising}} - E_{\text{Kitaev}} = -\frac{1}{4 h^2} \sum_{i<j<k} J_{ij} J_{jk} J_{ik} + O(J^4 / h^3) ,
@@ -84,6 +100,9 @@ In the long-range Kitaev chain every coupling whose shorter path crosses the bou
 
 ### Boundary bond
 
+<details markdown="1">
+<summary>Proof of the identity for the boundary bond</summary>
+
 From the [Jordan-Wigner section](hamiltonians.md#jordan-wigner-transformation), $\sigma^x_{L-1} = (c_{L-1} + c^\dagger_{L-1}) \, K_{L-1}$ and $\sigma^x_0 = c_0 + c^\dagger_0$, since $K_0 = 1$. The string of the last site is $K_{L-1} = \sigma^z_{L-1} P$, therefore
 
 $$
@@ -101,6 +120,8 @@ $$
 $$
 
 which is again $-P$ times the form of a bond of the bulk.
+
+</details>
 
 Every term of the Hamiltonian is a product of two fermionic operators, possibly multiplied by $P$, hence it commutes with $P$, and $H$ does not mix the two sectors. On the states with $P = (-1)^p$ the boundary bond is $-(-1)^p$ times the form of a bond of the bulk: it is a bond of the bulk between the sites $L-1$ and $L$ with $c_L = -(-1)^p c_0$. On these states the spin chain coincides with the quadratic Hamiltonian $H^{(p)}$ whose matrices have, in addition to the elements of the open chain,
 
@@ -145,6 +166,9 @@ k = \frac{2 n \pi}{L} \quad \text{(odd sector)},
 n = 0, \dots, L-1 .
 $$
 
+<details markdown="1">
+<summary>Derivation of the terms of the Hamiltonian</summary>
+
 In both sectors $-k$ is allowed if $k$ is, and the sums and the differences of two allowed momenta are multiples of $2\pi/L$. With the momenta defined modulo $2\pi$, this gives $\sum_j e^{-i(k \pm q)j} = L \, \delta_{q, \mp k}$. The terms of the Hamiltonian become
 
 $$
@@ -154,7 +178,11 @@ $$
 \end{aligned}
 $$
 
-where the last step uses $c^\dagger_k c^\dagger_{-k} = -c^\dagger_{-k} c^\dagger_k$. Since $\sum_k \cos k = 0$ over the allowed momenta, for $L > 1$, we obtain
+where the last step uses $c^\dagger_k c^\dagger_{-k} = -c^\dagger_{-k} c^\dagger_k$.
+
+</details>
+
+Since $\sum_k \cos k = 0$ over the allowed momenta, for $L > 1$, we obtain
 
 $$
 H^{(p)} = \sum_k A(k) \left( c^\dagger_k c_k - c_k c^\dagger_k \right)

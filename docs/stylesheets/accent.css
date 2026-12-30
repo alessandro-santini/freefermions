@@ -1,9 +1,30 @@
-[data-md-color-scheme="default"] {
+/* data-md-color-primary: the theme sets the color of the links with the same two attributes */
+[data-md-color-scheme="default"][data-md-color-primary] {
   --md-accent-fg-color: #6B7A00;
   --md-accent-fg-color--transparent: #6B7A001A;
+  --md-typeset-a-color: #6B7A00;
+  --link-hover-color: #4A5500;
 }
 
-[data-md-color-scheme="slate"] {
+[data-md-color-scheme="slate"][data-md-color-primary] {
   --md-accent-fg-color: #B8C46A;
   --md-accent-fg-color--transparent: #B8C46A1A;
+  --md-typeset-a-color: #B8C46A;
+  --link-hover-color: #DCE6A0;
+}
+
+/* on a tinted background a slightly darker olive, for a contrast of at least 4.5 */
+[data-md-color-scheme="default"] :is(.md-typeset code, .md-typeset details, .md-nav--primary) {
+  --md-accent-fg-color: #667400;
+  --md-typeset-a-color: #667400;
+}
+
+.md-typeset a:is(:hover, :focus),
+.md-typeset a:is(:hover, :focus) code {
+  color: var(--link-hover-color);
+}
+
+/* the proofs in closed blocks, as large as the rest of the text */
+.md-typeset details {
+  font-size: inherit;
 }

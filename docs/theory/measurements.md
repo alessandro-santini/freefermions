@@ -34,6 +34,9 @@ $$
 \rho' = \frac{\Pi_i \, \rho \, \Pi_i}{\mathrm{Tr} \, \rho \, \Pi_i} .
 $$
 
+<details markdown="1">
+<summary>Proof that the state is Gaussian, and derivation of its covariance matrix</summary>
+
 We compute its averages, which we denote by $\langle \cdots \rangle'$, for all the products of the Majorana operators. Let $I$ be a set of $r$ indices different from $a$ and $b$.
 
 **Products without $\gamma_a$ and $\gamma_b$.** The operator $\gamma_I$ commutes with $\sigma^z_i = -i \gamma_a \gamma_b$, hence $\langle \gamma_I \rangle' = \langle \gamma_I \Pi_i \rangle / \mathrm{Tr} \, \rho \, \Pi_i$, that is
@@ -81,6 +84,8 @@ In all the cases the result is the Pfaffian of the block of $i M'$, whose rows $
 
 The formula with $m$ or $n$ equal to $a$ or $b$ is not valid: the elements of these rows and columns come from the second case.
 
+</details>
+
 The state $\rho'$ is the product of a state of the site $i$ and of a state of the other sites. If $\rho$ is pure, so is $\rho'$. The projector commutes with $P$: a state of definite parity keeps it. For a spin chain with periodic boundaries the evolution after the measurement is therefore given by the Hamiltonian of the same sector.
 
 Bravyi [1] derives the state after the measurement with Grassmann variables. For the first mode and the outcome "empty", our $o_0 = 1$, he obtains the matrix $(1 - M K)^{-1} M$ on the other modes, where his $K$, which is not our string $K_i$, has only the elements $K_{ab} = -K_{ba} = 1$. His covariance matrix is $\langle i \gamma_m \gamma_n \rangle$, with $b_j$ of the opposite sign, which is ours with the opposite sign of the elements between two $a_j$ or two $b_j$. This change of signs leaves the formula of $M'$ as it is, and the two results coincide.
@@ -114,6 +119,9 @@ M'_{ab} &= \frac{M_{ab} + \zeta}{1 + \zeta M_{ab}} .
 $$
 
 For $\zeta = \pm 1$ these are the formulas of the projective measurement: the second line vanishes, and $M'_{ab} = \zeta$. For $\zeta = 0$ the state does not change. `measure_occupation` uses these formulas for every strength.
+
+<details markdown="1">
+<summary>Derivation for a weak measurement</summary>
 
 To derive them for $\zeta \neq 0$ we repeat the three steps of the section [State after a measurement](#state-after-a-measurement), with the same set $I$ of $r$ indices and the same matrix $X(u)$. We use again the two properties of its Pfaffian, $\mathrm{Pf} \, X(u) = \mathrm{Pf} \, X(0) + u \, \mathrm{Pf} \, M_I$ and
 
@@ -187,6 +195,8 @@ $$
 $$
 
 as in the average above. We have divided by $M_{ab} + \zeta$, but the two sides are continuous functions of $M_{ab}$, and they are equal also where it vanishes.
+
+</details>
 
 All the averages in $\rho'$ are therefore given by Wick's theorem with the matrix $M'$. As for a projective measurement, a pure state stays pure and a state of definite parity keeps it.
 

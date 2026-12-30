@@ -83,4 +83,4 @@ The spins are up and down in turn along $z$. The first matrix is $G_{ij} = \lang
 
 ## More
 
-Derivations: [Hamiltonians](../theory/hamiltonians.md), [models and parity](../theory/models.md), [Gaussian states](../theory/gaussian-states.md). [All the functions](../api/models-and-states.md), with the long-range Kitaev chain.
+Derivations: [Hamiltonians](../theory/hamiltonians.md), [models and parity](../theory/models.md), [Gaussian states](../theory/gaussian-states.md). [All the functions](../api/models-and-states.md), with the long-range Kitaev chain. Signs and units: [conventions](conventions.md).

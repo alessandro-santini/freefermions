@@ -70,6 +70,9 @@ $$
 \eta_k = \sum_i \left( U^*_{ik} c_i + V^*_{ik} c^\dagger_i \right).
 $$
 
+<details markdown="1">
+<summary>Proof that the quasiparticle operators are fermions</summary>
+
 The last $L$ components of $R^\dagger \Psi$ are $\sum_i (V_{ik} c_i + U_{ik} c^\dagger_i) = \eta^\dagger_k$, so that $R^\dagger \Psi = (\eta_0, \dots, \eta_{L-1}, \eta^\dagger_0, \dots, \eta^\dagger_{L-1})^T$ has the same structure as $\Psi$. The anticommutation relations of the fermions are $\{\Psi_a, \Psi^\dagger_b\} = \delta_{ab}$ for $a, b = 0, \dots, 2L-1$, and a unitary transformation preserves them:
 
 $$
@@ -78,7 +81,11 @@ $$
 = (R^\dagger R)_{ab} = \delta_{ab} ,
 $$
 
-that is $\{\eta_k, \eta^\dagger_q\} = \delta_{kq}$ and $\{\eta_k, \eta_q\} = 0$. The inverse transformation, $\Psi = R \, (R^\dagger \Psi)$, is
+that is $\{\eta_k, \eta^\dagger_q\} = \delta_{kq}$ and $\{\eta_k, \eta_q\} = 0$.
+
+</details>
+
+The inverse transformation, $\Psi = R \, (R^\dagger \Psi)$, is
 
 $$
 c_i = \sum_k \left( U_{ik} \eta_k + V^*_{ik} \eta^\dagger_k \right).
@@ -110,7 +117,12 @@ are $2m$ orthonormal vectors, so that $R$ is unitary. The library builds the mod
 
 ### Computing the modes
 
-The library finds the modes from a real $L \times L$ matrix, which gives them as exact pairs $w_k$, $\bar{w}_k$ even when the $\varepsilon_k$ are zero or very small. For an eigenvector $w = (u, v)$ with the eigenvalue $\varepsilon$ we define $\phi = u + v$ and $\psi = u - v$, so that $u = (\phi + \psi)/2$ and $v = (\phi - \psi)/2$. The sum and the difference of the two halves of $\mathcal{H} w = \varepsilon w$ are
+The library finds the modes from a real $L \times L$ matrix, which gives them as exact pairs $w_k$, $\bar{w}_k$ even when the $\varepsilon_k$ are zero or very small. For an eigenvector $w = (u, v)$ with the eigenvalue $\varepsilon$ we define $\phi = u + v$ and $\psi = u - v$, so that $u = (\phi + \psi)/2$ and $v = (\phi - \psi)/2$.
+
+<details markdown="1">
+<summary>Derivation of the two equations</summary>
+
+The sum and the difference of the two halves of $\mathcal{H} w = \varepsilon w$ are
 
 $$
 \begin{aligned}
@@ -119,7 +131,11 @@ $$
 \end{aligned}
 $$
 
-We insert $u$ and $v$. In the first equation the coefficient of $\phi$ is $\frac{1}{2} (A - A^* + B - B^*) = i \, \mathrm{Im}(A + B)$, and that of $\psi$ is $\frac{1}{2} (A + A^* - B - B^*) = \mathrm{Re}(A - B)$. In the second equation the coefficient of $\phi$ is $\frac{1}{2} (A + A^* + B + B^*) = \mathrm{Re}(A + B)$, and that of $\psi$ is $\frac{1}{2} (A - A^* - B + B^*) = i \, \mathrm{Im}(A - B)$. Hence
+We insert $u$ and $v$. In the first equation the coefficient of $\phi$ is $\frac{1}{2} (A - A^* + B - B^*) = i \, \mathrm{Im}(A + B)$, and that of $\psi$ is $\frac{1}{2} (A + A^* - B - B^*) = \mathrm{Re}(A - B)$. In the second equation the coefficient of $\phi$ is $\frac{1}{2} (A + A^* + B + B^*) = \mathrm{Re}(A + B)$, and that of $\psi$ is $\frac{1}{2} (A - A^* - B + B^*) = i \, \mathrm{Im}(A - B)$.
+
+</details>
+
+Hence
 
 $$
 \begin{aligned}
@@ -144,6 +160,9 @@ w_k = \frac{1}{2} \begin{pmatrix} \phi_k + \psi_k \\ \phi_k - \psi_k \end{pmatri
 \bar{w}_k = \frac{1}{2} \begin{pmatrix} \phi_k - \psi_k \\ \phi_k + \psi_k \end{pmatrix}.
 $$
 
+<details markdown="1">
+<summary>Proof that these are all the eigenvectors</summary>
+
 The partner has the same $\phi_k$ and the opposite $\psi_k$, and it solves the two equations with $-\varepsilon_k$. The scalar products are
 
 $$
@@ -152,7 +171,11 @@ w_k^\dagger w_q = \frac{1}{2} \left( \phi_k^T \phi_q + \psi_k^T \psi_q \right) =
 \bar{w}_k^\dagger w_q = \frac{1}{2} \left( \phi_k^T \phi_q - \psi_k^T \psi_q \right) = 0 ,
 $$
 
-for any value of the $\varepsilon_k$, and $\bar{w}_k^\dagger \bar{w}_q = (w_k^\dagger w_q)^* = \delta_{kq}$. The $w_k$ and $\bar{w}_k$ are therefore $2L$ orthonormal eigenvectors of a matrix of size $2L$, that is all of them. The energies are the singular values of $\mathcal{C}$, and the matrix $R$ is unitary with no special treatment of the zero modes.
+for any value of the $\varepsilon_k$, and $\bar{w}_k^\dagger \bar{w}_q = (w_k^\dagger w_q)^* = \delta_{kq}$. The $w_k$ and $\bar{w}_k$ are therefore $2L$ orthonormal eigenvectors of a matrix of size $2L$, that is all of them.
+
+</details>
+
+The energies are the singular values of $\mathcal{C}$, and the matrix $R$ is unitary with no special treatment of the zero modes.
 
 **Complex $A$ and $B$.** We multiply the second equation by $-i$ and write both of them for the vector $z = (\phi, -i\psi)$:
 
@@ -168,7 +191,12 @@ $$
 O^T \mathcal{X} O = \begin{pmatrix} 0 & \mathcal{C} \\ -\mathcal{C}^T & 0 \end{pmatrix},
 $$
 
-with $\mathcal{C}$ real. We find $O$ with a sequence of reflections. Let $x$ be the vector of the elements of the first row after the diagonal, $|x|$ its norm and $e_1 = (1, 0, \dots, 0)$. The matrix $1 - 2 r r^T$ with
+with $\mathcal{C}$ real.
+
+<details markdown="1">
+<summary>Construction of the matrix O</summary>
+
+We find $O$ with a sequence of reflections. Let $x$ be the vector of the elements of the first row after the diagonal, $|x|$ its norm and $e_1 = (1, 0, \dots, 0)$. The matrix $1 - 2 r r^T$ with
 
 $$
 r = \frac{x \pm |x| e_1}{\left| x \pm |x| e_1 \right|}
@@ -182,6 +210,8 @@ $$
 
 where the sign is that of $x_1$, which avoids a cancellation. We apply this reflection to the indices after the first one, on the rows and on the columns of $\mathcal{X}$. The matrix stays antisymmetric, so that in the first row and in the first column only the elements next to the diagonal remain. We repeat this with the second row, whose elements after the diagonal are reflected in the space of the indices after the second one: the first row and the first column do not change, because their elements with these indices vanish. After $2L - 2$ steps the only nonzero elements are those between two consecutive indices, that is between an even index and an odd one. Taking all the even indices first and then the odd ones gives the form above, and $O$ is the product of the reflections, in order, and of this permutation.
 
+</details>
+
 As before, the singular value decomposition $\mathcal{C} = \sum_k \varepsilon_k \, f_k g_k^T$ has $\mathcal{C} g_k = \varepsilon_k f_k$ and $\mathcal{C}^T f_k = \varepsilon_k g_k$. From it we obtain the eigenvectors
 
 $$
@@ -192,7 +222,12 @@ i \, \mathcal{X} z_k
 = \varepsilon_k z_k ,
 $$
 
-and from them $\phi_k$, $\psi_k$ and $w_k$. The partner $\bar{w} = (v^*, u^*)$ has $\phi^*$ in place of $\phi$ and $-\psi^*$ in place of $\psi$, hence $z^*$ in place of $z$. Since $w^\dagger w' = \frac{1}{2} (\phi^\dagger \phi' + \psi^\dagger \psi') = \frac{1}{2} z^\dagger z'$ and $O$ is real and orthogonal,
+and from them $\phi_k$, $\psi_k$ and $w_k$.
+
+<details markdown="1">
+<summary>Proof that these are all the eigenvectors</summary>
+
+The partner $\bar{w} = (v^*, u^*)$ has $\phi^*$ in place of $\phi$ and $-\psi^*$ in place of $\psi$, hence $z^*$ in place of $z$. Since $w^\dagger w' = \frac{1}{2} (\phi^\dagger \phi' + \psi^\dagger \psi') = \frac{1}{2} z^\dagger z'$ and $O$ is real and orthogonal,
 
 $$
 w_k^\dagger w_q = \frac{1}{2} \left( f_k^T f_q + g_k^T g_q \right) = \delta_{kq} ,
@@ -201,6 +236,8 @@ w_k^\dagger w_q = \frac{1}{2} \left( f_k^T f_q + g_k^T g_q \right) = \delta_{kq}
 $$
 
 again for any value of the $\varepsilon_k$. These are $2L$ orthonormal eigenvectors, hence all of them.
+
+</details>
 
 When the elements of $\mathcal{C}$ have very different sizes, the computed singular vectors can be orthonormal with an error much larger than the machine precision. The library replaces the matrix $f$ of the vectors $f_k$ by $f + \frac{1}{2} f (1 - f^T f)$, and in the same way that of the $g_k$, which makes this error quadratic, as shown for the [evolution](time-evolution.md#rounding-errors).
 

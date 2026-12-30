@@ -33,6 +33,9 @@ This is a step of the Lindblad equation. The equation is linear in $\rho$, so th
 
 ## Each trajectory is Gaussian
 
+<details markdown="1">
+<summary>Proof for the operators that are linear in the fermions</summary>
+
 Take first an operator $L_k$ that is linear in the fermions, and the [collision](open-systems.md#the-state-stays-gaussian) of the chain with the empty mode $f$. Instead of tracing out $f$ after the collision, we measure its occupation. The measurement keeps only the terms of the state with $f f^\dagger$ on both sides, if $f$ is empty, or with $f^\dagger f$, if it is full. The terms with $\sqrt{dt}$ have only one of the two operators $f$ and $f^\dagger$, and are not among them. From the formulas of that section the terms that remain are, to first order in $dt$,
 
 $$
@@ -42,6 +45,8 @@ dt \; L_k \, \rho \, L^\dagger_k \, f^\dagger f .
 $$
 
 The two outcomes are the two cases above, no jump and a jump. The collision is an evolution with a quadratic Hamiltonian, and the [measurement of an occupation](measurements.md#state-after-a-measurement) leaves a Gaussian state: if $\rho$ is Gaussian, it is Gaussian in both cases. As in that section, the evolution for a finite time is the limit $dt \to 0$ of these collisions, one for each $L_k$, alternated with short evolutions with $H$.
+
+</details>
 
 The other two kinds of operators follow from this one:
 
@@ -76,7 +81,12 @@ $$
 = \mathrm{Tr} \, \mathcal{J} - \mathrm{Tr} \left( \mathrm{Im} \, \mathcal{J} \, M \right) .
 $$
 
-We expand to first order in $dt$ the state after a time $dt$ without jumps. The average of an operator $O$ obeys
+We expand to first order in $dt$ the state after a time $dt$ without jumps.
+
+<details markdown="1">
+<summary>Derivation of the equation of M</summary>
+
+The average of an operator $O$ obeys
 
 $$
 \frac{d \langle O \rangle}{dt} = i \, \langle [H, O] \rangle
@@ -100,6 +110,8 @@ $$
 $$
 
 With $\mathcal{R}$ on the right of $\gamma_m \gamma_n$ we have $\langle \gamma_m \gamma_p \rangle \langle \gamma_n \gamma_q \rangle$ in the place of $\langle \gamma_p \gamma_m \rangle \langle \gamma_q \gamma_n \rangle$, that is, the same formula with $-M$ in the place of $M$. In the sum of the two the terms with one $M$ cancel, and there remains $4i \, ( \mathrm{Im} \, \mathcal{J} + M \; \mathrm{Im} \, \mathcal{J} \; M )$. The left-hand side is $i \, dM/dt$, so that
+
+</details>
 
 $$
 \frac{dM}{dt} = N M - M N - 2 \, \mathrm{Im} \, \mathcal{J} - 2 \, M \; \mathrm{Im} \, \mathcal{J} \; M .
@@ -130,6 +142,9 @@ $$
 M(t) = \mathcal{Y}_2(t) \; \mathcal{Y}_1(t)^{-1} .
 $$
 
+<details markdown="1">
+<summary>Proof of the solution</summary>
+
 At $t = 0$ we have $\mathcal{Y}_1 = 1$ and $\mathcal{Y}_2 = M$. The matrix $\mathcal{Y}_1 + i \mathcal{Y}_2$ obeys the same linear equation as $\mathcal{E}$, whose real and imaginary parts are
 
 $$
@@ -147,6 +162,8 @@ $$
 $$
 
 which is the equation of $M(t)$.
+
+</details>
 
 The same matrices give the probability $p(t)$ that there is no jump until the time $t$. It is the product of the factors $1 - dt \, \langle \mathcal{R} \rangle$ of all the short times, so that
 

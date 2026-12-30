@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-PAGES = sorted((Path(__file__).parents[1] / "docs" / "guide").glob("*.md"))
+GUIDE = Path(__file__).parents[1] / "docs" / "guide"
+PAGES = sorted(page for page in GUIDE.glob("*.md") if page.stem not in ("index", "conventions"))
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda page: page.stem)

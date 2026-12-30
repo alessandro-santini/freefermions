@@ -7,6 +7,8 @@ copyright: <a href="https://alessandrosantini.dev">Alessandro Santini</a>. <a hr
 nav:
   - Home: index.md
   - Guide:
+      - Overview: guide/index.md
+      - Conventions: guide/conventions.md
       - Models and states: guide/models-and-states.md
       - Correlations: guide/correlations.md
       - Thermodynamics: guide/thermodynamics.md
@@ -78,6 +80,7 @@ extra_javascript:
 markdown_extensions:
   - admonition
   - attr_list
+  - md_in_html
   - toc:
       permalink: true
   - pymdownx.arithmatex:
