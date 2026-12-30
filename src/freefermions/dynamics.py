@@ -73,8 +73,7 @@ class Result:
 @dataclass
 class McResult:
     """
-    Result of `mcsolve` and `ssesolve`. The names are those of QuTiP, except `standard_error` and
-    `measurement_times`.
+    Result of `mcsolve` and `ssesolve`. The names are those of QuTiP, except `standard_error`.
 
     `expect` and `e_data` are always the averages, also with `keep_runs_results`.
 
@@ -103,11 +102,9 @@ class McResult:
         For each trajectory, its state at each time. Empty without the option `keep_runs_results`,
         and with `e_ops` it needs also the option `store_states`.
     measurement : list of np.ndarray
-        For each trajectory of `ssesolve`, the records dY: the first index is the operator in
-        `sc_ops`, and the second the step. Empty without the option `store_measurement`.
-    measurement_times : np.ndarray
-        The ends of the steps of `ssesolve`, one more than the steps: the record k is that of the
-        time from `measurement_times[k]` to `measurement_times[k + 1]`. Empty for `mcsolve`.
+        For each trajectory of `ssesolve`, the measured currents dY/dt, averaged over the time between
+        two points of `tlist`: the first index is the operator in `sc_ops`, and the second the
+        interval, from `tlist[k]` to `tlist[k + 1]`. Empty without the option `store_measurement`.
     """
 
     times: np.ndarray
@@ -118,7 +115,6 @@ class McResult:
     runs_expect: list[np.ndarray]
     runs_states: list[list[GaussianState]]
     measurement: list[np.ndarray] = field(default_factory=list)
-    measurement_times: np.ndarray = field(default_factory=lambda: np.empty(0))
 
     @property
     def expect(self) -> list[np.ndarray]:
@@ -562,7 +558,7 @@ def ssesolve(
         - `max_step`: longest step dt, by default 0.2 divided by the largest of these numbers: the
           rates, and the energy of the fastest excitation of H, 2 max(`H.energies`), at any time if H
           depends on time. The rates of several operators on the same site are added.
-        - `store_measurement`: whether to store the records dY in `measurement`, False by default.
+        - `store_measurement`: whether to store the currents in `measurement`, False by default.
         - `keep_runs_results`, `store_states`, `progress_bar`: as in `mcsolve`.
         - `atol`: bound on the sum of the estimated errors of the propagators of H, 1e-6 by default.
           It is used only if H depends on time, and does not concern the error of order dt^2.
@@ -573,13 +569,17 @@ def ssesolve(
     -------
     result : McResult
         Object with `times`, `expect`, `e_data`, `standard_error`, `seeds`, `runs_expect`,
-        `runs_states`, `measurement` and `measurement_times`. The steps dt are the differences of
-        `measurement_times`.
+        `runs_states` and `measurement`. The array `measurement[n][j]` is the current dY/dt of the
+        operator `j` in the trajectory `n`, averaged between two times of `tlist`: it has one
+        element less than `tlist`. The noise of an average over the time T has the variance 1 / T.
 
     Notes
     -----
-    The `measurement` of QuTiP holds the currents dY/dt. The record of a measurement of
-    σ^z = 1 - 2 n, sqrt(g) <σ^z> dt plus the noise, is sqrt(g) dt - dY, with the opposite noise.
+    The `measurement` of QuTiP has the same shape and the same noise. There <L + L†> is taken at one
+    time of each interval, or at its two ends, and here it is averaged over the interval.
+
+    The record of a measurement of σ^z = 1 - 2 n, sqrt(g) <σ^z> dt plus the noise, is sqrt(g) dt - dY,
+    with the opposite noise.
 
     Examples
     --------
@@ -601,16 +601,16 @@ def ssesolve(
     0.58 +- 0.02
     0.74 +- 0.02
 
-    The record of one site that is full and does not evolve is 2 sqrt(g) dt, plus the noise:
+    The current of one site that is full and does not evolve is 2 sqrt(g), plus the noise:
 
-    >>> options = {"store_measurement": True, "max_step": 0.1}
+    >>> options = {"store_measurement": True}
     >>> full = GaussianState.from_correlations(np.eye(1))
     >>> H = IsingChain(1, 0.0, 0.0, pbc=False)
-    >>> result = ssesolve(H, full, [0.0, 400.0], dephasing(0, 1.0), ntraj=1, seeds=0, options=options)
-    >>> dY, dt = result.measurement[0], np.diff(result.measurement_times)
-    >>> dY.shape
-    (1, 4000)
-    >>> print(f"{dY.sum() / dt.sum():.1f}")
+    >>> tlist = np.linspace(0.0, 400.0, 5)
+    >>> result = ssesolve(H, full, tlist, dephasing(0, 1.0), ntraj=1, seeds=0, options=options)
+    >>> result.measurement[0].shape
+    (1, 4)
+    >>> print(f"{result.measurement[0].mean():.1f}")
     2.0
     """
     sector = _sector_finder(state0)
@@ -650,9 +650,8 @@ def ssesolve(
     )
     result.collapse = [[] for _ in records]
     if store:
-        result.measurement = [np.reshape(dY, (len(dY), len(sites))).T for dY in records]
-    starts = [t + dt * np.arange(len(Q) - 1) for t, (dt, Q) in zip(times[:-1], steps, strict=True)]
-    result.measurement_times = np.concatenate([*starts, times[-1:]])
+        shape = (len(times) - 1, len(sites))
+        result.measurement = [np.reshape(currents, shape).T for currents in records]
     return result
 
 
@@ -1828,17 +1827,23 @@ def _monitored_trajectory(
     rng: np.random.Generator,
     record: list[np.ndarray] | None,
 ) -> Iterator[np.ndarray]:
-    """One trajectory of `ssesolve`: the covariance matrix at the end of each interval."""
+    """
+    One trajectory of `ssesolve`: the covariance matrix at the end of each interval.
+
+    `record` receives the average of the currents dY/dt in each interval.
+    """
     count = 0
     for dt, propagators in steps:
+        integral = np.zeros(len(sites))
         for Q in propagators[:-1]:
             M = Q @ M @ Q.T
             uniform, normal = rng.random(len(sites)), rng.standard_normal(len(sites))
             record_z = _monitor_sites(M, sites, roots, dt, uniform, normal)
-            if record is not None:
-                record.append(roots * dt - record_z)  # that of L + L† = sqrt(g) (1 - σ^z)
+            integral += roots * dt - record_z  # dY, the record of L + L† = sqrt(g) (1 - σ^z)
             count += 1
             if purify and count % _PURIFY == 0:
                 M = _purified(M)
+        if record is not None:
+            record.append(integral / (dt * (len(propagators) - 1)))
         M = propagators[-1] @ M @ propagators[-1].T
         yield M
