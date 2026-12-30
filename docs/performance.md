@@ -57,4 +57,5 @@ Without numba the same code runs on numpy, with the same results within rounding
 errors. This happens by itself when numba is missing or does not load, in the
 second case with a warning. `freefermions.correlators.HAVE_NUMBA` tells which
 version is running. Where numba cannot be installed, use
-`pip install matplotlib numpy tqdm`, then `pip install --no-deps freefermions`.
+`pip install matplotlib numpy tqdm`, then
+`pip install --no-deps git+https://github.com/alessandro-santini/freefermions`.

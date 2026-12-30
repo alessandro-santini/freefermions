@@ -21,8 +21,10 @@ When QuTiP has the same quantity, its name and the order of its arguments are th
 ## Install
 
 ```bash
-pip install freefermions
+pip install git+https://github.com/alessandro-santini/freefermions
 ```
+
+The release on PyPI does not have the interface described here yet: this command installs from the repository.
 
 Python 3.12 or newer. The XX correlations and the entropy profiles are compiled with numba the first time they are computed, which takes a few seconds; where numba is not available, the same code runs on numpy. See [Performance](performance.md) for the timings and the number of threads.
 
