@@ -103,7 +103,8 @@ Other changes that can break a program:
 
 ### Added
 
-- `IsingChain(L, J, h, pbc=True, parity=0)`, the transverse-field Ising chain.
+- `IsingChain(L, J, h, pbc=True, parity=0)`, the transverse-field Ising chain. Here
+  `pbc` comes before `parity`: give the two by name.
 - `GaussianState`, a fermionic Gaussian state, pure or mixed, described by the
   covariance matrix of its Majorana operators. The constructors are `ground`,
   `thermal`, `from_correlations`, `from_covariance` and `random`. The state has

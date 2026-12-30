@@ -203,6 +203,9 @@ def test_the_errors_of_the_ising_chain_name_its_arguments():
         IsingChain(4, 1.0, None)
     with pytest.raises(ValueError, match=r"^J must be one number or L = 4 numbers"):
         IsingChain(4, np.ones(3), 1.0)
+    for more in ((1,), (0.5, 1)):  # the arguments in the order of XYChain
+        with pytest.raises(TypeError, match=r"^pbc must be True or False, got .* before parity"):
+            IsingChain(4, 1.0, 0.0, *more)
 
 
 MODELS = {

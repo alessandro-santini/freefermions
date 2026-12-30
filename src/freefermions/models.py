@@ -181,6 +181,8 @@ def IsingChain(
     -10.2517
     """
     L = _number_of_sites(L)
+    if not isinstance(pbc, (bool, np.bool_)):  # such as the parity, in the order of XYChain
+        raise TypeError(f"pbc must be True or False, got {pbc!r}: it comes before parity")
     J, h = _site_values("J", J, L), _site_values("h", h, L)
     return XYChain(L, J, 0.0, h, parity=parity, pbc=pbc)
 
