@@ -3,7 +3,8 @@
 import re
 from pathlib import Path
 
-from style import save, themes
+import matplotlib.pyplot as plt
+from style import SQUARE, WIDE, save, themes
 
 from freefermions import visualization
 
@@ -16,6 +17,8 @@ for theme, ink, colors in themes():
         code = "".join(re.findall(r"^```python\n(.*?)^```", text, re.M | re.S))
         names = {}
         for number, part in enumerate(code.replace('"black"', f'"{ink}"').split("plt.show()\n")):
+            name = f"{page}-{number + 1}"
+            plt.rcParams["figure.figsize"] = SQUARE if name == "open-systems-1" else WIDE
             exec(part, names)
             if "plt." in part:
-                save(f"{page}-{number + 1}", theme)
+                save(name, theme)

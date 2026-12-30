@@ -23,11 +23,11 @@ line += S_critical[L // 2 - 1] - line[L // 2 - 1]
 
 for theme, ink, colors in themes():
     ax = plt.gca()
-    ax.plot(sizes, line, color=ink, linewidth=1.5, label="$c = 1/2$")
-    ax.plot(sizes[::6], S_critical[::6], "o", color=colors["olive"], markersize=5, label="$h = 1$")
-    ax.plot(sizes[::6], S_gapped[::6], "s", color=colors["purple"], markersize=5, label="$h = 1.5$")
+    ax.plot(sizes, line, color=ink, label="$c = 1/2$")
+    ax.plot(sizes[::6], S_critical[::6], "o", color=colors["olive"], label="$h = 1$")
+    ax.plot(sizes[::6], S_gapped[::6], "s", color=colors["purple"], label="$h = 1.5$")
     ax.set_xlabel(r"size of the block, $\ell$")
     ax.set_ylabel("entropy")
     ax.set_ylim(0, 0.75)
-    ax.legend(frameon=False, loc="center", bbox_to_anchor=(0.5, 0.45), ncols=3)
+    ax.legend(loc="center", bbox_to_anchor=(0.5, 0.45), ncols=3)
     save("quantum-information", theme)

@@ -109,7 +109,8 @@ points = {"fmt": "o", "color": COLORS["olive"], "label": "60 trajectories"}
 plt.errorbar(times[::3], mean, error, **points)
 plt.xlabel("time, $t$")
 plt.ylabel(r"$\langle \sigma^z_{50} \rangle$")
-plt.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
+style = {"frameon": False, "loc": "lower center", "ncols": 3, "columnspacing": 1}
+plt.legend(bbox_to_anchor=(0.5, 1), **style)
 plt.show()
 ```
 
@@ -155,27 +156,27 @@ clicks = average(mcsolve, 0.5)
 
 ```python
 plt.plot(times, free, color="black", label="no monitoring")
-colors, markers = ("olive", "purple", "teal"), "os^"
+colors, markers = ("olive", "purple", "rust"), "os^"
 for gamma, color, marker in zip(monitored, colors, markers, strict=True):
     label = rf"$\gamma = {gamma}$"
     plt.errorbar(times, *monitored[gamma], fmt=marker, color=COLORS[color], label=label)
 label = r"$\gamma = 0.5$, mcsolve"
-plt.errorbar(times, *clicks, fmt="o", mfc="none", color=COLORS["olive"], label=label)
+plt.errorbar(times, *clicks, fmt="D", color=COLORS["teal"], label=label)
 plt.xlabel("time, $t$")
 plt.ylabel("entropy of half the chain")
 plt.ylim(0, 3)
-plt.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
+plt.legend(bbox_to_anchor=(0.5, 1), **style)
 plt.show()
 ```
 
 </details>
 
-![Entropy of half a monitored chain against time, for three rates and without monitoring](../images/guide/ssesolve-2-light.svg#only-light)
-![Entropy of half a monitored chain against time, for three rates and without monitoring](../images/guide/ssesolve-2-dark.svg#only-dark)
+![Entropy of half a monitored chain against time: without monitoring, for three rates with ssesolve, and for the smallest rate also with mcsolve, whose points are higher](../images/guide/ssesolve-2-light.svg#only-light)
+![Entropy of half a monitored chain against time: without monitoring, for three rates with ssesolve, and for the smallest rate also with mcsolve, whose points are higher](../images/guide/ssesolve-2-dark.svg#only-dark)
 
 Without monitoring the entropy grows with time. The measurements stop its growth, and a larger rate leaves less entropy.
 
-This average depends on how the sites are observed, unlike that of the magnetization. `mcsolve` with the same operators describes detectors that click: the averages linear in the state are the same, and the [entropy is larger](../theory/measurements.md#the-entropy-depends-on-the-measurement). For $\gamma = 0.5$ the open circles end at 2.28 ± 0.07, and the full ones at 1.92 ± 0.07.
+This average depends on how the sites are observed, unlike that of the magnetization. `mcsolve` with the same operators describes detectors that click: the averages linear in the state are the same, and the [entropy is larger](../theory/measurements.md#the-entropy-depends-on-the-measurement). For $\gamma = 0.5$ the diamonds end at 2.28 ± 0.07, and the circles at 1.92 ± 0.07.
 
 ## What to use for something else
 
