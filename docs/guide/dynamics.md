@@ -105,14 +105,14 @@ The magnetization in the middle oscillates and tends to 0.476, the dotted line. 
 
 ## Anneal across the critical point
 
-Now the field goes from 2 to 0, and crosses the critical point $h = 1$ with the slope $1/\tau$. The example uses the imports and `state0` of the previous one.
+Now the field goes from 2 to 0, and crosses the critical point $h = 1$ with the slope $1/\tau$. We follow the fraction of defects, the bonds with opposite spins along $x$. The example uses the imports and `state0` of the previous one.
 
 ```python
 bonds = IsingChain(L=100, J=1.0, h=0.0, pbc=False)
 field = IsingChain(L=100, J=0.0, h=1.0, pbc=False)
 
 
-def defects(t, state):  # bonds with opposite spins along x, over all the 99 bonds
+def defects(t, state):  # fraction of the 99 bonds
     return (1 + expect(bonds, state) / 99) / 2
 
 
@@ -146,7 +146,7 @@ plt.show()
 ![Fraction of bonds with opposite spins during the anneal, against time, for three slopes of the field and in the ground state. The slower the anneal, the closer it is to the ground state at the end](../images/guide/dynamics-2-light.svg#only-light)
 ![Fraction of bonds with opposite spins during the anneal, against time, for three slopes of the field and in the ground state. The slower the anneal, the closer it is to the ground state at the end](../images/guide/dynamics-2-dark.svg#only-dark)
 
-The line is the ground state for the field at that time. The two slower anneals follow it until the critical point, at $t/\tau = 1$. Then the ground state loses all its defects, while the chain keeps a part of them: 13% for $\tau = 1$, 5.4% for $\tau = 4$ and 2.4% for $\tau = 16$.
+The line is the ground state for the field at that time. The two slower anneals follow it until they are near the critical point, at $t/\tau = 1$. Then the ground state loses all its defects, while the chain keeps a part of them: 13% for $\tau = 1$, 5.4% for $\tau = 4$ and 2.4% for $\tau = 16$.
 
 In an infinite chain the final fraction is $1 / (2 \pi \sqrt{2 \tau})$ for large $\tau$. With 100 sites it is lower, by 3% for $\tau = 4$ and by 14% for $\tau = 16$. [This study](../example/annealing.md) shows it against $\tau$.
 
