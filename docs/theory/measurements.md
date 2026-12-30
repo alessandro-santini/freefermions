@@ -115,7 +115,7 @@ $$
 
 For $\zeta = \pm 1$ these are the formulas of the projective measurement: the second line vanishes, and $M'_{ab} = \zeta$. For $\zeta = 0$ the state does not change. `measure_occupation` uses these formulas for every strength.
 
-To derive them for $\zeta \neq 0$ we repeat the three steps of the [previous section](#state-after-a-measurement), with the same set $I$ of $r$ indices and the same matrix $X(u)$. We use again the two properties of its Pfaffian, $\mathrm{Pf} \, X(u) = \mathrm{Pf} \, X(0) + u \, \mathrm{Pf} \, M_I$ and
+To derive them for $\zeta \neq 0$ we repeat the three steps of the section [State after a measurement](#state-after-a-measurement), with the same set $I$ of $r$ indices and the same matrix $X(u)$. We use again the two properties of its Pfaffian, $\mathrm{Pf} \, X(u) = \mathrm{Pf} \, X(0) + u \, \mathrm{Pf} \, M_I$ and
 
 $$
 \mathrm{Pf} \, X(u) = u \, \mathrm{Pf} \left[ M_{mn} - \frac{M_{ma} M_{nb} - M_{mb} M_{na}}{u} \right]_{m, n \in I} .
@@ -128,9 +128,9 @@ $$
 = i^n \, \frac{\mathrm{Pf} \, M_I + \zeta \, \mathrm{Pf} \, X(M_{ab})}{1 + \zeta M_{ab}}
 $$
 
-for $r = 2n$, and zero for odd $r$. The numerator is $\zeta \, \mathrm{Pf} \, X(u)$ with $u = M_{ab} + 1/\zeta$. Since $\zeta u = 1 + \zeta M_{ab}$ cancels the denominator, and $1/u = \zeta / (1 + \zeta M_{ab})$, the result is $i^n \, \mathrm{Pf} \, M'_I$.
+for $r = 2n$, and zero for odd $r$. The numerator is $\zeta \, \mathrm{Pf} \, X(u)$ with $u = M_{ab} + 1/\zeta$. Since $\zeta u = 1 + \zeta M_{ab}$ cancels the denominator, and $1/u = \zeta / (1 + \zeta M_{ab})$, the result is $i^n \, \mathrm{Pf} \, M'_I$. The denominator is not zero: for $s < 1$ it is at least $1 - s$, because $|M_{ab}| \le 1$, and for $s = 1$ it is twice the probability of the outcome.
 
-**Products with $\gamma_a$ or $\gamma_b$.** We take $\gamma_a$; for $\gamma_b$ the steps are the same. From $\sigma^z_i \gamma_a = -\gamma_a \sigma^z_i$ we have $\gamma_a \sqrt{\Pi_i(\zeta)} = \sqrt{\Pi_i(-\zeta)} \, \gamma_a$, and
+**Products with $\gamma_a$ or $\gamma_b$.** We begin with $\gamma_a$. From $\sigma^z_i \gamma_a = -\gamma_a \sigma^z_i$ we have $\gamma_a \sqrt{\Pi_i(\zeta)} = \sqrt{\Pi_i(-\zeta)} \, \gamma_a$, and
 
 $$
 \sqrt{\Pi_i(\zeta)} \, \gamma_a \sqrt{\Pi_i(\zeta)} = \sqrt{\Pi_i(\zeta) \, \Pi_i(-\zeta)} \; \gamma_a = \frac{\sqrt{1 - \zeta^2}}{2} \, \gamma_a ,
@@ -150,7 +150,15 @@ $$
 
 Each pairing contains one element of the last column: multiplying this column and the last row by a number multiplies the Pfaffian by it. The factor in front of $\langle \gamma_I \gamma_a \rangle$ changes $M_{ma}$ into $M'_{ma}$, and $\langle \gamma_I \gamma_a \rangle'$ is $i^n$ times the Pfaffian of the block of $M'$ with the indices of $I$ and $a$.
 
-**Products with both.** Here $\gamma_a \gamma_b = i \sigma^z_i$ commutes with $\Pi_i(\zeta)$, and $\gamma_a \gamma_b \, (1 + \zeta \sigma^z_i) = \gamma_a \gamma_b + i \zeta$. For $r = 2n$
+For $\gamma_b$ the last column is $M_{mb}$, and to each row $m$ of $I$ we add the last row multiplied by $+\zeta M_{ma} / (1 + \zeta M_{ab})$, with the opposite sign. The element $M_{mn}$ becomes again
+
+$$
+M_{mn} - \frac{\zeta \, M_{ma} M_{nb}}{1 + \zeta M_{ab}} + \frac{\zeta \, M_{na} M_{mb}}{1 + \zeta M_{ab}} = M'_{mn} ,
+$$
+
+and the other steps are the same.
+
+**Products with both.** Here $\gamma_a \gamma_b = i \sigma^z_i$ commutes with $\Pi_i(\zeta)$, and $\gamma_a \gamma_b \, (1 + \zeta \sigma^z_i) = \gamma_a \gamma_b + i \zeta$. For odd $r$ the average vanishes, and for $r = 2n$
 
 $$
 \langle \gamma_I \gamma_a \gamma_b \rangle' = \frac{\langle \gamma_I \gamma_a \gamma_b \rangle + i \, \zeta \, \langle \gamma_I \rangle}{1 + \zeta M_{ab}}
@@ -192,7 +200,7 @@ $$
 
 We write $\rho = \rho_+ + \rho_-$ with $\rho_\pm = (\rho \pm \sigma^z_i \, \rho \, \sigma^z_i)/2$, so that $\rho_+$ commutes with $\sigma^z_i$ and $\rho_-$ anticommutes with it. The part $\rho_+$ does not change, since $\Pi_i(s) + \Pi_i(-s) = 1$. The part $\rho_-$ behaves as $\gamma_a$ above: each of the two terms is $\frac{1}{2} \sqrt{1 - s^2} \, \rho_-$. The result is $\rho_+ + \sqrt{1 - s^2} \, \rho_-$.
 
-The dephasing of the site with the rate $g$, whose jump operator is $\sqrt{g} \, c^\dagger_i c_i$, has the Lindblad equation $\frac{d\rho}{dt} = \frac{g}{4} (\sigma^z_i \, \rho \, \sigma^z_i - \rho)$: see [What the averages mean](open-systems.md#what-the-averages-mean). It leaves $\rho_+$ as it is, and $\frac{d\rho_-}{dt} = -\frac{g}{2} \rho_-$. After a time $t$ the state is $\rho_+ + e^{-gt/2} \rho_-$. A weak measurement without its record is therefore a dephasing with
+The dephasing of the site with the rate $g$, whose jump operator is $\sqrt{g} \, c^\dagger_i c_i$, has the Lindblad equation $\frac{d\rho}{dt} = \frac{g}{4} (\sigma^z_i \, \rho \, \sigma^z_i - \rho)$: see [What the averages mean](quantum-trajectories.md#what-the-averages-mean). It leaves $\rho_+$ as it is, and $\frac{d\rho_-}{dt} = -\frac{g}{2} \rho_-$. After a time $t$ the state is $\rho_+ + e^{-gt/2} \rho_-$. A weak measurement without its record is therefore a dephasing with
 
 $$
 \sqrt{1 - s^2} = e^{-gt/2} .

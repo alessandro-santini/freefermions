@@ -256,6 +256,16 @@ def test_the_update_for_a_parameter_tanh_x(x):
     assert np.array_equal(M, -M.T)
 
 
+@pytest.mark.parametrize("x", [1.0, 20.0, 300.0])
+def test_an_occupation_that_is_certain_does_not_change(x):
+    # the operator exp(-x σ^z / 2) on a state with σ^z = 1: the probability is about exp(-2x)
+    state = GaussianState.from_correlations(np.diag([0.0, 1.0]), np.zeros((2, 2)))
+    for site, sign in ((0, -1), (1, 1)):
+        M = state.covariance.copy()
+        _kernels._measure_site(M, site, sign * np.tanh(x), 1 / np.cosh(x))
+        assert close(M, state.covariance)
+
+
 def test_a_pure_state_stays_pure_in_a_monitored_evolution():
     H = random_hamiltonian(6)
     state = GaussianState.random(6, rng=0)

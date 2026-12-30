@@ -213,7 +213,7 @@ def _measure_site(M, j, zeta, root):
         # that of cumsum because np.sum adds in another order with numba.
         norms = np.cumsum(column_a**2 + column_b**2)[-1]
         projective = max(projective, norms / (2 * (1 - o * M[a, b])))
-    rest = root**2 / (1 + abs(zeta))  # 1 - |ζ|
+    rest = root**2 / (1 + abs(zeta))  # 1 - |ζ|, with all its digits when it is small
     denominator = rest + abs(zeta) * projective
     update = column_b * (zeta / denominator)
     M += np.outer(update, column_a) - np.outer(column_a, update)
@@ -235,6 +235,29 @@ def _sample_sites(M, uniform):
         _measure_site(M, 0, 1.0 - 2 * occupations[j], 0.0)
         M = M[2:, 2:]
     return occupations
+
+
+@_parallel_kernel
+def _xx_matrix_with_parity(M, rows, cols):
+    """
+    <P sigma^x_i sigma^x_j> for the site pairs (rows[p], cols[p]), rows[p] < cols[p].
+
+    M is the covariance matrix. Each average is the Pfaffian of M without the rows and the columns
+    2i+1..2j, those of the operators in sigma^x_i sigma^x_j. The diagonal of the result is zero.
+    """
+    XX = np.zeros((M.shape[0] // 2, M.shape[0] // 2))
+    for p in prange(rows.size):
+        i, j = rows[p], cols[p]
+        left, right = 2 * i + 1, 2 * j + 1
+        rest = np.empty((M.shape[0] - right + left, M.shape[0] - right + left))
+        rest[:left, :left] = M[:left, :left]
+        rest[:left, left:] = M[:left, right:]
+        rest[left:, :left] = M[right:, :left]
+        rest[left:, left:] = M[right:, right:]
+        value = _pfaffian_inplace(rest).real
+        XX[i, j] = value
+        XX[j, i] = value
+    return XX
 
 
 def pfaffian(A: np.ndarray) -> complex:

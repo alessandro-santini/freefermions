@@ -15,16 +15,17 @@ def site_ops(op, L):
 
 
 def xy_hamiltonian(L, Jx, Jy, hz, pbc):
-    """H = -sum_i [Jx X_i X_{i+1} + Jy Y_i Y_{i+1}] - hz sum_i Z_i."""
+    """H = -sum_i [Jx X_i X_{i+1} + Jy Y_i Y_{i+1} + hz Z_i], with one number or L for each."""
+    Jx, Jy, hz = (np.broadcast_to(value, L) for value in (Jx, Jy, hz))
     X, Y, Z = (site_ops(op, L) for op in (qt.sigmax(), qt.sigmay(), qt.sigmaz()))
     bonds = [(i, i + 1) for i in range(L - 1)]
     if pbc and L > 1:
         bonds.append((L - 1, 0))
     H = 0
     for i, j in bonds:
-        H -= Jx * X[i] * X[j] + Jy * Y[i] * Y[j]
+        H -= Jx[i] * X[i] * X[j] + Jy[i] * Y[i] * Y[j]
     for i in range(L):
-        H -= hz * Z[i]
+        H -= hz[i] * Z[i]
     return H
 
 

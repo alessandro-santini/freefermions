@@ -93,6 +93,12 @@ Other changes that can break a program:
   `thermal`, `from_correlations`, `from_covariance` and `random`. The state has
   its purity, parity and `overlap` with another state, the partial trace `ptrace`
   and the evolution `evolve`. It cannot be modified.
+- `GaussianSum`, a weighted sum of a few Gaussian operators, for states that are
+  not Gaussian. `GaussianSum.thermal(H_even, H_odd, beta)` is the thermal state of
+  a periodic spin chain, with both parity sectors, and
+  `GaussianSum.mixture(states, probabilities)` a mixture of Gaussian states. `xx`,
+  `zz`, `magnetization_z` and `expect` accept it, and it has `ptrace` and `evolve`.
+  `expect` and `evolve` also take the pair of Hamiltonians of the two sectors.
 - `expect(oper, state)`, the expectation value of a quadratic observable, and the
   functions `xx`, `zz` and `magnetization_z` in `freefermions.correlators`.
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
@@ -110,9 +116,11 @@ Other changes that can break a program:
       and with dephasing.
 - `Floquet(H, T)`: propagator, quasienergies and modes of a periodic drive.
 - `freefermions.measurement`: the measurement of the occupation of a site,
-  projective or weak, and random configurations of all the sites.
-- In the documentation, the derivation of all the formulas, a page with the
-  validation against exact results, and one for the users of QuTiP.
+  projective or weak with the argument `strength`, and random configurations of all
+  the sites.
+- In the documentation, a guide with a short page of examples for each topic, the
+  derivation of all the formulas, a page with the validation against exact
+  results, and one for the users of QuTiP.
 
 ### Changed
 
