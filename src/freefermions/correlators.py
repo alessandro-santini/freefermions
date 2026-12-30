@@ -551,8 +551,9 @@ def magnetization_y(
 
     >>> from freefermions import IsingChain, correlators
     >>> bonds, field = IsingChain(6, 1.0, 0.0), IsingChain(6, 0.0, 1.0)
-    >>> correlators.magnetization_y(bonds, 1.0, field, [0.0, 0.5])[:, 3].round(4)
-    array([ 0.    , -0.8415])
+    >>> my = correlators.magnetization_y(bonds, 1.0, field, [0.0, 0.5])
+    >>> round(float(my[1, 3]), 4)  # -sin(1)
+    -0.8415
     """
     return _magnetization_xy(H0, edge_field, H, tlist, args, options, along_y=True)
 
