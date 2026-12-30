@@ -152,7 +152,7 @@ and in the same way $c_j$ by $-i c_j$. Hence $\rho'$ is Gaussian, with the same 
 
 ### Magnetization along x and y
 
-An ordered chain that points in one direction is not in a Gaussian state, where the averages of $\sigma^x_j$ and $\sigma^y_j$ vanish. For an open chain with the Hamiltonian $H_0$, we choose the direction with a field on the last site: we want the averages in the ground state $|\psi\rangle$ of
+An ordered chain that points in one direction is not in a Gaussian state, where the averages of $\sigma^x_j$ and $\sigma^y_j$ vanish. For an open chain with the Hamiltonian $H_0$, we choose the direction with a field on the last site, `edge_hx` and `edge_hy` in `magnetization_x`: we want the averages in the ground state $|\psi\rangle$ of
 
 $$
 H_0 - h_x \sigma^x_{L-1} - h_y \sigma^y_{L-1} ,

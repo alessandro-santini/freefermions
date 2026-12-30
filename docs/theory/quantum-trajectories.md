@@ -10,7 +10,7 @@ Symbols defined in other pages:
 - $L_k$ are the jump operators of the [Lindblad equation](open-systems.md), $g$ is the rate of one of them, and $f$ is a mode of the environment: see [The state stays Gaussian](open-systems.md#the-state-stays-gaussian).
 - $o_i$ is the outcome of a measurement of $\sigma^z_i$, 1 or $-1$: see [Measurements](measurements.md).
 
-For the decay of a spin on any site, $L = \sqrt{g} \, \sigma^+_j = \sqrt{g} \, K_j c_j$, and for the dephasing of a site, $L = \sqrt{g} \, c^\dagger_j c_j$, the solution $\rho(t)$ of the Lindblad equation is in general not Gaussian. It is however the average of random states that are Gaussian, the quantum trajectories, which `mcsolve` computes.
+For the raising of a spin on any site, $L = \sqrt{g} \, \sigma^+_j = \sqrt{g} \, K_j c_j$, and for the dephasing of a site, $L = \sqrt{g} \, c^\dagger_j c_j$, the solution $\rho(t)$ of the Lindblad equation is in general not Gaussian. It is however the average of random states that are Gaussian, the quantum trajectories, which `mcsolve` computes.
 
 A trajectory is the evolution of the state when the environment is observed. Let the state at the time $t$ be $\rho$, and
 
@@ -66,7 +66,7 @@ The average of Gaussian states is in general not Gaussian. By Wick's theorem the
 
 ## Evolution without jumps
 
-Let $L_k = \sum_m l_{km} \gamma_m$, where for the decay of a spin and for the dephasing the $l_{km}$ are those of $\sqrt{g} \, c_j$. With the matrix $\mathcal{J}_{mn} = \sum_k l_{km} l^*_{kn}$, whose transpose is its complex conjugate,
+Let $L_k = \sum_m l_{km} \gamma_m$, where for the raising of a spin and for the dephasing the $l_{km}$ are those of $\sqrt{g} \, c_j$. With the matrix $\mathcal{J}_{mn} = \sum_k l_{km} l^*_{kn}$, whose transpose is its complex conjugate,
 
 $$
 \mathcal{R} = \sum_{mn} \mathcal{J}_{nm} \, \gamma_m \gamma_n
@@ -179,7 +179,7 @@ $$
 
 The probability of no jump in a finite time is never zero, since the rate $\langle \mathcal{R} \rangle$ is bounded. The matrix $\mathcal{Y}_1(t)$ can therefore always be inverted.
 
-As an example, take one site with the decay rate $g$, without $H$, and with $\langle c^\dagger c \rangle = n$ at $t = 0$. With $\epsilon = \begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}$ we have $M = (1 - 2n) \, \epsilon$, $\mathrm{Im} \, \mathcal{J} = -\frac{g}{4} \, \epsilon$ and $\mathrm{Tr} \, \mathcal{J} = \frac{g}{2}$. Since $(i \epsilon)^2 = 1$,
+As an example, take one site with the loss rate $g$, without $H$, and with $\langle c^\dagger c \rangle = n$ at $t = 0$. With $\epsilon = \begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}$ we have $M = (1 - 2n) \, \epsilon$, $\mathrm{Im} \, \mathcal{J} = -\frac{g}{4} \, \epsilon$ and $\mathrm{Tr} \, \mathcal{J} = \frac{g}{2}$. Since $(i \epsilon)^2 = 1$,
 
 $$
 \mathcal{E}(t) = e^{i \epsilon \, g t / 2} = \cosh \frac{g t}{2} + i \epsilon \, \sinh \frac{g t}{2} ,
@@ -189,7 +189,7 @@ $$
 p(t) = 1 - n + n \, e^{-g t} .
 $$
 
-The site is empty with the probability $1 - n$, or it is full and has not decayed yet.
+The site is empty with the probability $1 - n$, or it is full and has not lost its fermion yet.
 
 If $H$ depends on time, $\mathcal{E}$ is a product of [the same steps](time-evolution.md#one-step) as in a closed system, with $N(t) - 2i \, \mathrm{Im} \, \mathcal{J}$ in the place of $N(t)$. As [for the averaged state](open-systems.md#hamiltonians-that-depend-on-time), each of the two exponentials of a step is the evolution without jumps for a time $dt/2$ with a constant $H$, so that $M$ remains the covariance matrix of a state.
 
@@ -228,7 +228,7 @@ $$
 M'_{mn} = M_{mn} + \frac{2 \, \mathrm{Im} \left( y^*_m \, y_n \right)}{\langle L^\dagger_k L_k \rangle} .
 $$
 
-This is eq. (29) of [1]. For the decay of a spin the elements of $M'$ between a site before $j$ and the site $j$ or one after it change sign, as derived above. For the dephasing $M'$ is that [after a measurement](measurements.md#state-after-a-measurement) with $o_j = -1$.
+This is eq. (29) of [1]. For the raising of a spin the elements of $M'$ between a site before $j$ and the site $j$ or one after it change sign, as derived above. For the dephasing $M'$ is that [after a measurement](measurements.md#state-after-a-measurement) with $o_j = -1$.
 
 When $\langle L^\dagger_k L_k \rangle$ is small, its rounding errors are amplified. The eigenvalues of $1 + iM$ are between 0 and 2, so that $\sum_m |y_m|^2 = l_k^\dagger (1 + iM)^2 \, l_k \le 2 \, l_k^\dagger (1 + iM) \, l_k = 2 \, \langle L^\dagger_k L_k \rangle$, and for a pure state, where the eigenvalues are 0 and 2, the two sides are equal. As for a [measurement](measurements.md#precision), the library uses $\frac{1}{2} \sum_m |y_m|^2$ if the rounding errors make it the larger of the two.
 
@@ -255,7 +255,7 @@ The average over the trajectories has a statistical error. `mcsolve` returns its
 
 ## Trajectories and periodic boundaries
 
-The operator $c^\dagger_j c_j$ commutes with $P$. With dephasing alone a state of definite parity keeps it in every trajectory, and in a periodic chain it evolves with the Hamiltonian $H^{(p)}$ of its sector. The other jumps change the parity, and after each of them the Hamiltonian of the spin chain is that of the other sector. `mcsolve` does not change $H$: with these jumps it refuses a `PeriodicSpinChain` and its sectors, and `spin_decay` is refused if $H$ couples the first and the last site. With loss and gain and `FermionicHamiltonian(A, B)` the result is that of the closed chain of fermions described [in the previous page](open-systems.md#periodic-boundaries).
+The operator $c^\dagger_j c_j$ commutes with $P$. With dephasing alone a state of definite parity keeps it in every trajectory, and in a periodic chain it evolves with the Hamiltonian $H^{(p)}$ of its sector. The other jumps change the parity, and after each of them the Hamiltonian of the spin chain is that of the other sector. `mcsolve` does not change $H$: with these jumps it refuses a `PeriodicSpinChain` and its sectors, and `spin_raising` is refused if $H$ couples the first and the last site. With loss and gain and `FermionicHamiltonian(A, B)` the result is that of the closed chain of fermions described [in the previous page](open-systems.md#periodic-boundaries).
 
 ## References
 

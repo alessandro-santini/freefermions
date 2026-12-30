@@ -16,7 +16,7 @@ The solvers and the jump operators are in `freefermions.dynamics`.
 
 ::: freefermions.dynamics.fermion_gain
 
-::: freefermions.dynamics.spin_decay
+::: freefermions.dynamics.spin_raising
 
 ::: freefermions.dynamics.dephasing
 

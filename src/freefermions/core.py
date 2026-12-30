@@ -153,18 +153,19 @@ class FermionicHamiltonian:
 
     _parity: int | None = None
 
-    def __init__(self, A: np.ndarray, B: np.ndarray, auto_diagonalize: bool = True):
+    def __init__(self, A: np.ndarray, B: np.ndarray | None = None, auto_diagonalize: bool = True):
         """
         Parameters
         ----------
         A : np.ndarray
             Hopping matrix. Must be Hermitian.
-        B : np.ndarray
-            Pairing matrix. Must be antisymmetric.
+        B : np.ndarray, optional
+            Pairing matrix. Must be antisymmetric. None means zero.
         auto_diagonalize : bool
             If True, diagonalize immediately after construction. Otherwise the
             diagonalization runs when one of its results is first needed.
         """
+        B = np.zeros_like(A) if B is None else B
         self._validate_matrices(A, B)
 
         L = A.shape[0]
@@ -249,6 +250,8 @@ class FermionicHamiltonian:
         """Validate that A is Hermitian and B is antisymmetric."""
         if A.size == 0:
             raise ValueError("A and B must have at least one site")
+        if A.ndim != 2 or A.shape[0] != A.shape[1]:
+            raise ValueError(f"A must be a square matrix, got shape {A.shape}")
         if not (np.isfinite(A).all() and np.isfinite(B).all()):
             raise ValueError("the elements of A and B must be finite")
         # Relative to the largest element, so that the units of H do not matter. The rounding errors

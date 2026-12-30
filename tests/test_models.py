@@ -244,6 +244,17 @@ def test_the_parity_of_a_state_must_be_none_0_or_1():
                 function(parity)
 
 
+def test_without_pairing_terms_b_is_not_needed():
+    X, Y = np.random.default_rng(0).normal(size=(2, 3, 3))
+    A = X + X.T + 1j * (Y - Y.T)
+    for matrix in (A, A.real):
+        H, same = FermionicHamiltonian(matrix), FermionicHamiltonian(matrix, np.zeros((3, 3)))
+        for name in ("A", "B", "bdg_matrix", "energies", "U", "V"):
+            assert np.array_equal(getattr(H, name), getattr(same, name))
+    with pytest.raises(ValueError, match="A must be Hermitian"):
+        FermionicHamiltonian(np.array([[0.0, 1.0], [0.0, 0.0]]))
+
+
 def test_the_arrays_of_the_caller_do_not_change():
     J = np.ones(4)
     XYChain(4, J, J, J, pbc=False)
@@ -269,6 +280,13 @@ def test_a_hamiltonian_is_read_only():
 def test_a_hamiltonian_without_sites_raises_an_error():
     with pytest.raises(ValueError, match="at least one site"):
         FermionicHamiltonian(np.zeros((0, 0)), np.zeros((0, 0)))
+
+
+def test_a_matrix_that_is_not_square_raises_an_error():
+    for A in (np.array([1.0, 2.0, 3.0]), np.ones((2, 3)), np.array(1.0), np.ones((1, 2, 2))):
+        for B in (None, np.zeros_like(A)):
+            with pytest.raises(ValueError, match="A must be a square matrix, got shape"):
+                FermionicHamiltonian(A, B)
 
 
 @pytest.mark.parametrize("unit", [1e-5, 1.0, 1e9])
