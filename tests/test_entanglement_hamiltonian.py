@@ -124,7 +124,7 @@ def test_infinite_relative_entropy_of_blocks_warns_with_a_lower_bound(h, ell, ex
     for base in (np.e, 2):
         with pytest.warns(RuntimeWarning, match="at least") as record:
             assert qi.entropy_relative(block, other, base) == np.inf
-        bound = float(re.search(r"at least (\S+)$", str(record[0].message)).group(1))
+        bound = float(re.search(r"at least about (\S+)$", str(record[0].message)).group(1))
         assert 0.9 * expected < bound * np.log(base) < expected
 
 

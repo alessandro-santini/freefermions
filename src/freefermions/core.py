@@ -126,9 +126,12 @@ class FermionicHamiltonian:
     bdg_matrix : np.ndarray
         BdG matrix `[[A, B], [-B*, -A*]]` (2L x 2L).
     energies : np.ndarray
-        The L values ε_k >= 0: half the excitation energies.
+        The L values ε_k >= 0, half the excitation energies, in ascending order.
     U, V : np.ndarray
-        Bogoliubov transformation matrices.
+        The modes, η_k = sum_i (U*_ik c_i + V*_ik c†_i). The column k belongs to `energies[k]`. Each
+        column has an arbitrary phase, and the columns of equal energies can be any orthonormal
+        combinations of them: in a uniform periodic chain k and -k have the same energy, and a column
+        is in general not a plane wave. A mode of zero energy can also mix with η†_k.
     bdg_eigenvalues : np.ndarray
         All 2L eigenvalues of the BdG matrix, in ascending order.
     bdg_eigenvectors : np.ndarray
