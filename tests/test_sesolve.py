@@ -131,7 +131,7 @@ def test_sudden_quench_matches_exact_evolution(H1_as_list):
         assert close(state.covariance, exact.covariance(exact.evolve(H_exact, psi0, t), L))
 
 
-def test_quench_of_a_ring_from_a_state_with_one_quasiparticle():
+def test_quench_of_a_periodic_chain_from_a_state_with_one_quasiparticle():
     # In the odd sector at hz > Jx the vacuum is even: the initial state holds one quasiparticle.
     L, parity, t = 6, 1, 0.7
     H0 = XYChain(L, 1.0, 0.0, 1.5, parity=parity, pbc=True)

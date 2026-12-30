@@ -156,7 +156,7 @@ def test_a_ground_state_that_is_not_unique_is_refused():
 
 
 H3, OTHER = IsingChain(3, 1.0, 0.5), IsingChain(4, 1.0, 0.5)
-RING, SECTOR = IsingChain(3, 1.0, 0.5, pbc=True), IsingChain(3, 1.0, 0.5, pbc=True, parity=1)
+PERIODIC, SECTOR = IsingChain(3, 1.0, 0.5, pbc=True), IsingChain(3, 1.0, 0.5, pbc=True, parity=1)
 TIMES = [0.0, 1.0]
 
 
@@ -164,13 +164,13 @@ TIMES = [0.0, 1.0]
     "arguments, error, message",
     [
         ((GaussianState.ground(H3), 1.0), TypeError, "H0 must be .* got GaussianState: .*parity"),
-        ((RING, 1.0), ValueError, "H0 .*open chain"),
+        ((PERIODIC, 1.0), ValueError, "H0 .*open chain"),
         ((SECTOR, 1.0), ValueError, "H0 .*open chain"),
         ((KitaevChain(4, 0.5, 2.0), 1.0), ValueError, "H0 .*first and the last site"),
         ((XYChain(4, 1.0, -1.0, 0.5, pbc=True, parity=0), 1.0), ValueError, "H0 .*open chain"),
-        ((H3, 1.0, RING, TIMES), ValueError, "H .*open chain"),
+        ((H3, 1.0, PERIODIC, TIMES), ValueError, "H .*open chain"),
         ((H3, 1.0, [H3, SECTOR], TIMES), ValueError, "H .*open chain"),
-        ((H3, 1.0, [H3, [RING, np.cos]], TIMES), ValueError, "H .*open chain"),
+        ((H3, 1.0, [H3, [PERIODIC, np.cos]], TIMES), ValueError, "H .*open chain"),
         ((H3, 1.0, lambda t: SECTOR, TIMES), ValueError, "H .*open chain"),
         ((H3, 1.0, OTHER, TIMES), ValueError, "H0 and all the terms of H .* got 3 and 4"),
         ((H3, 1.0, [H3, [OTHER, np.cos]], TIMES), ValueError, "got 3 and 4"),

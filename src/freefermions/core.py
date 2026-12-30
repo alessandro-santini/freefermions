@@ -6,8 +6,8 @@ Hamiltonians of the form:
 
 H = sum_{ij} A_{ij} (c†_i c_j - c_j c†_i) + sum_{ij} (B_{ij} c†_i c†_j + B*_{ij} c_j c_i)
 
-The Bogoliubov-de Gennes formalism is used for diagonalization. RingHamiltonian holds the two
-Hamiltonians of this form of a periodic spin chain.
+The Bogoliubov-de Gennes formalism is used for diagonalization. PeriodicSpinChain holds the two
+Hamiltonians of this form of a spin chain with periodic boundaries.
 """
 
 import dis
@@ -275,7 +275,7 @@ class FermionicHamiltonian:
             E_0 = -sum_k ε_k
 
         With periodic boundaries the vacuum may not belong to the parity sector of
-        H: see `RingHamiltonian.sector_energies`.
+        H: see `PeriodicSpinChain.sector_energies`.
 
         Returns
         -------
@@ -333,13 +333,13 @@ class FermionicHamiltonian:
 
 
 @dataclass(frozen=True, eq=False, repr=False)
-class RingHamiltonian:
+class PeriodicSpinChain:
     """
     Hamiltonian of a spin chain with periodic boundaries.
 
-    The fermions of a ring have one quadratic Hamiltonian on the states with an even number of
-    fermions and another on those with an odd number. A ring holds both, and `XYChain`, `IsingChain`
-    and `KitaevChain` return it with `pbc=True`.
+    Its fermions have one quadratic Hamiltonian on the states with an even number of fermions and
+    another on those with an odd number. This object holds both, and `XYChain`, `IsingChain` and
+    `KitaevChain` return it with `pbc=True`.
 
     `GaussianState.ground`, `GaussianSum.thermal` and the functions of `thermodynamics` give the exact
     results of the spin chain. `expect`, `GaussianState.evolve`, `sesolve` and `Floquet` use the
@@ -350,7 +350,7 @@ class RingHamiltonian:
     even, odd : FermionicHamiltonian
         Hamiltonians on the states with even and with odd parity, in this order: the class cannot
         recognize them. They have the same number of sites. They are the same for a term that does not
-        cross the boundary, such as a potential H: `RingHamiltonian(H, H)`.
+        cross the boundary, such as a potential H: `PeriodicSpinChain(H, H)`.
 
     Attributes
     ----------
@@ -361,14 +361,14 @@ class RingHamiltonian:
 
     Examples
     --------
-    The ground state of this ring has an odd number of fermions:
+    The ground state of this chain has an odd number of fermions:
 
     >>> from freefermions import GaussianState, XYChain, expect
-    >>> ring = XYChain(10, Jx=1.0, Jy=1.0, hz=0.3, pbc=True)
-    >>> [round(energy, 4) for energy in ring.sector_energies()]
+    >>> H = XYChain(10, Jx=1.0, Jy=1.0, hz=0.3, pbc=True)
+    >>> [round(energy, 4) for energy in H.sector_energies()]
     [-12.9107, -12.9443]
-    >>> state = GaussianState.ground(ring)
-    >>> round(state.parity_expectation), round(expect(ring, state), 4)
+    >>> state = GaussianState.ground(H)
+    >>> round(state.parity_expectation), round(expect(H, state), 4)
     (-1, -12.9443)
     """
 
@@ -386,16 +386,16 @@ class RingHamiltonian:
             )
 
     def __repr__(self) -> str:
-        return f"RingHamiltonian(L={self.L})"
+        return f"PeriodicSpinChain(L={self.L})"
 
     def __getattr__(self, name: str) -> Any:  # only for the names that do not exist
         hint = ""
         if name in ("A", "B", "bdg_matrix") or hasattr(FermionicHamiltonian, name):
             hint = (
-                ": it has one for each parity, in ring.even and ring.odd. The lowest energies of the "
-                "two sectors are ring.sector_energies()"
+                ": it has one for each parity, in H.even and H.odd. The lowest energies of the two "
+                "sectors are H.sector_energies()"
             )
-        raise AttributeError(f"a RingHamiltonian has no {name}{hint}")
+        raise AttributeError(f"a PeriodicSpinChain has no {name}{hint}")
 
     @property
     def L(self) -> int:
@@ -410,7 +410,7 @@ class RingHamiltonian:
 
         The Hamiltonian of a sector describes the spin chain only on the states of that parity. When
         its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the
-        quasiparticle of lowest energy. `GaussianState.ground(ring, parity)` is that state.
+        quasiparticle of lowest energy. `GaussianState.ground(H, parity)` is that state.
 
         Returns
         -------

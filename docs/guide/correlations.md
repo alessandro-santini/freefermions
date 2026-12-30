@@ -12,8 +12,8 @@ from freefermions.correlators import xx
 
 
 def ground(h, L=200):
-    ring = IsingChain(L=L, J=1.0, h=h, pbc=True)
-    return GaussianState.ground(ring)
+    H = IsingChain(L=L, J=1.0, h=h, pbc=True)
+    return GaussianState.ground(H)
 
 
 critical, ordered = ground(1.0), ground(0.5)
@@ -21,10 +21,10 @@ xx_critical = [xx(critical, 0, d) for d in range(1, 101)]
 xx_ordered = [xx(ordered, 0, d) for d in range(1, 101)]
 ```
 
-![XX correlations of an Ising ring against the distance, at the critical field and in the ordered phase](../images/guide/correlations-light.svg#only-light)
-![XX correlations of an Ising ring against the distance, at the critical field and in the ordered phase](../images/guide/correlations-dark.svg#only-dark)
+![XX correlations of a periodic Ising chain against the distance, at the critical field and in the ordered phase](../images/guide/correlations-light.svg#only-light)
+![XX correlations of a periodic Ising chain against the distance, at the critical field and in the ordered phase](../images/guide/correlations-dark.svg#only-dark)
 
-For $h < 1$ the correlation tends to the constant $(1 - h^2)^{1/4}$: the chain is ordered, and its spontaneous magnetization is the square root, $(1 - h^2)^{1/8}$. At the critical field it decays as $0.645 \, d^{-1/4}$. The lines are these two results for an infinite chain. The chain here is a ring of 200 sites: at the critical field the points leave the line, by 1% at $d = 32$ and by 12% at $d = 100$.
+For $h < 1$ the correlation tends to the constant $(1 - h^2)^{1/4}$: the chain is ordered, and its spontaneous magnetization is the square root, $(1 - h^2)^{1/8}$. At the critical field it decays as $0.645 \, d^{-1/4}$. The lines are these two results for an infinite chain. The chain here is periodic, with 200 sites: at the critical field the points leave the line, by 1% at $d = 32$ and by 12% at $d = 100$.
 
 The examples below use the function `ground` and the imports above.
 

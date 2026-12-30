@@ -24,8 +24,8 @@ SIZES = [2, 3, 4, 5, 6]
 BETAS = [0.0, 0.3, 50.0, np.inf]
 
 ZERO_MODES = {  # Hamiltonian, number of zero modes
-    "XX ring": (XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True), 2),
-    "XX ring, large couplings": (XYChain(6, 1e3, 1e3, 0.0, parity=0, pbc=True), 2),
+    "periodic XX chain": (XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True), 2),
+    "periodic XX chain, large couplings": (XYChain(6, 1e3, 1e3, 0.0, parity=0, pbc=True), 2),
     "ordered open Ising chain": (XYChain(6, 1.0, 0.0, 0.0, pbc=False), 1),
     "H = 0": (FermionicHamiltonian(np.zeros((3, 3)), np.zeros((3, 3))), 3),
 }
@@ -267,7 +267,7 @@ def test_evolution_composes_and_can_be_reversed(L):
         assert evolved.is_pure == state.is_pure
 
 
-@pytest.mark.parametrize("name", ["XX ring", "ordered open Ising chain", "H = 0"])
+@pytest.mark.parametrize("name", ["periodic XX chain", "ordered open Ising chain", "H = 0"])
 def test_evolution_with_zero_modes_and_degenerate_levels(name):
     H, _ = ZERO_MODES[name]
     U = (-0.7j * exact_hamiltonian(H)).expm()
@@ -484,7 +484,7 @@ def test_arguments_of_the_wrong_kind_are_named():
     calls = [
         (
             lambda: expect(state, H),
-            "oper must be a FermionicHamiltonian or a RingHamiltonian, got GaussianState",
+            "oper must be a FermionicHamiltonian or a PeriodicSpinChain, got GaussianState",
         ),
         (lambda: expect(H, state.G), "state must be a GaussianState, got ndarray"),
         (lambda: state.overlap(H), "other must be a GaussianState"),

@@ -18,7 +18,7 @@ import numpy as np
 from ._kernels import pfaffian
 from .core import (
     FermionicHamiltonian,
-    RingHamiltonian,
+    PeriodicSpinChain,
     _antidiagonal_blocks,
     _check_parity,
     _singular_vectors,
@@ -250,7 +250,7 @@ class GaussianState:
     # ---------- Constructors ----------
     @classmethod
     def ground(
-        cls, H: FermionicHamiltonian | RingHamiltonian, parity: int | None = None
+        cls, H: FermionicHamiltonian | PeriodicSpinChain, parity: int | None = None
     ) -> "GaussianState":
         """
         Lowest state of a Hamiltonian, or its lowest state with a given parity.
@@ -261,19 +261,19 @@ class GaussianState:
         If the lowest energy is degenerate, the state is one of the degenerate lowest states, and
         with zero modes it depends on their choice.
 
-        For a ring the state is the lowest one of the two parity sectors, the ground state of the
-        spin chain, and `parity_expectation` tells its parity. If the energies of the two sectors
-        differ by less than 8L times the machine precision times the largest ε_k, the rounding error
-        of the functions of `thermodynamics`, it is the lowest state of the even sector. This is the
-        case of a long ordered chain.
+        For a periodic spin chain the state is the lowest one of the two parity sectors, its ground
+        state, and `parity_expectation` tells its parity. If the energies of the two sectors differ
+        by less than 8L times the machine precision times the largest ε_k, the rounding error of the
+        functions of `thermodynamics`, it is the lowest state of the even sector. This is the case
+        of a long ordered chain.
 
         Parameters
         ----------
-        H : FermionicHamiltonian or RingHamiltonian
+        H : FermionicHamiltonian or PeriodicSpinChain
             Hamiltonian.
         parity : int, optional
             Fermion parity of the state (0 = even, 1 = odd). If None, the state is the Bogoliubov
-            vacuum, or for a ring the state of lowest energy. If H is one parity sector of a ring
+            vacuum, or for a `PeriodicSpinChain` its ground state. If H is one of its parity sectors
             pass the parity of the sector, so that the state is a state of the spin chain.
 
         Returns
@@ -284,14 +284,14 @@ class GaussianState:
         Examples
         --------
         >>> from freefermions import GaussianState, IsingChain
-        >>> ring = IsingChain(6, 1.0, 1.5, pbc=True)
-        >>> round(GaussianState.ground(ring).parity_expectation, 6)
+        >>> H = IsingChain(6, 1.0, 1.5, pbc=True)
+        >>> round(GaussianState.ground(H).parity_expectation, 6)
         1.0
-        >>> round(GaussianState.ground(ring, parity=1).parity_expectation, 6)
+        >>> round(GaussianState.ground(H, parity=1).parity_expectation, 6)
         -1.0
         """
         _check_hamiltonian("H", H)
-        if isinstance(H, RingHamiltonian):
+        if isinstance(H, PeriodicSpinChain):
             _check_parity(parity)
             if parity is None:
                 even, odd = H.sector_energies()
@@ -323,7 +323,7 @@ class GaussianState:
         only on the states of that parity, while this state contains both parities. The thermal
         state of the periodic spin chain is instead a sum of two terms, one for each parity, each
         projected on its sector: for beta > 0 it is in general not Gaussian, and it is not what
-        this method returns. `GaussianSum.thermal` gives it. A `RingHamiltonian` raises an error.
+        this method returns. `GaussianSum.thermal` gives it. A `PeriodicSpinChain` raises an error.
 
         Parameters
         ----------
@@ -349,10 +349,10 @@ class GaussianState:
         >>> round(GaussianState.ground(H).purity(), 6)
         1.0
         """
-        if isinstance(H, RingHamiltonian):
+        if isinstance(H, PeriodicSpinChain):
             raise TypeError(
-                "the thermal state of a ring of spins is not Gaussian: use "
-                "GaussianSum.thermal(ring, beta)"
+                "the thermal state of a periodic spin chain is not Gaussian: use "
+                "GaussianSum.thermal(H, beta)"
             )
         _check_type("H", H, FermionicHamiltonian)
         _, beta_energies = _thermal_modes(H, beta)
@@ -642,7 +642,7 @@ class GaussianState:
         """
         return self._new(_block_of_sites(self._covariance, _site_list("sel", sel, self.L)))
 
-    def evolve(self, H: FermionicHamiltonian | RingHamiltonian, t: float) -> "GaussianState":
+    def evolve(self, H: FermionicHamiltonian | PeriodicSpinChain, t: float) -> "GaussianState":
         """
         State after the evolution with a constant Hamiltonian for a time t.
 
@@ -656,13 +656,13 @@ class GaussianState:
         ε |h| t, where ε is the machine precision and |h| the largest energy. Q is orthogonal for
         any phases, so that a pure state stays pure also at long times.
 
-        On a ring the state evolves with the Hamiltonian of its parity, which must be definite:
-        `parity_expectation` must be 1 or -1 within 1e-8, and only pure states have such a value. H can
-        also be the Hamiltonian of this parity sector alone.
+        In a periodic spin chain the state evolves with the Hamiltonian of its parity, which must be
+        definite: `parity_expectation` must be 1 or -1 within 1e-8, and only pure states have such a
+        value. H can also be the Hamiltonian of this parity sector alone.
 
         Parameters
         ----------
-        H : FermionicHamiltonian or RingHamiltonian
+        H : FermionicHamiltonian or PeriodicSpinChain
             Hamiltonian with the same number of sites as the state.
         t : float
             Time.
@@ -686,7 +686,7 @@ class GaussianState:
         """
         _check_hamiltonian("H", H)
         _check_same_size(self, H)
-        if isinstance(H, RingHamiltonian):
+        if isinstance(H, PeriodicSpinChain):
             H = H._sector(_definite_parity(self))
         t = _real("t", t)
         if not math.isfinite(t):
@@ -709,9 +709,9 @@ def _definite_parity(state: GaussianState) -> int:
     average = state.parity_expectation
     if abs(average) < 1 - _PARITY_TOLERANCE:
         raise ValueError(
-            f"the state has no definite parity, the average of P is {average:.10g}, and a ring has one "
-            "Hamiltonian for each parity: use a GaussianSum, or give ring.even or ring.odd, which act "
-            "on the states of both parities"
+            f"the state has no definite parity, the average of P is {average:.10g}, and a "
+            "periodic spin chain has one Hamiltonian for each parity: use a GaussianSum, or give H.even "
+            "or H.odd, which act on the states of both parities"
         )
     return int(average < 0)
 
@@ -723,12 +723,14 @@ _Term = tuple[float, float, GaussianState]
 
 
 def _check_hamiltonian(name: str, value: object) -> None:
-    """Check that the argument `name` is a Hamiltonian or a ring."""
-    if not isinstance(value, FermionicHamiltonian | RingHamiltonian):
-        message = f"{name} must be a FermionicHamiltonian or a RingHamiltonian, got "
+    """Check that the argument `name` is a Hamiltonian or a periodic spin chain."""
+    if not isinstance(value, FermionicHamiltonian | PeriodicSpinChain):
+        message = f"{name} must be a FermionicHamiltonian or a PeriodicSpinChain, got "
         message += type(value).__name__
         if isinstance(value, tuple | list):
-            message += ": for the two Hamiltonians of a ring give RingHamiltonian(even, odd)"
+            message += (
+                ": for the Hamiltonians of the two parities give PeriodicSpinChain(even, odd)"
+            )
         raise TypeError(message)
 
 
@@ -782,15 +784,15 @@ class GaussianSum:
 
     Examples
     --------
-    The correlation of two opposite spins of an Ising ring, and its value without the projection on
-    the parity sectors:
+    The correlation of two opposite spins of a periodic Ising chain, and its value without the
+    projection on the parity sectors:
 
     >>> from freefermions import GaussianState, GaussianSum, IsingChain, correlators
-    >>> ring = IsingChain(8, 1.0, 0.5, pbc=True)
-    >>> state = GaussianSum.thermal(ring, beta=1.0)
+    >>> H = IsingChain(8, 1.0, 0.5, pbc=True)
+    >>> state = GaussianSum.thermal(H, beta=1.0)
     >>> round(correlators.xx(state, 0, 4), 4)
     0.5125
-    >>> round(correlators.xx(GaussianState.thermal(ring.even, beta=1.0), 0, 4), 4)
+    >>> round(correlators.xx(GaussianState.thermal(H.even, beta=1.0), 0, 4), 4)
     0.2779
     """
 
@@ -819,12 +821,12 @@ class GaussianSum:
 
     # ---------- Constructors ----------
     @classmethod
-    def thermal(cls, ring: RingHamiltonian, beta: float) -> "GaussianSum":
+    def thermal(cls, H: PeriodicSpinChain, beta: float) -> "GaussianSum":
         """
         Thermal state of a periodic spin chain.
 
-        The spin chain has the Hamiltonian H_0 = `ring.even` on the states with parity P = 1 and
-        H_1 = `ring.odd` on the states with P = -1:
+        The spin chain has the Hamiltonian H_0 = `H.even` on the states with parity P = 1 and
+        H_1 = `H.odd` on the states with P = -1:
 
             ρ = (1/Z) sum_p (1 + (-1)^p P) / 2 exp(-beta H_p)
 
@@ -840,11 +842,11 @@ class GaussianSum:
 
         Parameters
         ----------
-        ring : RingHamiltonian
+        H : PeriodicSpinChain
             The Hamiltonian of the spin chain, as the chains return it with `pbc=True`.
         beta : float
             Inverse temperature, from 0 included. It must be finite: the state at zero temperature is
-            `GaussianState.ground(ring)`.
+            `GaussianState.ground(H)`.
 
         Returns
         -------
@@ -854,50 +856,49 @@ class GaussianSum:
         Examples
         --------
         >>> from freefermions import GaussianSum, IsingChain, expect, thermodynamics
-        >>> ring = IsingChain(8, 1.0, 1.0, pbc=True)
-        >>> state = GaussianSum.thermal(ring, beta=0.5)
-        >>> abs(expect(ring, state) - thermodynamics.internal_energy(ring, 0.5)) < 1e-12
+        >>> H = IsingChain(8, 1.0, 1.0, pbc=True)
+        >>> state = GaussianSum.thermal(H, beta=0.5)
+        >>> abs(expect(H, state) - thermodynamics.internal_energy(H, 0.5)) < 1e-12
         True
         """
         from .thermodynamics import _compare, _sector_levels  # that module imports this one
 
-        if not isinstance(ring, RingHamiltonian):
+        if not isinstance(H, PeriodicSpinChain):
             raise TypeError(
-                f"GaussianSum.thermal(ring, beta) needs a RingHamiltonian, got {type(ring).__name__}: "
-                "the chains return it with pbc=True, and RingHamiltonian(even, odd) builds it from the "
+                f"GaussianSum.thermal(H, beta) needs a PeriodicSpinChain, got {type(H).__name__}: "
+                "the chains return it with pbc=True, and PeriodicSpinChain(even, odd) builds it from the "
                 "Hamiltonians of the two parities. For an open chain use GaussianState.thermal(H, beta)"
             )
-        sectors = ring.even, ring.odd
+        sectors = H.even, H.odd
         beta = _real("beta", beta)
-        beta_energies = [_thermal_modes(H, beta)[1] for H in sectors]
+        beta_energies = [_thermal_modes(H_p, beta)[1] for H_p in sectors]
         if not (math.isfinite(beta) and np.isfinite(beta_energies).all()):
             raise ValueError(
                 f"beta must be finite, got {beta}: the state at zero temperature is "
-                "GaussianState.ground(ring), or GaussianState.ground(H, parity) for the sector of "
-                "lowest energy"
+                "GaussianState.ground(H)"
             )
-        even, odd = (_sector_levels(H, parity, beta) for parity, H in enumerate(sectors))
-        log_ratio = _compare(even, odd, beta, max(_rounding(H) for H in sectors))[1]
+        even, odd = (_sector_levels(H_p, parity, beta) for parity, H_p in enumerate(sectors))
+        log_ratio = _compare(even, odd, beta, max(_rounding(H_p) for H_p in sectors))[1]
         probabilities = np.exp(-np.logaddexp(0.0, [log_ratio, -log_ratio])).tolist()
 
         terms: list[_Term] = []
-        for sign, H, x, p in zip((1, -1), sectors, beta_energies, probabilities, strict=True):
+        for sign, H_p, x, p in zip((1, -1), sectors, beta_energies, probabilities, strict=True):
             if p < 1e-17:
                 continue
             weights = np.ones(1)
-            states = [GaussianState._new(_covariance_of_modes(H.U, H.V, np.tanh(x)))]
+            states = [GaussianState._new(_covariance_of_modes(H_p.U, H_p.V, np.tanh(x)))]
             if p > 50 * (1 + sign * states[0].parity_expectation):  # the two operators cancel
                 # the levels, at the distance 2 (ε_k - ε_q), are equal as in thermodynamics._compare
-                equal = x - x.min() <= 2 * beta * _rounding(H)
+                equal = x - x.min() <= 2 * beta * _rounding(H_p)
                 weights, polarizations = _odd_quasiparticles(np.where(equal, x.min(), x))
                 states = [
-                    GaussianState._new(_covariance_of_modes(H.U, H.V, polarization))
+                    GaussianState._new(_covariance_of_modes(H_p.U, H_p.V, polarization))
                     for polarization in polarizations
                 ]
             traces = [1 + sign * state.parity_expectation for state in states]
             weights = p * weights / (weights @ traces)
             terms += [(w, sign * w, rho) for w, rho in zip(weights.tolist(), states, strict=True)]
-        return cls._new(terms, ring.L)
+        return cls._new(terms, H.L)
 
     @classmethod
     def mixture(
@@ -921,12 +922,12 @@ class GaussianSum:
 
         Examples
         --------
-        The equal mixture of the lowest states of the two parity sectors of an Ising ring. In the
+        The equal mixture of the lowest states of the two parity sectors of an Ising chain. In the
         ordered phase their energies are almost the same:
 
         >>> from freefermions import GaussianState, GaussianSum, IsingChain, correlators
-        >>> ring = IsingChain(8, 1.0, 0.5, pbc=True)
-        >>> ground = [GaussianState.ground(ring, parity) for parity in (0, 1)]
+        >>> H = IsingChain(8, 1.0, 0.5, pbc=True)
+        >>> ground = [GaussianState.ground(H, parity) for parity in (0, 1)]
         >>> state = GaussianSum.mixture(ground, [0.5, 0.5])
         >>> round(correlators.xx(state, 0, 4), 4)
         0.9306
@@ -1007,10 +1008,10 @@ class GaussianSum:
         """
         Reduced state of some sites, the partial trace over all the others.
 
-        This is the partial trace of the fermions, as in `GaussianState.ptrace`. For consecutive sites
-        i, i+1, ..., j it is also that of the spins. For other sites it differs in general from it,
-        since the string of the sites in between is lost: on a ring this holds also for the sites L-1
-        and 0.
+        This is the partial trace of the fermions, as in `GaussianState.ptrace`. For consecutive
+        sites i, i+1, ..., j it is also that of the spins. For other sites it differs in general
+        from it, since the string of the sites in between is lost: with periodic boundaries this
+        holds also for the sites L-1 and 0.
 
         The correlations of a reduced thermal state still need the covariance matrices of the whole
         chain, and cost as much as those of the whole state.
@@ -1028,8 +1029,8 @@ class GaussianSum:
         Examples
         --------
         >>> from freefermions import GaussianSum, IsingChain
-        >>> ring = IsingChain(8, 1.0, 0.5, pbc=True)
-        >>> GaussianSum.thermal(ring, beta=1.0).ptrace([2, 3, 4])
+        >>> H = IsingChain(8, 1.0, 0.5, pbc=True)
+        >>> GaussianSum.thermal(H, beta=1.0).ptrace([2, 3, 4])
         GaussianSum(L=3)
         """
         kept = _site_list("sel", sel, self.L)
@@ -1039,18 +1040,18 @@ class GaussianSum:
             terms.append((a, b, GaussianState._new(_block_of_sites(rho.covariance, kept + traced))))
         return self._new(terms, len(kept))
 
-    def evolve(self, H: FermionicHamiltonian | RingHamiltonian, t: float) -> "GaussianSum":
+    def evolve(self, H: FermionicHamiltonian | PeriodicSpinChain, t: float) -> "GaussianSum":
         """
         State after the evolution with a constant Hamiltonian for a time t.
 
-        Every term evolves as in `GaussianState.evolve`, ρ -> exp(-i H t) ρ exp(i H t). For a
-        periodic spin chain give the ring: each of its two Hamiltonians acts on the states of its
-        parity, and P does not change. A single Hamiltonian acts on the states of both parities: the
-        one of a sector alone does not give the evolution of the spin chain. The cost is O(L^3).
+        Every term evolves as in `GaussianState.evolve`, ρ -> exp(-i H t) ρ exp(i H t). In a
+        `PeriodicSpinChain` each of the two Hamiltonians acts on the states of its parity, and P
+        does not change. A single Hamiltonian acts on the states of both parities: the one of a
+        sector alone does not give the evolution of the spin chain. The cost is O(L^3).
 
         Parameters
         ----------
-        H : FermionicHamiltonian or RingHamiltonian
+        H : FermionicHamiltonian or PeriodicSpinChain
             Hamiltonian with the same number of sites as the state. The state of a part of the chain,
             after `ptrace`, takes only a `FermionicHamiltonian`.
         t : float
@@ -1063,7 +1064,7 @@ class GaussianSum:
 
         Examples
         --------
-        A quench of the field of a ring from 2.0 to 0.5. The energy after the quench does not change:
+        A quench of the field from 2.0 to 0.5. The energy after the quench does not change:
 
         >>> from freefermions import GaussianSum, IsingChain, expect
         >>> before = IsingChain(8, 1.0, 2.0, pbc=True)
@@ -1074,7 +1075,7 @@ class GaussianSum:
         """
         _check_hamiltonian("H", H)
         _check_same_size(self, H)
-        if isinstance(H, RingHamiltonian):
+        if isinstance(H, PeriodicSpinChain):
             even, odd = self._by_parity()
             return self._new(even.evolve(H.even, t)._terms + odd.evolve(H.odd, t)._terms, self.L)
         hamiltonians = {self.L: H}

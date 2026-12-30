@@ -11,7 +11,7 @@ from freefermions import (
     FermionicHamiltonian,
     GaussianState,
     KitaevChain,
-    RingHamiltonian,
+    PeriodicSpinChain,
     XYChain,
     expect,
 )
@@ -22,7 +22,7 @@ BETAS = [0.0, 1e-3, 0.3, 2.0, 50.0, 1e4, 1e17, np.inf]
 NAMES = ["log_partition_function", "free_energy", "internal_energy", "entropy", "specific_heat"]
 FUNCTIONS = [getattr(th, name) for name in NAMES]
 
-RINGS = {  # Jx, Jy, hz
+PERIODIC = {  # Jx, Jy, hz
     "critical Ising, zero mode in the odd sector": (1.0, 0.0, 1.0),
     "disordered Ising, negative field": (1.0, 0.0, -1.5),
     "antiferromagnetic XY": (-1.0, 0.3, 0.4),
@@ -103,7 +103,7 @@ def test_energies_at_the_rounding_error_are_zero_and_larger_ones_are_not():
 
 def test_extreme_temperatures():
     H = random_hamiltonian(5)
-    for either in (H, RingHamiltonian(H, random_hamiltonian(5, 1))):
+    for either in (H, PeriodicSpinChain(H, random_hamiltonian(5, 1))):
         E0 = th.internal_energy(either, np.inf)
         assert th.free_energy(either, 1e-320) == -np.inf
         for beta in (1e300, 1e308):
@@ -115,11 +115,11 @@ def test_extreme_temperatures():
 
 def test_when_the_hamiltonian_vanishes_ln_z_is_finite_at_any_temperature():
     zero = matrix_hamiltonian(0.0, 0.0, 0.0)
-    ring = RingHamiltonian(zero, zero)
+    chain = PeriodicSpinChain(zero, zero)
     for beta in (0, 1.0, 1e300, np.inf):
         assert close(th.log_partition_function(zero, beta), 3 * np.log(2))
-        assert close(th.log_partition_function(ring, beta), 3 * np.log(2))
-        assert close(th.entropy(ring, beta), 3 * np.log(2))
+        assert close(th.log_partition_function(chain, beta), 3 * np.log(2))
+        assert close(th.entropy(chain, beta), 3 * np.log(2))
 
 
 @pytest.mark.parametrize(
@@ -148,17 +148,17 @@ def test_small_entropy_and_specific_heat_keep_their_relative_accuracy():
     assert th.specific_heat(H, 100) == pytest.approx(1e4 * np.exp(-100.0), rel=1e-13, abs=0)
     # the same in two identical sectors, with one more mode that is always empty
     H = matrix_hamiltonian(0.5, 50.0)
-    ring = RingHamiltonian(H, H)
-    assert th.entropy(ring, 100) == pytest.approx(101 * np.exp(-100.0), rel=1e-12, abs=0)
-    assert th.specific_heat(ring, 100) == pytest.approx(1e4 * np.exp(-100.0), rel=1e-12, abs=0)
+    chain = PeriodicSpinChain(H, H)
+    assert th.entropy(chain, 100) == pytest.approx(101 * np.exp(-100.0), rel=1e-12, abs=0)
+    assert th.specific_heat(chain, 100) == pytest.approx(1e4 * np.exp(-100.0), rel=1e-12, abs=0)
 
 
 def test_quantities_are_the_derivatives_of_the_partition_function():
     beta, step = 0.4, 1e-4
     H = XYChain(30, 1.0, 0.3, 0.6, pbc=False)
-    ring = XYChain(5, 1.0, 0.3, 0.6, pbc=True)
+    chain = XYChain(5, 1.0, 0.3, 0.6, pbc=True)
     log_z, free, energy, entropy, heat = FUNCTIONS
-    for either in (H, ring):
+    for either in (H, chain):
 
         def derivative(f, x, either=either):
             return (f(either, x + step) - f(either, x - step)) / (2 * step)
@@ -177,25 +177,25 @@ def test_projection_of_random_hamiltonians_matches_the_exact_spectrum(L):
         levels = np.concatenate(
             [exact.levels_by_parity(exact_hamiltonian(H), L)[p] for p, H in enumerate(sectors)]
         )
-        ring = RingHamiltonian(*sectors)
+        chain = PeriodicSpinChain(*sectors)
         for beta in BETAS:
-            check(ring, levels, beta)
+            check(chain, levels, beta)
 
 
-@pytest.mark.parametrize("couplings", RINGS.values(), ids=RINGS.keys())
+@pytest.mark.parametrize("couplings", PERIODIC.values(), ids=PERIODIC.keys())
 @pytest.mark.parametrize("L", SIZES)
 def test_periodic_spin_chains_match_the_exact_spectrum(L, couplings):
     levels = np.linalg.eigvalsh(exact.xy_hamiltonian(L, *couplings, pbc=True).full())
-    ring = XYChain(L, *couplings, pbc=True)
+    chain = XYChain(L, *couplings, pbc=True)
     for beta in BETAS:
-        check(ring, levels, beta)
+        check(chain, levels, beta)
 
 
 def test_periodic_kitaev_chain_matches_the_exact_spectrum():
     H = exact.kitaev_cluster_hamiltonian(6, 0.4, 1.5, 1.0, pbc=True, kac_normalize=True)
-    ring = KitaevChain(6, 0.4, 1.5, pbc=True)
+    chain = KitaevChain(6, 0.4, 1.5, pbc=True)
     for beta in BETAS:
-        check(ring, np.linalg.eigvalsh(H.full()), beta)
+        check(chain, np.linalg.eigvalsh(H.full()), beta)
 
 
 def test_the_projections_of_one_hamiltonian_add_up_to_it():
@@ -203,17 +203,19 @@ def test_the_projections_of_one_hamiltonian_add_up_to_it():
         for beta in (0.0, 0.3, 2.0, 50.0, 1e4):
             for function in FUNCTIONS:
                 scale = H.L * max(beta, 1 / beta) if beta else H.L
-                assert close(function(RingHamiltonian(H, H), beta), function(H, beta), scale, 1e-13)
+                assert close(
+                    function(PeriodicSpinChain(H, H), beta), function(H, beta), scale, 1e-13
+                )
 
 
-def test_the_two_ground_states_of_a_long_ordered_ring_are_degenerate():
+def test_the_two_ground_states_of_a_long_ordered_periodic_chain_are_degenerate():
     # the splitting is below the rounding error of the energies, which differ by about 1e-14
-    ring = XYChain(100, 1.0, 0.1, 0.3, pbc=True)
-    E0 = min(ring.sector_energies())
+    chain = XYChain(100, 1.0, 0.1, 0.3, pbc=True)
+    E0 = min(chain.sector_energies())
     for beta in (1e12, 1e13, 1e14, 1e15, 1e17, np.inf):
-        assert th.specific_heat(ring, beta) == 0
-        assert close(th.entropy(ring, beta), np.log(2))
-        assert th.free_energy(ring, beta) == pytest.approx(E0, rel=1e-13)
+        assert th.specific_heat(chain, beta) == 0
+        assert close(th.entropy(chain, beta), np.log(2))
+        assert th.free_energy(chain, beta) == pytest.approx(E0, rel=1e-13)
 
 
 @pytest.mark.parametrize(
@@ -222,11 +224,11 @@ def test_the_two_ground_states_of_a_long_ordered_ring_are_degenerate():
 def test_a_splitting_above_the_rounding_error_is_resolved(L, distance, error):
     # distance of the two lowest levels from the energies of the momenta, with 60 digits; for L = 36
     # its rounding error is about 1 %
-    ring = XYChain(L, 1.0, 0.0, 0.5, pbc=True)
+    chain = XYChain(L, 1.0, 0.0, 0.5, pbc=True)
     beta = 2 / distance  # beta e = 1 for a single mode with 2 e = distance
-    assert th.specific_heat(ring, beta) == pytest.approx(np.cosh(1) ** -2, rel=error)
+    assert th.specific_heat(chain, beta) == pytest.approx(np.cosh(1) ** -2, rel=error)
     entropy = np.log1p(np.exp(-2)) + 2 / (np.exp(2) + 1)
-    assert th.entropy(ring, beta) == pytest.approx(entropy, rel=error)
+    assert th.entropy(chain, beta) == pytest.approx(entropy, rel=error)
 
 
 def one_site(a):
@@ -237,32 +239,32 @@ def one_site(a):
 def test_two_levels_are_degenerate_below_8_L_machine_precisions(distance, degenerate):
     distance *= np.finfo(float).eps
     # one site: the lowest levels of the two sectors are -1 and -1 + distance
-    ring = RingHamiltonian(one_site(1.0), one_site(distance - 1.0))
-    assert np.isclose(th.entropy(ring, np.inf), np.log(2) if degenerate else 0)
-    C = th.specific_heat(ring, 2 / distance)
+    chain = PeriodicSpinChain(one_site(1.0), one_site(distance - 1.0))
+    assert np.isclose(th.entropy(chain, np.inf), np.log(2) if degenerate else 0)
+    C = th.specific_heat(chain, 2 / distance)
     assert np.isclose(C, 0 if degenerate else 1 / np.cosh(1) ** 2)
 
 
 def test_ln_z_at_zero_temperature_has_the_sign_of_the_lowest_level():
     # one site with n = 0 in the even sector and n = 1 in the odd one: the levels are 1 and 2
     even, odd = one_site(-1.0), one_site(2.0)
-    assert th.log_partition_function(RingHamiltonian(even, odd), np.inf) == -np.inf
-    assert th.log_partition_function(RingHamiltonian(odd, even), np.inf) == np.inf
+    assert th.log_partition_function(PeriodicSpinChain(even, odd), np.inf) == -np.inf
+    assert th.log_partition_function(PeriodicSpinChain(odd, even), np.inf) == np.inf
 
 
 def test_lowest_level_zero_in_a_hamiltonian_that_does_not_vanish():
     # one site: the levels are 0 in the even sector and 0.7 in the odd one
-    ring = RingHamiltonian(matrix_hamiltonian(0.0), matrix_hamiltonian(0.7))
+    chain = PeriodicSpinChain(matrix_hamiltonian(0.0), matrix_hamiltonian(0.7))
     for beta in (1e3, 1e17, np.inf):
         for function in FUNCTIONS:
-            assert abs(function(ring, beta)) < 1e-290  # exp(-700) = 1e-304
+            assert abs(function(chain, beta)) < 1e-290  # exp(-700) = 1e-304
 
 
 # ---------- Errors ----------
 @pytest.mark.parametrize("beta", [-0.1, -np.inf, np.nan])
 def test_an_invalid_beta_is_rejected(beta):
     H = random_hamiltonian(2)
-    for either in (H, RingHamiltonian(H, H)):
+    for either in (H, PeriodicSpinChain(H, H)):
         for function in FUNCTIONS:
             with pytest.raises(ValueError, match="beta"):
                 function(either, beta)
@@ -271,7 +273,7 @@ def test_an_invalid_beta_is_rejected(beta):
 def test_wrong_arguments_are_named():
     H = random_hamiltonian(2)
     for function in FUNCTIONS:
-        for either in (H, RingHamiltonian(H, H)):
+        for either in (H, PeriodicSpinChain(H, H)):
             with pytest.raises(TypeError, match="beta must be a real number, got 1j"):
                 function(either, 1j)
         for wrong in (GaussianState.random(2, rng=0), (H, H)):

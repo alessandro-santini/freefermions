@@ -25,7 +25,7 @@ import numpy as np
 from tqdm import tqdm
 
 from ._kernels import _measure_site, _monitor_sites
-from .core import FermionicHamiltonian, RingHamiltonian
+from .core import FermionicHamiltonian, PeriodicSpinChain
 from .correlators import expect
 from .states import (
     _INPUT_TOLERANCE,
@@ -127,9 +127,9 @@ class McResult:
 
 def sesolve(
     H: FermionicHamiltonian
-    | RingHamiltonian
+    | PeriodicSpinChain
     | list
-    | Callable[..., FermionicHamiltonian | RingHamiltonian],
+    | Callable[..., FermionicHamiltonian | PeriodicSpinChain],
     state0: GaussianState,
     tlist: Any,
     *,
@@ -164,16 +164,16 @@ def sesolve(
     pulses shorter than 0.0021 of the total time: put their beginning and their end in `tlist`, or
     set `max_step` to the length of the pulse or less.
 
-    Periodic boundaries: on a ring the state evolves with the Hamiltonian of its parity, which must be
-    definite: only pure states have one. Every term of H must then be a `RingHamiltonian`, also the
-    field, which is built with `pbc=True` as the bonds. All the terms can also be the Hamiltonians of
-    this parity sector alone.
+    Periodic spin chain: the state evolves with the Hamiltonian of its parity, which must be
+    definite: only pure states have one. Every term of H must then be a `PeriodicSpinChain`, also
+    the field, which is built with `pbc=True` as the bonds. All the terms can also be the
+    Hamiltonians of this parity sector alone.
 
     Parameters
     ----------
-    H : FermionicHamiltonian, RingHamiltonian, list or callable
+    H : FermionicHamiltonian, PeriodicSpinChain, list or callable
         The Hamiltonian, in one of these forms, where each `FermionicHamiltonian` can be a
-        `RingHamiltonian`:
+        `PeriodicSpinChain`:
 
         - a `FermionicHamiltonian`, constant in time;
         - a list of terms, each of them a constant `FermionicHamiltonian` or a pair `[H1, f1]`,
@@ -188,7 +188,7 @@ def sesolve(
         Times of the results, finite and strictly increasing.
     e_ops : FermionicHamiltonian, callable, or list or dict of them, optional
         Quantities to compute at each time. A `FermionicHamiltonian` is any quadratic observable,
-        computed with `expect`, and it can be a `RingHamiltonian`. A function `f(t, state)` can return
+        computed with `expect`, and it can be a `PeriodicSpinChain`. A function `f(t, state)` can return
         a number or an array.
         A `FermionicHamiltonian` has no constant term, and it gives an occupation n_i only up to
         1/2: see the last example.
@@ -282,16 +282,17 @@ def mesolve(
     rates.
 
     Periodic boundaries: a jump changes the parity, and with it the Hamiltonian of a periodic spin
-    chain. Here H stays the same: the result is that of a ring of fermions with a fixed boundary
-    condition, periodic or antiperiodic, and not that of the ring of spins, whose state does not
-    stay Gaussian. For this reason a `RingHamiltonian` raises an error. For spin chains use open
-    boundaries, and only for a ring of fermions `ring.even` (antiperiodic) or `ring.odd` (periodic).
-    Without jump operators `sesolve` accepts a ring, and with dephasing only `mcsolve` does.
+    chain. Here H stays the same: the result is that of a chain of fermions with a fixed boundary
+    condition, periodic or antiperiodic, and not that of the spins, whose state does not stay
+    Gaussian. For this reason a `PeriodicSpinChain` raises an error. For spin chains use open
+    boundaries, and only for fermions `H.even` (antiperiodic) or `H.odd` (periodic). Without jump
+    operators `sesolve` accepts a periodic spin chain, and with dephasing only `mcsolve` does.
 
     Parameters
     ----------
     H : FermionicHamiltonian, list or callable
-        The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts, without rings.
+        The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts, but not a
+        `PeriodicSpinChain`.
     state0 : GaussianState
         State at the time `tlist[0]`, pure or mixed.
     tlist : array_like
@@ -335,9 +336,9 @@ def mesolve(
 
 def mcsolve(
     H: FermionicHamiltonian
-    | RingHamiltonian
+    | PeriodicSpinChain
     | list
-    | Callable[..., FermionicHamiltonian | RingHamiltonian],
+    | Callable[..., FermionicHamiltonian | PeriodicSpinChain],
     state0: GaussianState,
     tlist: Any,
     c_ops: Any = (),
@@ -372,14 +373,14 @@ def mcsolve(
     matrices of all the steps are kept in memory. Between two jumps a step is not longer than 2 / g,
     where g is the largest total rate on one site: strong rates and long times need many steps.
 
-    Periodic boundaries: the dephasing keeps the parity, and with it alone H can be a ring, as in
-    `sesolve`. The other jumps change the parity, and a `RingHamiltonian` raises an error.
-    `spin_decay` needs an open chain. For loss and gain in a ring of fermions give `ring.even` or
-    `ring.odd`, as in `mesolve`.
+    Periodic boundaries: the dephasing keeps the parity, and with it alone H can have them, as in
+    `sesolve`. The other jumps change the parity, and a `PeriodicSpinChain` raises an error.
+    `spin_decay` needs an open chain. For loss and gain in a closed chain of fermions give `H.even`
+    or `H.odd`, as in `mesolve`.
 
     Parameters
     ----------
-    H : FermionicHamiltonian, RingHamiltonian, list or callable
+    H : FermionicHamiltonian, PeriodicSpinChain, list or callable
         The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts.
     state0 : GaussianState
         State at the time `tlist[0]`, pure or mixed. If it is pure, every trajectory is pure.
@@ -447,7 +448,7 @@ def mcsolve(
     """
     c_ops = _list_of_operators(c_ops)
     keeps_parity = _only_dephasing(c_ops)
-    sector = _sector_finder(state0) if keeps_parity else _ring_refusal("mcsolve", c_ops)
+    sector = _sector_finder(state0) if keeps_parity else _periodic_refusal("mcsolve", c_ops)
     times, observables, settings = _trajectory_arguments(
         state0, tlist, e_ops, ntraj, options, _MC_OPTIONS, sector
     )
@@ -489,9 +490,9 @@ def mcsolve(
 
 def ssesolve(
     H: FermionicHamiltonian
-    | RingHamiltonian
+    | PeriodicSpinChain
     | list
-    | Callable[..., FermionicHamiltonian | RingHamiltonian],
+    | Callable[..., FermionicHamiltonian | PeriodicSpinChain],
     state0: GaussianState,
     tlist: Any,
     sc_ops: Any = (),
@@ -537,11 +538,11 @@ def ssesolve(
     divided by dt: with couplings of order one, L = 100 and the time 10, about 200 steps and 64 MB.
     A larger `max_step` gives fewer steps, and a larger error.
 
-    The operators keep the parity, and H can be a ring, as in `sesolve`.
+    The operators keep the parity, and H can be a `PeriodicSpinChain`, as in `sesolve`.
 
     Parameters
     ----------
-    H : FermionicHamiltonian, RingHamiltonian, list or callable
+    H : FermionicHamiltonian, PeriodicSpinChain, list or callable
         The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts.
     state0 : GaussianState
         State at the time `tlist[0]`, pure or mixed. If it is pure, every trajectory is pure.
@@ -670,8 +671,8 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
     mode cannot be told from one that is not damped, and there is an error as above. The cost is
     O(L^3).
 
-    With periodic boundaries the result is that of a ring of fermions, not of spins, as in
-    `mesolve`: give `ring.even` or `ring.odd`, since a `RingHamiltonian` raises an error.
+    With periodic boundaries the result is that of a chain of fermions, not of spins, as in
+    `mesolve`: give `H.even` or `H.odd`, since a `PeriodicSpinChain` raises an error.
 
     Parameters
     ----------
@@ -715,8 +716,8 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
     0.4000 0.4000
     """
     c_ops = _list_of_operators(c_ops)
-    if isinstance(H, RingHamiltonian):
-        _ring_refusal("steadystate", c_ops)(H)
+    if isinstance(H, PeriodicSpinChain):
+        _periodic_refusal("steadystate", c_ops)(H)
     _check_type("H", H, FermionicHamiltonian)
     L = H.L
     jumps = _jump_matrix(c_ops, L)
@@ -846,9 +847,10 @@ def spin_decay(site: int, rate: float) -> _SpinDecay:
 
     With periodic boundaries a decay changes the parity and with it the Hamiltonian, so that a
     Hamiltonian that couples the two end sites is refused. This includes an open chain with a
-    long-range coupling between its ends: there `fermion_loss` can be used on the end sites, where it
-    is the same process. A ring of two sites cannot be told from an open chain and is accepted, but
-    the result is that of a ring of fermions and not of spins: build the chain with `pbc=False`.
+    long-range coupling between its ends: there `fermion_loss` can be used on the end sites, where
+    it is the same process. A parity sector of a periodic chain of two sites cannot be told from an
+    open chain and is accepted, but the result is that of the fermions and not of the spins: build
+    the chain with `pbc=False`.
 
     Parameters
     ----------
@@ -925,7 +927,7 @@ def _solve(
     """The evolution with sesolve, and with mesolve if some jump operator is not zero."""
     _check_type("state0", state0, GaussianState)
     c_ops = _list_of_operators(c_ops)
-    sector = _ring_refusal(name, c_ops) if name == "mesolve" else _sector_finder(state0)
+    sector = _periodic_refusal(name, c_ops) if name == "mesolve" else _sector_finder(state0)
     times = _check_times(tlist)
     observables = _observables(e_ops, state0, sector)
     settings = _check_options(options)
@@ -1117,35 +1119,35 @@ def _check_times(tlist: Any) -> np.ndarray:
     return times
 
 
-# The function that gives the Hamiltonian to use in the place of a ring
-_Sector = Callable[[RingHamiltonian], FermionicHamiltonian]
+# The function that gives the Hamiltonian to use in the place of a periodic spin chain
+_Sector = Callable[[PeriodicSpinChain], FermionicHamiltonian]
 
 
 def _sector_finder(state0: GaussianState) -> _Sector:
-    """The function that gives the Hamiltonian of a ring in the parity sector of the state."""
-    parity = functools.cache(lambda: _definite_parity(state0))  # only once, and only for a ring
-    return lambda ring: ring._sector(parity())
+    """The function that gives the Hamiltonian of a periodic chain in the parity sector of the state."""
+    parity = functools.cache(lambda: _definite_parity(state0))  # only once, and only if needed
+    return lambda H: H._sector(parity())
 
 
 def _only_dephasing(c_ops: list) -> bool:
     return all(isinstance(item, _Dephasing) for item in c_ops)
 
 
-def _ring_refusal(solver: str, c_ops: list) -> _Sector:
-    """The function that raises the error of a solver that cannot use a ring with these operators."""
+def _periodic_refusal(solver: str, c_ops: list) -> _Sector:
+    """The function that raises the error of a solver that needs an open chain with these operators."""
     if not c_ops:
         reason = "without jump operators the evolution is that of sesolve, which accepts it"
     elif _only_dephasing(c_ops):
         reason = "with dephasing only use mcsolve, which accepts it"
     else:
         reason = (
-            "every loss, gain or decay changes the parity, and with it the Hamiltonian of a ring of "
-            "spins. Use an open chain. Only for a ring of physical fermions, whose boundary condition "
-            "does not change, give ring.even or ring.odd: for spins the result would be wrong"
+            "every loss, gain or decay changes the parity, and with it the Hamiltonian. Use an open "
+            "chain. Only for a closed chain of physical fermions, whose boundary condition does not "
+            "change, give H.even or H.odd: for spins the result would be wrong"
         )
 
-    def refuse(ring: RingHamiltonian) -> FermionicHamiltonian:
-        raise ValueError(f"{solver} does not accept a ring here: {reason}")
+    def refuse(H: PeriodicSpinChain) -> FermionicHamiltonian:
+        raise ValueError(f"{solver} does not accept a periodic spin chain here: {reason}")
 
     return refuse
 
@@ -1160,9 +1162,9 @@ def _observables(e_ops: Any, state0: GaussianState, sector: _Sector) -> dict[Any
         e_ops = {0: e_ops}
     observables: dict[Any, Callable] = {}
     for key, item in e_ops.items():
-        if isinstance(item, FermionicHamiltonian | RingHamiltonian):
+        if isinstance(item, FermionicHamiltonian | PeriodicSpinChain):
             _check_same_size(state0, item, "state0 and the items of e_ops")
-            item = sector(item) if isinstance(item, RingHamiltonian) else item
+            item = sector(item) if isinstance(item, PeriodicSpinChain) else item
             observables[key] = functools.partial(lambda oper, t, state: expect(oper, state), item)
         elif callable(item):
             observables[key] = item
@@ -1331,21 +1333,22 @@ def _prepare_hamiltonian(
     """
     A Hamiltonian if H does not depend on time, and otherwise the function N(t).
 
-    `sector` gives the Hamiltonian of each ring. H cannot hold rings and other Hamiltonians.
+    `sector` gives the Hamiltonian of each periodic spin chain, which H cannot hold together with
+    Hamiltonians of other kinds.
     """
-    ring_or_not = set()
+    periodic = set()
 
     def quadratic(term: Any) -> Any:
-        """The term, or its Hamiltonian in the sector if it is a ring."""
-        if isinstance(term, FermionicHamiltonian | RingHamiltonian):
-            ring_or_not.add(isinstance(term, RingHamiltonian))
-            if len(ring_or_not) > 1:
+        """The term, or its Hamiltonian in the sector if it is a periodic spin chain."""
+        if isinstance(term, FermionicHamiltonian | PeriodicSpinChain):
+            periodic.add(isinstance(term, PeriodicSpinChain))
+            if len(periodic) > 1:
                 raise ValueError(
-                    "H holds rings together with open chains or single sectors (ring.even, ring.odd): "
+                    "H holds periodic spin chains together with open chains or single sectors (H.even, H.odd): "
                     "build all the terms with pbc=True and without parity, also the field, or give "
                     "the same sector of all of them"
                 )
-        if isinstance(term, RingHamiltonian):
+        if isinstance(term, PeriodicSpinChain):
             _check_same_size(state0, term, "state0 and all the terms of H")
             return sector(term)
         return term
@@ -1378,8 +1381,8 @@ def _prepare_hamiltonian(
         and [isinstance(term, FermionicHamiltonian) for term in H] == [True] * 2
     ):
         raise TypeError(
-            "H is a tuple of two Hamiltonians: for those of the two parities of a ring give "
-            "RingHamiltonian(even, odd), and for their sum the list [H0, H1]"
+            "H is a tuple of two Hamiltonians: for those of the two parities of a chain give "
+            "PeriodicSpinChain(even, odd), and for their sum the list [H0, H1]"
         )
 
     constant = np.zeros((2 * state0.L, 2 * state0.L))

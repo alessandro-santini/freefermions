@@ -90,13 +90,13 @@ $$
 \sigma^x_{L-1} \sigma^x_0 = -P \, (c^\dagger_{L-1} - c_{L-1})(c^\dagger_0 + c_0).
 $$
 
-Hence the fermions are antiperiodic in the even sector, $P = 1$, and periodic in the odd sector, $P = -1$. With `pbc=True` the models return a `RingHamiltonian`, which holds the quadratic Hamiltonians of both sectors, and the argument `parity` selects one of them: `parity=0` is even and `parity=1` is odd.
+Hence the fermions are antiperiodic in the even sector, $P = 1$, and periodic in the odd sector, $P = -1$. With `pbc=True` the models return a `PeriodicSpinChain`, which holds the quadratic Hamiltonians of both sectors, and the argument `parity` selects one of them: `parity=0` is even and `parity=1` is odd.
 
 In the long-range Kitaev chain every coupling whose shorter path crosses the boundary takes the same factor: for $i < j$ the library uses $-P \, (c^\dagger_j - c_j)(c^\dagger_i + c_i)$. For even $L$ the coupling at distance $L/2$ is divided equally between the two paths.
 
 !!! warning "Parity sector"
 
-    The Hamiltonian built with a given `parity` coincides with the spin Hamiltonian only on the states of that parity. When its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the quasiparticle of lowest energy. `GaussianState.ground` and `sector_energies` of a `RingHamiltonian` take this into account. If you use the Hamiltonian of one sector alone, pass `parity` also to `GaussianState.ground` to obtain that state: without it the result is the vacuum, as for `ground_state_energy`.
+    The Hamiltonian built with a given `parity` coincides with the spin Hamiltonian only on the states of that parity. When its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the quasiparticle of lowest energy. `GaussianState.ground` and `sector_energies` of a `PeriodicSpinChain` take this into account. If you use the Hamiltonian of one sector alone, pass `parity` also to `GaussianState.ground` to obtain that state: without it the result is the vacuum, as for `ground_state_energy`.
 
 ### Boundary bond
 
