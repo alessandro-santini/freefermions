@@ -1,6 +1,8 @@
 """Floquet: one period of a drive against exact many-body propagators, and many periods."""
 
+import copy
 import itertools
+import pickle
 
 import exact
 import numpy as np
@@ -9,7 +11,7 @@ import qutip as qt
 from test_sesolve import ARGS
 from test_states import close, exact_hamiltonian, random_hamiltonian
 
-from freefermions import FermionicHamiltonian, Floquet, GaussianState, XYChain
+from freefermions import FermionicHamiltonian, Floquet, GaussianState, IsingChain, XYChain
 from freefermions.dynamics import sesolve
 from freefermions.floquet import _majorana_modes
 
@@ -300,6 +302,15 @@ def test_wrong_modes(filled, error, message):
     with pytest.raises(error, match=message):
         Floquet(H2, 1.0).eigenstate(filled)
     assert not hasattr(Floquet, "mode_state")  # its old name
+
+
+def test_the_period_cannot_be_changed():
+    floquet = Floquet(IsingChain(4, 1.0, 0.5), 1.0)
+    for same in (floquet, copy.copy(floquet), pickle.loads(pickle.dumps(floquet))):
+        for name in ("L", "T", "t0"):
+            with pytest.raises(AttributeError, match=f"^{name} cannot be changed"):
+                setattr(same, name, 2)
+        assert (same.L, same.T, same.t0) == (4, 1.0, 0.0)
 
 
 def test_wrong_states_and_numbers_of_periods():

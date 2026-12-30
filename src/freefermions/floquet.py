@@ -90,7 +90,7 @@ class Floquet:
     L : int
         Number of sites.
     T, t0 : float
-        Period, and beginning of the period.
+        Period, and beginning of the period. They cannot be changed: build a new `Floquet`.
     propagator : np.ndarray
         The matrix Q, 2L x 2L, in the order (a_0, b_0, a_1, b_1, ...) of
         `GaussianState.covariance`.
@@ -193,6 +193,12 @@ class Floquet:
         self._period = functools.cache(period)  # with two, when a state of that parity needs it
         if not two_sectors:
             self._period(*self._parities)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        # the propagator would still be that of the old period
+        if name in ("L", "T", "t0") and name in self.__dict__:
+            raise AttributeError(f"{name} cannot be changed: build a new Floquet")
+        super().__setattr__(name, value)
 
     def __getstate__(self) -> dict[str, Any]:  # H can hold functions that cannot be pickled
         periods = {parity: self._period(parity) for parity in self._parities}
