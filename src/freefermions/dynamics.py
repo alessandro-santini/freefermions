@@ -537,8 +537,8 @@ def ssesolve(
           the same site are added.
         - `store_measurement`: whether to store the records dY in `measurement`, False by default.
         - `keep_runs_results`, `store_states`, `progress_bar`: as in `mcsolve`.
-        - `atol`: bound on the sum of the estimated errors of the propagators of H, used only if H
-          depends on time. It does not concern the error of order dt^2.
+        - `atol`: bound on the sum of the estimated errors of the propagators of H, 1e-6 by default.
+          It is used only if H depends on time, and does not concern the error of order dt^2.
     seeds : int, np.random.SeedSequence or list of them, optional
         Seeds of the trajectories, as in `mcsolve`.
 
