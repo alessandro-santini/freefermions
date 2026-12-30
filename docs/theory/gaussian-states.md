@@ -35,7 +35,7 @@ whose four blocks are $\langle c_i c^\dagger_j \rangle = \delta_{ij} - G_{ij}$, 
 Let the state be the vacuum of the quasiparticles $\eta_k$ defined by $U$ and $V$, a pure state.
 
 <details markdown="1">
-<summary>Derivation of G and F</summary>
+<summary markdown="span">Derivation of $G$ and $F$</summary>
 
 From $\eta_k |0\rangle = 0$ and the anticommutation relations, the only non-vanishing correlations of two quasiparticle operators are $\langle \eta_k \eta^\dagger_q \rangle = \delta_{kq}$: the matrix of the correlations of $R^\dagger \Psi$ is the identity in its first block and vanishes elsewhere. Since $\Psi = R \, (R^\dagger \Psi)$, we obtain
 
@@ -119,9 +119,6 @@ $$
 d_q = \frac{1}{\sqrt{2}} \sum_m w_{q,m} \, \gamma_m .
 $$
 
-<details markdown="1">
-<summary>Proof that the modes are fermions, and derivation of the exponent</summary>
-
 From $\{\gamma_m, \gamma_n\} = 2 \delta_{mn}$,
 
 $$
@@ -143,8 +140,6 @@ $$
 = \frac{1}{2} \sum_q z_q \left( d^\dagger_q d_q - d_q d^\dagger_q \right)
 = \sum_q z_q \left( d^\dagger_q d_q - \tfrac{1}{2} \right).
 $$
-
-</details>
 
 The state is therefore a product over the modes, and the trace of each factor gives
 
@@ -186,12 +181,7 @@ The thermal state $e^{-\beta H} / \mathrm{Tr} \, e^{-\beta H}$ of a quadratic Ha
 
 ## Covariance matrices of states
 
-The matrix $M$ of any state is real and antisymmetric. As for $W$ above, the eigenvalues of $\Gamma = iM$ are $\pm\lambda_q$ with $\lambda_q \ge 0$ and $q = 1, \dots, L$. They are up to a sign the singular values of $M$, each of which appears twice. We choose the eigenvectors $w_q$ with the eigenvalues $-\lambda_q$ and define the modes $d_q$ as we did for $W$.
-
-<details markdown="1">
-<summary>Proof that these are the matrices with singular values up to 1</summary>
-
-In any state
+The matrix $M$ of any state is real and antisymmetric. As for $W$ above, the eigenvalues of $\Gamma = iM$ are $\pm\lambda_q$ with $\lambda_q \ge 0$ and $q = 1, \dots, L$. They are up to a sign the singular values of $M$, each of which appears twice. We choose the eigenvectors $w_q$ with the eigenvalues $-\lambda_q$ and define the modes $d_q$ as we did for $W$. In any state
 
 $$
 \langle d^\dagger_q d_q \rangle
@@ -200,7 +190,12 @@ $$
 = \frac{1 - \lambda_q}{2} \ge 0 ,
 $$
 
-hence $\lambda_q \le 1$. Conversely, let $M$ be a real antisymmetric matrix with $\lambda_q \le 1$. The matrix $W$ with the eigenvectors $w_q$ and $w^*_q$ and the eigenvalues $-z_q$ and $z_q$, where $\tanh(z_q/2) = \lambda_q$, defines a Gaussian state with the covariance matrix $M$, or a limit of Gaussian states if some $\lambda_q = 1$. By Wick's theorem, derived in the page on the [correlations](correlations.md#wicks-theorem), $M$ determines all the averages: the state is unique.
+hence $\lambda_q \le 1$.
+
+<details markdown="1">
+<summary markdown="span">Proof that every such matrix $M$ is that of one Gaussian state</summary>
+
+Conversely, let $M$ be a real antisymmetric matrix with $\lambda_q \le 1$. The matrix $W$ with the eigenvectors $w_q$ and $w^*_q$ and the eigenvalues $-z_q$ and $z_q$, where $\tanh(z_q/2) = \lambda_q$, defines a Gaussian state with the covariance matrix $M$, or a limit of Gaussian states if some $\lambda_q = 1$. By Wick's theorem, derived in the page on the [correlations](correlations.md#wicks-theorem), $M$ determines all the averages: the state is unique.
 
 </details>
 
@@ -488,7 +483,7 @@ $$
 where $\lambda$ is the diagonal matrix of the singular values $\lambda_q$, with $q = 0, \dots, L-1$.
 
 <details markdown="1">
-<summary>Derivation of the matrix N</summary>
+<summary markdown="span">Derivation of the formula of $N$ below</summary>
 
 The Pfaffian of $K$ has one pairing, that of each $q$ with $L + q$. To bring the index $L + q$ next to $q$, starting from $q = 0$, we exchange it with the $L - 1 - q$ indices of the first half larger than $q$. These are $L(L-1)/2$ exchanges in all, and
 
@@ -554,7 +549,7 @@ T_1 + T_3 + \dots \simeq \sum_j \frac{T(\theta_j) - T(-\theta_j)}{2 \theta_j} \p
 $$
 
 <details markdown="1">
-<summary>Error of the extrapolation</summary>
+<summary markdown="span">The error of the extrapolation is at most $1.3 \cdot 10^{-15} \, g$</summary>
 
 The terms up to $T_7$ are exact. A term $\theta^8$ is replaced by a polynomial of degree 3 that is equal to it at the four points: the difference is a polynomial of degree 4 in $\theta^2$ with leading coefficient 1 that vanishes at the four points, $\prod_j (\theta^2 - \theta_j^2)$, which at $\theta = 1$ is at most $\prod_j \theta_j^2$ for $\theta_j > 1$. The product of the four $\sin^2$ is $2^{-7}$, so that the term $T_9$ gives an error of at most
 

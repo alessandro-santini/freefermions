@@ -84,7 +84,7 @@ $$
 We expand to first order in $dt$ the state after a time $dt$ without jumps.
 
 <details markdown="1">
-<summary>Derivation of the equation of M</summary>
+<summary markdown="span">Derivation of the equation of $M$ below</summary>
 
 The average of an operator $O$ obeys
 
@@ -142,9 +142,6 @@ $$
 M(t) = \mathcal{Y}_2(t) \; \mathcal{Y}_1(t)^{-1} .
 $$
 
-<details markdown="1">
-<summary>Proof of the solution</summary>
-
 At $t = 0$ we have $\mathcal{Y}_1 = 1$ and $\mathcal{Y}_2 = M$. The matrix $\mathcal{Y}_1 + i \mathcal{Y}_2$ obeys the same linear equation as $\mathcal{E}$, whose real and imaginary parts are
 
 $$
@@ -152,6 +149,9 @@ $$
 \qquad
 \frac{d\mathcal{Y}_2}{dt} = N \, \mathcal{Y}_2 - 2 \, \mathrm{Im} \, \mathcal{J} \; \mathcal{Y}_1 .
 $$
+
+<details markdown="1">
+<summary markdown="span">Proof that $\mathcal{Y}_2 \, \mathcal{Y}_1^{-1}$ obeys the equation of $M(t)$</summary>
 
 The derivative of the inverse is $d(\mathcal{Y}_1^{-1})/dt = - \mathcal{Y}_1^{-1} (d\mathcal{Y}_1/dt) \, \mathcal{Y}_1^{-1}$, hence
 

@@ -42,6 +42,9 @@ uv add git+https://github.com/alessandro-santini/freefermions
 pip install git+https://github.com/alessandro-santini/freefermions
 ```
 
+If you have the release of PyPI, run the `pip` command, and then again with
+`--force-reinstall --no-deps`: the version number is the same.
+
 ## Quick start
 
 ```python

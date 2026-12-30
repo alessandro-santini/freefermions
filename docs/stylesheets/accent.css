@@ -24,8 +24,8 @@
   color: var(--link-hover-color);
 }
 
-/* the proofs in closed blocks, as large as the rest of the text */
-.md-typeset details {
+/* the proofs in closed blocks, as large as the rest of the text; the notes of the API have a class */
+.md-typeset details:not([class]) {
   font-size: inherit;
 }
 
@@ -40,14 +40,14 @@
   --proof-background: #5B63A640;
 }
 
-.md-typeset details:not(.mkdocstrings-source) {
+.md-typeset details:not([class]) {
   background-color: var(--proof-background);
 }
 
-.md-typeset details:not(.mkdocstrings-source) > summary {
+.md-typeset details:not([class]) > summary {
   color: var(--proof-color);
 }
 
-.md-typeset details:not(.mkdocstrings-source) > summary::before {
+.md-typeset details:not([class]) > summary::before {
   background-color: var(--proof-color);
 }

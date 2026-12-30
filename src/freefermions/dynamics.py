@@ -506,9 +506,10 @@ def ssesolve(
     and so is the result for H = 0. The only error is that of the division between H and the
     measurements, and on the averages it is of order dt^2. It is not controlled: compare two values
     of `max_step`. With the default it is below 0.002 on the elements of the average M, also at
-    long times, well below the statistical error of 500 trajectories. If H depends on time this
-    needs a drive that is slow in a step: for a period T_d shorter than 6 dt set `max_step` to
-    T_d / 6. As in `sesolve`, a short pulse that is not in `tlist` can be missed.
+    long times, well below the statistical error of 500 trajectories. A drive must be slow in a
+    step: with six steps or more in a period the error is below 0.003, and with one or two it grows
+    with time. For a period T_d shorter than 6 dt set `max_step` to T_d / 6. As in `sesolve`, a short
+    pulse that is not in `tlist` can be missed.
 
     The cost of a step is O(L^2) for each site measured, and O(L^3) for H. If H depends on time, the
     matrices of all the steps are kept in memory, 32 L^2 bytes for each. The steps are the total time

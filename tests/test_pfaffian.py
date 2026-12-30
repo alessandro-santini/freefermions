@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
 
+from freefermions import GaussianState
 from freefermions._kernels import _pfaffian_numpy
-from freefermions.correlators import pfaffian
+from freefermions.correlators import pfaffian, xx
 
 
 def random_antisymmetric(n, complex_valued, seed=0):
@@ -51,3 +52,33 @@ def test_compiled_and_numpy_kernels_agree(n):
     # Without numba both names run the same numpy kernel and this is trivial.
     A = random_antisymmetric(n, complex_valued=True)
     assert np.isclose(pfaffian(A), _pfaffian_numpy(A.astype(complex)), rtol=1e-10)
+
+
+def test_type_of_the_input():
+    A = np.array([[0, 2], [-2, 0]])
+    for dtype in (int, np.float32, complex, object):
+        assert pfaffian(A.astype(dtype)) == 2
+    assert pfaffian((1j * A).astype(object)) == 2j
+
+
+# ---------- XX matrix: one elimination for all the pairs of a site ----------
+def assert_the_matrix_agrees_with_the_pairs(state):
+    pairs = [[1.0 if i == j else xx(state, i, j) for j in range(state.L)] for i in range(state.L)]
+    assert np.allclose(xx(state), pairs, rtol=0, atol=1e-14)
+
+
+def test_xx_matrix_where_the_pivots_are_too_small():
+    # Each operator is correlated with one of a distant site, and little with the others: the
+    # elimination stops, and the Pfaffians that are left are computed one by one
+    M = np.zeros((10, 10))
+    for p, q in ((1, 6), (2, 7), (3, 4), (5, 8), (0, 9)):
+        M[p, q], M[q, p] = 1.0, -1.0
+    X = 0.01 * random_antisymmetric(10, complex_valued=False)
+    O = np.linalg.solve(np.eye(10) - X, np.eye(10) + X)  # orthogonal
+    assert_the_matrix_agrees_with_the_pairs(GaussianState.from_covariance(O @ M @ O.T))
+
+
+def test_xx_matrix_with_an_element_that_almost_underflows():
+    M = np.zeros((8, 8))
+    M[1, 5], M[5, 1] = 5e-324, -5e-324
+    assert_the_matrix_agrees_with_the_pairs(GaussianState.from_covariance(M))

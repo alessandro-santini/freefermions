@@ -192,7 +192,7 @@ def _xx_matrix(M, order):
                 j = L
                 break
             pivot = k + row[:4].argmax()
-            if row[pivot - k] < 0.1 * row.max():
+            if row[pivot - k] <= 0.1 * row.max():  # also where the product underflows to zero
                 break
             if pivot != k + 1:
                 _exchange(A, k + 1, pivot)
@@ -367,5 +367,5 @@ def pfaffian(A: np.ndarray) -> complex:
     a factor A[k, k+1]; each row/column swap flips the sign. A real matrix
     is kept real, which is about three times faster.
     """
-    dtype = complex if np.iscomplexobj(A) else float
+    dtype = float if np.asarray(A).dtype.kind in "biuf" else complex
     return _pfaffian_inplace(np.array(A, dtype=dtype))  # copy
