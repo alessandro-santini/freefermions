@@ -1,5 +1,5 @@
 # Bump the revisions with `uv run pre-commit autoupdate`.
-exclude: ^docs/images/
+exclude: ^docs/(images|vendor)/
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.8

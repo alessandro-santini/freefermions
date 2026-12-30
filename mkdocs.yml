@@ -73,6 +73,7 @@ theme:
   custom_dir: overrides
   logo: images/icon.svg
   favicon: images/icon.svg
+  font: false  # not from Google: see stylesheets/fonts.css
   features:
     - content.code.copy
   palette:
@@ -90,11 +91,12 @@ theme:
         name: Switch to light mode
 
 extra_css:
+  - stylesheets/fonts.css
   - stylesheets/accent.css
 
 extra_javascript:
   - javascripts/mathjax.js
-  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+  - vendor/mathjax/tex-mml-chtml.js
 
 markdown_extensions:
   - admonition

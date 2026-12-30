@@ -1,4 +1,7 @@
 window.MathJax = {
+  startup: {
+    typeset: false  // document$ does it below, and twice would give each formula two copies
+  },
   tex: {
     inlineMath: [["\\(", "\\)"]],
     displayMath: [["\\[", "\\]"]],
