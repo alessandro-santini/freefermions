@@ -1604,8 +1604,8 @@ def _monitoring_steps(
         fastest = max(float(np.linalg.norm(N, 2)) for N in samples)
         max_step = 0.2 / max(fastest, largest_rate, 1e-300)
     # a ratio that is an integer up to the rounding errors does not need one more step
-    numbers = [max(1, math.ceil(dt / max_step * (1 - 1e-12))) for dt in np.diff(times)]
-    lengths = [dt / n for dt, n in zip(np.diff(times).tolist(), numbers, strict=True)]
+    counts = [max(1, math.ceil(dt / max_step * (1 - 1e-12))) for dt in np.diff(times)]
+    lengths = [dt / n for dt, n in zip(np.diff(times).tolist(), counts, strict=True)]
     if isinstance(generator, np.ndarray):
         N = generator
 
@@ -1615,20 +1615,20 @@ def _monitoring_steps(
             return half, half @ half
 
         steps = []
-        for dt, n in zip(lengths, numbers, strict=True):
+        for dt, n in zip(lengths, counts, strict=True):
             half, whole = propagators(dt)
             steps.append((dt, [half] + [whole] * (n - 1) + [half]))
         return steps
 
     nodes = [times[:1]]
-    for t, end, dt, n in zip(times[:-1], times[1:], lengths, numbers, strict=True):
+    for t, end, dt, n in zip(times[:-1], times[1:], lengths, counts, strict=True):
         nodes += [t + (np.arange(n) + 0.5) * dt, [end]]
     nodes = np.concatenate(nodes)
     pieces: list[Any] = [None] * (len(nodes) - 1)
     for _, t, Q in _steps(generator, nodes, atol):
         k = int(np.searchsorted(nodes, t)) - 1
         pieces[k] = Q if pieces[k] is None else Q @ pieces[k]
-    ends = np.cumsum([0] + [n + 1 for n in numbers]).tolist()
+    ends = np.cumsum([0] + [n + 1 for n in counts]).tolist()
     return [
         (dt, pieces[first:last])
         for dt, (first, last) in zip(lengths, itertools.pairwise(ends), strict=True)
