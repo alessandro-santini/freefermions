@@ -149,3 +149,52 @@ e^{-i \frac{\pi}{4} \sum_k \sigma^z_k} \, \sigma^x_j \, e^{i \frac{\pi}{4} \sum_
 $$
 
 and in the same way $c_j$ by $-i c_j$. Hence $\rho'$ is Gaussian, with the same $G$ and with $-F$ in place of $F$: in the covariance matrix the operators $(a_j, b_j)$ are replaced by $(b_j, -a_j)$. The rotation commutes with $P$, so that in a [sum of Gaussian operators](gaussian-states.md#sums-of-gaussian-operators) it acts in this way on each term.
+
+### Magnetization along x and y
+
+An ordered chain that points in one direction is not in a Gaussian state, where the averages of $\sigma^x_j$ and $\sigma^y_j$ vanish. For an open chain with the Hamiltonian $H_0$, we choose the direction with a field on the last site: we want the averages in the ground state $|\psi\rangle$ of
+
+$$
+H_0 - h_x \sigma^x_{L-1} - h_y \sigma^y_{L-1} ,
+$$
+
+which is not quadratic in the fermions, since the field contains the string $K_{L-1}$. With one more spin at the end, the site $L$, the Hamiltonian
+
+$$
+H' = H_0 - h_x \sigma^x_{L-1} \sigma^x_L - h_y \sigma^y_{L-1} \sigma^x_L
+$$
+
+is quadratic, and in its ground state with $P = 1$, where $P$ is the parity of the $L + 1$ sites,
+
+$$
+\langle \psi | \sigma^x_j | \psi \rangle = \langle \sigma^x_j \sigma^x_L \rangle ,
+\qquad
+\langle \psi | \sigma^y_j | \psi \rangle = \langle \sigma^y_j \sigma^x_L \rangle .
+$$
+
+The first one is a Pfaffian as above, and so is the second after the rotation of the spins $j < L$. The same holds after an evolution with any quadratic Hamiltonian of the first $L$ sites.
+
+<details markdown="1">
+<summary>Derivation</summary>
+
+For two neighbors $\sigma^x_{L-1} \sigma^x_L = (c^\dagger_{L-1} - c_{L-1})(c^\dagger_L + c_L)$, and $c_{L-1} \to -i c_{L-1}$ gives $\sigma^y_{L-1} \sigma^x_L = i (c^\dagger_{L-1} + c_{L-1})(c^\dagger_L + c_L)$. The new terms of $H'$ are
+
+$$
+-(h_x + i h_y) \, c^\dagger_{L-1} (c_L + c^\dagger_L) + \text{h.c.} ,
+$$
+
+that is $A_{L-1,L} = B_{L-1,L} = -(h_x + i h_y)/2$, with $A_{L,L-1} = A^*_{L-1,L}$ and $B_{L,L-1} = -B_{L-1,L}$.
+
+The operator $\sigma^x_L$ commutes with $H'$. Where it is $\pm 1$, $H'$ is $H_0 \mp (h_x \sigma^x_{L-1} + h_y \sigma^y_{L-1})$. The parity $\prod_{k < L} \sigma^z_k$ of the first $L$ sites commutes with $H_0$ and changes the sign of the field, hence the two operators have the same energies, and $H'$ has the two lowest states $|\psi\rangle |{+}\rangle$ and $\prod_{k < L} \sigma^z_k |\psi\rangle |{-}\rangle$, with $\sigma^x_L |{\pm}\rangle = \pm |{\pm}\rangle$. $P$ exchanges them, and if $|\psi\rangle$ is unique the only lowest state with $P = 1$ is
+
+$$
+\frac{1}{\sqrt{2}} \Big( |\psi\rangle |{+}\rangle + \prod_{k < L} \sigma^z_k |\psi\rangle |{-}\rangle \Big) .
+$$
+
+The operator $\sigma^x_j \sigma^x_L$ does not change the value of $\sigma^x_L$, so that it has no matrix elements between the two terms. In the second term $\sigma^x_j$ and $\sigma^y_j$, with $j < L$, have the opposite averages, and so does $\sigma^x_L$: the two terms give the same contribution to $\langle \sigma^x_j \sigma^x_L \rangle$, half of $\langle \psi | \sigma^x_j | \psi \rangle$. A quadratic Hamiltonian of the first $L$ sites commutes with $\sigma^x_L$ and with their parity: the state keeps this form, with $|\psi\rangle$ evolved in time.
+
+</details>
+
+If $|\psi\rangle$ is degenerate there is no unique answer, and if it is almost degenerate the rounding errors are large. This happens within the rounding errors if the field is very small, or if it acts along a direction where the chain is not ordered. In a finite chain, moreover, the ground state is magnetized only if the field is much larger than the distance of the two lowest levels of $H_0$, which decreases exponentially with $L$ in an ordered chain.
+
+Since $P = 1$, $\langle \sigma^x_j \sigma^x_L \rangle$ is also the average of $P \sigma^x_j \sigma^x_L$, the Pfaffian of $M$ [without the rows and the columns](gaussian-states.md#sums-of-gaussian-operators) of the operators in $\sigma^x_j \sigma^x_L$. The library uses the smaller of the two matrices, whose size is at most $L + 1$.
