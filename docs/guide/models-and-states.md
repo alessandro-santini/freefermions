@@ -101,7 +101,7 @@ hopping = -np.eye(L, k=1) - np.eye(L, k=-1)
 H = FermionicHamiltonian((hopping + np.diag(V)) / 2)
 ```
 
-The matrix holds half of each coefficient, because the library writes $c^\dagger_i c_j - c_j c^\dagger_i$. A second matrix, which is zero if you do not give it, holds the pairing terms $c^\dagger_i c^\dagger_j$.
+The matrix holds half of each coefficient, because the library writes $c^\dagger_i c_j - c_j c^\dagger_i$. A second matrix, which is zero if you do not give it, holds the pairing terms $c^\dagger_i c^\dagger_j$. [This study](../example/quasiperiodic_chain.md) shows the energies and the localization of fermions in such a potential.
 
 ## Start from a product state
 
