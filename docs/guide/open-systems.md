@@ -32,11 +32,9 @@ For the limit at long times use `steadystate`, with the operators that `mesolve`
 Fermions enter at the first site of an empty chain and leave at the last one.
 
 ```python
-import matplotlib.pyplot as plt
 import numpy as np
 from freefermions import GaussianState, XYChain
 from freefermions.dynamics import fermion_gain, fermion_loss, mesolve, steadystate
-from freefermions.visualization import COLORS
 
 
 def density(t, state):
@@ -52,6 +50,14 @@ c_ops = fermion_gain(ends[0]) + fermion_loss(ends[1])  # both with rate 1
 result = mesolve(H, empty, [0, 5, 40, 300], c_ops, e_ops=density)
 steady = steadystate(H, c_ops)
 -2 * steady.G[9, 10].imag  # 0.4000
+```
+
+<details class="plot-code" markdown="1">
+<summary>Code of the plot</summary>
+
+```python
+import matplotlib.pyplot as plt
+from freefermions.visualization import COLORS
 
 plt.plot(density(0, steady), color="black", label="steady state")
 for k, marker, color in ((1, "o", "olive"), (2, "s", "purple"), (3, "^", "teal")):
@@ -63,6 +69,8 @@ plt.ylabel("density")
 plt.legend(frameon=False)
 plt.show()
 ```
+
+</details>
 
 ![Density of a chain with gain at the first site and loss at the last one, at three times and in the steady state](../images/guide/open-systems-1-light.svg#only-light)
 ![Density of a chain with gain at the first site and loss at the last one, at three times and in the steady state](../images/guide/open-systems-1-dark.svg#only-dark)
@@ -108,7 +116,12 @@ window = 25  # steps of the solver
 dY, dt = homodyne.measurement[0][0], np.diff(homodyne.measurement_times)
 current = dY.reshape(-1, window).sum(axis=1) / (window * dt[0])
 t_current = homodyne.measurement_times[:-1].reshape(-1, window).mean(axis=1)
+```
 
+<details class="plot-code" markdown="1">
+<summary>Code of the plot</summary>
+
+```python
 scaled = current / (2 * np.sqrt(gamma))
 fig, (top, bottom) = plt.subplots(2, 1, sharex=True, figsize=(6.4, 5))
 top.plot(t_current, scaled, ".", color=COLORS["purple"], label="current")
@@ -124,6 +137,8 @@ for ax, result in ((top, homodyne), (bottom, clicks)):
 bottom.set_xlabel("time, $t$")
 plt.show()
 ```
+
+</details>
 
 ![One trajectory of the occupation of an observed site: with homodyne detection, with its current, and with a detector that clicks](../images/guide/open-systems-2-light.svg#only-light)
 ![One trajectory of the occupation of an observed site: with homodyne detection, with its current, and with a detector that clicks](../images/guide/open-systems-2-dark.svg#only-dark)

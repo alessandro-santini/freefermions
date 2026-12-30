@@ -64,12 +64,10 @@ The solver runs `ntraj` trajectories. In the result
 Fermions hop on a chain of 100 sites, and all the sites are monitored. At the beginning one site is empty and the next one is full.
 
 ```python
-import matplotlib.pyplot as plt
 import numpy as np
 from freefermions import GaussianState, XYChain
 from freefermions.correlators import magnetization_z
 from freefermions.dynamics import dephasing, mcsolve, sesolve, ssesolve
-from freefermions.visualization import COLORS
 
 L, gamma, dt = 100, 0.1, 0.1
 H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
@@ -94,6 +92,14 @@ for t in times[1:]:
     state = GaussianState.from_covariance(damping * state.covariance)
     state = state.evolve(H, dt / 2)
     exact.append(middle(t, state))
+```
+
+<details class="plot-code" markdown="1">
+<summary>Code of the plot</summary>
+
+```python
+import matplotlib.pyplot as plt
+from freefermions.visualization import COLORS
 
 mean, error = result.expect[0][::3], result.standard_error[0][::3]
 one = result.runs_expect[0][0]
@@ -106,6 +112,8 @@ plt.ylabel(r"$\langle \sigma^z_{50} \rangle$")
 plt.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
 plt.show()
 ```
+
+</details>
 
 ![Magnetization of one site of a monitored chain against time: one trajectory, the average of 60, and the exact average](../images/guide/ssesolve-1-light.svg#only-light)
 ![Magnetization of one site of a monitored chain against time: one trajectory, the average of 60, and the exact average](../images/guide/ssesolve-1-dark.svg#only-dark)
@@ -140,7 +148,12 @@ def average(solver, gamma):
 free = sesolve(H, neel, times, e_ops=half).expect[0]
 monitored = {gamma: average(ssesolve, gamma) for gamma in (0.5, 1.0, 2.0)}
 clicks = average(mcsolve, 0.5)
+```
 
+<details class="plot-code" markdown="1">
+<summary>Code of the plot</summary>
+
+```python
 plt.plot(times, free, color="black", label="no monitoring")
 colors, markers = ("olive", "purple", "teal"), "os^"
 for gamma, color, marker in zip(monitored, colors, markers, strict=True):
@@ -154,6 +167,8 @@ plt.ylim(0, 3)
 plt.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
 plt.show()
 ```
+
+</details>
 
 ![Entropy of half a monitored chain against time, for three rates and without monitoring](../images/guide/ssesolve-2-light.svg#only-light)
 ![Entropy of half a monitored chain against time, for three rates and without monitoring](../images/guide/ssesolve-2-dark.svg#only-dark)
