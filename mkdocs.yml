@@ -24,6 +24,7 @@ nav:
       - Critical exponents: example/critical_ground_state.md
       - Entropy after a quench: example/entropy_quench.md
       - Current in an open chain: example/open_chain_current.md
+      - Kicked chain and time crystal: example/kicked_ising.md
       - Correlations after a quench: example/quench_correlations.md
   - Validation: example/validation.md
   - Performance: performance.md
