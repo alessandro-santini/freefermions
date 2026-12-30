@@ -1,5 +1,5 @@
 """
-Projective measurements of the occupations n_i = c†_i c_i of a Gaussian state, pure or mixed.
+Measurements of the occupations n_i = c†_i c_i of a Gaussian state, pure or mixed.
 
 The state after a measurement is Gaussian. For the spin chain n_i = (1 - σ^z_i) / 2: these are
 measurements of σ^z_i, and the outcome 1 is a spin down.
@@ -9,8 +9,8 @@ import warnings
 
 import numpy as np
 
-from ._kernels import _project_site, _sample_sites
-from .states import GaussianState, _check_type, _integer, _site_index
+from ._kernels import _measure_site, _sample_sites
+from .states import GaussianState, _check_type, _integer, _real, _site_index
 
 # A smaller probability is taken as zero: that of an impossible outcome is computed as about 1e-15,
 # and as 1e-13 after 100 evolutions.
@@ -26,18 +26,31 @@ def measure_occupation(
     i: int,
     outcome: int | None = None,
     rng: np.random.Generator | int | None = None,
+    *,
+    strength: float = 1.0,
 ) -> tuple[int, GaussianState]:
     """
-    Projective measurement of the occupation n_i = c†_i c_i of one site.
+    Measurement of the occupation n_i = c†_i c_i of one site, projective or weak.
 
-    The outcome is 1 with the probability <n_i>, which is `state.G[i, i].real`, and 0 otherwise.
-    For the spin chain it is a measurement of σ^z_i = 1 - 2 n_i: the outcome 1 is a spin down. With
-    o = ±1 the value of σ^z_i, a = 2i and b = 2i+1, the covariance matrix after the measurement is
+    With the default strength 1 the measurement is projective. The outcome is 1 with the probability
+    <n_i>, which is `state.G[i, i].real`, and 0 otherwise, and the site is left with this occupation.
+    For the spin chain it is a measurement of σ^z_i = 1 - 2 n_i: the outcome 1 is a spin down.
 
-        M_pq + o (M_pb M_qa - M_pa M_qb) / (1 + o M_ab)
+    With a strength s < 1 the measurement is weak: it gives less information and changes the state
+    less. The outcome o = ±1 of σ^z_i, which is 1 - 2 `outcome`, has the probability
+    (1 + o s <σ^z_i>) / 2, and the operator sqrt((1 + o s σ^z_i) / 2) acts on the state. The outcome
+    is only a record: the site is not left with that occupation. Without the record, that is on
+    average over the outcomes, the measurement is a `dephasing` of the site with the rate g for a
+    time t, with sqrt(1 - s^2) = exp(-g t / 2).
 
-    for p and q different from a and b, while the rows and the columns a and b vanish, except
-    M_ab = o. The cost is O(L^2). As in QuTiP, the outcome comes before the new state.
+    With ζ = o s, a = 2i and b = 2i+1, the covariance matrix after the measurement is
+
+        M_pq + ζ (M_pb M_qa - M_pa M_qb) / (1 + ζ M_ab)
+
+    for p and q different from a and b. In the rows and the columns a and b the elements M_pa and
+    M_pb are multiplied by sqrt(1 - ζ^2) / (1 + ζ M_ab), and M_ab becomes (M_ab + ζ) / (1 + ζ M_ab):
+    for s = 1 they are zero and o. The cost is O(L^2). As in QuTiP, the outcome comes before the new
+    state.
 
     An outcome of small probability p amplifies the rounding errors: those of the new state are
     about the errors of M divided by p.
@@ -54,10 +67,13 @@ def measure_occupation(
     outcome : int, optional
         Outcome to force, 0 or 1. If None, the outcome is random. A forced outcome with a
         probability below 1e-12, the level of the rounding errors, is taken as impossible and raises
-        a ValueError.
+        a ValueError. For s < 1 no probability is smaller than (1 - s) / 2.
     rng : np.random.Generator or int, optional
         Random generator, or its seed. For a sequence of measurements pass the same generator to
         all of them: with the same seed they would all use the same random number.
+    strength : float, optional
+        Strength s of the measurement, larger than 0 and at most 1. The default 1 is a projective
+        measurement.
 
     Returns
     -------
@@ -91,18 +107,34 @@ def measure_occupation(
     >>> outcome, state = measure_occupation(state, 3, outcome=1)
     >>> round(float(state.G[3, 3].real), 6)
     1.0
+
+    A weak measurement of a site with <n_i> = 1/2:
+
+    >>> state = GaussianState.thermal(H, 0)
+    >>> outcome, state = measure_occupation(state, 3, outcome=1, strength=0.2)
+    >>> round(float(state.G[3, 3].real), 6)
+    0.6
     """
     _check_type("state", state, GaussianState)
     i = _site_index("i", i, state.L)
     if outcome not in (None, 0, 1):
         raise ValueError(f"outcome must be None, 0 or 1, got {outcome!r}")
+    if isinstance(strength, (bool, np.bool_)):
+        raise TypeError(f"strength must be a real number, got {strength!r}")
+    strength = _real("strength", strength)
+    if not 0 < strength <= 1:
+        raise ValueError(f"strength must be larger than 0 and at most 1, got {strength}")
     M = state.covariance.copy()
+    m = M[2 * i, 2 * i + 1]
     if outcome is None:
-        outcome = int(np.random.default_rng(rng).random() < (1 - M[2 * i, 2 * i + 1]) / 2)
+        outcome = int(np.random.default_rng(rng).random() < (1 - strength * m) / 2)
     else:
-        probability = (1 + (1 - 2 * outcome) * M[2 * i, 2 * i + 1]) / 2
+        probability = (1 + (1 - 2 * outcome) * strength * m) / 2
         if probability < _SMALLEST_PROBABILITY:
-            raise ValueError(f"the outcome {outcome} of the site {i} has zero probability")
+            raise ValueError(
+                f"the outcome {outcome} of the site {i} has a probability below "
+                f"{_SMALLEST_PROBABILITY:.0e}, the level of the rounding errors"
+            )
         if probability < _UNLIKELY:
             warnings.warn(
                 f"the outcome {outcome} of the site {i} has probability {probability:.1g}: the "
@@ -110,7 +142,8 @@ def measure_occupation(
                 RuntimeWarning,
                 stacklevel=2,
             )
-    _project_site(M, i, 1.0 - 2 * outcome)
+    root = ((1 - strength) * (1 + strength)) ** 0.5
+    _measure_site(M, i, (1.0 - 2 * outcome) * strength, root)
     # not from_covariance, which refuses the rounding errors of an outcome of small probability
     return int(outcome), GaussianState._new(M)
 

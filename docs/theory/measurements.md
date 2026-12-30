@@ -18,7 +18,7 @@ M'_{mn} = M_{mn} + \frac{o_i}{1 + o_i M_{ab}} \left( M_{mb} M_{na} - M_{ma} M_{n
 \qquad m, n \notin \{a, b\} ,
 $$
 
-while the rows and the columns $a$ and $b$ of $M'$ vanish, except $M'_{ab} = -M'_{ba} = o_i$. These formulas hold for pure and mixed Gaussian states. `measure_occupation` uses them, and their cost is $O(L^2)$.
+while the rows and the columns $a$ and $b$ of $M'$ vanish, except $M'_{ab} = -M'_{ba} = o_i$. These formulas hold for pure and mixed Gaussian states. `measure_occupation` uses them, and their cost is $O(L^2)$. With the argument `strength` it also makes [weak measurements](#weak-measurements), which change the state less.
 
 ## State after a measurement
 
@@ -85,6 +85,129 @@ The state $\rho'$ is the product of a state of the site $i$ and of a state of th
 
 Bravyi [1] derives the state after the measurement with Grassmann variables. For the first mode and the outcome "empty", our $o_0 = 1$, he obtains the matrix $(1 - M K)^{-1} M$ on the other modes, where his $K$, which is not our string $K_i$, has only the elements $K_{ab} = -K_{ba} = 1$. His covariance matrix is $\langle i \gamma_m \gamma_n \rangle$, with $b_j$ of the opposite sign, which is ours with the opposite sign of the elements between two $a_j$ or two $b_j$. This change of signs leaves the formula of $M'$ as it is, and the two results coincide.
 
+## Weak measurements
+
+A weak measurement gives less information on the site, and changes the state less. Its strength $s$ is between 0 and 1. The outcome is again $o_i = \pm 1$, and we write $\zeta = o_i s$. In the place of the projector $\Pi_i$ there is the operator
+
+$$
+\Pi_i(\zeta) = \frac{1 + \zeta \sigma^z_i}{2} ,
+$$
+
+which is $\Pi_i$ for $s = 1$. Its eigenvalues $(1 \pm \zeta)/2$ are not negative, and $\Pi_i(s) + \Pi_i(-s) = 1$. The probability of the outcome and the state after the measurement are
+
+$$
+\mathrm{Tr} \, \rho \, \Pi_i(\zeta) = \frac{1 + \zeta M_{ab}}{2} ,
+\qquad
+\rho' = \frac{\sqrt{\Pi_i(\zeta)} \, \rho \, \sqrt{\Pi_i(\zeta)}}{\mathrm{Tr} \, \rho \, \Pi_i(\zeta)} .
+$$
+
+For $s < 1$ the outcome is only a record: $\Pi_i(\zeta)$ is not a projector, and the site is not left with $\sigma^z_i = o_i$. The state $\rho'$ is Gaussian also in this case, and its covariance matrix is, for $m, n \notin \{a, b\}$,
+
+$$
+\begin{aligned}
+M'_{mn} &= M_{mn} + \frac{\zeta}{1 + \zeta M_{ab}} \left( M_{mb} M_{na} - M_{ma} M_{nb} \right) , \\
+M'_{ma} &= \frac{\sqrt{1 - \zeta^2}}{1 + \zeta M_{ab}} \, M_{ma} ,
+\qquad
+M'_{mb} = \frac{\sqrt{1 - \zeta^2}}{1 + \zeta M_{ab}} \, M_{mb} , \\
+M'_{ab} &= \frac{M_{ab} + \zeta}{1 + \zeta M_{ab}} .
+\end{aligned}
+$$
+
+For $\zeta = \pm 1$ these are the formulas of the projective measurement: the second line vanishes, and $M'_{ab} = \zeta$. For $\zeta = 0$ the state does not change. `measure_occupation` uses these formulas for every strength.
+
+To derive them for $\zeta \neq 0$ we repeat the three steps of the section [State after a measurement](#state-after-a-measurement), with the same set $I$ of $r$ indices and the same matrix $X(u)$. We use again the two properties of its Pfaffian, $\mathrm{Pf} \, X(u) = \mathrm{Pf} \, X(0) + u \, \mathrm{Pf} \, M_I$ and
+
+$$
+\mathrm{Pf} \, X(u) = u \, \mathrm{Pf} \left[ M_{mn} - \frac{M_{ma} M_{nb} - M_{mb} M_{na}}{u} \right]_{m, n \in I} .
+$$
+
+**Products without $\gamma_a$ and $\gamma_b$.** The operator $\gamma_I$ commutes with $\sigma^z_i$, and therefore with $\sqrt{\Pi_i(\zeta)}$. As before, with $\zeta$ in the place of $o_i$,
+
+$$
+\langle \gamma_I \rangle' = \frac{\langle \gamma_I \rangle - i \, \zeta \, \langle \gamma_I \gamma_a \gamma_b \rangle}{1 + \zeta M_{ab}}
+= i^n \, \frac{\mathrm{Pf} \, M_I + \zeta \, \mathrm{Pf} \, X(M_{ab})}{1 + \zeta M_{ab}}
+$$
+
+for $r = 2n$, and zero for odd $r$. The numerator is $\zeta \, \mathrm{Pf} \, X(u)$ with $u = M_{ab} + 1/\zeta$. Since $\zeta u = 1 + \zeta M_{ab}$ cancels the denominator, and $1/u = \zeta / (1 + \zeta M_{ab})$, the result is $i^n \, \mathrm{Pf} \, M'_I$. The denominator is not zero: for $s < 1$ it is at least $1 - s$, because $|M_{ab}| \le 1$, and for $s = 1$ it is twice the probability of the outcome.
+
+**Products with $\gamma_a$ or $\gamma_b$.** We begin with $\gamma_a$. From $\sigma^z_i \gamma_a = -\gamma_a \sigma^z_i$ we have $\gamma_a \sqrt{\Pi_i(\zeta)} = \sqrt{\Pi_i(-\zeta)} \, \gamma_a$, and
+
+$$
+\sqrt{\Pi_i(\zeta)} \, \gamma_a \sqrt{\Pi_i(\zeta)} = \sqrt{\Pi_i(\zeta) \, \Pi_i(-\zeta)} \; \gamma_a = \frac{\sqrt{1 - \zeta^2}}{2} \, \gamma_a ,
+$$
+
+because $(1 + \zeta \sigma^z_i)(1 - \zeta \sigma^z_i) = 1 - \zeta^2$. Hence
+
+$$
+\langle \gamma_I \gamma_a \rangle' = \frac{\sqrt{1 - \zeta^2}}{1 + \zeta M_{ab}} \, \langle \gamma_I \gamma_a \rangle .
+$$
+
+For even $r$ it vanishes. For $r = 2n - 1$ the average on the right is $i^n$ times the Pfaffian of the matrix with the block $M_I$, the last column $M_{ma}$ and the last row $-M_{ma}$. To each row $m$ of $I$ we add the last row multiplied by $-\zeta M_{mb} / (1 + \zeta M_{ab})$, and we do the same with the columns. The Pfaffian does not change, because the matrix of this transformation has determinant 1. The last row and column do not change either, because their common element is zero, while the element $M_{mn}$ becomes
+
+$$
+M_{mn} + \frac{\zeta \, M_{mb} M_{na}}{1 + \zeta M_{ab}} - \frac{\zeta \, M_{nb} M_{ma}}{1 + \zeta M_{ab}} = M'_{mn} .
+$$
+
+Each pairing contains one element of the last column: multiplying this column and the last row by a number multiplies the Pfaffian by it. The factor in front of $\langle \gamma_I \gamma_a \rangle$ changes $M_{ma}$ into $M'_{ma}$, and $\langle \gamma_I \gamma_a \rangle'$ is $i^n$ times the Pfaffian of the block of $M'$ with the indices of $I$ and $a$.
+
+For $\gamma_b$ the last column is $M_{mb}$, and to each row $m$ of $I$ we add the last row multiplied by $+\zeta M_{ma} / (1 + \zeta M_{ab})$, with the opposite sign. The element $M_{mn}$ becomes again
+
+$$
+M_{mn} - \frac{\zeta \, M_{ma} M_{nb}}{1 + \zeta M_{ab}} + \frac{\zeta \, M_{na} M_{mb}}{1 + \zeta M_{ab}} = M'_{mn} ,
+$$
+
+and the other steps are the same.
+
+**Products with both.** Here $\gamma_a \gamma_b = i \sigma^z_i$ commutes with $\Pi_i(\zeta)$, and $\gamma_a \gamma_b \, (1 + \zeta \sigma^z_i) = \gamma_a \gamma_b + i \zeta$. For odd $r$ the average vanishes, and for $r = 2n$
+
+$$
+\langle \gamma_I \gamma_a \gamma_b \rangle' = \frac{\langle \gamma_I \gamma_a \gamma_b \rangle + i \, \zeta \, \langle \gamma_I \rangle}{1 + \zeta M_{ab}}
+= i^{n+1} \, \frac{\mathrm{Pf} \, X(M_{ab}) + \zeta \, \mathrm{Pf} \, M_I}{1 + \zeta M_{ab}}
+= i^{n+1} \, \frac{\mathrm{Pf} \, X(M_{ab} + \zeta)}{1 + \zeta M_{ab}} .
+$$
+
+We compare it with the Pfaffian of the block of $M'$ with the indices of $I$, $a$ and $b$. This block has the form of $X(u)$, with $M'_I$ in the place of $M_I$, the columns $M'_{ma}$ and $M'_{mb}$, and $u = M'_{ab}$. By the second property its Pfaffian is
+
+$$
+M'_{ab} \, \mathrm{Pf} \left[ M'_{mn} - \frac{1 - \zeta^2}{(1 + \zeta M_{ab})^2} \, \frac{M_{ma} M_{nb} - M_{mb} M_{na}}{M'_{ab}} \right]_{m, n \in I} .
+$$
+
+The combination $M_{ma} M_{nb} - M_{mb} M_{na}$ appears also in $M'_{mn}$. With $(1 + \zeta M_{ab}) M'_{ab} = M_{ab} + \zeta$ its total coefficient is
+
+$$
+- \frac{\zeta}{1 + \zeta M_{ab}} - \frac{1 - \zeta^2}{(1 + \zeta M_{ab}) (M_{ab} + \zeta)}
+= - \frac{\zeta M_{ab} + \zeta^2 + 1 - \zeta^2}{(1 + \zeta M_{ab}) (M_{ab} + \zeta)}
+= - \frac{1}{M_{ab} + \zeta} .
+$$
+
+The second property, now with $u = M_{ab} + \zeta$, gives for the Pfaffian of the block
+
+$$
+\frac{M'_{ab}}{M_{ab} + \zeta} \, \mathrm{Pf} \, X(M_{ab} + \zeta) = \frac{\mathrm{Pf} \, X(M_{ab} + \zeta)}{1 + \zeta M_{ab}} ,
+$$
+
+as in the average above. We have divided by $M_{ab} + \zeta$, but the two sides are continuous functions of $M_{ab}$, and they are equal also where it vanishes.
+
+All the averages in $\rho'$ are therefore given by Wick's theorem with the matrix $M'$. As for a projective measurement, a pure state stays pure and a state of definite parity keeps it.
+
+### Average over the outcomes
+
+If the outcome is not recorded, the state after the measurement is the average of the two states $\rho'$ with their probabilities,
+
+$$
+\sum_{o_i = \pm 1} \sqrt{\Pi_i(o_i s)} \, \rho \, \sqrt{\Pi_i(o_i s)} .
+$$
+
+We write $\rho = \rho_+ + \rho_-$ with $\rho_\pm = (\rho \pm \sigma^z_i \, \rho \, \sigma^z_i)/2$, so that $\rho_+$ commutes with $\sigma^z_i$ and $\rho_-$ anticommutes with it. The part $\rho_+$ does not change, since $\Pi_i(s) + \Pi_i(-s) = 1$. The part $\rho_-$ behaves as $\gamma_a$ above: each of the two terms is $\frac{1}{2} \sqrt{1 - s^2} \, \rho_-$. The result is $\rho_+ + \sqrt{1 - s^2} \, \rho_-$.
+
+The dephasing of the site with the rate $g$, whose jump operator is $\sqrt{g} \, c^\dagger_i c_i$, has the Lindblad equation $\frac{d\rho}{dt} = \frac{g}{4} (\sigma^z_i \, \rho \, \sigma^z_i - \rho)$: see [What the averages mean](quantum-trajectories.md#what-the-averages-mean). It leaves $\rho_+$ as it is, and $\frac{d\rho_-}{dt} = -\frac{g}{2} \rho_-$. After a time $t$ the state is $\rho_+ + e^{-gt/2} \rho_-$. A weak measurement without its record is therefore a dephasing with
+
+$$
+\sqrt{1 - s^2} = e^{-gt/2} .
+$$
+
+A projective measurement corresponds to $gt \to \infty$. The averaged state is in general not Gaussian.
+
 ## Sampling of all the sites
 
 The probability of the outcomes $o_0, \dots, o_{L-1}$ of a measurement of all the sites is the product of the conditional probabilities
@@ -112,6 +235,14 @@ $$
 $$
 
 For a pure state the rows have norm 1, and the two sides are equal. If the rounding errors make the right-hand side smaller than the left-hand side, the library uses the left-hand side as the denominator. A denominator that is too small would give a matrix $M'$ with singular values larger than 1, which is not the covariance matrix of a state.
+
+For a [weak measurement](#weak-measurements) the probability is $p = (1 + \zeta M_{ab})/2$. We write the denominator as
+
+$$
+1 + \zeta M_{ab} = 1 + s \, o_i M_{ab} = (1 - s) + s \, (1 + o_i M_{ab}) ,
+$$
+
+where no term is negative. The library computes $1 + o_i M_{ab}$ as for a projective measurement, with its lower bound. This gives a lower bound of the whole denominator, which is again reached by the pure states. Since $p \ge (1 - s)/2$, the errors are of the order of $\delta / p \le 2 \delta / (1 - s)$: only a measurement of strength close to 1 can amplify them.
 
 An outcome of small probability is rare, unless it is forced. A forced outcome gives a warning if $p < 10^{-6}$. If $p < 10^{-12}$ it is refused, since after many steps of evolution the computed probability of an impossible outcome can be close to this value.
 

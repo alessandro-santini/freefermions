@@ -126,8 +126,9 @@ Other changes that can break a program:
     - `mcsolve`, quantum trajectories, also with the decay of a spin on any site
       and with dephasing.
 - `Floquet(H, T)`: propagator, quasienergies and modes of a periodic drive.
-- `freefermions.measurement`: the measurement of the occupation of a site, and
-  random configurations of all the sites.
+- `freefermions.measurement`: the measurement of the occupation of a site,
+  projective or weak with the argument `strength`, and random configurations of all
+  the sites.
 - In the documentation, a guide with a short page of examples for each topic, the
   derivation of all the formulas, a page with the validation against exact
   results, and one for the users of QuTiP.

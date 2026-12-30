@@ -14,7 +14,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Periodic drives](periodic-drives.md): quasienergies and modes of one period, and evolution over many periods.
 - [Lindblad equation](open-systems.md): loss and gain of fermions, the solution and the steady state, and the decay of a spin.
 - [Quantum trajectories](quantum-trajectories.md): open systems with the decay of a spin on any site, or with dephasing.
-- [Measurements](measurements.md): the state after a measurement of the occupation of a site, and the sampling of all the sites.
+- [Measurements](measurements.md): the state after a measurement of the occupation of a site, projective or weak, and the sampling of all the sites.
 
 ## Conventions
 
@@ -120,6 +120,9 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\Pi_i$ | projector on the states with $\sigma^z_i = o_i$ | [Measurements](measurements.md#state-after-a-measurement) |
 | $\rho'$, $M'$ | state after a measurement, and its covariance matrix | [Measurements](measurements.md) |
 | $X(u)$ | matrix with the free element $u$ whose Pfaffian gives the averages in $\rho'$ | [Measurements](measurements.md#state-after-a-measurement) |
+| $s$, $\zeta$ | strength of a weak measurement, and $\zeta = o_i s$ | [Measurements](measurements.md#weak-measurements) |
+| $\Pi_i(\zeta)$ | operator of a weak measurement, $(1 + \zeta \sigma^z_i)/2$ | [Measurements](measurements.md#weak-measurements) |
+| $\rho_+$, $\rho_-$ | parts of $\rho$ that commute and anticommute with $\sigma^z_i$ | [Measurements](measurements.md#average-over-the-outcomes) |
 | $M_o$ | covariance matrix of the state with all the outcomes $o_0, \dots, o_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |
 
 Some letters have more than one meaning:
@@ -127,11 +130,11 @@ Some letters have more than one meaning:
 - $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi entropy.
 - $\sigma$ with an upper index is a Pauli matrix, and $\sigma_j$ is a singular value of $\mathcal{N}$.
 - $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](quantum-trajectories.md#solution-without-jumps). $p_q$, with the index of a mode, is a probability too.
-- $s$ is the schedule of a ramp, an index in the page on the [correlations](correlations.md), and an auxiliary variable in the section on the [product of Gaussian states](quantum-information.md#product-of-gaussian-states).
+- $s$ is the schedule of a ramp, the strength of a [weak measurement](measurements.md#weak-measurements), an index in the page on the [correlations](correlations.md), and an auxiliary variable in the section on the [product of Gaussian states](quantum-information.md#product-of-gaussian-states).
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
 - $f$ is the fidelity of two states, and a mode of the environment in the page on the [Lindblad equation](open-systems.md#the-state-stays-gaussian). $f_k$ and $g_k$ are singular vectors, and $z$ is an eigenvector, in the section on [computing the modes](hamiltonians.md#computing-the-modes).
-- $g$ is a rate in the page on the [Lindblad equation](open-systems.md) and a coupling in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). In the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector) $g_k = e^{-2 \beta e_k}$, where $e_k$ can be negative. In the section on the [low temperature](gaussian-states.md#low-temperature) of a sum $g_k = e^{-2 \beta \varepsilon_k}$, and $g$ is the sum of the $g_k$.
+- $g$ is a rate in the pages on the open systems, and a coupling in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). In the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector) $g_k = e^{-2 \beta e_k}$, where $e_k$ can be negative. In the section on the [low temperature](gaussian-states.md#low-temperature) of a sum $g_k = e^{-2 \beta \varepsilon_k}$, and $g$ is the sum of the $g_k$.
 - $r$ is the smallest decay rate of an open system, the vector of a reflection in the section on [computing the modes](hamiltonians.md#computing-the-modes), the number of indices of a set $I$, and the rotation of one site in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). $r_\pm$ and $r_a$ have an index.
 - $T$ is the duration of a ramp or of an evolution, the period of a drive, a function of $\theta$ in the section on the [low temperature](gaussian-states.md#low-temperature) of a sum, and a matrix in the section on the [state after a measurement](measurements.md#state-after-a-measurement).
 - $u$ and $v$ are the halves of a vector $w$. $u_{kj}$ and $v_{kj}$ are the components of a jump operator, $u_a$ and $v_a$ the average and the variance of the energy, and in $X(u)$ they are an element and a block.
