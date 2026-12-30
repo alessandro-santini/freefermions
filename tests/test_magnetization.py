@@ -193,13 +193,15 @@ def test_the_warning_does_not_depend_on_the_component():
     for function in (magnetization_x, magnetization_y):
         with pytest.warns(RuntimeWarning, match="looks ordered.* along x .*Give edge_hx") as record:
             assert np.array_equal(function(H0, **evolution), np.zeros((2, 8)))
-        assert len(record) == 1
+        assert len(record) == 1 and str(record[0].message).endswith("one of the two directions")
     assert magnetization_y(H0, **evolution, edge_hx=0.05)[1, 4] < -0.8
     # with 200 sites the field along y does not choose a direction, and only the other one does
-    with pytest.warns(RuntimeWarning, match="Give edge_hx"):
+    with pytest.warns(RuntimeWarning, match="Give edge_hx.* magnetization_x gives the one along x"):
         magnetization_y(IsingChain(200, 1.0, 0.5))
-    with pytest.warns(RuntimeWarning, match="Give edge_hy"):
+    with pytest.warns(RuntimeWarning, match="Give edge_hy.* magnetization_y gives the one along y"):
         magnetization_x(XYChain(200, 0.2, 1.0, 0.5))
+    with pytest.warns(RuntimeWarning, match="to choose one of the two directions$"):
+        magnetization_x(IsingChain(12, 1.0, 0.3))
 
 
 @pytest.mark.parametrize(
@@ -238,6 +240,27 @@ def test_without_a_field_there_is_no_warning_if_the_chain_is_not_ordered():
 
 
 # ---------- Arguments ----------
+def test_the_advice_for_an_open_chain_that_couples_its_ends():
+    L, J, tlist = 6, 1.0, [0.0, 0.8]
+    H0, H1 = (LongRangeKitaevChain(L, J=J, h=h, alpha=a) for h, a in ((0.3, 3.0), (0.9, 1.2)))
+    with pytest.raises(ValueError, match="add one more site before its first one"):
+        magnetization_x(H0, edge_hx=0.1)
+
+    def with_a_site_before(H, field):
+        A, B = np.pad(H.A, (1, 0)), np.pad(H.B, (1, 0))
+        A[0, 0] = field
+        return FermionicHamiltonian(A, B)
+
+    start = exact_ground_state(exact_hamiltonian(H0), L, edge_hx=0.1)
+    states = [(-1j * t * exact_hamiltonian(H1)).expm() * start for t in tlist]
+    for function, sigma in ((magnetization_x, qt.sigmax()), (magnetization_y, qt.sigmay())):
+        expected = np.array([qt.expect(op, states) for op in exact.site_ops(sigma, L)]).T
+        longer, H = with_a_site_before(H0, 1.0), with_a_site_before(H1, 0.0)
+        assert close(function(longer, H=H, tlist=tlist, edge_hx=0.1)[:, 1:], expected, 1e-12)
+    with pytest.warns(RuntimeWarning, match="looks ordered"):
+        magnetization_x(with_a_site_before(LongRangeKitaevChain(12, J=J, h=0.3, alpha=3.0), 1.0))
+
+
 def test_a_ground_state_that_is_not_unique_is_refused():
     ordered = IsingChain(200, 1.0, 0.5)
     for H0, field in (
@@ -260,7 +283,7 @@ TIMES = [0.0, 1.0]
 @pytest.mark.parametrize(
     "arguments, error, message",
     [
-        ((GaussianState.ground(H3),), TypeError, "H0 must be .* got GaussianState: .*parity"),
+        ((GaussianState.ground(H3),), TypeError, "H0 must be .* got GaussianState. .*direction"),
         ((PERIODIC,), ValueError, "H0 .*open chain"),
         ((SECTOR,), ValueError, "H0 .*open chain"),
         (

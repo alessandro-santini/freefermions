@@ -7,7 +7,7 @@ import qutip as qt
 from test_sesolve import ARGS, drive, random_drive
 from test_states import close, exact_hamiltonian, random_hamiltonian
 
-from freefermions import FermionicHamiltonian, GaussianState, XYChain
+from freefermions import FermionicHamiltonian, GaussianState, LongRangeKitaevChain, XYChain
 from freefermions.dynamics import (
     dephasing,
     fermion_gain,
@@ -362,6 +362,24 @@ def test_spin_raising_at_the_ends_of_an_open_chain(L):
         assert close(exact.gaussian_state(state.covariance).full(), rho.full(), 1e-9)
     rho = qt.steadystate(exact_hamiltonian(H), jumps)
     assert close(steadystate(H, c_ops).covariance, exact.covariance(rho, L), 1e-11)
+
+
+def test_the_advice_for_spin_raising_in_an_open_chain_that_couples_its_ends():
+    H, state0, tlist = (
+        LongRangeKitaevChain(4, J=1.0, h=0.3, alpha=1.5),
+        GaussianState.random(4, rng=1),
+        [0, 1.5],
+    )
+    with pytest.raises(ValueError, match="give fermion_loss in its place on the two end sites"):
+        mesolve(H, state0, tlist, [spin_raising(0, 0.7), spin_raising(3, 0.4)])
+    c_ops = [fermion_loss(0, 0.7), fermion_loss(3, 0.4)]
+    spin = exact.site_ops(qt.sigmap(), 4)
+    jumps = [0.7**0.5 * spin[0], 0.4**0.5 * spin[-1]]
+    state = mesolve(H, state0, tlist, c_ops).final_state
+    rho = exact_evolution(exact_hamiltonian(H), jumps, exact.gaussian_state(state0.covariance), 1.5)
+    assert close(exact.gaussian_state(state.covariance).full(), rho.full(), 1e-10)
+    rho = qt.steadystate(exact_hamiltonian(H), jumps)
+    assert close(steadystate(H, c_ops).covariance, exact.covariance(rho, 4), 1e-10)
 
 
 def test_spin_raising_elsewhere_is_refused():
