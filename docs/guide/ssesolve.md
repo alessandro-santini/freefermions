@@ -69,6 +69,7 @@ import numpy as np
 from freefermions import GaussianState, XYChain
 from freefermions.correlators import magnetization_z
 from freefermions.dynamics import dephasing, sesolve, ssesolve
+from freefermions.visualization import COLORS
 
 L, gamma, dt = 100, 0.1, 0.1
 H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
@@ -97,8 +98,9 @@ for t in times[1:]:
 mean, error = result.expect[0][::3], result.standard_error[0][::3]
 one = result.runs_expect[0][0]
 plt.plot(times, exact, color="black", label="exact average")
-plt.plot(times, one, color="olive", alpha=0.6, label="one trajectory")
-plt.errorbar(times[::3], mean, error, fmt="o", color="olive", label="60 trajectories")
+plt.plot(times, one, color=COLORS["purple"], label="one trajectory")
+points = {"fmt": "o", "color": COLORS["olive"], "label": "60 trajectories"}
+plt.errorbar(times[::3], mean, error, **points)
 plt.xlabel("time, $t$")
 plt.ylabel(r"$\langle \sigma^z_{50} \rangle$")
 plt.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
@@ -131,12 +133,12 @@ def half(t, state):
 
 free = sesolve(H, neel, times, e_ops=half).expect[0]
 plt.plot(times, free, color="black", label="no monitoring")
-for gamma, marker in ((0.5, "o"), (1.0, "s"), (2.0, "^")):
+for gamma, marker, color in ((0.5, "o", "olive"), (1.0, "s", "purple"), (2.0, "^", "teal")):
     ops = [dephasing(j, gamma) for j in range(L)]
     result = ssesolve(H, neel, times, ops, e_ops=half, ntraj=50, seeds=0)
     mean, error = result.expect[0], result.standard_error[0]
     label = rf"$\gamma = {gamma}$"
-    plt.errorbar(times, mean, error, fmt=marker, color="olive", label=label)
+    plt.errorbar(times, mean, error, fmt=marker, color=COLORS[color], label=label)
 plt.xlabel("time, $t$")
 plt.ylabel("entropy of half the chain")
 plt.legend(frameon=False)

@@ -36,6 +36,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from freefermions import GaussianState, XYChain
 from freefermions.dynamics import fermion_gain, fermion_loss, mesolve, steadystate
+from freefermions.visualization import COLORS
 
 
 def density(t, state):
@@ -53,9 +54,9 @@ steady = steadystate(H, c_ops)
 -2 * steady.G[9, 10].imag  # 0.4000
 
 plt.plot(density(0, steady), color="black", label="steady state")
-for k, marker in ((1, "o"), (2, "s"), (3, "^")):
+for k, marker, color in ((1, "o", "olive"), (2, "s", "purple"), (3, "^", "teal")):
     label = f"$t = {result.times[k]:.0f}$"
-    plt.plot(result.expect[0][k], marker, color="olive", label=label)
+    plt.plot(result.expect[0][k], marker, color=COLORS[color], label=label)
 plt.xlabel("site")
 plt.ylabel("density")
 plt.legend(frameon=False)
@@ -107,13 +108,15 @@ dY, dt = homodyne.measurement[0][0], np.diff(homodyne.measurement_times)
 current = dY.reshape(-1, window).sum(axis=1) / (window * dt[0])
 t_current = homodyne.measurement_times[:-1].reshape(-1, window).mean(axis=1)
 
+scaled = current / (2 * np.sqrt(gamma))
 fig, (top, bottom) = plt.subplots(2, 1, sharex=True, figsize=(6.4, 5))
-top.plot(t_current, current / (2 * np.sqrt(gamma)), ".", color="olive", label="current")
+top.plot(t_current, scaled, ".", color=COLORS["purple"], label="current")
 marks = [t for t, _ in clicks.collapse[0]]
-bottom.eventplot(marks, lineoffsets=1.2, linelengths=0.2, color="olive", label="clicks")
+style = {"lineoffsets": 1.2, "linelengths": 0.2, "color": COLORS["purple"]}
+bottom.eventplot(marks, **style, label="clicks")
 for ax, result in ((top, homodyne), (bottom, clicks)):
     occupied = result.runs_expect[0][0]
-    ax.plot(times, occupied, color="olive", alpha=0.6, label="occupation")
+    ax.plot(times, occupied, color=COLORS["olive"], label="occupation")
     ax.plot(times, exact, color="black", label="exact average")
     ax.set_ylabel(r"$\langle n_0 \rangle$")
     ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
