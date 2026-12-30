@@ -105,13 +105,13 @@ gamma = 10.0
 H = XYChain(L=2, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
 left = GaussianState.from_correlations(np.diag([1.0, 0.0]))
 site = dephasing(0, gamma)
-times = np.linspace(0, 20, 201)  # the current is averaged over 0.1
+times = np.linspace(0, 20, 501)
 
 keep = {"keep_runs_results": True}
 clicks = mcsolve(H, left, times, site, e_ops=n0, ntraj=1, seeds=3, options=keep)
 store = keep | {"store_measurement": True}
 homodyne = ssesolve(H, left, times, site, e_ops=n0, ntraj=1, seeds=3, options=store)
-current = homodyne.measurement[0] / (2 * np.sqrt(gamma))
+current = homodyne.measurement[0].reshape(1, -1, 5).mean(axis=2) / (2 * np.sqrt(gamma))
 ```
 
 <details class="plot-code" markdown="1">
@@ -156,7 +156,7 @@ plt.show()
 
 In both cases the site is almost always full or empty, and the fermion comes and goes at random times. The strip below each occupation is what the detector gives. The clicks come close together when the site is full, and stop when it is empty.
 
-The strip of the homodyne detection shows the average of the current between two times of `tlist`, that is over 0.1, divided by $2 \sqrt{\gamma}$ so that it follows the occupation: a stronger color is a larger current, and an average below zero has no color, as zero. The noise of this average has the variance $1 / (4 \gamma \times 0.1) = 0.25$. With shorter intervals there is more noise, and longer ones hide the short visits.
+A point of `measurement` is the average of the current between two times of `tlist`, here $\Delta t = 0.04$, and its noise has the variance $1 / \Delta t$. This is why we average it again, over 5 points: the strip of the homodyne detection shows the current averaged over windows of 0.2, divided by $2 \sqrt{\gamma}$ so that it follows the occupation: a stronger color is a larger current, and an average below zero has no color, as zero. Its noise has the variance $1 / (4 \gamma \times 0.2) = 0.125$. A shorter window gives more noise, and a longer one hides the short visits.
 
 Over many trajectories the two detectors give the same average occupation. Quantities that are not linear in the state, as the entropy of a block, have [different averages](../theory/measurements.md#the-entropy-depends-on-the-measurement).
 
@@ -169,12 +169,12 @@ L, gamma = 12, 6.0
 H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
 middle = GaussianState.from_correlations(np.diag(np.eye(L)[6]))
 sites = [dephasing(j, gamma) for j in range(L)]
-times = np.linspace(0, 60, 61)
+times = np.linspace(0, 60, 151)
 
 run = {"e_ops": density, "ntraj": 1, "seeds": 4}
 clicks = mcsolve(H, middle, times, sites, **run, options=keep)
 homodyne = ssesolve(H, middle, times, sites, **run, options=store)
-current = homodyne.measurement[0] / (2 * np.sqrt(gamma))  # current[j]: site j
+current = homodyne.measurement[0].reshape(L, -1, 5).mean(axis=2) / (2 * np.sqrt(gamma))
 ```
 
 <details class="plot-code" markdown="1">
@@ -202,7 +202,7 @@ plt.show()
 ![Path of one fermion on a chain of 12 sites against time, in two trajectories, homodyne detection on the left and clicks on the right. The detectors, above, show the same path as the occupations of the sites, below](../images/guide/open-systems-3-light.svg#only-light)
 ![Path of one fermion on a chain of 12 sites against time, in two trajectories, homodyne detection on the left and clicks on the right. The detectors, above, show the same path as the occupations of the sites, below](../images/guide/open-systems-3-dark.svg#only-dark)
 
-The fermion stays on a site for a while, and then moves to a neighbor at a random time. The detectors alone, above, are enough to see its path. Each click gives one site. The currents are noisy, also on the empty sites, and must be averaged, here over a time 1.
+The fermion stays on a site for a while, and then moves to a neighbor at a random time. The detectors alone, above, are enough to see its path. Each click gives one site. The currents are noisy, also on the empty sites, and must be averaged, here over windows of 2.
 
 The two paths are different because they are two random trajectories, and not two views of the same one.
 

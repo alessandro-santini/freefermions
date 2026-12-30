@@ -770,7 +770,7 @@ class _OneSite:
     rate: float
 
 
-def _one_site(function: Callable[[int, float], Any]) -> Callable[[int, float], _OneSite]:
+def _one_site(function: Callable[..., Any]) -> Callable[[int, float], _OneSite]:
     """The jump operator with the name of the function, which is only the documentation of it."""
     name = function.__name__
 
@@ -781,6 +781,8 @@ def _one_site(function: Callable[[int, float], Any]) -> Callable[[int, float], _
                 f"{name}(site, rate) is the operator of one site. For several sites give a list of "
                 f"them, such as [{name}(j, 0.1) for j in range(L)]"
             )
+        if rate is None:
+            function(site)  # the TypeError of Python for a missing argument
         site = _site_index("site", site)
         if site < 0:
             raise ValueError(f"site cannot be negative, got {site}")

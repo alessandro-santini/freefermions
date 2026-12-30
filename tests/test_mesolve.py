@@ -405,7 +405,7 @@ def test_wrong_site_and_rate(c_op):
     for arguments in (([0.1] * 4,), (np.ones(4),), ([0, 1], 0.1), (range(4), [0.1] * 4)):
         with pytest.raises(TypeError, match=rf"\[{name}\(j, 0\.1\) for j in range\(L\)\]"):
             c_op(*arguments)
-    with pytest.raises(ValueError, match="rate must be a real number, got None"):
+    with pytest.raises(TypeError, match=rf"{name}\(\) missing 1 .* argument: 'rate'"):
         c_op(0)
 
 
