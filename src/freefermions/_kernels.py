@@ -360,6 +360,15 @@ def _sample_sites(M, uniform):
     return occupations
 
 
+@_parallel_kernel
+def _sample_shots(M, uniform):
+    """The occupations of _sample_sites for each row of `uniform`, one shot for each."""
+    occupations = np.empty(uniform.shape, dtype=np.int64)
+    for shot in prange(uniform.shape[0]):
+        occupations[shot] = _sample_sites(M, uniform[shot])
+    return occupations
+
+
 @njit(cache=_CACHE)
 def _subtract_site_loops(K, a, d, e):
     """Same operation as _subtract_site_numpy with explicit loops, for numba."""
