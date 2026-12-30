@@ -8,17 +8,20 @@ covariance matrix M: the mode q of the state is empty with probability (1 + λ_q
 probability (1 - λ_q) / 2.
 """
 
+import functools
+import itertools
 import math
 import warnings
 from collections.abc import Iterable
 
 import numpy as np
 
-from ._kernels import _entropy_profile, _fixed_permutation, _log_probabilities
+from ._kernels import _entropy_profile, _fixed_permutation, _log_probabilities, pfaffian
 from .core import FermionicHamiltonian, _antidiagonal_blocks, _singular_vectors
 from .states import (
     _PURITY_TOLERANCE,
     GaussianState,
+    _block_of_sites,
     _check_same_size,
     _check_type,
     _integer,
@@ -688,3 +691,220 @@ def stabilizer_entropy(
             stacklevel=2,
         )
     return float(lowest - np.log(average)), error
+
+
+# Minimum singular value of M_C above which C is integrated out by the Schur complement.
+_SCHUR_THRESHOLD = 1e-3
+
+
+@functools.cache
+def _spin_renyi_words(alpha: int) -> list[tuple[tuple[tuple[bool, bool], ...], float]]:
+    """
+    Canonical cyclic words and weights for Tr[(ρ_even + ρ_odd)^alpha].
+
+    Each letter is `(with_string, flip_a)` for one of the four Gaussian operators ρ_1, P_A ρ_1 P_A,
+    ρ̃_2 and P_A ρ̃_2 P_A, with weights 1/2, 1/2, 1/2 and -1/2. Only words with an even number of
+    `with_string` letters contribute, and cyclic rotations or toggling `flip_a` on every letter
+    give the same trace.
+    """
+    letters = (
+        ((False, False), 0.5),
+        ((False, True), 0.5),
+        ((True, False), 0.5),
+        ((True, True), -0.5),
+    )
+    weights: dict[tuple[tuple[bool, bool], ...], float] = {}
+    for indices in itertools.product(range(4), repeat=alpha):
+        if sum(index >= 2 for index in indices) % 2:
+            continue
+        weight = 1.0
+        word_list: list[tuple[bool, bool]] = []
+        for index in indices:
+            letter, factor = letters[index]
+            weight *= factor
+            word_list.append(letter)
+        word = tuple(word_list)
+        toggled = tuple((odd, not flip) for odd, flip in word)
+        equivalents = [word[k:] + word[:k] for k in range(alpha)] + [
+            toggled[k:] + toggled[:k] for k in range(alpha)
+        ]
+        canonical = min(equivalents)
+        weights[canonical] = weights.get(canonical, 0.0) + weight
+    return [(word, weight) for word, weight in weights.items() if weight != 0.0]
+
+
+@functools.cache
+def _tournament_matrix(alpha: int) -> np.ndarray:
+    """Antisymmetric alpha x alpha matrix with +1 above the diagonal and -1 below it."""
+    matrix = np.zeros((alpha, alpha))
+    rows, cols = np.triu_indices(alpha, 1)
+    matrix[rows, cols] = 1.0
+    matrix[cols, rows] = -1.0
+    return matrix
+
+
+def _trace_spin_word(
+    cov_ab: np.ndarray,
+    cov_abc: np.ndarray,
+    pf_c: float,
+    cov_schur: np.ndarray | None,
+    n_a: int,
+    n_b: int,
+    n_c: int,
+    word: tuple[tuple[bool, bool], ...],
+) -> float:
+    """
+    2^{(alpha - 1) l / 2} times Tr(τ_1 ... τ_alpha) for one word of length alpha and l = n_a + n_b.
+    """
+    alpha = len(word)
+    dim_ab = 2 * (n_a + n_b)
+    sign_a = np.array([-1.0] * (2 * n_a) + [1.0] * (2 * n_b))
+    sign_abc = np.concatenate([sign_a, np.ones(2 * n_c)])
+
+    blocks: list[np.ndarray] = []
+    ab_slices: list[slice] = []
+    offset = 0
+    odd_count = 0
+    for with_string, flip_a in word:
+        if not with_string:
+            cov = (sign_a[:, None] * cov_ab) * sign_a[None, :] if flip_a else cov_ab
+            size = dim_ab
+        elif cov_schur is not None:
+            cov = (sign_a[:, None] * cov_schur) * sign_a[None, :] if flip_a else cov_schur
+            size = dim_ab
+            odd_count += 1
+        else:
+            cov = (sign_abc[:, None] * cov_abc) * sign_abc[None, :] if flip_a else cov_abc
+            size = dim_ab + 2 * n_c
+            odd_count += 1
+        blocks.append(1j * cov)
+        ab_slices.append(slice(offset, offset + dim_ab))
+        offset += size
+
+    diag_gamma = np.zeros((offset, offset), dtype=complex)
+    position = 0
+    for block in blocks:
+        size = len(block)
+        diag_gamma[position : position + size, position : position + size] = block
+        position += size
+
+    coupling = np.zeros((offset, alpha * dim_ab), dtype=complex)
+    eye_ab = np.eye(dim_ab)
+    for r, sl in enumerate(ab_slices):
+        coupling[sl, r * dim_ab : (r + 1) * dim_ab] = eye_ab
+
+    kernel = np.kron(_tournament_matrix(alpha), eye_ab)
+    big = np.block([[diag_gamma, coupling], [-coupling.T, kernel]])
+    # Half of 2^{-(alpha - 1) l} sits inside the Pfaffian, so neither pure norbeta=0 states overflow/underflow.
+    scale_factor = 2.0 ** (-(alpha - 1) / (4.0 * alpha))
+    scales = np.concatenate([np.ones(offset), np.full(alpha * dim_ab, scale_factor)])
+    big = big * (scales[:, None] * scales[None, :])
+    value = ((-1) ** (alpha * (n_a + n_b))) * pfaffian(big)
+    if cov_schur is not None:
+        value *= pf_c**odd_count
+    else:
+        value *= (-1j) ** (n_c * odd_count)
+    return float(value.real)
+
+
+def entropy_renyi_spin(
+    state: GaussianState,
+    selA: int | Iterable[int],
+    selB: int | Iterable[int],
+    alpha: int = 2,
+) -> float:
+    """
+    Rényi entropy ln Tr(ρ_AB^alpha) / (1 - alpha) of two blocks of spins, for integer alpha >= 2.
+
+    For two disjoint blocks A and B separated by an intervening block C of sites, the spin
+    operators with an odd number of σ^x and σ^y on both A and B carry the Jordan-Wigner string P_C
+    across C. The reduced density matrix of the spins of A ∪ B is a combination of four Gaussian
+    operators (Fagotti and Calabrese):
+
+        ρ_AB = (ρ_1 + P_A ρ_1 P_A) / 2 + (ρ̃_2 - P_A ρ̃_2 P_A) / 2
+
+    where ρ_1 = Tr_C(ρ_ACB) has the covariance matrix M_AB, P_A is the parity of A, and
+    ρ̃_2 = Tr_C(P_C ρ_ACB). Unlike `entropy_renyi(state.ptrace(selA + selB), alpha)`, which gives
+    the entropy of the fermions, this function returns the exact Rényi entropy of the spins, with
+    the natural logarithm.
+
+    When M_C is well-conditioned, C is integrated out once by the Schur complement
+    M_AB - M_{AB,C} M_C^{-1} M_{C,AB}, and each cyclic trace of alpha factors is a Pfaffian of size
+    4 alpha l, with l = |A| + |B|: the cost is O(|C|^3 + 4^alpha (alpha l)^3) (4 Pfaffians for
+    alpha = 2, 6 for alpha = 3). When M_C has singular values near zero, as in the half-filled XX
+    chain or at beta = 0, C is kept inside the Pfaffian without inversion, so there is no loss of
+    precision.
+
+    If A and B are adjacent, there is no string between them and the result equals
+    `entropy_renyi(state.ptrace(A + B), alpha)`. For a pure state of the whole chain, if A and B
+    touch the two ends of an open chain, the complement of A ∪ B is the single contiguous block C,
+    and the spin and fermionic entropies agree with that of C; for interior blocks they differ in
+    general. The end of a periodic chain is not a neighbor of site 0: sites 0 and L - 1 are two
+    disjoint blocks separated by the rest of the chain.
+
+    Parameters
+    ----------
+    state : GaussianState
+        State of the chain, pure or mixed.
+    selA, selB : int, or list or range of int
+        Two disjoint blocks, each consisting of neighboring sites (`range(a1, a2)`), in either
+        order.
+    alpha : int
+        Integer order of the Rényi entropy, at least 2 (2 by default).
+
+    Returns
+    -------
+    entropy : float
+        The Rényi entropy of the spins of the two blocks.
+
+    Examples
+    --------
+    Two interior sites of an Ising chain, where the spin Rényi entropy differs from that of the
+    fermions:
+
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> state = GaussianState.ground(IsingChain(6, 1.0, 0.6, pbc=False))
+    >>> round(quantum_info.entropy_renyi_spin(state, 1, 4, alpha=2), 4)
+    0.7016
+    >>> round(quantum_info.entropy_renyi_spin(state, 1, 4, alpha=3), 4)
+    0.6733
+    >>> round(quantum_info.entropy_renyi(state.ptrace([1, 4]), 2), 4)
+    1.0263
+    """
+    _check_type("state", state, GaussianState)
+    A, B = _site_list("selA", selA, state.L), _site_list("selB", selB, state.L)
+    if set(A) & set(B):
+        raise ValueError(f"selA and selB have sites in common: {sorted(set(A) & set(B))}")
+    if max(A) - min(A) >= len(A) or max(B) - min(B) >= len(B):
+        raise ValueError("selA and selB must each be a block of neighboring sites")
+    alpha = _integer("alpha", alpha)
+    if alpha < 2:
+        raise ValueError(f"alpha must be an integer at least 2, got {alpha}")
+
+    if min(B) < min(A):
+        A, B = B, A
+    C = list(range(max(A) + 1, min(B)))
+    n_a, n_c, n_b = len(A), len(C), len(B)
+    if n_c == 0:
+        return entropy_renyi(state.ptrace(A + B), alpha)
+
+    ell = n_a + n_b
+    dim_ab = 2 * ell
+    cov_ab = _block_of_sites(state.covariance, A + B)
+    cov_abc = _block_of_sites(state.covariance, A + B + C)
+    cov_c = cov_abc[dim_ab:, dim_ab:]
+    cov_schur: np.ndarray | None = None
+    pf_c = 0.0
+    if np.linalg.svd(cov_c, compute_uv=False)[-1] > _SCHUR_THRESHOLD:
+        pf_c = float(pfaffian(cov_c).real)
+        schur = cov_ab - cov_abc[:dim_ab, dim_ab:] @ np.linalg.solve(
+            cov_c, cov_abc[dim_ab:, :dim_ab]
+        )
+        cov_schur = (schur - schur.T) / 2
+
+    scaled_trace = sum(
+        weight * _trace_spin_word(cov_ab, cov_abc, pf_c, cov_schur, n_a, n_b, n_c, word)
+        for word, weight in _spin_renyi_words(alpha)
+    )
+    entropy = math.log(scaled_trace) / (1 - alpha) + 0.5 * ell * math.log(2)
+    return max(entropy, 0.0)

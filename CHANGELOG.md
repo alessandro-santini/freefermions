@@ -155,6 +155,9 @@ Other changes that can break a program:
   stabilizer Rényi entropy of order 1 or 2, a measure of the magic of a pure state.
   It is computed by sampling, and returned with its statistical error. It accepts
   mixed states and blocks of sites too.
+- `quantum_info.entropy_renyi_spin(state, selA, selB, alpha=2)`, the exact Rényi
+  entropy of integer order alpha >= 2 of two disjoint blocks of spins, including
+  the Jordan-Wigner string across the sites between them.
 - `freefermions.thermodynamics`: partition function, free energy, internal
   energy, entropy and specific heat at any temperature, also for a periodic
   spin chain.

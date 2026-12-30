@@ -219,6 +219,42 @@ Both terms are non-negative for every $\alpha$, since $\ln x_q \le 0$ and the si
 
 For $\alpha < 1$ the entropy is not a smooth function of $M$ at the pure modes: a mode with $1 - \lambda_q = \delta$ contributes about $(\delta / 2)^\alpha / (1 - \alpha)$, which for $\delta = 10^{-15}$ and $\alpha = 1/2$ is $4 \cdot 10^{-8}$, while the von Neumann entropy has the error $2 \cdot 10^{-14}$. For this reason the library takes $p_q = 1$ for $\alpha < 1$ if $\lambda_q > 1 - 10^{-13}$, as for the entanglement spectrum. Larger rounding errors, as those of a pure state after many calls of `evolve`, are not removed and give a small positive entropy; `sesolve` keeps a pure state pure.
 
+### Two disjoint blocks of spins
+
+Let $\mathcal{A}$ and $\mathcal{B}$ be two disjoint blocks of neighboring sites, with $\mathcal{A}$ to the left of $\mathcal{B}$ and $\mathcal{C}$ the block of the sites strictly between them, and let $\ell = |\mathcal{A}| + |\mathcal{B}|$. A product $Q_{\mathcal{A}} Q_{\mathcal{B}}$ of Pauli matrices on $\mathcal{A} \cup \mathcal{B}$ commutes with the parity $P_{\mathcal{A}} = \prod_{j \in \mathcal{A}} \sigma^z_j$ when it contains an even number of $\sigma^x$ and $\sigma^y$ operators on $\mathcal{A}$, and anticommutes with $P_{\mathcal{A}}$ when that number is odd. In a Gaussian state the total number of Majorana operators in a non-vanishing average is even:
+
+- If $Q_{\mathcal{A}}$ and $Q_{\mathcal{B}}$ both have an even number of $\sigma^x$ and $\sigma^y$, neither carries a string outside its own block, and $\langle Q_{\mathcal{A}} Q_{\mathcal{B}} \rangle$ is given by the fermionic reduced state $\rho_1 = \mathrm{Tr}_{\mathcal{C}}(\rho_{\mathcal{A}\mathcal{C}\mathcal{B}})$, with the covariance matrix $M_{\mathcal{A}\mathcal{B}}$.
+- If both have an odd number of $\sigma^x$ and $\sigma^y$, the string to the left of $\mathcal{A}$ cancels in the product, while the string of $Q_{\mathcal{B}}$ leaves $P_{\mathcal{A}} P_{\mathcal{C}}$. Compared with the two-block chain $\mathcal{A} \cup \mathcal{B}$ without $\mathcal{C}$, where the string of $Q_{\mathcal{B}}$ is $P_{\mathcal{A}}$ alone, the spin chain multiplies every such average by $P_{\mathcal{C}}$: it is given by $\tilde{\rho}_2 = \mathrm{Tr}_{\mathcal{C}}(P_{\mathcal{C}} \rho_{\mathcal{A}\mathcal{C}\mathcal{B}})$.
+
+Projecting $\rho_1$ onto the operators that commute with $P_{\mathcal{A}}$ and $\tilde{\rho}_2$ onto those that anticommute with $P_{\mathcal{A}}$ gives the reduced density matrix of the spins ([Fagotti and Calabrese](gaussian-states.md#references)):
+
+$$
+\rho_{\mathcal{A} \cup \mathcal{B}}^{\mathrm{spin}} = \frac{\rho_1 + P_{\mathcal{A}} \rho_1 P_{\mathcal{A}}}{2} + \frac{\tilde{\rho}_2 - P_{\mathcal{A}} \tilde{\rho}_2 P_{\mathcal{A}}}{2} .
+$$
+
+Conjugation by $P_{\mathcal{A}}$ changes the sign of the Majorana operators of $\mathcal{A}$ and leaves those of $\mathcal{B}$ unchanged, so $P_{\mathcal{A}} \rho_1 P_{\mathcal{A}}$ has the covariance matrix $S_{\mathcal{A}} M_{\mathcal{A}\mathcal{B}} S_{\mathcal{A}}$ with $S_{\mathcal{A}} = \mathrm{diag}(-1_{\mathcal{A}}, 1_{\mathcal{B}})$. When $M_{\mathcal{C}}$ is invertible, $\tilde{\rho}_2 = (\mathrm{Pf} \, M_{\mathcal{C}}) \, \rho_2$, where $\rho_2$ is the normalized Gaussian operator with the Schur-complement covariance matrix
+
+$$
+M_2 = M_{\mathcal{A}\mathcal{B}} - M_{\mathcal{A}\mathcal{B}, \mathcal{C}} \, M_{\mathcal{C}}^{-1} M_{\mathcal{C}, \mathcal{A}\mathcal{B}} .
+$$
+
+For an integer order $\alpha \ge 2$, expanding $(\rho_{\mathcal{A} \cup \mathcal{B}}^{\mathrm{spin}})^\alpha$ gives a sum of traces $\mathrm{Tr}(\tau_1 \cdots \tau_\alpha)$ of products of these four Gaussian operators, in which $\tilde{\rho}_2$ and $P_{\mathcal{A}} \tilde{\rho}_2 P_{\mathcal{A}}$ appear together an even number of times (4 distinct traces for $\alpha = 2$, 6 for $\alpha = 3$). Each trace is a single Pfaffian:
+
+$$
+\mathrm{Tr}(\tau_1 \cdots \tau_\alpha) = \frac{(-1)^{\alpha \ell}}{2^{(\alpha - 1) \ell}} \, \mathrm{Pf} \begin{pmatrix} \mathrm{diag}(\Gamma_1, \dots, \Gamma_\alpha) & I \\ -I & K_\alpha \otimes I_{2\ell} \end{pmatrix} ,
+$$
+
+where $\Gamma_r = i M^{(r)}$ and $K_\alpha$ is the $\alpha \times \alpha$ antisymmetric matrix with $(K_\alpha)_{rs} = 1$ for $r < s$.
+
+<details markdown="1">
+<summary markdown="span">Derivation of the multi-operator trace and the singular-$M_{\mathcal{C}}$ form</summary>
+
+In the Majorana expansion $\tau_r = 2^{-\ell} \sum_{I_r} (-1)^{|I_r|/2} \mathrm{Pf}(\Gamma_{r, I_r}) \, \gamma_{I_r}$, the trace $2^{-\ell} \mathrm{Tr}(\gamma_{I_1} \cdots \gamma_{I_\alpha})$ factorizes over the $2\ell$ Majorana indices, and for each index $m$ it vanishes unless $m$ belongs to an even subset $S_m \subseteq \{1, \dots, \alpha\}$, in which case the ordered product of $\gamma_m$ and the signs $(-1)^{|I_r|/2}$ match $\mathrm{Pf}(K_{S_m}) = 1$. Expanding the Pfaffian of the $4 \alpha \ell \times 4 \alpha \ell$ block matrix over the pairings that match a copy $r$ in the upper left either within $\Gamma_r$ (when $r \in S_m$, leaving the partner in $K_\alpha$ to pair within $K_{S_m}$) or across $I$ to its partner in the lower right (when $r \notin S_m$) reproduces the sum over $I_1, \dots, I_\alpha$ term by term.
+
+When $M_{\mathcal{C}}$ has small or zero singular values, as in the half-filled XX chain where $M_{\mathcal{C}} = 0$ or at $\beta = 0$, $M_{\mathcal{C}}^{-1}$ does not exist, whereas $\mathrm{Tr}(\tilde{\rho}_2 \gamma_I) = (-i)^{|\mathcal{C}|} (-1)^{|I|/2} \mathrm{Pf}(\Gamma_{I \cup \mathcal{C}})$ remains finite. Keeping the $2|\mathcal{C}|$ coordinates of $\mathcal{C}$ in the upper-left diagonal block $\Gamma_{\mathcal{A}\mathcal{B}\mathcal{C}}$ of each $\tilde{\rho}_2$ factor, uncoupled from $K_\alpha \otimes I_{2\ell}$, and multiplying by $(-i)^{|\mathcal{C}|}$ per $\tilde{\rho}_2$ factor evaluates the same trace without inverting $M_{\mathcal{C}}$.
+
+</details>
+
 ## Mutual information
 
 For two sets of sites $\mathcal{A}$ and $\mathcal{B}$ without sites in common, the mutual information is
