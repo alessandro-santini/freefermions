@@ -262,7 +262,7 @@ def test_a_mode_slower_than_the_rounding_errors_is_refused():
     # is unique, but what is computed is n_1 = 0.53 in place of 2/3
     H = FermionicHamiltonian(np.diag([1.0, 0.5]), np.zeros((2, 2)))
     c_ops = fermion_loss([1.0, 1e-16]) + fermion_gain([0.0, 2e-16])
-    with pytest.raises(ValueError, match="not unique"):
+    with pytest.raises(ValueError, match="the steady state cannot be computed"):
         steadystate(H, c_ops)
 
 
@@ -305,9 +305,9 @@ def test_the_steady_state_must_be_unique():
         (empty, middle),
         (zero_mode, only_a0),
     ):
-        with pytest.raises(ValueError, match="not unique"):
+        with pytest.raises(ValueError, match="the steady state cannot be computed"):
             steadystate(H, c_ops)
-    with pytest.raises(ValueError, match="not unique"):
+    with pytest.raises(ValueError, match="the steady state cannot be computed"):
         steadystate(uniform)
 
 
@@ -380,6 +380,15 @@ def test_a_single_operator_does_not_need_a_list():
         two = [spin_decay(0, 0.7), spin_decay(L - 1, 0.7)]  # two operators, not a pair (u, v)
         state = mesolve(H, state0, [0, 1], two).final_state
         assert not close(state.covariance, mesolve(H, state0, [0, 1], two[:1]).states[1].covariance)
+
+
+@pytest.mark.filterwarnings("error")
+def test_jump_operators_in_single_precision():
+    H, state0 = random_hamiltonian(2), GaussianState.random(2, rng=0)
+    single = [np.array([0.1, 0.7], dtype=np.float32), np.array([0.3, 0.2j], dtype=np.complex64)]
+    double = [w.astype(complex) for w in single]
+    M, expected = (mesolve(H, state0, [0, 1], [c]).final_state.covariance for c in (single, double))
+    assert np.array_equal(M, expected)
 
 
 U2 = np.array([1.0, 2.0j])

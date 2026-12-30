@@ -8,12 +8,13 @@ from test_states import close, exact_hamiltonian, random_hamiltonian
 
 from freefermions import (
     FermionicHamiltonian,
+    Floquet,
     GaussianState,
     XYHamiltonian,
     correlators,
     expect,
 )
-from freefermions.dynamics import sesolve
+from freefermions.dynamics import mcsolve, sesolve
 
 
 def drive(t, w, a):
@@ -224,7 +225,7 @@ def test_jump_that_is_not_a_point_of_tlist(jump, commuting):
         H1 = FermionicHamiltonian(2 * H0.A, 2 * H0.B)
     state0 = GaussianState.random(3, rng=0)
     H = [[H0, lambda t: t < jump], [H1, lambda t: t >= jump]]
-    state = sesolve(H, state0, [0.0, 1.0]).final_state
+    state = sesolve(H, state0, [0.0, 1.0], options={"atol": 1e-8}).final_state
     expected = state0.evolve(H0, jump).evolve(H1, 1 - jump)
     assert close(state.covariance, expected.covariance, 2e-8)
 
@@ -237,7 +238,7 @@ def test_a_smooth_pulse_between_two_points_of_tlist():
     def f(t):
         return np.exp(-((t - 1.0) ** 2) / (2 * 0.03**2))
 
-    state = sesolve([H0, [H1, f]], state0, [0.0, 2.0]).final_state
+    state = sesolve([H0, [H1, f]], state0, [0.0, 2.0], options={"atol": 1e-8}).final_state
     H_exact = [exact_hamiltonian(H0), [exact_hamiltonian(H1), f]]
     U = exact_propagators(H_exact, [0.0, 0.9, 1.0, 1.1, 2.0])[-1]
     rho = U * exact.gaussian_state(state0.covariance) * U.dag()
@@ -250,7 +251,7 @@ def test_two_jumps_between_two_points_of_tlist(start, stop):
     both = FermionicHamiltonian(H0.A + H1.A, H0.B + H1.B)
     state0 = GaussianState.random(3, rng=0)
     H = [H0, [H1, lambda t: start <= t < stop]]
-    state = sesolve(H, state0, [0.0, 1.0]).final_state
+    state = sesolve(H, state0, [0.0, 1.0], options={"atol": 1e-8}).final_state
     expected = state0.evolve(H0, start).evolve(both, stop - start).evolve(H0, 1.0 - stop)
     assert close(state.covariance, expected.covariance, 2e-8)
 
@@ -325,8 +326,46 @@ def test_each_function_receives_only_the_arguments_in_its_signature():
     assert close(state.G, sesolve(H, state0, [0.0, 1.0]).final_state.G, 1e-8)
     state = sesolve(whole, state0, [0.0, 1.0], args=args).final_state
     assert close(state.G, state0.evolve(H0, 1.0).G)
-    with pytest.raises(TypeError, match="'w'"):
-        sesolve([[H1, f]], state0, [0.0, 1.0], args={"a": 0.3})
+
+
+def test_the_default_tolerance():
+    H, state0 = [random_hamiltonian(2), [H2, np.cos]], GaussianState.random(2, rng=0)
+
+    def final(options):
+        return sesolve(H, state0, [0.0, 1.0], options=options).final_state
+
+    def final_of_a_trajectory(options):
+        options = options | {"keep_runs_results": True}
+        return mcsolve(H, state0, [0.0, 1.0], ntraj=1, options=options).runs_states[0][-1]
+
+    for f in (final, final_of_a_trajectory):
+        # max_step: the steps depend only on the tolerance
+        default, same, other = (
+            f({"max_step": 1.0} | atol).covariance for atol in ({}, {"atol": 1e-6}, {"atol": 1e-4})
+        )
+        assert np.array_equal(default, same)
+        assert not np.array_equal(default, other)
+
+
+def test_a_wrong_name_in_args():
+    H, state0, args = random_hamiltonian(2), GaussianState.random(2, rng=0), {"a": 0.3}
+    called = r"is called as f\(t, \*\*args\) and the names in args are \['a'\]: .*'w'"
+    with pytest.raises(TypeError, match=f"^a coefficient of H {called}"):
+        sesolve([[H, lambda t, w: w * t]], state0, [0.0, 1.0], args=args)
+    with pytest.raises(TypeError, match=f"^the function H {called}"):
+        sesolve(lambda t, w: H, state0, [0.0, 1.0], args=args)
+    with pytest.raises(TypeError, match=f"^the function H {called}"):
+        Floquet(lambda t, w: H, 1.0, args=args)
+
+
+def test_a_type_error_inside_a_coefficient_does_not_change():
+    def inner(w):
+        return w
+
+    for f, message in ((lambda t: abs("1"), "bad operand"), (lambda t: inner(), "inner")):
+        with pytest.raises(TypeError, match=message) as error:
+            sesolve([[H2, f]], STATE2, [0.0, 1.0])
+        assert "in args" not in str(error.value)
 
 
 def test_expectation_values_follow_the_form_of_e_ops():
@@ -402,7 +441,7 @@ def test_progress_bar(capsys):
 H2, STATE2 = random_hamiltonian(2), GaussianState.random(2, rng=0)
 H3 = random_hamiltonian(3)
 INFINITE = FermionicHamiltonian(np.eye(2), np.zeros((2, 2)))
-INFINITE.bdg_matrix[0, 0] = np.inf
+INFINITE.bdg_matrix = np.diag([np.inf, 1.0, -1.0, -1.0])
 
 
 @pytest.mark.parametrize(

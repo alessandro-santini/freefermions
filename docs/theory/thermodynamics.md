@@ -90,7 +90,7 @@ Z = Z_0 + Z_1 ,
 Z_p = \mathrm{Tr} \left[ \frac{1 + (-1)^p P}{2} \, e^{-\beta H^{(p)}} \right].
 $$
 
-The functions with the prefix `projected_`, as `projected_log_partition_function`, compute the five quantities that follow from this $Z$. They need the Hamiltonians of both sectors. The thermal state of the spin chain is in general [not Gaussian](gaussian-states.md#periodic-boundaries).
+The functions with the prefix `projected_`, as `projected_log_partition_function`, compute the five quantities that follow from this $Z$. They need the Hamiltonians of both sectors. The thermal state of the spin chain is in general [not Gaussian](gaussian-states.md#periodic-boundaries). Its correlations are those of a [sum of Gaussian operators](gaussian-states.md#sums-of-gaussian-operators), `GaussianSum.thermal`.
 
 ### Projection on a sector
 

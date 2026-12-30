@@ -4,14 +4,17 @@ title: Home
 
 # ![freefermions](images/logo-light.svg#only-light){ width="480" }![freefermions](images/logo-dark.svg#only-dark){ width="480" }
 
-Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions. The states are Gaussian, and every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites.
+Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions. The states are Gaussian, or sums of a few Gaussian operators, and every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites.
 
-- [Models](theory/models.md): the XY chain, the long-range Kitaev chain, and any [quadratic Hamiltonian](theory/hamiltonians.md).
-- [Gaussian states](theory/gaussian-states.md), pure and mixed, and their [thermodynamics](theory/thermodynamics.md).
-- [Correlations and entanglement](theory/correlations.md): spin correlations, entropies, mutual information and fidelity.
-- [Time evolution](theory/time-evolution.md): quenches, ramps and periodic drives.
-- [Open systems](theory/open-systems.md): loss and gain of fermions, and quantum trajectories with spin decay and dephasing.
-- [Measurements](theory/measurements.md) of the occupations, and sampling.
+The guide has one page for each topic:
+
+- [Models and states](guide/models-and-states.md): the XY chain, your own quadratic Hamiltonian, periodic boundaries, ground states.
+- [Correlations](guide/correlations.md): XX and ZZ correlations, magnetization.
+- [Thermodynamics](guide/thermodynamics.md): thermal states, also of periodic chains, free energy, specific heat.
+- [Quantum information](guide/quantum-information.md): entropies, mutual information, fidelity.
+- [Dynamics](guide/dynamics.md): quenches, ramps and periodic drives.
+
+For open systems and measurements see the [functions](api/open-systems.md), and the theory of the [Lindblad equation](theory/open-systems.md), of the [quantum trajectories](theory/quantum-trajectories.md) and of the [measurements](theory/measurements.md). All the formulas are derived in the [theory](theory/index.md) pages.
 
 When QuTiP has the same quantity, its name and the order of its arguments are the same here: see [Coming from QuTiP](example/coming_from_qutip.md).
 

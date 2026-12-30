@@ -31,6 +31,11 @@ from `freefermions`, and `sesolve` from `freefermions.dynamics`.
 | `quench.time_series(times, observables)` | `sesolve(H1, state0, times, e_ops=e_ops)`, as below |
 | `RampEvolution(H0, H1, T, schedule, parity)`, `ramp.evolve(dt, n)` | `sesolve([[H0, f0], [H1, f1]], state0, tlist)`, as below |
 
+`FermionicHamiltonian`, the models, `ground_state_energy_and_parity`,
+`parity_sector_hamiltonians` and `pfaffian` keep their names and arguments. On a
+ring the Hamiltonian and the state need the same `parity`, as before:
+`GaussianState.ground(XYHamiltonian(L, Jx, Jy, hz, parity=p), parity=p)`.
+
 The five observables of `time_series`, and a ramp with the cosine schedule:
 
 ```python
@@ -56,8 +61,9 @@ What is different in the new functions:
 
 - `tlist` begins with the time of the initial state, which was always 0, and its
   times must increase. `state0.evolve(H1, t)` accepts any time.
-- A ramp has no `dt`: `sesolve` chooses the steps from the option `atol`, and its
-  integrator is of fourth order instead of second.
+- A ramp has no `dt`: `sesolve` chooses the steps from the option `atol`, 1e-6 by
+  default, which bounds the error at the last time. Its integrator is of fourth
+  order instead of second.
 - With `e_ops` the states are not stored, as in QuTiP, and `final_state` is `None`:
   `options={"store_final_state": True}` keeps the last one. The times are in
   `result.times`.
@@ -81,7 +87,12 @@ Other changes that can break a program:
 - The models and `FermionicHamiltonian` check their arguments. A coupling of the
   wrong length raises a `ValueError` and not an `AssertionError`. An array of
   complex couplings, which lost its imaginary part, raises a `TypeError`.
-  Infinite elements, and matrices without sites, raise a `ValueError`.
+  Infinite elements, and matrices without sites, raise a `ValueError`, and so does
+  a `parity` different from 0 and 1, which the models took modulo 2.
+  `bogoliubov_matrices` accepts only `None`, 0 and 1, as `GaussianState.ground`.
+- The arrays of a `FermionicHamiltonian` are read-only. After a change of `H.A` the
+  energies and the modes were still those of the old matrix: change a copy, and
+  build a new Hamiltonian.
 - `use_style()` and the constants `PAPER`, `INK`, `GREY` and `RULE` of
   `freefermions.visualization` are removed. The colors of the curves are in the
   dictionary `COLORS`, and the look of the plots is that of matplotlib.
@@ -93,6 +104,12 @@ Other changes that can break a program:
   `thermal`, `from_correlations`, `from_covariance` and `random`. The state has
   its purity, parity and `overlap` with another state, the partial trace `ptrace`
   and the evolution `evolve`. It cannot be modified.
+- `GaussianSum`, a weighted sum of a few Gaussian operators, for states that are
+  not Gaussian. `GaussianSum.thermal(H_even, H_odd, beta)` is the thermal state of
+  a periodic spin chain, with both parity sectors, and
+  `GaussianSum.mixture(states, probabilities)` a mixture of Gaussian states. `xx`,
+  `zz`, `magnetization_z` and `expect` accept it, and it has `ptrace` and `evolve`.
+  `expect` and `evolve` also take the pair of Hamiltonians of the two sectors.
 - `expect(oper, state)`, the expectation value of a quadratic observable, and the
   functions `xx`, `zz` and `magnetization_z` in `freefermions.correlators`.
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
@@ -109,10 +126,12 @@ Other changes that can break a program:
     - `mcsolve`, quantum trajectories, also with the decay of a spin on any site
       and with dephasing.
 - `Floquet(H, T)`: propagator, quasienergies and modes of a periodic drive.
-- `freefermions.measurement`: the measurement of the occupation of a site, and
-  random configurations of all the sites.
-- In the documentation, the derivation of all the formulas, a page with the
-  validation against exact results, and one for the users of QuTiP.
+- `freefermions.measurement`: the measurement of the occupation of a site,
+  projective or weak with the argument `strength`, and random configurations of all
+  the sites.
+- In the documentation, a guide with a short page of examples for each topic, the
+  derivation of all the formulas, a page with the validation against exact
+  results, and one for the users of QuTiP.
 
 ### Changed
 

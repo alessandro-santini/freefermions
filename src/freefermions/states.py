@@ -3,18 +3,20 @@ Fermionic Gaussian states, pure and mixed.
 
 A Gaussian state is described by the covariance matrix M of its Majorana operators, a real
 antisymmetric 2L x 2L matrix. GaussianState builds it from a Hamiltonian, from the correlation
-matrices or from M itself, and gives reduced states and time evolution.
+matrices or from M itself, and gives reduced states and time evolution. GaussianSum is a weighted sum
+of a few of them, such as the thermal state of a periodic spin chain.
 """
 
+import functools
 import math
 import operator
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 import numpy as np
 
 from ._kernels import pfaffian
-from .core import FermionicHamiltonian
+from .core import FermionicHamiltonian, _antidiagonal_blocks, _singular_vectors
 
 # Largest error accepted in an input matrix, the one that FermionicHamiltonian accepts in A and B.
 _INPUT_TOLERANCE = 1e-8
@@ -25,9 +27,16 @@ _INPUT_TOLERANCE = 1e-8
 _PURITY_TOLERANCE = 1e-10
 
 
+def _type_error(name: str, value: object, expected: type) -> TypeError:
+    message = f"{name} must be a {expected.__name__}, got {type(value).__name__}"
+    if isinstance(value, GaussianSum):
+        message += ": a GaussianSum is not a Gaussian state, and this function needs one"
+    return TypeError(message)
+
+
 def _check_type(name: str, value: object, expected: type) -> None:
     if not isinstance(value, expected):
-        raise TypeError(f"{name} must be a {expected.__name__}, got {type(value).__name__}")
+        raise _type_error(name, value, expected)
 
 
 def _integer(name: str, value: Any) -> int:
@@ -102,6 +111,32 @@ def _covariance_of_modes(U: np.ndarray, V: np.ndarray, polarization: np.ndarray)
     """Covariance matrix of independent quasiparticles with the given values of 1 - 2<n_k>."""
     y = _majorana_components(np.vstack([U, V]))
     return ((y * polarization) @ y.conj().T).imag
+
+
+def _block_of_sites(M: np.ndarray, sites: list[int]) -> np.ndarray:
+    """The block of M with the rows and the columns of these sites, in this order."""
+    indices = np.stack([2 * np.array(sites), 2 * np.array(sites) + 1], axis=1).ravel()
+    return M[np.ix_(indices, indices)]
+
+
+def _pfaffian_cofactors(M: np.ndarray) -> np.ndarray:
+    """
+    Antisymmetric matrix N of the derivatives of Pf(M), for a real antisymmetric M.
+
+    For m < n, N_mn = (-1)^(m+n+1) times the Pfaffian of M without the rows and the columns m and n.
+    If M can be inverted N = -Pf(M) M^-1, but it exists for every M. With M = O [[0, C], [-C^T, 0]] O^T
+    and the singular values s_k of C, it is the same matrix with the product of the other singular
+    values in the place of each s_k.
+    """
+    L = len(M) // 2
+    first, second, C = _antidiagonal_blocks(np.array(M))
+    f, s, g = _singular_vectors(C)
+    others = np.prod(np.where(np.eye(L, dtype=bool), 1.0, s), axis=1)
+    first, second = first @ f, second @ g
+    # the determinant is 1 or -1
+    sign = np.linalg.det(np.hstack([first, second])).round() * (-1) ** (L * (L - 1) // 2)
+    half = sign * (first * others) @ second.T
+    return half - half.T
 
 
 def _rounding(H: FermionicHamiltonian) -> float:
@@ -231,8 +266,6 @@ class GaussianState:
         -1.0
         """
         _check_type("H", H, FermionicHamiltonian)
-        if parity not in (None, 0, 1):
-            raise ValueError(f"parity must be None, 0 (even) or 1 (odd), got {parity!r}")
         return cls._new(_covariance_of_modes(*H.bogoliubov_matrices(parity), np.ones(H.L)))
 
     @classmethod
@@ -258,7 +291,7 @@ class GaussianState:
         only on the states of that parity, while this state contains both parities. The thermal
         state of the periodic spin chain is instead a sum of two terms, one for each parity, each
         projected on its sector: for beta > 0 it is in general not Gaussian, and it is not what
-        this method returns.
+        this method returns. `GaussianSum.thermal` gives it.
 
         Parameters
         ----------
@@ -294,8 +327,9 @@ class GaussianState:
 
         The conditions on G and F are checked within 1e-8. The cost is O(L^3).
 
-        The tolerance holds for the singular values of the covariance matrix and not for each element:
-        matrices rounded to 9 decimals can be refused when L is of the order of 100.
+        The singular values of the covariance matrix M must not exceed 1 by more than this, and the
+        rounding errors of all the elements add up in them: save G and F with all their digits, since
+        with 9 decimals they can be refused already for L of about 100.
 
         Parameters
         ----------
@@ -356,8 +390,9 @@ class GaussianState:
 
         The conditions on M are checked within 1e-8. The cost is O(L^3).
 
-        The tolerance holds for the singular values of M and not for each element: a matrix rounded
-        to 9 decimals can be refused when L is a few hundred.
+        The singular values of M must not exceed 1 by more than this, and the rounding errors of all
+        the elements add up in them: save M with all its digits, since with 9 decimals it can be
+        refused already for L of a few hundred.
 
         Parameters
         ----------
@@ -565,9 +600,7 @@ class GaussianState:
         >>> state.ptrace([2, 3]).is_pure
         False
         """
-        kept = np.array(_site_list("sel", sel, self.L))
-        indices = np.stack([2 * kept, 2 * kept + 1], axis=1).ravel()
-        return self._new(self._covariance[np.ix_(indices, indices)])
+        return self._new(_block_of_sites(self._covariance, _site_list("sel", sel, self.L)))
 
     def evolve(self, H: FermionicHamiltonian, t: float) -> "GaussianState":
         """
@@ -625,3 +658,384 @@ def _check_same_size(first: Any, second: Any, names: str = "both arguments") -> 
         raise ValueError(
             f"{names} must have the same number of sites, got {first.L} and {second.L}"
         )
+
+
+# ---------- Sums ----------
+# A term of the sum: the numbers a and b and the state ρ of the operator a ρ + b P ρ, where P is the
+# parity of the whole chain. The sites of the sum come first in ρ, and those traced out after them.
+_Term = tuple[float, float, GaussianState]
+_Sectors = tuple[FermionicHamiltonian, FermionicHamiltonian]
+
+
+def _sector_pair(name: str, value: Any) -> _Sectors:
+    """The pair (H_even, H_odd) given in the argument `name`."""
+    if not (isinstance(value, tuple | list) and len(value) == 2):
+        raise TypeError(
+            f"{name} must be a FermionicHamiltonian or a pair (H_even, H_odd), got {value!r}"
+        )
+    H_even, H_odd = value
+    _check_type("H_even", H_even, FermionicHamiltonian)
+    _check_type("H_odd", H_odd, FermionicHamiltonian)
+    _check_same_size(H_even, H_odd)
+    return H_even, H_odd
+
+
+def _odd_quasiparticles(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Combination of thermal states for a sector whose states have an odd number of quasiparticles.
+
+    x holds the beta ε_k, and the g_k = exp(-2 x_k) must have a small sum. The operator
+    exp(-beta H) θ^N, where N is the number of quasiparticles, has the occupations of θ g_k, and its
+    part with odd N, divided by θ, is a polynomial in θ^2. Its value for θ = 1 is extrapolated from
+    four larger θ, where the empty state does not dominate: see the theory page on the Gaussian
+    states. Returns their weights, up to a common factor, and the values of 1 - 2<n_k>.
+    """
+    g = np.exp(-2 * (x - x.min()))
+    nodes = np.sin((2 * np.arange(4) + 1) * np.pi / 16) / 8  # θ times the sum of the g_k
+    squares, target = nodes**2, (g.sum() * np.exp(-2 * x.min())) ** 2
+    lagrange = [
+        np.prod(np.delete(target - squares, j) / np.delete(squares[j] - squares, j))
+        for j in range(4)
+    ]
+    theta_g = np.outer(nodes, g / g.sum())
+    weights = lagrange / nodes * np.prod(1 + theta_g, axis=1)
+    return weights, (1 - theta_g) / (1 + theta_g)
+
+
+class GaussianSum:
+    """
+    Weighted sum of a few Gaussian operators. It is a density matrix, and it cannot be modified.
+
+    There are two kinds, built by the class methods `thermal` and `mixture`: the thermal state of a
+    periodic spin chain, whose Hamiltonian depends on the fermion parity, and an ordinary mixture of
+    Gaussian states. Neither is a Gaussian state: Wick's theorem holds for each term of the sum and
+    not for the sum. `correlators.xx`, `zz`, `magnetization_z` and `expect` accept it and add the
+    averages of the terms, and `ptrace` and `evolve` act on each term.
+
+    The entropies, the purity, the fidelity and the overlap are not linear in the state, and the
+    solvers and the measurements work on Gaussian states: they raise an error.
+
+    Attributes
+    ----------
+    L : int
+        Number of sites.
+    covariance : np.ndarray
+        The averages of two Majorana operators, `<γ_m γ_n> = δ_mn + i M_mn`, as for a `GaussianState`.
+        This matrix does not determine the state, and the averages of more operators do not follow
+        from it. The same holds for G and F.
+    G : np.ndarray
+        Normal correlation matrix, `G[i, j] = <c†_j c_i>`.
+    F : np.ndarray
+        Anomalous correlation matrix, `F[i, j] = <c_j c_i>`.
+
+    Examples
+    --------
+    The correlation of two opposite spins of an Ising ring, and its value without the projection on
+    the parity sectors:
+
+    >>> from freefermions import GaussianState, GaussianSum, XYHamiltonian, correlators
+    >>> from freefermions import parity_sector_hamiltonians
+    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> state = GaussianSum.thermal(*sectors, beta=1.0)
+    >>> round(correlators.xx(state, 0, 4), 4)
+    0.5125
+    >>> round(correlators.xx(GaussianState.thermal(sectors[0], beta=1.0), 0, 4), 4)
+    0.2779
+    """
+
+    _terms: list[_Term]
+    _sites: int
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        raise TypeError(
+            "GaussianSum has no direct constructor: use GaussianSum.thermal or GaussianSum.mixture"
+        )
+
+    @classmethod
+    def _new(cls, terms: list[_Term], L: int) -> "GaussianSum":
+        state = object.__new__(cls)
+        state._terms, state._sites = terms, L
+        return state
+
+    def __repr__(self) -> str:
+        return f"GaussianSum(L={self.L})"
+
+    def __getattr__(self, name: str) -> Any:  # only for the names that do not exist
+        reason = ""
+        if name in ("is_pure", "purity", "overlap", "parity_expectation"):
+            reason = ": it is computed only for a GaussianState"
+        raise AttributeError(f"a GaussianSum has no {name}{reason}")
+
+    # ---------- Constructors ----------
+    @classmethod
+    def thermal(
+        cls, H_even: FermionicHamiltonian, H_odd: FermionicHamiltonian, beta: float
+    ) -> "GaussianSum":
+        """
+        Thermal state of a periodic spin chain.
+
+        The spin chain has the Hamiltonian H_0 = `H_even` on the states with parity P = 1 and
+        H_1 = `H_odd` on the states with P = -1:
+
+            ρ = (1/Z) sum_p (1 + (-1)^p P) / 2 exp(-beta H_p)
+
+        This is a sum of four Gaussian operators, two for each sector. Zero modes need no special
+        care: the result holds also at a critical point. At low temperature, when the lowest states
+        of a sector hold one quasiparticle, the two operators of the sector would cancel almost
+        completely, and the state of the sector is written with eight operators instead of two. The
+        relative weights of the energy levels have an error of about beta times the rounding error
+        of the energies. Levels closer to the lowest one than this rounding error are taken as
+        degenerate with it, as in the functions `projected_*` of `thermodynamics`. The cost is
+        O(L^3).
+
+        With open boundaries the two Hamiltonians are the same, and the result is the state of
+        `GaussianState.thermal`.
+
+        Parameters
+        ----------
+        H_even, H_odd : FermionicHamiltonian
+            Hamiltonians of the even and of the odd parity sector, in this order. The function cannot
+            recognize them: `parity_sector_hamiltonians` returns them in the right order.
+        beta : float
+            Inverse temperature, from 0 included. It must be finite: the state at zero temperature is
+            `GaussianState.ground(H, parity)`, for the sector of lowest energy, which
+            `ground_state_energy_and_parity` gives.
+
+        Returns
+        -------
+        state : GaussianSum
+            The thermal state.
+
+        Examples
+        --------
+        The energy of the spin chain needs the Hamiltonians of both sectors, as the state does:
+
+        >>> from freefermions import GaussianSum, XYHamiltonian, expect, parity_sector_hamiltonians
+        >>> from freefermions import thermodynamics as th
+        >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 1.0)
+        >>> state = GaussianSum.thermal(*sectors, beta=0.5)
+        >>> abs(expect(sectors, state) - th.projected_internal_energy(*sectors, 0.5)) < 1e-12
+        True
+        """
+        from .thermodynamics import _compare, _sector_levels  # that module imports this one
+
+        sectors = _sector_pair("H", (H_even, H_odd))
+        beta_energies = [_thermal_modes(H, beta)[1] for H in sectors]
+        if not (math.isfinite(beta) and np.isfinite(beta_energies).all()):
+            raise ValueError(
+                f"beta must be finite, got {beta}: the state at zero temperature is "
+                "GaussianState.ground(H, parity), for the sector of lowest energy"
+            )
+        beta = float(beta)
+        even, odd = (_sector_levels(H, parity, beta) for parity, H in enumerate(sectors))
+        log_ratio = _compare(even, odd, beta, max(_rounding(H) for H in sectors))[1]
+        probabilities = np.exp(-np.logaddexp(0.0, [log_ratio, -log_ratio])).tolist()
+
+        terms: list[_Term] = []
+        for sign, H, x, p in zip((1, -1), sectors, beta_energies, probabilities, strict=True):
+            if p < 1e-17:
+                continue
+            weights = np.ones(1)
+            states = [GaussianState._new(_covariance_of_modes(H.U, H.V, np.tanh(x)))]
+            if p > 50 * (1 + sign * states[0].parity_expectation):  # the two operators cancel
+                # the levels, at the distance 2 (ε_k - ε_q), are equal as in thermodynamics._compare
+                equal = x - x.min() <= 2 * beta * _rounding(H)
+                weights, polarizations = _odd_quasiparticles(np.where(equal, x.min(), x))
+                states = [
+                    GaussianState._new(_covariance_of_modes(H.U, H.V, polarization))
+                    for polarization in polarizations
+                ]
+            traces = [1 + sign * state.parity_expectation for state in states]
+            weights = p * weights / (weights @ traces)
+            terms += [(w, sign * w, rho) for w, rho in zip(weights.tolist(), states, strict=True)]
+        return cls._new(terms, H_even.L)
+
+    @classmethod
+    def mixture(
+        cls, states: Iterable[GaussianState], probabilities: Iterable[float]
+    ) -> "GaussianSum":
+        """
+        Mixture of Gaussian states, ρ = sum_n p_n ρ_n.
+
+        Parameters
+        ----------
+        states : list of GaussianState
+            The states ρ_n, with the same number of sites.
+        probabilities : list of float
+            The probabilities p_n, one for each state: not negative, with sum 1 within 1e-8. They
+            are not normalized.
+
+        Returns
+        -------
+        state : GaussianSum
+            The mixture.
+
+        Examples
+        --------
+        The equal mixture of the lowest states of the two parity sectors of an Ising ring. In the
+        ordered phase their energies are almost the same:
+
+        >>> from freefermions import GaussianState, GaussianSum, XYHamiltonian, correlators
+        >>> from freefermions import parity_sector_hamiltonians
+        >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+        >>> ground = [GaussianState.ground(H, parity) for parity, H in enumerate(sectors)]
+        >>> state = GaussianSum.mixture(ground, [0.5, 0.5])
+        >>> round(correlators.xx(state, 0, 4), 4)
+        0.9306
+        """
+        states = list(states)
+        p = [_real("every probability", value) for value in probabilities]
+        for state in states:
+            _check_type("every state", state, GaussianState)
+            _check_same_size(states[0], state, "the states")
+        if not states:
+            raise ValueError("states must hold at least one state")
+        if len(p) != len(states):
+            raise ValueError(f"give one probability for each state, got {len(p)} for {len(states)}")
+        if min(p) < 0:
+            raise ValueError(f"a probability cannot be negative, got {min(p)}")
+        if not abs(sum(p) - 1) <= _INPUT_TOLERANCE:
+            raise ValueError(f"the probabilities must sum to 1, got {sum(p)}")
+        return cls._new([(w, 0.0, state) for w, state in zip(p, states, strict=True)], states[0].L)
+
+    # ---------- Data ----------
+    @property
+    def L(self) -> int:
+        return self._sites
+
+    @functools.cached_property
+    def _covariance(self) -> np.ndarray:
+        size = 2 * self.L
+        return np.zeros((size, size)) + self._average(
+            lambda state: state.covariance, lambda M: _pfaffian_cofactors(M)[:size, :size]
+        )
+
+    @property
+    def covariance(self) -> np.ndarray:
+        return _read_only(self._covariance)
+
+    @property
+    def G(self) -> np.ndarray:
+        return GaussianState._new(self._covariance).G  # the same relation as in a Gaussian state
+
+    @property
+    def F(self) -> np.ndarray:
+        return GaussianState._new(self._covariance).F
+
+    def _average(self, average: Callable, average_with_parity: Callable) -> Any:
+        """
+        Sum over the terms of Tr[(a ρ + b P ρ) O] for an operator O of the sites of the sum.
+
+        The first function returns Tr(ρ O) from the Gaussian state of these sites, and the second
+        one Tr(P ρ O) from the covariance matrix of the whole chain.
+        """
+        total: Any = 0.0
+        for a, b, rho in self._terms:
+            total = total + a * average(rho.ptrace(range(self.L)))
+            if b:
+                total = total + b * average_with_parity(rho.covariance)
+        return total
+
+    def _by_parity(self) -> "tuple[GaussianSum, GaussianSum]":
+        """
+        The two parts of ρ, with P = 1 and with P = -1. Their traces add up to 1.
+
+        (1 + s P) / 2 (a ρ + b P ρ) = (a + s b) / 2 (1 + s P) ρ for s = 1 and s = -1.
+        """
+        if any(rho.L > self.L for _, _, rho in self._terms):
+            raise ValueError(
+                "a part of the chain has one Hamiltonian, and not one for each parity of the chain"
+            )
+        even, odd = (
+            self._new(
+                [(w, s * w, rho) for a, b, rho in self._terms if (w := (a + s * b) / 2)], self.L
+            )
+            for s in (1, -1)
+        )
+        return even, odd
+
+    # ---------- Operations ----------
+    def ptrace(self, sel: int | Iterable[int]) -> "GaussianSum":
+        """
+        Reduced state of some sites, the partial trace over all the others.
+
+        This is the partial trace of the fermions, as in `GaussianState.ptrace`. For consecutive sites
+        i, i+1, ..., j it is also that of the spins. For other sites it differs in general from it,
+        since the string of the sites in between is lost: on a ring this holds also for the sites L-1
+        and 0.
+
+        The correlations of a reduced thermal state still need the covariance matrices of the whole
+        chain, and cost as much as those of the whole state.
+
+        Parameters
+        ----------
+        sel : int, or list or range of int
+            Sites to keep, from 0 to L-1, without repetitions. Their order does not matter.
+
+        Returns
+        -------
+        state : GaussianSum
+            State of the sites kept, numbered again from 0 in ascending order.
+
+        Examples
+        --------
+        >>> from freefermions import GaussianSum, XYHamiltonian, parity_sector_hamiltonians
+        >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+        >>> GaussianSum.thermal(*sectors, beta=1.0).ptrace([2, 3, 4])
+        GaussianSum(L=3)
+        """
+        kept = _site_list("sel", sel, self.L)
+        terms = []
+        for a, b, rho in self._terms:
+            traced = [site for site in range(rho.L) if site not in kept]
+            terms.append((a, b, GaussianState._new(_block_of_sites(rho.covariance, kept + traced))))
+        return self._new(terms, len(kept))
+
+    def evolve(self, H: FermionicHamiltonian | _Sectors, t: float) -> "GaussianSum":
+        """
+        State after the evolution with a constant Hamiltonian for a time t.
+
+        Every term evolves as in `GaussianState.evolve`, ρ -> exp(-i H t) ρ exp(i H t). For a
+        periodic spin chain give the Hamiltonians of both sectors: each one acts on the states of
+        its parity, and P does not change. A single Hamiltonian acts on the states of both parities:
+        for a ring this is not the evolution of the spin chain. The cost is O(L^3).
+
+        Parameters
+        ----------
+        H : FermionicHamiltonian or tuple of two
+            Hamiltonian with the same number of sites as the state, or the pair (H_even, H_odd) that
+            `parity_sector_hamiltonians` returns. The state of a part of the chain, after `ptrace`,
+            takes only one Hamiltonian.
+        t : float
+            Time.
+
+        Returns
+        -------
+        state : GaussianSum
+            The state at time t.
+
+        Examples
+        --------
+        A quench of the field of a ring from 2.0 to 0.5. The energy after the quench does not change:
+
+        >>> from freefermions import GaussianSum, XYHamiltonian, expect, parity_sector_hamiltonians
+        >>> before = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 2.0)
+        >>> after = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+        >>> state = GaussianSum.thermal(*before, beta=1.0)
+        >>> abs(expect(after, state.evolve(after, 1.5)) - expect(after, state)) < 1e-12
+        True
+        """
+        if not isinstance(H, FermionicHamiltonian):
+            sectors = _sector_pair("H", H)
+            parts = [
+                part.evolve(H_p, t) for part, H_p in zip(self._by_parity(), sectors, strict=True)
+            ]
+            return self._new(parts[0]._terms + parts[1]._terms, self.L)
+        _check_same_size(self, H)
+        hamiltonians = {self.L: H}
+        for _, _, rho in self._terms:
+            if rho.L not in hamiltonians:  # the sites that were traced out do not evolve
+                zeros = (0, rho.L - self.L)
+                hamiltonians[rho.L] = FermionicHamiltonian(np.pad(H.A, zeros), np.pad(H.B, zeros))
+        terms = [(a, b, rho.evolve(hamiltonians[rho.L], t)) for a, b, rho in self._terms]
+        return self._new(terms, self.L)

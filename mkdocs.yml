@@ -7,18 +7,27 @@ copyright: <a href="https://alessandrosantini.dev">Alessandro Santini</a>. <a hr
 nav:
   - Home: index.md
   - Guide:
+      - Models and states: guide/models-and-states.md
+      - Correlations: guide/correlations.md
+      - Thermodynamics: guide/thermodynamics.md
       - Quantum information: guide/quantum-information.md
+      - Dynamics: guide/dynamics.md
   - Theory:
       - Overview: theory/index.md
-      - Hamiltonians: theory/hamiltonians.md
-      - Models: theory/models.md
-      - Gaussian states: theory/gaussian-states.md
-      - Thermodynamics: theory/thermodynamics.md
+      - Models and states:
+          - Hamiltonians: theory/hamiltonians.md
+          - Models: theory/models.md
+          - Gaussian states: theory/gaussian-states.md
       - Correlations: theory/correlations.md
-      - Time evolution: theory/time-evolution.md
-      - Open systems: theory/open-systems.md
-      - Measurements: theory/measurements.md
-  - Coming from QuTiP: example/coming_from_qutip.md
+      - Thermodynamics: theory/thermodynamics.md
+      - Quantum information: theory/quantum-information.md
+      - Dynamics:
+          - Time evolution: theory/time-evolution.md
+          - Periodic drives: theory/periodic-drives.md
+      - Open systems:
+          - Lindblad equation: theory/open-systems.md
+          - Quantum trajectories: theory/quantum-trajectories.md
+          - "Monitoring: measurements": theory/measurements.md
   - Examples:
       - Annealing and Landau-Zener: example/annealing.md
       - Critical exponents: example/critical_ground_state.md
@@ -28,9 +37,18 @@ nav:
       - Periodic drive: example/periodic_drive.md
       - Monitored chain: example/monitored_chain.md
       - Correlations after a quench: example/quench_correlations.md
+      - Thermal state of a ring: example/thermal_ring.md
+  - Coming from QuTiP: example/coming_from_qutip.md
   - Validation: example/validation.md
   - Performance: performance.md
-  - API: api.md
+  - API:
+      - Overview: api.md
+      - Models and states: api/models-and-states.md
+      - Correlations: api/correlations.md
+      - Thermodynamics: api/thermodynamics.md
+      - Quantum information: api/quantum-information.md
+      - Dynamics: api/dynamics.md
+      - Open systems: api/open-systems.md
 
 theme:
   custom_dir: overrides
