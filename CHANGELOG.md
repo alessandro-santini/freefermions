@@ -223,6 +223,7 @@ Other changes that can break a program:
   triangle.
 - The couplings and the field of the models can be any real numbers, also from
   numpy.
+- `FermionicHamiltonian(A, B)` accepts nested lists too.
 - The colormap `freefermions.visualization.olive` starts from white.
 
 ### Fixed
