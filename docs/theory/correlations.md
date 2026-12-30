@@ -191,10 +191,10 @@ $$
 \frac{1}{\sqrt{2}} \Big( |\psi\rangle |{+}\rangle + \prod_{k < L} \sigma^z_k |\psi\rangle |{-}\rangle \Big) .
 $$
 
-In the second term $\sigma^x_j$ and $\sigma^y_j$, with $j < L$, have the opposite averages, and so does $\sigma^x_L$: the two terms give the same contribution to $\langle \sigma^x_j \sigma^x_L \rangle$, half of $\langle \psi | \sigma^x_j | \psi \rangle$. A quadratic Hamiltonian of the first $L$ sites commutes with $\sigma^x_L$ and with their parity: the state keeps this form, with $|\psi\rangle$ evolved in time.
+The operator $\sigma^x_j \sigma^x_L$ does not change the value of $\sigma^x_L$, so that it has no matrix elements between the two terms. In the second term $\sigma^x_j$ and $\sigma^y_j$, with $j < L$, have the opposite averages, and so does $\sigma^x_L$: the two terms give the same contribution to $\langle \sigma^x_j \sigma^x_L \rangle$, half of $\langle \psi | \sigma^x_j | \psi \rangle$. A quadratic Hamiltonian of the first $L$ sites commutes with $\sigma^x_L$ and with their parity: the state keeps this form, with $|\psi\rangle$ evolved in time.
 
 </details>
 
-If $|\psi\rangle$ is degenerate there is no unique answer. This happens within the rounding errors if the field is very small, or if it acts along a direction where the chain is not ordered. In a finite chain, moreover, the ground state is magnetized only if the field is much larger than the distance of the two lowest levels of $H_0$, which decreases exponentially with $L$ in an ordered chain.
+If $|\psi\rangle$ is degenerate there is no unique answer, and if it is almost degenerate the rounding errors are large. This happens within the rounding errors if the field is very small, or if it acts along a direction where the chain is not ordered. In a finite chain, moreover, the ground state is magnetized only if the field is much larger than the distance of the two lowest levels of $H_0$, which decreases exponentially with $L$ in an ordered chain.
 
 Since $P = 1$, $\langle \sigma^x_j \sigma^x_L \rangle$ is also the average of $P \sigma^x_j \sigma^x_L$, the Pfaffian of $M$ [without the rows and the columns](gaussian-states.md#sums-of-gaussian-operators) of the operators in $\sigma^x_j \sigma^x_L$. The library uses the smaller of the two matrices, whose size is at most $L + 1$.

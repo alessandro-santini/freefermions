@@ -1,5 +1,7 @@
 """The magnetizations along x and y of an open chain with a field on its last site."""
 
+import warnings
+
 import exact
 import numpy as np
 import pytest
@@ -68,17 +70,15 @@ def test_quench(L, edge_field):
         assert_magnetizations((H0, edge_field, H, tlist), states, L, 1e-11)
 
 
-@pytest.mark.parametrize("L", [3, 4, 5])
+@pytest.mark.parametrize("L", [3, 4, 5, 6, 7])
 def test_driven_hamiltonian_in_all_the_forms(L):
-    tlist, edge_field = [0.3, 0.5, 1.6], (0.5, -0.8)
+    tlist = [0.3, 0.5, 1.6]
     chains = [random_open_hamiltonian(L, seed) for seed in range(4)]
     H0, *H = (chain[0] for chain in chains)
     H0_exact, *H_exact = (chain[1] for chain in chains)
     propagators = exact_propagators(
         [H_exact[0], [H_exact[1], drive], [H_exact[2], pulse]], tlist, ARGS
     )
-    psi = exact_ground_state(H0_exact, edge_field, L)
-    states = [U * psi for U in propagators]
 
     def function(t, w, a):
         f, g = drive(t, w, a), pulse(t, w, a)
@@ -86,8 +86,12 @@ def test_driven_hamiltonian_in_all_the_forms(L):
             H[0].A + f * H[1].A + g * H[2].A, H[0].B + f * H[1].B + g * H[2].B
         )
 
-    for form in ([H[0], [H[1], drive], (H[2], pulse)], function):
-        arguments = (H0, edge_field, form, tlist)
+    forms = [[H[0], [H[1], drive], (H[2], pulse)], function]
+    # every size has fields along x, along y and oblique, and all of them have both signs
+    for n, edge_field in enumerate(FIELDS if L == 3 else FIELDS[L % 2 :: 2]):
+        psi = exact_ground_state(H0_exact, edge_field, L)
+        states = [U * psi for U in propagators]
+        arguments = (H0, edge_field, forms[n % 2], tlist)
         options = {"atol": 1e-9}
         assert_magnetizations(arguments, states, L, 1e-8, args=ARGS, options=options)
 
@@ -119,9 +123,24 @@ def test_the_opposite_field_gives_the_opposite_magnetization():
 
 def test_spontaneous_magnetization():
     # (1 - h^2)^(1/8) in an infinite chain, for any small field
-    for field in (1.0, -1e-3, 1e-11):
-        middle = magnetization_x(IsingChain(200, 1.0, 0.5), field)[100]
+    for field in (1.0, 0.1, -1e-3):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            middle = magnetization_x(IsingChain(200, 1.0, 0.5), field)[100]
         assert close(middle, np.sign(field) * (1 - 0.5**2) ** (1 / 8))
+
+
+def test_the_warning_bounds_the_rounding_errors():
+    # with a field along y only, <sigma^x> is zero, and the two lowest levels are almost degenerate
+    ratios = []
+    for L, h in ((28, 0.5), (32, 0.5), (40, 0.5), (44, 0.5), (200, 0.87)):
+        with pytest.warns(RuntimeWarning, match="two lowest levels") as record:
+            mx = magnetization_x(IsingChain(L, 1.0, h), (0.0, 1.0))
+        assert record[0].filename == __file__
+        bound = float(str(record[0].message).split()[-1])
+        assert 1e-8 <= bound < 1e-2
+        ratios.append(np.abs(mx).max() / bound)
+    assert 0.02 < max(ratios) < 1
 
 
 # ---------- Arguments ----------
@@ -148,6 +167,7 @@ TIMES = [0.0, 1.0]
         ((RING, 1.0), ValueError, "H0 .*open chain"),
         ((SECTOR, 1.0), ValueError, "H0 .*open chain"),
         ((KitaevChain(4, 0.5, 2.0), 1.0), ValueError, "H0 .*first and the last site"),
+        ((XYChain(4, 1.0, -1.0, 0.5, pbc=True, parity=0), 1.0), ValueError, "H0 .*open chain"),
         ((H3, 1.0, RING, TIMES), ValueError, "H .*open chain"),
         ((H3, 1.0, [H3, SECTOR], TIMES), ValueError, "H .*open chain"),
         ((H3, 1.0, [H3, [RING, np.cos]], TIMES), ValueError, "H .*open chain"),
@@ -183,3 +203,6 @@ def test_wrong_arguments(arguments, error, message):
 def test_the_options_are_those_of_sesolve():
     with pytest.raises(ValueError, match="unknown options"):
         magnetization_x(H3, 1.0, H3, TIMES, options={"tol": 1e-3})
+    for keywords in ({"options": {"atol": 1e-3}}, {"args": {"w": 1.0}}):
+        with pytest.raises(ValueError, match="give also H and tlist"):
+            magnetization_x(H3, 1.0, **keywords)

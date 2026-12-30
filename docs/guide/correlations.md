@@ -59,7 +59,7 @@ later = magnetization_x(H0, 0.1, H1, [0, 2, 4])  # evolution with H1, without th
 later[2, 100]  # 0.6999
 ```
 
-An ordered chain can point in two opposite directions, and a state of the library does not know which one: it has a definite parity, or it is a mixture of the two parities, and the average of $\sigma^x_i$ or $\sigma^y_i$ is zero in it. That of $\sigma^z_i$ is not, and `magnetization_z` needs only the state. Here you give the Hamiltonian of an open chain, and a small field on its last site chooses the direction. For a field $h_y$ along $y$ give the pair $(h_x, h_y)$. `magnetization_y` has the same arguments.
+An ordered chain can point in two opposite directions, and a state of the library does not know which one: it has a definite parity, or it is a mixture of the two parities, and the average of $\sigma^x_i$ or $\sigma^y_i$ is zero in it. That of $\sigma^z_i$ is not, and `magnetization_z` needs only the state. Here you give the Hamiltonian of an open chain, and a small field on its last site chooses the direction. In a short chain the field cannot be too small: with 16 sites a field of $10^{-5}$ gives 0.58 in the middle, and one of $10^{-2}$ gives 0.965. For a field $h_y$ along $y$ give the pair $(h_x, h_y)$. `magnetization_y` has the same arguments.
 
 The value in the middle is $(1 - h^2)^{1/8}$, the spontaneous magnetization of the infinite chain. The [kicked chain](../example/kicked_ising.md) is an example with a periodic drive.
 

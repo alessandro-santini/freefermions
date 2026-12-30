@@ -5,6 +5,7 @@ The functions act on a GaussianState or on a GaussianSum. The XX correlations ar
 of the covariance matrix, which include the Jordan-Wigner string.
 """
 
+import warnings
 from collections.abc import Callable, Iterable
 from typing import Any
 
@@ -19,6 +20,7 @@ from ._kernels import (
 )
 from .core import FermionicHamiltonian, RingHamiltonian
 from .states import (
+    _INPUT_TOLERANCE,
     GaussianState,
     GaussianSum,
     _check_hamiltonian,
@@ -351,26 +353,39 @@ def _magnetization_xy(
         )
     if (H is None) != (tlist is None):
         raise ValueError("give both H and tlist for the evolution, or neither for the ground state")
+    if H is None and not (args is None and options is None):
+        raise ValueError("args and options are for the evolution: give also H and tlist")
 
     L = H0.L
     extended = _with_extra_spin(H0, H0, -(hx + 1j * hy) / 2)
-    if extended.energies[1] == 0:  # the first one always is: the two directions of the extra spin
+    energies = extended.energies  # the first is always zero: the two directions of the extra spin
+    if energies[1] == 0:
         raise ValueError(
             "the ground state of H0 with this edge field is not unique within the rounding errors: "
             "the field is too small, it does not act along the direction of the order, or a part of "
             "the chain is not coupled to the last site"
+        )
+    # the largest error found is 0.14 eps times the ratio of the two energies: the bound is 0.5 of it
+    error = np.finfo(float).eps * energies[-1] / energies[1] / 2
+    if error > _INPUT_TOLERANCE:
+        warnings.warn(
+            f"the edge field separates the two lowest levels only by {2 * energies[1]:.1e}, and the "
+            f"rounding errors of the magnetization can be as large as {error:.0e}",
+            RuntimeWarning,
+            stacklevel=3,
         )
 
     def average(t: float, state: GaussianState) -> np.ndarray:
         """<σ^x_j σ^x_L> for j < L, the Pfaffians of the blocks of M as in `xx`."""
         if along_y:
             state = _exchange_x_and_y(state, L)
-        values = np.empty(L)
+        M, values = state.covariance, np.empty(L)
         for j in range(L):
-            block = np.arange(2 * j + 1, 2 * L + 1)
             if 2 * j < L - 1:  # P = 1: the average with P is the same, and its block is smaller
-                block = np.delete(np.arange(2 * L + 2), block)
-            values[j] = pfaffian(state.covariance[np.ix_(block, block)]).real
+                block = _without(M, range(2 * j + 1, 2 * L + 1))
+            else:
+                block = M[2 * j + 1 : 2 * L + 1, 2 * j + 1 : 2 * L + 1]
+            values[j] = pfaffian(block).real
         return values
 
     state = GaussianState.ground(extended, parity=0)
@@ -413,7 +428,7 @@ def magnetization_x(
     A Hamiltonian is needed, and not a state as in `magnetization_z`: the average of σ^x_i, a product
     of an odd number of fermions, is zero in every `GaussianState`, which has no direction.
 
-    The result is exact. The function adds a spin at the end of the chain, the site L, and the edge
+    The method is exact. The function adds a spin at the end of the chain, the site L, and the edge
     field becomes the coupling -hx σ^x_{L-1} σ^x_L - hy σ^y_{L-1} σ^x_L, quadratic in the fermions.
     σ^x_L commutes with this Hamiltonian and with H. Where it is 1 the chain is in the state above, and
     where it is -1 all the averages of σ^x_i and σ^y_i are the opposite: hence `<sigma^x_i>` is the
@@ -422,9 +437,12 @@ def magnetization_x(
     How large the field must be: far from the last site a small field gives the spontaneous
     magnetization, if it is much larger than the distance of the two lowest levels of H0. In a finite
     chain this distance is not zero, and with a smaller field the ground state is not magnetized: for an
-    Ising chain with J = 1 and h = 0.5 it is 1.4e-6 for 20 sites, and it falls as h^L. If the field
-    separates the two levels by less than the rounding errors, about 1e-13 of the largest energy for
-    200 sites, there is an error.
+    Ising chain with J = 1 and h = 0.5 it is 1.4e-6 for 20 sites, and it falls as h^L.
+
+    Precision: the rounding errors are inversely proportional to the distance of the two lowest levels
+    of the Hamiltonian with the field. If they can be above 1e-8 a `RuntimeWarning` gives their size: for
+    J = 1 this happens when the distance is below about 3e-8. If it is below about 1e-13 of the largest
+    energy, for 200 sites, the two levels cannot be distinguished, and there is an error.
 
     The cost is O(L^4) for each time, in addition to that of `sesolve`: for 200 sites about 0.05 s.
 
@@ -432,7 +450,8 @@ def magnetization_x(
     ----------
     H0 : FermionicHamiltonian
         Hamiltonian of an open chain, without the edge field. A coupling between the first and the last
-        site raises an error, also that of an open `KitaevChain`.
+        site raises an error, also that of an open `KitaevChain`. With two sites a parity sector of a
+        ring cannot be recognized, and its result is not that of a spin chain.
     edge_field : float or tuple of two floats
         The field hx along x, or the pair (hx, hy). It cannot be zero.
     H : FermionicHamiltonian, list or callable, optional
@@ -443,7 +462,7 @@ def magnetization_x(
     args : dict, optional
         Keyword arguments of the coefficients, or of `H` if it is a function.
     options : dict, optional
-        The options of `sesolve`.
+        The options of `sesolve`. Like `args`, only with H.
 
     Returns
     -------
