@@ -66,7 +66,7 @@ for k, marker, color in ((1, "o", "olive"), (2, "s", "purple"), (3, "^", "rust")
 plt.xticks(range(0, L, 5))
 plt.xlabel("site")
 plt.ylabel("density")
-plt.legend(frameon=False)
+plt.legend(frameon=False, loc="lower right", bbox_to_anchor=(1, 0.08))
 plt.show()
 ```
 
@@ -134,6 +134,7 @@ for ax, result in ((top, homodyne), (bottom, clicks)):
     ax.plot(times, exact, color="black", label="exact average")
     ax.set_ylabel(r"$\langle n_0 \rangle$")
     ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
+bottom.set_xticks(range(0, 21, 5))
 bottom.set_xlabel("time, $t$")
 plt.show()
 ```

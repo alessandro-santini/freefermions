@@ -2,7 +2,7 @@
 
 import matplotlib.pyplot as plt
 import numpy as np
-from style import save, themes
+from style import WIDE, save, themes
 
 from freefermions import GaussianState, IsingChain
 from freefermions.correlators import magnetization_z
@@ -26,13 +26,13 @@ turning = np.sin(angle0 - angle1) * np.sin(angle1)
 exact = np.mean(steady - turning * np.cos(4 * energy * line[:, None]), axis=1)
 
 
-for theme, ink, colors in themes():
+for theme, ink, colors in themes(WIDE):
     ax = plt.gca()
-    ax.plot(line, exact, color=ink, linewidth=1.5, label="infinite chain")
+    ax.plot(line, exact, color=ink, label="infinite chain")
     ax.axhline(steady.mean(), color=ink, linewidth=1, linestyle=":", label="limit")
-    points = {"color": colors["olive"], "markersize": 5, "label": "$L = 100$"}
+    points = {"color": colors["olive"], "label": "$L = 100$"}
     ax.plot(times[::2], result.expect[0][::2], "o", **points)
     ax.set_xlabel("time, $t$")
     ax.set_ylabel(r"$\langle \sigma^z \rangle$ in the middle")
-    ax.legend(frameon=False, ncols=3)
+    ax.legend(ncols=3)
     save("dynamics", theme)
