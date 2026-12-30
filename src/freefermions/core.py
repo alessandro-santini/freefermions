@@ -133,9 +133,11 @@ class FermionicHamiltonian:
     energies : np.ndarray
         Half the energies of the excitations: the L values ε_k >= 0, in ascending order.
     excitation_energies : np.ndarray
-        The energy of one excitation of each mode: the L values 2 ε_k, in ascending order.
+        The energy of one excitation of each mode: the L values 2 ε_k, in ascending order. They have no
+        sign: if B = 0, the energies of one fermion with their sign are `2 * np.linalg.eigvalsh(H.A)`.
     U, V : np.ndarray
-        The modes, η_k = sum_i (U*_ik c_i + V*_ik c†_i). The column k belongs to `energies[k]`. Each
+        The modes, η_k = sum_i (U*_ik c_i + V*_ik c†_i). The column k belongs to `energies[k]`, and
+        |U_ik|^2 + |V_ik|^2 is the weight of the mode k on the site i. Each
         column has an arbitrary phase, and the columns of equal energies can be any orthonormal
         combinations of them: in a uniform periodic chain k and -k have the same energy, and a column
         is in general not a plane wave. A mode of zero energy can also mix with η†_k.

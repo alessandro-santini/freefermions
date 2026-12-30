@@ -208,7 +208,8 @@ def sesolve(
     Returns
     -------
     result : Result
-        Object with `times`, `states`, `final_state`, `expect` and `e_data`.
+        Object with `times`, `states`, `final_state`, `expect` and `e_data`. With `e_ops` the states are
+        not stored, and `final_state` is None without the option `store_final_state`.
 
     Examples
     --------
@@ -312,7 +313,8 @@ def mesolve(
     Returns
     -------
     result : Result
-        Object with `times`, `states`, `final_state`, `expect` and `e_data`.
+        Object with `times`, `states`, `final_state`, `expect` and `e_data`. With `e_ops` the states are
+        not stored, and `final_state` is None without the option `store_final_state`.
 
     Examples
     --------
@@ -715,8 +717,8 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
     >>> [round(float(density[j]), 4) for j in (0, 1, 10, 18, 19)]
     [0.6, 0.5, 0.5, 0.5, 0.4]
 
-    The current from j to j+1 is here -2 Im G[j, j+1], and it is the same on all the bonds. At
-    the last site it is equal to the loss, 0.4:
+    The current from j to j+1 is -4 J Im G[j, j+1] for Jx = Jy = J, here with J = 0.5, and it is the
+    same on all the bonds. At the last site it is equal to the loss, 0.4:
 
     >>> current = -2 * np.diag(state.G, 1).imag
     >>> print(f"{current.min():.4f} {current.max():.4f}")
@@ -1354,10 +1356,9 @@ def _check_open_chain(c_ops: list, N: np.ndarray) -> np.ndarray:
     """N, after checking that it does not couple the two end sites if c_ops holds a spin_raising."""
     if len(N) > 4 and N[:2, -2:].any() and any(_is(item, "spin_raising") for item in c_ops):
         raise ValueError(
-            "spin_raising is refused because H couples the first and the last site, as in a periodic "
-            "chain, where each jump changes the parity and with it H. If the chain is open, use "
-            "fermion_loss on the two end sites, and mcsolve with one more site at the end, empty "
-            "and not coupled, for the others"
+            "spin_raising is refused because H couples the first and the last site, and it cannot be told "
+            "from a periodic chain, where each jump changes the parity and with it H. If the chain is "
+            "open, as a long-range one, add one more site at its end, empty, without field and couplings"
         )
     return N
 

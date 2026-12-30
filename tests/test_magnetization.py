@@ -260,7 +260,7 @@ TIMES = [0.0, 1.0]
 @pytest.mark.parametrize(
     "arguments, error, message",
     [
-        ((GaussianState.ground(H3),), TypeError, "H0 must be .* got GaussianState: .*parity"),
+        ((GaussianState.ground(H3),), TypeError, "H0 must be .* got GaussianState. .*direction"),
         ((PERIODIC,), ValueError, "H0 .*open chain"),
         ((SECTOR,), ValueError, "H0 .*open chain"),
         (
