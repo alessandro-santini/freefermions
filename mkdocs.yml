@@ -26,6 +26,7 @@ nav:
       - Current in an open chain: example/open_chain_current.md
       - Kicked chain and time crystal: example/kicked_ising.md
       - Periodic drive: example/periodic_drive.md
+      - Monitored chain: example/monitored_chain.md
       - Correlations after a quench: example/quench_correlations.md
   - Validation: example/validation.md
   - Performance: performance.md
