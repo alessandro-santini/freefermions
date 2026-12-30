@@ -12,10 +12,9 @@ from freefermions import (
     GaussianState,
     IsingChain,
     KitaevChain,
+    RingHamiltonian,
     XYChain,
     expect,
-    ground_state_energy_and_parity,
-    parity_sector_hamiltonians,
 )
 from freefermions.correlators import xx, zz
 from freefermions.quantum_info import entropy_profile
@@ -40,39 +39,22 @@ def test_kitaev_matrices_have_the_required_symmetries(alpha, pbc):
     assert np.allclose(H.B, -H.B.T)
 
 
+def both_sectors(H):
+    """The ring, or an open chain as a ring whose two sectors are the same."""
+    return H if isinstance(H, RingHamiltonian) else RingHamiltonian(H, H)
+
+
 def test_parity_sectors_differ_only_with_periodic_boundaries():
-    even, odd = parity_sector_hamiltonians(XYChain, 8, 1.0, 0.0, 0.5, pbc=True)
-    assert not np.allclose(even.A, odd.A)
-
-    even, odd = parity_sector_hamiltonians(XYChain, 8, 1.0, 0.0, 0.5, pbc=False)
-    assert np.allclose(even.A, odd.A) and np.allclose(even.B, odd.B)
-
-
-def test_the_functions_of_both_sectors_are_for_rings_unless_pbc_is_false():
-    J, h = np.random.default_rng(4).normal(size=(2, 5))
-    for model, args in ((XYChain, (J, 0.3, h)), (IsingChain, (J, h)), (KitaevChain, (h, 1.5))):
-        sectors = [model(5, *args, pbc=True, parity=parity) for parity in (0, 1)]
-        energies = ground_state_energy_and_parity(model, 5, *args)
-        assert energies == ground_state_energy_and_parity(model, 5, *args, pbc=True)
-        # the parity was ignored, and a function of the user can have other arguments
-        for found in (
-            parity_sector_hamiltonians(model, 5, *args),
-            parity_sector_hamiltonians(model, 5, *args, parity=1),
-            parity_sector_hamiltonians(lambda parity, sectors=sectors: sectors[parity]),
-        ):
-            for H, expected in zip(found, sectors, strict=True):
-                assert np.array_equal(H.bdg_matrix, expected.bdg_matrix)
-    H, _ = parity_sector_hamiltonians(IsingChain, 5, J, h, False)
-    assert np.array_equal(H.bdg_matrix, IsingChain(5, J, h).bdg_matrix)
-    with pytest.raises(TypeError, match="multiple values for argument 'parity'"):
-        parity_sector_hamiltonians(XYChain, 5, J, 0.3, h, 0)
+    ring = XYChain(8, 1.0, 0.0, 0.5, pbc=True)
+    assert not np.allclose(ring.even.A, ring.odd.A)
+    assert isinstance(XYChain(8, 1.0, 0.0, 0.5, pbc=False), FermionicHamiltonian)
 
 
 @pytest.mark.parametrize("hz", [0.5, 1.5], ids=["ordered", "disordered"])
 @pytest.mark.parametrize("L", [6, 7])
 def test_parity_label_is_the_fermion_parity_of_the_exact_ground_state(L, hz):
     # (-1)^N_f = prod_i Z_i, since n_i = (1 - Z_i) / 2.
-    _, _, parity = ground_state_energy_and_parity(XYChain, L, 1.0, 0.0, hz, pbc=True)
+    parity = np.argmin(XYChain(L, 1.0, 0.0, hz, pbc=True).sector_energies())
     _, psi = exact.ground_state(exact.xy_hamiltonian(L, 1.0, 0.0, hz, pbc=True))
     parity_operator = qt.tensor([qt.sigmaz()] * L)
     assert np.isclose(qt.expect(parity_operator, psi), (-1) ** parity)
@@ -94,13 +76,10 @@ SECTOR_CASES = [
 @pytest.mark.parametrize("pbc", [True, False])
 @pytest.mark.parametrize("L, Jx, Jy, hz", SECTOR_CASES)
 def test_energies_of_both_parity_sectors_match_exact_diagonalization(L, Jx, Jy, hz, pbc):
-    E0, E_other, parity = ground_state_energy_and_parity(XYChain, L, Jx, Jy, hz, pbc=pbc)
-
-    sector_energies = exact.lowest_energy_by_parity(exact.xy_hamiltonian(L, Jx, Jy, hz, pbc), L)
-
-    assert np.isclose(E0, min(sector_energies))
-    assert np.isclose(E_other, max(sector_energies))
-    assert np.isclose(sector_energies[parity], min(sector_energies))
+    energies = both_sectors(XYChain(L, Jx, Jy, hz, pbc=pbc)).sector_energies()
+    expected = exact.lowest_energy_by_parity(exact.xy_hamiltonian(L, Jx, Jy, hz, pbc), L)
+    for energy, energy_exact in zip(energies, expected, strict=True):
+        assert np.isclose(energy, energy_exact)
 
 
 # (L, Jx, Jy, hz, parity): the vacuum of the sector has the other parity, and the
@@ -147,16 +126,11 @@ def test_requesting_the_parity_of_the_vacuum_gives_the_vacuum():
 @pytest.mark.parametrize("L", [5, 6])
 def test_long_range_kitaev_matches_the_equivalent_spin_chain(L, alpha, pbc, kac_normalize):
     hz, J = 0.7, 0.9
-    E0, E_other, parity = ground_state_energy_and_parity(
-        KitaevChain, L, hz, alpha, J=J, pbc=pbc, kac_normalize=kac_normalize
-    )
-
+    H = KitaevChain(L, hz, alpha, J=J, pbc=pbc, kac_normalize=kac_normalize)
     reference = exact.kitaev_cluster_hamiltonian(L, hz, alpha, J, pbc, kac_normalize)
-    sector_energies = exact.lowest_energy_by_parity(reference, L)
-
-    assert np.isclose(E0, min(sector_energies))
-    assert np.isclose(E_other, max(sector_energies))
-    assert np.isclose(sector_energies[parity], min(sector_energies))
+    expected = exact.lowest_energy_by_parity(reference, L)
+    for energy, energy_exact in zip(both_sectors(H).sector_energies(), expected, strict=True):
+        assert np.isclose(energy, energy_exact)
 
 
 @pytest.mark.parametrize("parity", [0, 1])
@@ -172,9 +146,8 @@ def test_kitaev_with_periodic_boundaries_matches_exact_diagonalization_at_large_
     # For a very large exponent only nearest neighbours couple and the model
     # is the transverse-field Ising chain, where the free-fermion map is exact.
     L, hz = 8, 0.6
-    E0, _, parity = ground_state_energy_and_parity(
-        KitaevChain, L, hz, 60.0, pbc=True, kac_normalize=False
-    )
+    energies = KitaevChain(L, hz, 60.0, pbc=True, kac_normalize=False).sector_energies()
+    E0, parity = min(energies), np.argmin(energies)
     E0_exact, psi = exact.ground_state(exact.xy_hamiltonian(L, 1.0, 0.0, hz, pbc=True))
     assert np.isclose(E0, E0_exact, rtol=1e-10)
     assert np.isclose(qt.expect(qt.tensor([qt.sigmaz()] * L), psi), (-1) ** parity)
@@ -208,13 +181,14 @@ def test_the_ising_chain_matches_exact_diagonalization(pbc):
     spins = -sum(J[i] * X[i] * X[(i + 1) % L] for i in range(L if pbc else L - 1))
     spins -= sum(h[i] * Z[i] for i in range(L))
     levels = spins.eigenenergies(eigvals=1)
-    E0, E1, parity = ground_state_energy_and_parity(IsingChain, L, J, h, pbc=pbc)
+    ring = both_sectors(IsingChain(L, J, h, pbc=pbc))
+    energies = ring.sector_energies()
+    E0, E1, parity = min(energies), max(energies), np.argmin(energies)
     assert np.isclose(E0, levels[0], rtol=0, atol=1e-12)
     psi = exact.lowest_state_by_parity(spins, L, 1 - parity)
     assert np.isclose(E1, qt.expect(spins, psi), rtol=0, atol=1e-12)
-    sectors = parity_sector_hamiltonians(IsingChain, L, J, h, pbc=pbc)
     H = IsingChain(L, J, h, pbc=pbc, parity=parity if pbc else None)
-    assert np.array_equal(sectors[parity].bdg_matrix, H.bdg_matrix)
+    assert np.array_equal((ring.even, ring.odd)[parity].bdg_matrix, H.bdg_matrix)
 
 
 def test_the_errors_of_the_ising_chain_name_its_arguments():

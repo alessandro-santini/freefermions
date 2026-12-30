@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 import freefermions
-from freefermions import _kernels, correlators
+from freefermions import _kernels, correlators, thermodynamics
 
 
 def test_version_comes_from_the_package_metadata():
@@ -33,6 +33,8 @@ def test_public_api():
         ("RampEvolution", "removed: use dynamics.sesolve"),
         ("XYHamiltonian", "renamed: use XYChain"),
         ("LongRangeKitaevHamiltonian", "renamed: use KitaevChain"),
+        ("ground_state_energy_and_parity", "removed: use GaussianState.ground"),
+        ("parity_sector_hamiltonians", "removed: a chain with pbc=True is a ring"),
     ],
 )
 def test_the_error_for_an_old_name_gives_its_replacement(name, replacement):
@@ -43,11 +45,25 @@ def test_the_error_for_an_old_name_gives_its_replacement(name, replacement):
         getattr(freefermions, name)
 
 
-def test_the_error_for_a_name_that_never_existed():
-    with pytest.raises(ImportError, match=r"^cannot import name 'Unknown' from 'freefermions'"):
-        exec("from freefermions import Unknown")
-    with pytest.raises(AttributeError, match=r"^module 'freefermions' has no attribute 'Unknown'$"):
-        freefermions.Unknown  # noqa: B018
+def test_the_error_for_an_old_name_of_the_thermodynamics():
+    assert len(thermodynamics._REMOVED) == 5
+    for name in thermodynamics._REMOVED:
+        new = name.removeprefix("projected_")
+        assert callable(getattr(thermodynamics, new)) and not hasattr(thermodynamics, name)
+        message = f"^{name} was removed: use {new} with a ring.*CHANGELOG"
+        with pytest.raises(ImportError, match=message):
+            exec(f"from freefermions.thermodynamics import {name}")
+        with pytest.raises(AttributeError, match=message):
+            getattr(thermodynamics, name)
+
+
+@pytest.mark.parametrize("module", [freefermions, thermodynamics], ids=lambda m: m.__name__)
+def test_the_error_for_a_name_that_never_existed(module):
+    name = module.__name__
+    with pytest.raises(ImportError, match=rf"^cannot import name 'Unknown' from '{name}'"):
+        exec(f"from {name} import Unknown")
+    with pytest.raises(AttributeError, match=rf"^module '{name}' has no attribute 'Unknown'$"):
+        module.Unknown  # noqa: B018
 
 
 @pytest.mark.parametrize("name", ["HAVE_NUMBA", "pfaffian"])

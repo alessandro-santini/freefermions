@@ -27,20 +27,17 @@ Example:
     entropy = quantum_info.entropy_profile(state)
 """
 
-import sys as _sys
 import typing as _typing
 from importlib.metadata import version as _version
 
 from . import correlators, dynamics, measurement, quantum_info, thermodynamics
-from .core import FermionicHamiltonian, RingHamiltonian
+from .core import FermionicHamiltonian, RingHamiltonian, _getattr_of_removed_names
 from .correlators import expect
 from .floquet import Floquet
 from .models import (
     IsingChain,
     KitaevChain,
     XYChain,
-    ground_state_energy_and_parity,
-    parity_sector_hamiltonians,
 )
 from .states import GaussianState, GaussianSum
 
@@ -53,24 +50,14 @@ _REMOVED = {
     "RampEvolution": "removed: use dynamics.sesolve",
     "XYHamiltonian": "renamed: use XYChain",
     "LongRangeKitaevHamiltonian": "renamed: use KitaevChain",
+    "ground_state_energy_and_parity": "removed: use GaussianState.ground(ring), and the method "
+    "sector_energies of the ring, that is a chain with pbc=True",
+    "parity_sector_hamiltonians": "removed: a chain with pbc=True is a ring, and holds the two "
+    "Hamiltonians in ring.even and ring.odd",
 }
 
 if not _typing.TYPE_CHECKING:  # a type checker would accept any name
-
-    def __getattr__(name):
-        """Error for a name that is not in the module, with the replacement of the old names."""
-        if name not in _REMOVED:
-            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-        message = (
-            f"{name} was {_REMOVED[name]}. See "
-            "https://github.com/alessandro-santini/freefermions/blob/main/CHANGELOG.md"
-        )
-        # Python hides an AttributeError from "from freefermions import name", which looks for the
-        # name with this function of importlib; elsewhere hasattr needs an AttributeError
-        if _sys._getframe(1).f_code.co_name == "_handle_fromlist":
-            raise ImportError(message, name=__name__, path=__file__)
-        raise AttributeError(message)
-
+    __getattr__ = _getattr_of_removed_names(__name__, _REMOVED)
 
 __all__ = [
     "FermionicHamiltonian",
@@ -84,9 +71,7 @@ __all__ = [
     "correlators",
     "dynamics",
     "expect",
-    "ground_state_energy_and_parity",
     "measurement",
-    "parity_sector_hamiltonians",
     "quantum_info",
     "thermodynamics",
 ]

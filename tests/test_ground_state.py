@@ -2,7 +2,7 @@ import exact
 import numpy as np
 import pytest
 
-from freefermions import GaussianState, IsingChain, XYChain, ground_state_energy_and_parity
+from freefermions import GaussianState, IsingChain, XYChain, expect
 from freefermions.correlators import xx, yy, zz
 from freefermions.quantum_info import entropy_profile, entropy_vn
 
@@ -19,14 +19,15 @@ CASES = {
 
 @pytest.mark.parametrize("Jx, Jy, hz, pbc, tol", CASES.values(), ids=CASES.keys())
 def test_energy_and_correlators_match_exact_diagonalization(Jx, Jy, hz, pbc, tol):
-    E0, _, parity = ground_state_energy_and_parity(XYChain, L, Jx, Jy, hz, pbc=pbc)
-    H = XYChain(L, Jx, Jy, hz, parity=parity if pbc else None, pbc=pbc)
-    state = GaussianState.ground(H, parity=parity)
+    H = XYChain(L, Jx, Jy, hz, pbc=pbc)
+    E0 = min(H.sector_energies()) if pbc else H.ground_state_energy()
+    state = GaussianState.ground(H)
 
     E0_exact, psi = exact.ground_state(exact.xy_hamiltonian(L, Jx, Jy, hz, pbc))
     XX_exact, ZZ_exact = exact.correlators(psi, L)
 
     assert abs(E0 - E0_exact) < tol * abs(E0_exact)
+    assert abs(expect(H, state) - E0_exact) < tol * abs(E0_exact)
     assert np.abs(xx(state) - XX_exact).max() < tol
     assert np.abs(zz(state) - ZZ_exact).max() < tol
 
