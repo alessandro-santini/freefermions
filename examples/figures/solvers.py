@@ -21,6 +21,7 @@ PAGES = (
 )
 SQUARES = (  # no time axis
     "distance-1",
+    "distance-2",
     "floquet-2",
     "magic-1",
     "measurements-1",
