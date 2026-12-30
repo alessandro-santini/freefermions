@@ -1,11 +1,11 @@
 # Contributing
 
 Bug reports, questions and ideas are welcome in the
-[issues](https://github.com/alessandro-santini/freefermions/issues). I do not accept pull requests at
-the moment, but you are free to fork the project and change it. For a bug, add a short script that
-shows it.
+[issues](https://github.com/alessandro-santini/freefermions/issues). For a bug, add a short script
+that shows it.
 
-The rest of this page is for the development of the library, here or in a fork.
+Pull requests are welcome too, one for each subject, into `main`. Before you write a new feature, open
+an issue, so that we can agree on its interface.
 
 ## Setup
 
@@ -86,4 +86,4 @@ They are the same in the code, in the docstrings and in the
   the cost in L and a short example. The function also goes in the page of its topic in `docs/api/`, and in the list in `docs/api.md`.
 - **The derivation** of each new formula, in the page of its subject in `docs/theory/`, in the
   notation of the other pages.
-- **An entry** in `CHANGELOG.md`, under "Unreleased".
+- **An entry** in `CHANGELOG.md`, under "Unreleased", a section to add at the top if it is not there.
