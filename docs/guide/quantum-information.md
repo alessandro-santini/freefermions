@@ -43,6 +43,7 @@ entropy_vn(state.ptrace(range(80, 120)))  # 1.0803
 ```python
 import numpy as np
 from freefermions.dynamics import sesolve
+from freefermions.quantum_info import entropy_vn
 
 
 def entropy(t, state):

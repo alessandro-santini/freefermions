@@ -7,7 +7,7 @@ Symbols defined in other pages:
 - $P$ is the fermion parity, and $H^{(p)}$ is the quadratic Hamiltonian of the sector $p$ of a periodic chain: see [Periodic boundaries and parity](models.md#periodic-boundaries-and-parity).
 - $\gamma_m$ are the Majorana operators $a_j$ and $b_j$ in one list, and $M$ is their covariance matrix: see [Covariance matrix](gaussian-states.md#covariance-matrix).
 - $N(t)$ is the generator of the evolution of the $\gamma_m$, real and antisymmetric: see [Equation for the Majorana operators](time-evolution.md#equation-for-the-majorana-operators).
-- $L_k$ are the jump operators of the [Lindblad equation](open-systems.md), and $f$ is a mode of the environment: see [The state stays Gaussian](open-systems.md#the-state-stays-gaussian).
+- $L_k$ are the jump operators of the [Lindblad equation](open-systems.md), $g$ is the rate of one of them, and $f$ is a mode of the environment: see [The state stays Gaussian](open-systems.md#the-state-stays-gaussian).
 - $o_i$ is the outcome of a measurement of $\sigma^z_i$, 1 or $-1$: see [Measurements](measurements.md).
 
 For the decay of a spin on any site, $L = \sqrt{g} \, \sigma^+_j = \sqrt{g} \, K_j c_j$, and for the dephasing of a site, $L = \sqrt{g} \, c^\dagger_j c_j$, the solution $\rho(t)$ of the Lindblad equation is in general not Gaussian. It is however the average of random states that are Gaussian, the quantum trajectories, which `mcsolve` computes.

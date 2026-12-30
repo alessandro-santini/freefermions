@@ -47,6 +47,8 @@ connected(critical)[0, 1]  # 0.1351
 
 ## How correlations spread after a quench
 
+With the function `connected` of the previous example:
+
 ```python
 from freefermions.dynamics import sesolve
 
@@ -61,7 +63,7 @@ result = sesolve(H1, ground(3.0, L=100), times, e_ops=from_the_middle)
 C = result.expect[0]  # C[n, j]: sites 50 and j at times[n]
 ```
 
-The field jumps from 3 to 1. The correlation of two sites at distance $d$ stays small until the time $d/4$, because pairs of excitations leave each point in opposite directions with speed 2.
+The field jumps from 3 to 1. The correlation of two sites at distance $d$ stays small until the time $d/4$, because pairs of excitations leave each point in opposite directions, with a speed of at most 2 for a final field $h \ge 1$.
 
 ## Correlations at finite temperature
 

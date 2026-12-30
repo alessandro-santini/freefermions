@@ -65,7 +65,7 @@ On a ring the fermions have one Hamiltonian for the states of even parity and an
 
 The other functions with this prefix are `projected_free_energy`, `projected_internal_energy`, `projected_entropy` and `projected_log_partition_function`.
 
-The difference is large when the chain holds few excitations. At `beta=2.0` it is about 1%.
+For $h < 1$ the difference is large at low temperature, where the excitations of the ring come in pairs. At `beta=2.0` it is about 1%. For $h > 1$ and a long chain the two results coincide.
 
 ## Good to know
 

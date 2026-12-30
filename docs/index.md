@@ -14,7 +14,7 @@ The guide has one page for each topic:
 - [Quantum information](guide/quantum-information.md): entropies, mutual information, fidelity.
 - [Dynamics](guide/dynamics.md): quenches, ramps and periodic drives.
 
-For open systems and measurements see the [functions](api/open-systems.md) and their [theory](theory/open-systems.md). The formulas are derived in the [theory](theory/index.md) pages.
+For open systems and measurements see the [functions](api/open-systems.md), and the theory of the [Lindblad equation](theory/open-systems.md), of the [quantum trajectories](theory/quantum-trajectories.md) and of the [measurements](theory/measurements.md). All the formulas are derived in the [theory](theory/index.md) pages.
 
 When QuTiP has the same quantity, its name and the order of its arguments are the same here: see [Coming from QuTiP](example/coming_from_qutip.md).
 

@@ -4,7 +4,7 @@ You can follow a state after a sudden change of the Hamiltonian, during a slow r
 
 ## Sudden quench
 
-`sesolve` evolves a state and computes `e_ops` at each time. It is a function of the time and the state, a Hamiltonian for its average, or a list of them:
+`sesolve` evolves a state. `e_ops` is what it computes at each time: a function `f(t, state)`, a Hamiltonian, whose average is computed, or a list of these:
 
 ```python
 import numpy as np
@@ -24,7 +24,7 @@ mz = result.expect[0]
 ![Magnetization in the middle of an Ising chain after a quench of the field from 2 to 0.5](../images/guide/dynamics-light.svg#only-light)
 ![Magnetization in the middle of an Ising chain after a quench of the field from 2 to 0.5](../images/guide/dynamics-dark.svg#only-dark)
 
-The field jumps from 2 to 0.5 at $t = 0$. The magnetization in the middle oscillates and tends to 0.517, twice its value in the ground state of $H_1$. The line is the infinite chain.
+The field jumps from 2 to 0.5 at $t = 0$. The magnetization in the middle oscillates and tends to 0.517. In the ground state of $H_1$ it is 0.259. The line is the infinite chain.
 
 For a single time, `state0.evolve(H1, t)` returns the state. The energy of a state is `expect(H1, state)`, with `expect` from `freefermions`.
 
@@ -43,11 +43,13 @@ defects = (1 + result.expect[0][-1] / 99) / 2  # 99 bonds
 defects  # 0.0472
 ```
 
-A Hamiltonian that depends on time is a list: a constant term, or a pair of a term and its coefficient. Here the field goes from 2 to 0, and `defects` is the fraction of bonds with opposite spins along $x$.
+A Hamiltonian that depends on time is a list of terms. A term is a Hamiltonian, or a pair of a Hamiltonian and the function of time that multiplies it. Here the field goes from 2 to 0, and `defects` is the fraction of bonds with opposite spins along $x$.
 
-What counts is the slope of the field at the critical point, here $1/\tau$: a smaller slope leaves fewer defects. In an infinite chain their density is $1 / (2 \pi \sqrt{2 \tau})$ for large $\tau$.
+What counts is the slope of the field at the critical point, here $1/\tau$: a smaller slope leaves fewer defects. In an infinite chain their density is $1 / (2 \pi \sqrt{2 \tau})$ for large $\tau$. With 100 sites it is lower, by 6% here and by more for slower ramps.
 
 ## Periodic drive
+
+With `bonds` and `field` of the previous example:
 
 ```python
 from freefermions import Floquet

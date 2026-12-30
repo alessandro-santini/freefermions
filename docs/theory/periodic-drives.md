@@ -3,11 +3,13 @@
 Symbols defined in other pages:
 
 - $H$ is a quadratic Hamiltonian of a chain with $L$ sites: see [Quadratic Hamiltonians](hamiltonians.md#quadratic-hamiltonians).
+- $\sigma^x_i$ and $\sigma^z_i$ are Pauli matrices of the site $i$: see [Jordan-Wigner transformation](hamiltonians.md#jordan-wigner-transformation).
 - $\Psi$ is the column vector of the $c_i$ and the $c^\dagger_i$, $\eta_k = w_k^\dagger \Psi$ are the quasiparticle operators, with the energies $\varepsilon_k$ and the vacuum $|0\rangle$, and $\bar{w}$ is the partner of a vector $w$: see [Bogoliubov transformation](hamiltonians.md#bogoliubov-transformation).
 - $\gamma_m$ are the Majorana operators $a_j$ and $b_j$ in one list, and $M$ is their covariance matrix: see [Covariance matrix](gaussian-states.md#covariance-matrix).
 - $\gamma_I$ is the ordered product of the $\gamma_m$ with $m$ in the set $I$: see [Overlap](gaussian-states.md#overlap).
 - $D$ is the matrix of the relation $\Psi = D \gamma$: see [Occupations of the quasiparticles](gaussian-states.md#occupations-of-the-quasiparticles).
 - $P$ is the fermion parity, and $\langle P \rangle = \mathrm{Pf} \, M$: see [Parity](gaussian-states.md#parity).
+- $p$ is a parity sector of a periodic chain, 0 or 1: see [Boundary bond](models.md#boundary-bond).
 - $\mathcal{U}$ and $Q$ are the propagators on the vectors $w$ and on the Majorana operators: see [Evolution of the quasiparticles](time-evolution.md#evolution-of-the-quasiparticles) and [Evolution of the covariance matrix](time-evolution.md#evolution-of-the-covariance-matrix).
 
 Let $H(t + T) = H(t)$, and let each period begin at $t_0$. `Floquet` computes the propagator of one period with the integrator of the [previous page](time-evolution.md#hamiltonians-that-depend-on-time), and diagonalizes it. We call it $\mathcal{U}_T$ on the vectors $w$, and $Q_T = 2 D^\dagger \, \mathcal{U}_T \, D$ on the Majorana operators. All the periods have the same propagator, so that
