@@ -61,8 +61,9 @@ What is different in the new functions:
 
 - `tlist` begins with the time of the initial state, which was always 0, and its
   times must increase. `state0.evolve(H1, t)` accepts any time.
-- A ramp has no `dt`: `sesolve` chooses the steps from the option `atol`, and its
-  integrator is of fourth order instead of second.
+- A ramp has no `dt`: `sesolve` chooses the steps from the option `atol`, 1e-6 by
+  default, which bounds the error at the last time. Its integrator is of fourth
+  order instead of second.
 - With `e_ops` the states are not stored, as in QuTiP, and `final_state` is `None`:
   `options={"store_final_state": True}` keeps the last one. The times are in
   `result.times`.

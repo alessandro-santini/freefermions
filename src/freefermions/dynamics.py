@@ -177,7 +177,7 @@ def sesolve(
         Keyword arguments of the coefficients, or of `H` if it is a function. As in QuTiP, each
         function receives only those in its signature, or all of them if it has `**kwargs`.
     options : dict, optional
-        - `atol`: bound on the estimated error of Q at the last time, in the Frobenius norm, 1e-8
+        - `atol`: bound on the estimated error of Q at the last time, in the Frobenius norm, 1e-6
           by default. It holds for the whole evolution, and not for one step as the option of the
           same name in QuTiP. The error of M is at most twice as large.
         - `max_step`: longest step, by default 1/100 of the time between the first and the last
@@ -830,14 +830,14 @@ def _solve(
 
 # ---------- Arguments of the solvers ----------
 _OPTIONS: dict[str, Any] = {
-    "atol": 1e-8,
+    "atol": 1e-6,
     "max_step": None,  # 1/100 of the whole interval
     "store_states": None,
     "store_final_state": False,
     "progress_bar": "",
 }
 _MC_OPTIONS: dict[str, Any] = {
-    "atol": 1e-8,
+    "atol": 1e-6,
     "max_step": None,
     "store_states": None,
     "keep_runs_results": False,

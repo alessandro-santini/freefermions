@@ -225,7 +225,7 @@ def test_jump_that_is_not_a_point_of_tlist(jump, commuting):
         H1 = FermionicHamiltonian(2 * H0.A, 2 * H0.B)
     state0 = GaussianState.random(3, rng=0)
     H = [[H0, lambda t: t < jump], [H1, lambda t: t >= jump]]
-    state = sesolve(H, state0, [0.0, 1.0]).final_state
+    state = sesolve(H, state0, [0.0, 1.0], options={"atol": 1e-8}).final_state
     expected = state0.evolve(H0, jump).evolve(H1, 1 - jump)
     assert close(state.covariance, expected.covariance, 2e-8)
 
@@ -238,7 +238,7 @@ def test_a_smooth_pulse_between_two_points_of_tlist():
     def f(t):
         return np.exp(-((t - 1.0) ** 2) / (2 * 0.03**2))
 
-    state = sesolve([H0, [H1, f]], state0, [0.0, 2.0]).final_state
+    state = sesolve([H0, [H1, f]], state0, [0.0, 2.0], options={"atol": 1e-8}).final_state
     H_exact = [exact_hamiltonian(H0), [exact_hamiltonian(H1), f]]
     U = exact_propagators(H_exact, [0.0, 0.9, 1.0, 1.1, 2.0])[-1]
     rho = U * exact.gaussian_state(state0.covariance) * U.dag()
@@ -251,7 +251,7 @@ def test_two_jumps_between_two_points_of_tlist(start, stop):
     both = FermionicHamiltonian(H0.A + H1.A, H0.B + H1.B)
     state0 = GaussianState.random(3, rng=0)
     H = [H0, [H1, lambda t: start <= t < stop]]
-    state = sesolve(H, state0, [0.0, 1.0]).final_state
+    state = sesolve(H, state0, [0.0, 1.0], options={"atol": 1e-8}).final_state
     expected = state0.evolve(H0, start).evolve(both, stop - start).evolve(H0, 1.0 - stop)
     assert close(state.covariance, expected.covariance, 2e-8)
 

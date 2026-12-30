@@ -9,12 +9,14 @@ Times with numba for an open Ising chain, on an Apple M3 with 8 cores:
 | Entropy profile | 16 ms | 0.17 s |
 | XX matrix | 0.09 s | 2.8 s |
 | Quench, 100 points of `tlist` | 0.04 s | 0.19 s |
-| Ramp, T = 10 | 2.8 s | 15 s |
+| Ramp, T = 10 | 0.9 s | 4.9 s |
 
 The field goes from 2 to 0.5 in the quench and in the ramp. The times include the
 energy, and in the quench the magnetization. In a ramp `sesolve` spends most of
 the time on the steps, whose number depends on the option `atol`: with 1e-4 in
-place of the default 1e-8 this ramp takes 0.4 s and 2.2 s.
+place of the default 1e-6 this ramp takes 0.4 s and 2.2 s. The option bounds the
+error, which is much smaller here: for L = 100 the elements of the final
+covariance matrix are right within 2e-9 with 1e-6, and within 2e-8 with 1e-4.
 
 The XX matrix needs one Pfaffian per pair of sites, and the entropy profile the
 eigenvalues of one matrix per block. The two loops are compiled with
