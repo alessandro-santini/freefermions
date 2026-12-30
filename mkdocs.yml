@@ -14,6 +14,9 @@ nav:
       - Thermodynamics: guide/thermodynamics.md
       - Quantum information: guide/quantum-information.md
       - Dynamics: guide/dynamics.md
+      - Open systems:
+          - Which solver: guide/open-systems.md
+          - Continuous monitoring: guide/ssesolve.md
   - Theory:
       - Overview: theory/index.md
       - Models and states:

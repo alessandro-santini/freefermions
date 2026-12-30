@@ -23,14 +23,7 @@ Here the covariance matrix is the matrix $M$ [defined with the Gaussian states](
 
 ### Reduced density matrix
 
-<details markdown="1">
-<summary>Proof that the averages of the block are enough</summary>
-
-The operators of the spins of the block are functions of the $c_i$ and $c^\dagger_i$ with $i < \ell$, and vice versa, since the string of a site of the block lies in the block. The $4^\ell$ products $\gamma_{m_1} \cdots \gamma_{m_r}$ with $m_1 < \dots < m_r < 2\ell$ are, up to phases, the $4^\ell$ products of Pauli matrices of the block, hence a basis of its operators: the reduced density matrix $\rho_\ell$ of the block is determined by the averages of these products. By [Wick's theorem](correlations.md#wicks-theorem) they are functions of $\Gamma_\ell$ only.
-
-</details>
-
-Therefore a Gaussian state of the block with the matrix $\Gamma_\ell$ is $\rho_\ell$. We now construct it.
+The operators of the spins of the block are functions of the $c_i$ and $c^\dagger_i$ with $i < \ell$, and vice versa, since the string of a site of the block lies in the block. The $4^\ell$ products $\gamma_{m_1} \cdots \gamma_{m_r}$ with $m_1 < \dots < m_r < 2\ell$ are, up to phases, the $4^\ell$ products of Pauli matrices of the block, hence a basis of its operators: the reduced density matrix $\rho_\ell$ of the block is determined by the averages of these products. By [Wick's theorem](correlations.md#wicks-theorem) they are functions of $\Gamma_\ell$ only. Therefore a Gaussian state of the block with the matrix $\Gamma_\ell$ is $\rho_\ell$. We now construct it.
 
 The matrix $\Gamma_\ell$ is Hermitian and imaginary, as the matrices $W$ of the [Gaussian states](gaussian-states.md#gaussian-states). Its eigenvalues are $\pm\lambda_q$ with $\lambda_q \ge 0$ and $q = 1, \dots, \ell$, and we choose the eigenvectors $w_q$, with the eigenvalues $-\lambda_q$, and define the modes $d_q = \sum_{m < 2\ell} w_{q,m} \gamma_m / \sqrt{2}$ as we did there. In the state of the chain
 
@@ -155,10 +148,12 @@ They are between 0 and 1. If $1 - M_1 M_2$ is singular, $f = 0$. The matrix $1 +
 
 ### Product of Gaussian states
 
-<details markdown="1">
-<summary>Proof that the product is a number times a Gaussian state</summary>
+We take first two states with finite matrices $W_1$ and $W_2$.
 
-We take first two states with finite matrices $W_1$ and $W_2$. Let $X = \frac{1}{4} \sum_{mn} \gamma_m W_{mn} \gamma_n$ be the exponent of a state. From $\{\gamma_m, \gamma_n\} = 2 \delta_{mn}$ we have $[\gamma_a \gamma_b, \gamma_m] = 2 \delta_{bm} \gamma_a - 2 \delta_{am} \gamma_b$, and since $W$ is antisymmetric
+<details markdown="1">
+<summary markdown="span">Proof that $e^{-X} \gamma_m \, e^{X} = \sum_n ( e^{W} )_{mn} \gamma_n$ for the exponent $X = \frac{1}{4} \sum_{mn} \gamma_m W_{mn} \gamma_n$ of a state</summary>
+
+Let $X = \frac{1}{4} \sum_{mn} \gamma_m W_{mn} \gamma_n$ be the exponent of a state. From $\{\gamma_m, \gamma_n\} = 2 \delta_{mn}$ we have $[\gamma_a \gamma_b, \gamma_m] = 2 \delta_{bm} \gamma_a - 2 \delta_{am} \gamma_b$, and since $W$ is antisymmetric
 
 $$
 [X, \gamma_m] = \frac{1}{2} \sum_a W_{am} \gamma_a - \frac{1}{2} \sum_b W_{mb} \gamma_b = - \sum_b W_{mb} \gamma_b ,
@@ -166,18 +161,18 @@ $$
 e^{-X} \gamma_m \, e^{X} = \sum_n \left( e^{W} \right)_{mn} \gamma_n .
 $$
 
-The second equality is the solution of the linear differential equation that $e^{-sX} \gamma_m \, e^{sX}$ satisfies as a function of $s$, by the first one. We apply it three times to the operator $\sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1}$, which is a positive number times $e^{-X_1/2} e^{-X_2} e^{-X_1/2}$:
+The second equality is the solution of the linear differential equation that $e^{-sX} \gamma_m \, e^{sX}$ satisfies as a function of $s$, by the first one.
+
+</details>
+
+We apply it three times to the operator $\sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1}$, which is a positive number times $e^{-X_1/2} e^{-X_2} e^{-X_1/2}$:
 
 $$
 \sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1} \; \gamma_m \left( \sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1} \right)^{-1}
 = \sum_n \left( e^{W_1/2} e^{W_2} e^{W_1/2} \right)_{mn} \gamma_n .
 $$
 
-The matrix on the right is Hermitian and positive, hence it is $e^{W'}$ with $W'$ Hermitian. Since $W_1$ and $W_2$ are imaginary, its complex conjugate is $e^{-W_1/2} e^{-W_2} e^{-W_1/2}$, which is its inverse: $W'^* = -W'$, and $W'$ is antisymmetric, as the matrices that define the Gaussian states. Let $\rho'$ be the Gaussian state defined by $W'$. The operator $\rho'^{-1} \sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1}$ commutes with all the $\gamma_m$, whose products are a basis of the operators, hence it is a number.
-
-</details>
-
-The trace gives its value:
+The matrix on the right is Hermitian and positive, hence it is $e^{W'}$ with $W'$ Hermitian. Since $W_1$ and $W_2$ are imaginary, its complex conjugate is $e^{-W_1/2} e^{-W_2} e^{-W_1/2}$, which is its inverse: $W'^* = -W'$, and $W'$ is antisymmetric, as the matrices that define the Gaussian states. Let $\rho'$ be the Gaussian state defined by $W'$. The operator $\rho'^{-1} \sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1}$ commutes with all the $\gamma_m$, whose products are a basis of the operators, hence it is a number. The trace gives its value:
 
 $$
 \sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1} = \rho' \; \mathrm{Tr} \, \rho_1 \rho_2 .

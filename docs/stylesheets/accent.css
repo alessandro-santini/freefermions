@@ -24,7 +24,30 @@
   color: var(--link-hover-color);
 }
 
-/* the proofs in closed blocks, as large as the rest of the text */
-.md-typeset details {
+/* the proofs in closed blocks, as large as the rest of the text; the notes of the API have a class */
+.md-typeset details:not([class]) {
   font-size: inherit;
+}
+
+/* their color is the purple of freefermions.visualization, lighter on a dark background */
+[data-md-color-scheme="default"] {
+  --proof-color: #5B63A6;
+  --proof-background: #5B63A61A;
+}
+
+[data-md-color-scheme="slate"] {
+  --proof-color: #A6ACDF;
+  --proof-background: #5B63A640;
+}
+
+.md-typeset details:not([class]) {
+  background-color: var(--proof-background);
+}
+
+.md-typeset details:not([class]) > summary {
+  color: var(--proof-color);
+}
+
+.md-typeset details:not([class]) > summary::before {
+  background-color: var(--proof-color);
 }

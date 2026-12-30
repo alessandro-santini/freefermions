@@ -121,7 +121,7 @@ $$
 For $\zeta = \pm 1$ these are the formulas of the projective measurement: the second line vanishes, and $M'_{ab} = \zeta$. For $\zeta = 0$ the state does not change. `measure_occupation` uses these formulas for every strength.
 
 <details markdown="1">
-<summary>Derivation for a weak measurement</summary>
+<summary markdown="span">Derivation, with $\sqrt{\Pi_i(\zeta)} \, \gamma_a \sqrt{\Pi_i(\zeta)} = \frac{1}{2} \sqrt{1 - \zeta^2} \, \gamma_a$</summary>
 
 To derive them for $\zeta \neq 0$ we repeat the three steps of the section [State after a measurement](#state-after-a-measurement), with the same set $I$ of $r$ indices and the same matrix $X(u)$. We use again the two properties of its Pfaffian, $\mathrm{Pf} \, X(u) = \mathrm{Pf} \, X(0) + u \, \mathrm{Pf} \, M_I$ and
 
@@ -273,7 +273,12 @@ $$
 y = \sqrt{g} \, \langle \sigma^z_i \rangle \, dt + dW^z ,
 $$
 
-where $dW^z$ is the increment of a Wiener process, with $(dW^z)^2 = dt$. We expand the state vector $\psi$ after the measurement to the order $dt$, with $y^2 = dt$. Without the constants,
+where $dW^z$ is the increment of a Wiener process, with $(dW^z)^2 = dt$. We expand the state vector $\psi$ after the measurement to the order $dt$, with $y^2 = dt$.
+
+<details markdown="1">
+<summary markdown="span">Derivation of the change $d\psi$ of the state below</summary>
+
+Without the constants,
 
 $$
 e^{\sqrt{g} \, y \, \sigma^z_i / 2} \, \psi = \left( 1 + \frac{\sqrt{g}}{2} \, \sigma^z_i \, y + \frac{g}{8} \, dt \right) \psi .
@@ -292,6 +297,8 @@ d\psi = \left[ \frac{\sqrt{g}}{2} \left( \sigma^z_i - \langle \sigma^z_i \rangle
 $$
 
 With the expression of $y$ the first term gives also $\frac{g}{2} \left( \sigma^z_i \langle \sigma^z_i \rangle - \langle \sigma^z_i \rangle^2 \right) dt$. The sum of the terms with $dt$ is $-\frac{g}{8} \left( 1 - 2 \sigma^z_i \langle \sigma^z_i \rangle + \langle \sigma^z_i \rangle^2 \right) dt = - \frac{g}{8} \left( \sigma^z_i - \langle \sigma^z_i \rangle \right)^2 dt$, and
+
+</details>
 
 $$
 d\psi = \left[ \frac{\sqrt{g}}{2} \left( \sigma^z_i - \langle \sigma^z_i \rangle \right) dW^z - \frac{g}{8} \left( \sigma^z_i - \langle \sigma^z_i \rangle \right)^2 dt \right] \psi .
@@ -312,7 +319,12 @@ $$
 
 This is the stochastic Schrödinger equation of the continuous measurement of the $n_j$, eq. (3) of Cao, Tilloy and De Luca [2]. They compute it for pure states with a fixed number of fermions, and draw the record from a single Gaussian with the average $2 \sqrt{g_j} \, \langle n_j \rangle \, dt$. This is the same only for short times.
 
-**The covariance matrix.** We expand in the same way the update of $M$, which holds also for mixed states. To the order $dt$ we have $\zeta = \sqrt{g} \, y$ and $\zeta^2 = g \, dt$, hence, with $M_{ab} = \langle \sigma^z_i \rangle$,
+**The covariance matrix.** We expand in the same way the update of $M$, which holds also for mixed states.
+
+<details markdown="1">
+<summary markdown="span">Derivation of the changes of the elements of $M$</summary>
+
+To the order $dt$ we have $\zeta = \sqrt{g} \, y$ and $\zeta^2 = g \, dt$, hence, with $M_{ab} = \langle \sigma^z_i \rangle$,
 
 $$
 \frac{1}{1 + \zeta M_{ab}} = 1 - \sqrt{g} \, M_{ab} \, y + g M_{ab}^2 \, dt = 1 - \sqrt{g} \, M_{ab} \, dW^z ,
@@ -324,6 +336,8 @@ because the two terms with $dt$ cancel when we insert $y = \sqrt{g} \, M_{ab} \,
 - $\sqrt{1 - \zeta^2} = 1 - \frac{g}{2} \, dt$, and $dM_{ma} = -\frac{g}{2} M_{ma} \, dt - \sqrt{g} \, M_{ab} M_{ma} \, dW^z$, and the same for $M_{mb}$;
 - $\dfrac{M_{ab} + \zeta}{1 + \zeta M_{ab}} = M_{ab} + \left( 1 - M_{ab}^2 \right) \dfrac{\zeta}{1 + \zeta M_{ab}}$, and $dM_{ab} = \sqrt{g} \left( 1 - M_{ab}^2 \right) dW^z$.
 
+</details>
+
 We write them as one equation. Let $e_m$ be the column vector with the only element 1 in the place $m$. For the site $j$, with $a = 2j$ and $b = 2j + 1$, let $P_j = e_a e_a^T + e_b e_b^T$ be the projector on its two indices, and $J_j = e_a e_b^T - e_b e_a^T$. With the generator $N$ of the evolution with $H$, for which $dM/dt = N M - M N$ (see [Equation for the Majorana operators](time-evolution.md#equation-for-the-majorana-operators)),
 
 $$
@@ -333,7 +347,12 @@ dM = {} & (N M - M N) \, dt - \sum_j \frac{g_j}{2} \left( P_j M + M P_j - 2 P_j 
 \end{aligned}
 $$
 
+<details markdown="1">
+<summary markdown="span">Check of the elements of $dM$</summary>
+
 The matrix in the second sum is $P_j M (1 - P_j) + (1 - P_j) M P_j$, the elements of $M$ between the site $j$ and the others. The square brackets have the element $M_{mb} M_{na} - M_{ma} M_{nb}$ in the row $m$ and the column $n$. For $n = a$ it is $- M_{ab} M_{ma}$, since $M_{aa} = 0$. For $m = a$ and $n = b$ it is $- M_{ab}^2$, to which $J_j$ adds 1. They are the three cases above. The noise of different sites is independent, and the terms with $dW^z_i \, dW^z_j$ vanish.
+
+</details>
 
 The average of the noise is zero for any state before the measurement. The average of $M$ over the trajectories therefore obeys the equation without the last sum. It is linear in $M$, and exact.
 
@@ -345,7 +364,12 @@ In a chain that evolves with $H$ the measurements and the Hamiltonian act togeth
 2. the sites are measured for the time $dt$, one after the other: the operators of different sites commute, and the order has no effect on the distribution of the results;
 3. the state evolves with $H$ for the time $dt/2$.
 
-Each of the three parts is exact, and the error comes only from the division. We can estimate it for the average of any function $f(\rho)$ of the state, also one that is not linear, as the entropy of a block. Let $e^{t \mathcal{L}_H} f$ be the function whose value in $\rho$ is that of $f$ in the state that evolves from $\rho$ with $H$ for the time $t$, and $e^{t \mathcal{L}_g} f$ the average of $f$ over the results of the measurements for the time $t$. The two are linear in $f$, and both are exponentials, because two evolutions in a row are one, as we have seen for the measurements. The exact average after the time $dt$ is $e^{dt (\mathcal{L}_H + \mathcal{L}_g)} f$, and that of a step is
+Each of the three parts is exact, and the error comes only from the division.
+
+<details markdown="1">
+<summary markdown="span">Proof that the error of one step is of order $dt^3$</summary>
+
+We can estimate it for the average of any function $f(\rho)$ of the state, also one that is not linear, as the entropy of a block. Let $e^{t \mathcal{L}_H} f$ be the function whose value in $\rho$ is that of $f$ in the state that evolves from $\rho$ with $H$ for the time $t$, and $e^{t \mathcal{L}_g} f$ the average of $f$ over the results of the measurements for the time $t$. The two are linear in $f$, and both are exponentials, because two evolutions in a row are one, as we have seen for the measurements. The exact average after the time $dt$ is $e^{dt (\mathcal{L}_H + \mathcal{L}_g)} f$, and that of a step is
 
 $$
 e^{\frac{dt}{2} \mathcal{L}_H} \, e^{dt \, \mathcal{L}_g} \, e^{\frac{dt}{2} \mathcal{L}_H} f
@@ -354,9 +378,13 @@ $$
 
 If $H$ depends on time, the functions $f(\rho, t)$ depend on it too, and $e^{t \mathcal{L}_H}$ also moves the time forward by $t$. The formula is the same, and $e^{\frac{dt}{2} \mathcal{L}_H}$ is the exact propagator of half a step.
 
-The product is symmetric, and for this reason the terms with $dt^2$ are equal on the two sides. After a fixed time the number of steps is proportional to $1/dt$, and the error of the averages is of order $dt^2$.
+The product is symmetric, and for this reason the terms with $dt^2$ are equal on the two sides.
 
-By default $dt$ is 0.2 divided by the largest of the rates and of the energy $2 \varepsilon_k$ of the fastest excitation, at any time if $H$ depends on time. For constant Hamiltonians we have computed the error of the averages $\overline{M}$ in this case without random numbers, since the average over the records multiplies the elements of $M$ between two sites $i$ and $j$ by $e^{-(g_i + g_j) dt / 2}$ in each step. In chains of 24 sites of several kinds (XX, Ising, XY, long-range and random), all monitored with the same rate, from 0.003 to 30 times the energy of the fastest excitation, the largest error of an element is 0.002. It is not larger at long times, and it becomes four times smaller when $dt$ is halved. If $H$ oscillates in time the period must also be long in comparison with $dt$: with six steps or more in a period the error is again below 0.002, and with one step in a period it can be ten times larger. The mean entropy of half of an XX chain of four sites, over 400000 trajectories, changes by less than 0.001 if $dt$ is four times shorter.
+</details>
+
+After a fixed time the number of steps is proportional to $1/dt$, and the error of the averages is of order $dt^2$.
+
+By default $dt$ is 0.2 divided by the largest of the rates and of the energy $2 \varepsilon_k$ of the fastest excitation, at any time if $H$ depends on time. For constant Hamiltonians we have computed the error of the averages $\overline{M}$ in this case without random numbers, since the average over the records multiplies the elements of $M$ between two sites $i$ and $j$ by $e^{-(g_i + g_j) dt / 2}$ in each step. In chains of 24 sites of several kinds (XX, Ising, XY, long-range and random), all monitored with the same rate, from 0.003 to 30 times the energy of the fastest excitation, the largest error of an element is 0.002. It is not larger at long times, and it becomes four times smaller when $dt$ is halved. If $H$ oscillates in time the period must also be long in comparison with $dt$: with six steps or more in a period the error is below 0.003, and with one or two steps in a period it grows with time. For an XX chain with $J^x_i = J^y_i = \sin \omega t$, a field of 0.1 and the rate equal to the energy of the fastest excitation, at the time 8 it is 0.03 with one step in a period and 0.12 with two. The mean entropy of half of an XX chain of four sites, over 400000 trajectories, changes by less than 0.001 if $dt$ is four times shorter.
 
 ### The entropy depends on the measurement
 

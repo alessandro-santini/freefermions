@@ -85,12 +85,7 @@ i \frac{d \, \mathcal{U}(t)}{dt} = 2 \, \mathcal{H}(t) \, \mathcal{U}(t) ,
 \mathcal{U}(0) = 1 .
 $$
 
-It is unitary, because $\mathcal{H}(t)$ is Hermitian.
-
-<details markdown="1">
-<summary>Proof that the operators obey the Heisenberg equation</summary>
-
-For any constant vector $w$, the vector $w(t) = \mathcal{U}(t) \, w$ is a solution of $i \, dw/dt = 2 \mathcal{H}(t) \, w$, and the operator $w(t)^\dagger \Psi$ obeys
+It is unitary, because $\mathcal{H}(t)$ is Hermitian. For any constant vector $w$, the vector $w(t) = \mathcal{U}(t) \, w$ is a solution of $i \, dw/dt = 2 \mathcal{H}(t) \, w$, and the operator $w(t)^\dagger \Psi$ obeys
 
 $$
 i \frac{d}{dt} \, w(t)^\dagger \Psi
@@ -101,11 +96,7 @@ $$
 
 where the last step uses the [Heisenberg equations](#heisenberg-equations). The factor 2 is the same as in the energy $2 \varepsilon_k$ of one quasiparticle.
 
-An operator that evolves together with the state obeys the same equation.
-
-</details>
-
-Let $\mathcal{V}(t)$ be the propagator of the many-body states, $i \, d\mathcal{V}/dt = H(t) \, \mathcal{V}$ with $\mathcal{V}(0) = 1$. For any constant operator $X$,
+An operator that evolves together with the state obeys the same equation. Let $\mathcal{V}(t)$ be the propagator of the many-body states, $i \, d\mathcal{V}/dt = H(t) \, \mathcal{V}$ with $\mathcal{V}(0) = 1$. For any constant operator $X$,
 
 $$
 i \frac{d}{dt} \left( \mathcal{V} X \mathcal{V}^\dagger \right)
@@ -224,7 +215,7 @@ $$
 It is orthogonal for any $dt$. If $N(t)$ is constant during the step, $\Omega_1 = \Omega_2 = N dt / 2$ and the step is exact. This is the fourth-order commutator-free propagator with two exponentials of Alvermann and Fehske [1]: eq. (38) in terms of the Legendre coefficients of the generator, and eq. (61) with the two Gauss points, where $r_\pm$ is written as $(3 \pm 2\sqrt{3})/12$. We derive its order by comparing the logarithms of $Q_{dt}$ and of the exact propagator of the step.
 
 <details markdown="1">
-<summary>Proof that the logarithms agree up to terms of order dt^5</summary>
+<summary markdown="span">Proof that the logarithms agree up to terms of order $dt^5$</summary>
 
 Let $N_m$, $N'_m$ and $N''_m$ be the values of $N(t)$ and of its derivatives at $t_m$. The logarithm of the exact propagator is given by the Magnus expansion. Its first term is the integral of $N$ over the step, and the second one contains the commutators at two times:
 

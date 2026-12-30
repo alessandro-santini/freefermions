@@ -32,12 +32,7 @@ $$
 
 Since $\mathcal{U}_T \bar{w} = \overline{\mathcal{U}_T w}$, the partner $\bar{w}_k$ has the eigenvalue $e^{+i \theta_k}$. As for a constant Hamiltonian, one vector $w_k$ from each of the $L$ pairs defines the quasiparticle $\eta_k = w_k^\dagger \Psi$.
 
-Let $\mathcal{V}$ be the propagator of the many-body states over one period.
-
-<details markdown="1">
-<summary>Derivation of the energy of one excitation</summary>
-
-From the [evolution of the quasiparticles](time-evolution.md#evolution-of-the-quasiparticles), with $t_0$ in the place of 0,
+Let $\mathcal{V}$ be the propagator of the many-body states over one period. From the [evolution of the quasiparticles](time-evolution.md#evolution-of-the-quasiparticles), with $t_0$ in the place of 0,
 
 $$
 \mathcal{V} \, \eta_k \, \mathcal{V}^\dagger = \left( \mathcal{U}_T \, w_k \right)^\dagger \Psi = e^{i \theta_k} \, \eta_k ,
@@ -45,11 +40,7 @@ $$
 \mathcal{V} \, \eta^\dagger_k \, \mathcal{V}^\dagger = e^{-i \theta_k} \, \eta^\dagger_k .
 $$
 
-If $|0\rangle$ is the vacuum of the $\eta_k$, then $\eta_k \mathcal{V} |0\rangle = e^{-i \theta_k} \, \mathcal{V} \eta_k |0\rangle = 0$. The vacuum is unique, hence $\mathcal{V} |0\rangle$ is again $|0\rangle$, up to a phase. For a state with one filled mode, $\mathcal{V} \eta^\dagger_k |0\rangle = e^{-i \theta_k} \, \eta^\dagger_k \mathcal{V} |0\rangle$: each filled mode multiplies the phase by $e^{-i \theta_k} = e^{-i (2 \mu_k) T}$.
-
-</details>
-
-The energy of one excitation is therefore $2 \mu_k$, as $2 \varepsilon_k$ for a constant Hamiltonian. It is defined only up to multiples of $2\pi/T$, and we fold it into $(-\pi/T, \pi/T]$.
+If $|0\rangle$ is the vacuum of the $\eta_k$, then $\eta_k \mathcal{V} |0\rangle = e^{-i \theta_k} \, \mathcal{V} \eta_k |0\rangle = 0$. The vacuum is unique, hence $\mathcal{V} |0\rangle$ is again $|0\rangle$, up to a phase. For a state with one filled mode, $\mathcal{V} \eta^\dagger_k |0\rangle = e^{-i \theta_k} \, \eta^\dagger_k \mathcal{V} |0\rangle$: each filled mode multiplies the phase by $e^{-i \theta_k} = e^{-i (2 \mu_k) T}$. The energy of one excitation is therefore $2 \mu_k$, as $2 \varepsilon_k$ for a constant Hamiltonian. It is defined only up to multiples of $2\pi/T$, and we fold it into $(-\pi/T, \pi/T]$.
 
 The attribute `quasienergies` holds these folded excitation energies $2 \mu_k = \theta_k / T$, and not $\mu_k$. The two vectors of a pair have opposite angles. We call $w_k$ the one with $\theta_k$ between 0 and $\pi$, so that the $L$ quasienergies are between 0 and $\pi / T$. If the angle is 0 or $\pi$ the two eigenvalues are the same, and the choice is arbitrary.
 
@@ -58,7 +49,7 @@ The attribute `quasienergies` holds these folded excitation energies $2 \mu_k = 
 The same modes give also the many-body propagator, up to a sign. The operator $H_F = \sum_k \mu_k (2 \eta^\dagger_k \eta_k - 1)$ has $[H_F, \eta_k] = -2 \mu_k \eta_k$, hence $e^{-i H_F T} \, \eta_k \, e^{i H_F T} = e^{i \theta_k} \eta_k$: it acts on the $\eta_k$ as one period does. Then $\mathcal{V} \, e^{i H_F T}$ commutes with all the $\eta_k$ and $\eta^\dagger_k$, that is with all the $\gamma_m$.
 
 <details markdown="1">
-<summary>Proof that this operator is 1 or -1</summary>
+<summary markdown="span">Proof that this operator is $1$ or $-1$, which gives the formula of $\mathcal{V}$ below</summary>
 
 An operator that commutes with all the $\gamma_m$ is a number. We write it in the [basis of the products](gaussian-states.md#overlap) $\gamma_I$. Each $\gamma_I$ except 1 anticommutes with some $\gamma_m$: with any of its factors if their number is even, and with any $\gamma_m$ that is not one of its factors if their number is odd, which exists because there are $2L$ of them. The operator does not change if we multiply it by $\gamma_m$ on the left and on the right, while its component on this $\gamma_I$ changes sign: all the components except that on 1 vanish. Therefore $\mathcal{V} \, e^{i H_F T} = z$, and $|z| = 1$ because the operator is unitary.
 

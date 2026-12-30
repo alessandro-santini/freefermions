@@ -13,8 +13,9 @@ The [guide](guide/index.md) begins with a table of what you can compute, and the
 - [Thermodynamics](guide/thermodynamics.md): thermal states, also of periodic chains, free energy, specific heat.
 - [Quantum information](guide/quantum-information.md): entropies, mutual information, fidelity.
 - [Dynamics](guide/dynamics.md): quenches, ramps and periodic drives.
+- [Open systems](guide/open-systems.md): loss and gain, spin decay, dephasing, homodyne detection, and the solver for each of them. [Continuous monitoring](guide/ssesolve.md) has a page of its own.
 
-For open systems and measurements see the [functions](api/open-systems.md), and the theory of the [Lindblad equation](theory/open-systems.md), of the [quantum trajectories](theory/quantum-trajectories.md) and of the [measurements, also continuous](theory/measurements.md). All the formulas are derived in the [theory](theory/index.md) pages.
+All the formulas are derived in the [theory](theory/index.md) pages.
 
 When QuTiP has the same quantity, its name and the order of its arguments are the same here: see [Coming from QuTiP](example/coming_from_qutip.md).
 
@@ -24,7 +25,7 @@ When QuTiP has the same quantity, its name and the order of its arguments are th
 pip install git+https://github.com/alessandro-santini/freefermions
 ```
 
-The release on PyPI does not have the interface described here yet: this command installs from the repository.
+The release on PyPI does not have the interface described here yet: this command installs from the repository. If you have that release, run the command, and then again with `--force-reinstall --no-deps`: the version number is the same.
 
 Python 3.12 or newer. The XX correlations and the entropy profiles are compiled with numba the first time they are computed, which takes a few seconds; where numba is not available, the same code runs on numpy. See [Performance](performance.md) for the timings and the number of threads.
 
