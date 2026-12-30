@@ -305,6 +305,9 @@ def test_correlators_match_exact_states(L):
             matrix = function(state)
             assert matrix.dtype == float and matrix.shape == (L, L)
             assert close(matrix, expected)
+            if function is not correlators.zz:
+                for i in range(L):
+                    assert close(function(state, i), expected[i])
             for i in range(L):
                 for j in range(L):
                     element = function(state, i, j)
@@ -527,9 +530,17 @@ def test_random_rejects_an_invalid_size(L):
 @pytest.mark.parametrize("function", [correlators.xx, correlators.yy, correlators.zz])
 def test_correlators_reject_invalid_sites(function):
     state = GaussianState.random(3, rng=0)
-    for i, j in ((0, None), (None, 1)):
+    for i, j in ((None, 1), (0, None)):
+        if j is None and function is not correlators.zz:  # the row of the site i
+            assert function(state, i, j).shape == (3,)
+            continue
         with pytest.raises(ValueError, match="both"):
             function(state, i, j)
+    if function is not correlators.zz:
+        with pytest.raises(ValueError, match="3 in the argument i is not between 0 and 2"):
+            function(state, 3)
+        with pytest.raises(TypeError, match="state must be a GaussianState"):
+            function(state.covariance, 0)
     for i, j in ((0, 3), (3, 3), (-1, 1)):
         with pytest.raises(ValueError, match=r"in the argument [ij] is not between 0 and 2"):
             function(state, i, j)

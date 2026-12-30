@@ -6,8 +6,8 @@ Times with numba for an open Ising chain, on an Apple M3 with 8 cores:
 |---|---|---|
 | Ground state | 1.4 ms | 6.6 ms |
 | Ground state, complex A and B | 6.8 ms | 32 ms |
-| Entropy profile | 8 ms | 0.09 s |
-| XX matrix | 0.01 s | 0.10 s |
+| Entropy profile | 4 ms | 0.02 s |
+| XX matrix | 2.4 ms | 0.03 s |
 | Quench, 100 points of `tlist` | 0.04 s | 0.19 s |
 | Ramp, T = 10 | 0.9 s | 4.9 s |
 
@@ -18,16 +18,22 @@ place of the default 1e-6 this ramp takes 0.4 s and 2.2 s. The option bounds the
 error, which is much smaller here: for L = 100 the elements of the final
 covariance matrix are right within 2e-9 with 1e-6, and within 2e-8 with 1e-4.
 
+By default there are at least 100 steps. When `atol` allows fewer, as in a smooth
+drive, a longer `max_step` saves time: with `atol` = 1e-4 and `max_step` = 1 the
+ramp for L = 100 needs 68 steps in place of 101, a third less time, and the error
+is 1e-7.
+
 The XX matrix needs one elimination per first site, which gives the Pfaffians of
-all its pairs, and the entropy profile the eigenvalues of one matrix per block.
+all its pairs, and the entropy profile the eigenvalues of one matrix per block,
+in a pure state that of the smaller of the two parts of the chain.
 The two loops are compiled with [numba](https://numba.pydata.org) and run in
 parallel. The correlation of a single pair, the parity and the measurements are
 compiled too. The rest is numpy.
 
 | XX matrix | numpy | numba |
 |---|---|---|
-| L = 64 | 0.03 s | 0.003 s |
-| L = 128 | 0.24 s | 0.03 s |
+| L = 64 | 0.03 s | 0.0008 s |
+| L = 128 | 0.24 s | 0.006 s |
 
 ## First call
 

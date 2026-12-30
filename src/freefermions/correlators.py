@@ -14,8 +14,8 @@ import numpy as np
 from ._kernels import (
     HAVE_NUMBA,  # noqa: F401  its public place is here
     _fixed_permutation,
-    _xx_matrix,
     _xx_matrix_with_parity,
+    _xx_rows,
     pfaffian,
 )
 from .core import FermionicHamiltonian, RingHamiltonian
@@ -28,6 +28,7 @@ from .states import (
     _check_type,
     _definite_parity,
     _pfaffian_cofactors,
+    _read_only,
     _real,
     _site_index,
 )
@@ -43,7 +44,10 @@ def _sorted_pair(i: int | None, j: int | None, L: int) -> tuple[int, int] | None
     if i is None and j is None:
         return None
     if i is None or j is None:
-        raise ValueError("give both i and j for one element, or neither for the matrix")
+        raise ValueError(
+            "give both i and j for one element, or neither for the matrix. xx and yy accept also i "
+            "alone, for the row of the site i"
+        )
     i, j = sorted((_site_index("i", i, L), _site_index("j", j, L)))
     return i, j
 
@@ -86,6 +90,28 @@ def _correlation_of_sum(
         lambda rho: correlation(rho, *pair),
         lambda M: float(pfaffian(_without(M, indices(*pair))).real),
     )
+
+
+def _xx_row(state: GaussianState | GaussianSum, i: int) -> np.ndarray:
+    """The correlations <σ^x_i σ^x_j> of the site i with all the j."""
+    if isinstance(state, GaussianSum):
+        L, i = state.L, _site_index("i", i, state.L)
+        others = np.delete(np.arange(L), i)
+        first, second = np.minimum(i, others), np.maximum(i, others)
+        row = state._average(
+            lambda rho: _xx_row(rho, i), lambda M: _xx_matrix_with_parity(M, first, second)[i, :L]
+        )
+        row[i] = 1.0
+        return row
+    _check_type("state", state, GaussianState)
+    M, i = state.covariance, _site_index("i", i, state.L)
+    # The blocks of the sites j < i are those of the reversed chain. The Pfaffian of a block of size
+    # 2d with its operators in reverse order has the sign (-1)^d, which that of M^T = -M cancels.
+    # Read-only as M: numba compiles the kernel once.
+    reverse = _read_only(M.T[::-1, ::-1].copy())
+    row = _xx_rows(M, np.array([i]))[0]
+    row[:i] = _xx_rows(reverse, np.array([state.L - 1 - i]))[0, ::-1][:i]
+    return row
 
 
 def _xx_with_parity(M: np.ndarray, L: int) -> np.ndarray:
@@ -138,28 +164,28 @@ def xx(
     where M_sub is the block of the covariance matrix M with the rows and the columns from
     2i+1 to 2j, that is the operators (b_i, a_{i+1}, b_{i+1}, ..., a_j), and Γ = iM.
 
-    One element costs O(|i-j|^3). The matrix costs O(L^4): for each i the blocks of all the j are
-    nested, and one elimination gives their Pfaffians. Where its pivots are too small the
-    Pfaffians are computed one by one, up to O(L^5) if this happens for most of the pairs. The
-    loop over i is compiled with numba and runs in parallel; without numba the same loop runs on
-    numpy.
+    One element costs O(|i-j|^3), a row O(L^3) and the matrix O(L^4): for each i the blocks of all
+    the j are nested, and one elimination gives their Pfaffians. Where its pivots are too small the
+    Pfaffians are computed one by one, up to O(L^5) for the matrix if this happens for most of the
+    pairs. The loop over i is compiled with numba and runs in parallel; without numba the same loop
+    runs on numpy.
 
     For a GaussianSum the formula holds for each term. The terms of a thermal state that contain the
     parity of the chain need the Pfaffian of the other rows and columns of M: one element costs
-    O(L^3), and the matrix several times that of a GaussianState.
+    O(L^3), a row O(L^4), and the matrix several times that of a GaussianState.
 
     Parameters
     ----------
     state : GaussianState or GaussianSum
         State of the chain.
     i, j : int, optional
-        Two sites, in any order.
+        Two sites, in any order, or the site i alone.
 
     Returns
     -------
     correlation : np.ndarray or float
-        The L x L matrix with `XX[i, j] = <sigma^x_i sigma^x_j>`, or the element of the two sites
-        if they are given.
+        The L x L matrix with `XX[i, j] = <sigma^x_i sigma^x_j>`, its row i if only i is given, or
+        the element of the two sites.
 
     Examples
     --------
@@ -169,7 +195,11 @@ def xx(
     (8, 8)
     >>> round(correlators.xx(state, 0, 7), 4)
     0.7433
+    >>> correlators.xx(state, 0)[[0, 1, 7]].round(4)
+    array([1.    , 0.8487, 0.7433])
     """
+    if i is not None and j is None:
+        return _xx_row(state, i)
     if isinstance(state, GaussianSum):
         return _correlation_of_sum(
             state, i, j, xx, _xx_with_parity, lambda i, j: range(2 * i + 1, 2 * j + 1)
@@ -178,7 +208,9 @@ def xx(
     if pair is not None:
         block = slice(2 * pair[0] + 1, 2 * pair[1] + 1)
         return float(pfaffian(state.covariance[block, block]).real)
-    return _xx_matrix(state.covariance, _fixed_permutation(state.L - 1))
+    rows = _fixed_permutation(state.L)
+    XX = _xx_rows(state.covariance, rows)[np.argsort(rows)]  # zero below the diagonal
+    return XX + np.triu(XX, 1).T
 
 
 def yy(
@@ -195,13 +227,13 @@ def yy(
     state : GaussianState or GaussianSum
         State of the chain.
     i, j : int, optional
-        Two sites, in any order.
+        Two sites, in any order, or the site i alone.
 
     Returns
     -------
     correlation : np.ndarray or float
-        The L x L matrix with `YY[i, j] = <sigma^y_i sigma^y_j>`, or the element of the two sites
-        if they are given.
+        The L x L matrix with `YY[i, j] = <sigma^y_i sigma^y_j>`, its row i if only i is given, or
+        the element of the two sites.
 
     Examples
     --------
@@ -215,9 +247,10 @@ def yy(
     if isinstance(state, GaussianSum):
         terms = [(a, b, _exchange_x_and_y(rho)) for a, b, rho in state._terms]
         return xx(GaussianSum._new(terms, state.L), i, j)
-    pair = _site_pair(state, i, j)
-    if pair is not None:  # only the sites from i to j matter
-        state, i, j = state.ptrace(range(pair[0], pair[1] + 1)), 0, pair[1] - pair[0]
+    _check_type("state", state, GaussianState)
+    if i is not None and j is not None:  # only the sites from i to j matter
+        first, last = sorted((_site_index("i", i, state.L), _site_index("j", j, state.L)))
+        state, i, j = state.ptrace(range(first, last + 1)), 0, last - first
     return xx(_exchange_x_and_y(state), i, j)
 
 
@@ -376,17 +409,10 @@ def _magnetization_xy(
         )
 
     def average(t: float, state: GaussianState) -> np.ndarray:
-        """<σ^x_j σ^x_L> for j < L, the Pfaffians of the blocks of M as in `xx`."""
+        """<σ^x_j σ^x_L> for j < L."""
         if along_y:
             state = _exchange_x_and_y(state, L)
-        M, values = state.covariance, np.empty(L)
-        for j in range(L):
-            if 2 * j < L - 1:  # P = 1: the average with P is the same, and its block is smaller
-                block = _without(M, range(2 * j + 1, 2 * L + 1))
-            else:
-                block = M[2 * j + 1 : 2 * L + 1, 2 * j + 1 : 2 * L + 1]
-            values[j] = pfaffian(block).real
-        return values
+        return _xx_row(state, L)[:L]
 
     state = GaussianState.ground(extended, parity=0)
     if H is None:
@@ -444,7 +470,7 @@ def magnetization_x(
     J = 1 this happens when the distance is below about 3e-8. If it is below about 1e-13 of the largest
     energy, for 200 sites, the two levels cannot be distinguished, and there is an error.
 
-    The cost is O(L^4) for each time, in addition to that of `sesolve`: for 200 sites about 0.05 s.
+    The cost is O(L^3) for each time.
 
     Parameters
     ----------

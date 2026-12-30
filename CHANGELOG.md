@@ -140,6 +140,7 @@ Other changes that can break a program:
   `evolve`.
 - `expect(oper, state)`, the expectation value of a quadratic observable, and the
   functions `xx`, `yy`, `zz` and `magnetization_z` in `freefermions.correlators`.
+  `xx(state, i)` and `yy(state, i)` give the correlations of one site with all the others.
 - `correlators.magnetization_x` and `magnetization_y`, the magnetization of an open
   chain whose direction is chosen by a field on the last site, in its ground state
   and during the evolution with any Hamiltonian that `sesolve` accepts.
@@ -175,12 +176,12 @@ Other changes that can break a program:
   kept, so `freefermions[fast]` still installs. Without numba the same code runs
   on numpy.
 - The XX matrix costs O(L^4) in place of O(L^5): for each first site, one
-  elimination gives the Pfaffians of all the pairs. For L = 200 it takes 0.1 s in
+  elimination gives the Pfaffians of all the pairs. For L = 200 it takes 0.03 s in
   place of 9 s. Where the pivots are too small the Pfaffians are computed one by
   one, as before.
 - For L = 100 and 200 the modes of the models are six or seven times faster, the
-  entropy profile about twice, and the correlation of two distant sites about three
-  times.
+  entropy profile of a pure state four to seven times, and the correlation of two
+  distant sites about three times.
 - If A is not exactly Hermitian, or B not exactly antisymmetric, the Hermitian
   part of A and the antisymmetric part of B are used, and no longer the lower
   triangle.

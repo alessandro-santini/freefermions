@@ -20,6 +20,8 @@ from .states import GaussianState, _check_same_size, _check_type, _real, _site_l
 # have 1 - λ_q of about 1e-14 at most, measured for L up to 900. The tolerance of
 # GaussianState.is_pure is much larger: a cold thermal state can have all its 1 - λ_q between the two.
 _ROUNDING = 1e-13
+# entropy_profile takes a state as pure below this entropy
+_SMALL_ENTROPY = 5e-11
 
 
 def _mode_values(state: GaussianState) -> np.ndarray:
@@ -225,7 +227,8 @@ def entropy_profile(state: GaussianState) -> np.ndarray:
     pure state it is the entanglement entropy of the two parts of the chain. For a mixed state it
     is the entropy of the block, which is not a measure of entanglement.
 
-    The cost is O(L^4). The loop over the blocks is compiled with numba and runs in
+    For a pure state each entropy is computed from the smaller of the two parts, which have the same
+    one. The cost is O(L^4). The loop over the blocks is compiled with numba and runs in
     parallel; without numba the same loop runs on numpy.
 
     Parameters
@@ -246,7 +249,9 @@ def entropy_profile(state: GaussianState) -> np.ndarray:
     array([0.2599, 0.3142, 0.328 , 0.3142, 0.2599])
     """
     _check_type("state", state, GaussianState)
-    return _entropy_profile(state.covariance, 1 + _fixed_permutation(state.L - 1))
+    # The entropies of the two parts of the chain differ at most by that of the whole
+    pure = entropy_vn(state) < _SMALL_ENTROPY
+    return _entropy_profile(state.covariance, 1 + _fixed_permutation(state.L - 1), pure)
 
 
 def entanglement_spectrum(state: GaussianState) -> np.ndarray:

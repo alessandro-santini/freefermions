@@ -270,6 +270,11 @@ def test_profile_of_mixed_states_holds_the_entropies_of_the_blocks():
     for state in (GaussianState.thermal(H, 0.3), GaussianState.thermal(H, 0.3).evolve(H1, 0.7)):
         blocks = [qi.entropy_vn(state.ptrace(range(ell))) for ell in range(1, 7)]
         assert close(qi.entropy_profile(state), blocks, 1e-11)
+    # is_pure accepts this state, but its two parts have entropies that differ by about 1e-8
+    state = GaussianState.from_covariance(GaussianState.ground(H).covariance * (1 - 5e-11))
+    blocks = [qi.entropy_vn(state.ptrace(range(ell))) for ell in range(1, 7)]
+    assert state.is_pure and qi.entropy_vn(state) > 1e-9
+    assert close(qi.entropy_profile(state), blocks, 1e-11)
     assert qi.entropy_profile(GaussianState.random(1, rng=0)).shape == (0,)
 
 

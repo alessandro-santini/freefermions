@@ -96,7 +96,7 @@ At any temperature above zero the XX correlation decays exponentially with the d
 ## Good to know
 
 - `yy` gives $\langle \sigma^y_i \sigma^y_j \rangle$, with the same arguments as `xx`.
-- `xx(state)` without sites returns the matrix of all the pairs. For a ground state of 200 sites it takes about 0.1 s, and the cost grows as $L^4$.
+- `xx(state)` without sites returns the matrix of all the pairs. For a ground state of 200 sites it takes about 0.03 s, and the cost grows as $L^4$. `xx(state, i)` is the row of the site $i$, with a cost that grows as $L^3$.
 - The average of a single $\sigma^x_i$ is zero in every state of the library, also in the ordered phase. The order appears in `xx` at large distance, and in `magnetization_x`, where a field on the last site chooses the direction.
 
 ## More
