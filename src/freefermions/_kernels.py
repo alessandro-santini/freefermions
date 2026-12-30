@@ -151,16 +151,37 @@ def _exchange(A, p, q):
     A[:, q] = column
 
 
+def _eliminate_numpy(A, k, first, second):
+    """Add second first^T - first second^T to the block of A that begins at k. In place."""
+    rest = A[k:, k:]
+    rest += np.outer(second, first)
+    rest -= np.outer(first, second)
+
+
+@njit(cache=_CACHE)
+def _eliminate_loops(A, k, first, second):
+    """Same operations as _eliminate_numpy with explicit loops, for numba: no temporary arrays."""
+    for r in range(first.size):
+        row = A[k + r, k:]  # contiguous, unlike the rows of A[k:, k:] for numba
+        for c in range(first.size):
+            row[c] = row[c] + second[r] * first[c] - first[r] * second[c]
+
+
+_eliminate = _eliminate_loops if HAVE_NUMBA else _eliminate_numpy
+
+
 @_parallel_kernel
-def _xx_matrix(M, order):
+def _xx_rows(M, rows):
     """
-    <sigma^x_i sigma^x_j> for all the pairs of sites, from the covariance matrix M.
+    <sigma^x_i sigma^x_j> for the sites i in `rows` and all the j > i, from the covariance matrix M.
+
+    The result has one row for each i, with 1 at the site i and 0 before it.
 
     The block of the pair (i, j) holds the rows and the columns 2i+1..2j of M, those of the
     operators (b_i, a_{i+1}, b_{i+1}, ..., a_j). For a given i the blocks are nested, and one
     elimination of the largest gives the Pfaffians of all of them: when the operators before the
     two of the site j are eliminated, the product of the pivots times the element of these two is
-    the Pfaffian of the block of j. The rows i are done in the given order.
+    the Pfaffian of the block of j.
 
     A step eliminates one of these two operators together with the other one or with one of the
     two of the next site: the pivot is the largest of these elements, for the operator where it
@@ -170,15 +191,15 @@ def _xx_matrix(M, order):
     its row, the Pfaffians of the blocks left are computed one by one, with any pivot.
     """
     L = M.shape[0] // 2
-    XX = np.eye(L)
-    for p in prange(L - 1):
-        i = order[p]
+    XX = np.zeros((rows.size, L))
+    for p in prange(rows.size):
+        i = rows[p]
+        XX[p, i] = 1.0
         A = M[2 * i + 1 : 2 * L - 1, 2 * i + 1 : 2 * L - 1].copy()
         product = 1.0  # of the pivots, with the sign of the exchanges
         j = i + 1
         for k in range(0, A.shape[0], 2):
-            XX[i, j] = product * A[k, k + 1]
-            XX[j, i] = XX[i, j]
+            XX[p, j] = product * A[k, k + 1]
             j += 1
             if j == L:
                 break
@@ -199,24 +220,28 @@ def _xx_matrix(M, order):
                 product = -product
             product *= A[k, k + 1]
             first, second = A[k, k + 2 :] / A[k, k + 1], A[k + 1, k + 2 :].copy()
-            rest = A[k + 2 :, k + 2 :]
-            rest += np.outer(second, first)
-            rest -= np.outer(first, second)
+            _eliminate(A, k + 2, first, second)
         for left in range(j, L):
             block = M[2 * i + 1 : 2 * left + 1, 2 * i + 1 : 2 * left + 1].copy()
-            XX[i, left] = _pfaffian_inplace(block).real
-            XX[left, i] = XX[i, left]
+            XX[p, left] = _pfaffian_inplace(block).real
     return XX
 
 
 @_parallel_kernel
-def _entropy_profile(M, sizes):
-    """Von Neumann entropies of the first l sites, for l in sizes, from the covariance matrix M."""
+def _entropy_profile(M, sizes, pure):
+    """
+    Von Neumann entropies of the first l sites, for l in sizes, from the covariance matrix M.
+
+    In a pure state they are also those of the other sites, which are used where they are fewer.
+    """
     S = np.empty(sizes.size)
     for p in prange(sizes.size):
         ell = sizes[p]
         # the eigenvalues of M^T M are the λ_q^2, each of them twice; clip to avoid log(0)
-        block = M[: 2 * ell, : 2 * ell].copy()
+        if pure and 4 * ell > M.shape[0]:
+            block = M[2 * ell :, 2 * ell :].copy()
+        else:
+            block = M[: 2 * ell, : 2 * ell].copy()
         lam = np.sqrt(np.maximum(np.linalg.eigvalsh(block.T @ block)[::2], 0))
         occupations = np.minimum(np.maximum((1 + lam) / 2, 1e-15), 1 - 1e-15)
         S[ell - 1] = -np.sum(
@@ -333,6 +358,56 @@ def _sample_sites(M, uniform):
         rows_a[j] = row_a
         rows_b[j] = row_b * (o / denominator)
     return occupations
+
+
+@njit(cache=_CACHE)
+def _subtract_site_loops(K, a, d, e):
+    """Same operation as _subtract_site_numpy with explicit loops, for numba."""
+    for r in range(a + 2, K.shape[0]):
+        f, g = K[r, a] / d, K[r, a + 1] / e
+        for c in range(a + 2, K.shape[1]):
+            K[r, c] -= f * K[a, c] + g * K[a + 1, c]
+
+
+def _subtract_site_numpy(K, a, d, e):
+    """K[r, c] -= K[r, a] K[a, c] / d + K[r, a + 1] K[a + 1, c] / e after the row a + 1. In place."""
+    K[a + 2 :, a + 2 :] -= K[a + 2 :, a : a + 2] / np.array([d, e]) @ K[a : a + 2, a + 2 :]
+
+
+_subtract_site = _subtract_site_loops if HAVE_NUMBA else _subtract_site_numpy
+
+
+@_parallel_kernel
+def _log_probabilities(K, uniform):
+    """
+    Logarithms of the probabilities of random strings of Majorana operators, one for each row of `uniform`.
+
+    A string is a set of indices of the 2L operators, with K = M (1 + M)^-1 for the covariance matrix
+    M. The operators are taken in order: m is in the string with the probability p = K_mm, that is if
+    its uniform number, between 0 and 1, is below p. Then
+
+        K_rc -> K_rc - K_rm K_mc / d,    d = p if m is in the string, p - 1 if not
+
+    for r and c larger than m. d is never zero. The two operators of a site are taken together, with
+    one update of the other sites: this is almost twice as fast.
+    """
+    log_p = np.zeros(uniform.shape[0])
+    for shot in prange(uniform.shape[0]):
+        rest = K.copy()
+        for a in range(0, K.shape[0], 2):
+            b = a + 1
+            p = rest[a, a]
+            included = uniform[shot, a] < p
+            log_p[shot] += np.log(p if included else 1 - p)
+            d = p if included else p - 1
+            ratio = rest[a, b] / d
+            rest[b, b:] -= rest[b, a] / d * rest[a, b:]
+            rest[b + 1 :, b] -= ratio * rest[b + 1 :, a]
+            p = rest[b, b]
+            included = uniform[shot, b] < p
+            log_p[shot] += np.log(p if included else 1 - p)
+            _subtract_site(rest, a, d, p if included else p - 1)
+    return log_p
 
 
 @_parallel_kernel
