@@ -7,7 +7,7 @@ from style import save, themes
 from freefermions import GaussianState, IsingChain
 from freefermions.correlators import xx
 
-distances = np.arange(1, 31)
+distances = np.unique(np.round(np.geomspace(1, 100, 25)).astype(int))
 
 
 def correlations(h):
@@ -16,7 +16,7 @@ def correlations(h):
 
 
 xx_critical, xx_ordered = correlations(1.0), correlations(0.5)
-line = np.linspace(1, 30, 200)
+line = np.geomspace(1, 100, 200)
 
 
 for theme, ink, colors in themes():
@@ -27,6 +27,10 @@ for theme, ink, colors in themes():
     ax.plot(distances, xx_critical, "o", color=colors["olive"], markersize=5, label="$h = 1$")
     ax.set_xlabel("distance, $d$")
     ax.set_ylabel(r"$\langle \sigma^x_0 \sigma^x_d \rangle$")
-    ax.set_ylim(0, 1)
-    ax.legend(frameon=False, loc="lower center", ncols=3)
+    ax.loglog()
+    ax.set_xticks([1, 3, 10, 30, 100], [1, 3, 10, 30, 100])
+    ax.set_yticks([0.2, 0.3, 0.5, 1], [0.2, 0.3, 0.5, 1])
+    ax.minorticks_off()
+    ax.set_ylim(0.15, 1.2)
+    ax.legend(frameon=False, loc="lower left")
     save("correlations", theme)

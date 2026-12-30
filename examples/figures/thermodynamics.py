@@ -7,7 +7,7 @@ from style import save, themes
 from freefermions import IsingChain
 from freefermions.thermodynamics import specific_heat
 
-T = np.linspace(0.05, 4, 80)
+T = np.linspace(0.02, 1.5, 38)
 
 
 def chain(h):
@@ -29,8 +29,9 @@ for theme, ink, colors in themes():
     ax = plt.gca()
     ax.plot(T, infinite_chain(1.0), color=ink, linewidth=1.5)
     ax.plot(T, infinite_chain(2.0), color=ink, linewidth=1.5, label="infinite chain")
-    ax.plot(T[::2], critical[::2], "o", color=colors["olive"], markersize=5, label="$h = 1$")
-    ax.plot(T[::2], gapped[::2], "s", color=colors["purple"], markersize=5, label="$h = 2$")
+    ax.plot(T, np.pi * T / 12, ":", color=ink, linewidth=1.5, label=r"$\pi T / 12$")
+    ax.plot(T, critical, "o", color=colors["olive"], markersize=5, label="$h = 1$")
+    ax.plot(T, gapped, "s", color=colors["purple"], markersize=5, label="$h = 2$")
     ax.set_xlabel("temperature, $T$")
     ax.set_ylabel("specific heat per site")
     ax.legend(frameon=False)

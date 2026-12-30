@@ -14,7 +14,7 @@ from freefermions.thermodynamics import specific_heat
 critical = IsingChain(L=200, J=1.0, h=1.0, pbc=False)
 gapped = IsingChain(L=200, J=1.0, h=2.0, pbc=False)
 
-T = np.linspace(0.05, 4, 80)
+T = np.linspace(0.02, 1.5, 38)
 C_critical = [specific_heat(critical, beta) / 200 for beta in 1 / T]
 C_gapped = [specific_heat(gapped, beta) / 200 for beta in 1 / T]
 ```
@@ -22,7 +22,7 @@ C_gapped = [specific_heat(gapped, beta) / 200 for beta in 1 / T]
 ![Specific heat per site of an Ising chain against temperature, at the critical field and in the gapped phase](../images/guide/thermodynamics-light.svg#only-light)
 ![Specific heat per site of an Ising chain against temperature, at the critical field and in the gapped phase](../images/guide/thermodynamics-dark.svg#only-dark)
 
-At low temperature the specific heat grows as $\pi T / 12$ at the critical field $h = 1$, and is exponentially small with a gap. The lines are the infinite chain.
+At low temperature the specific heat grows as $\pi T / 12$ at the critical field $h = 1$, the dotted line, and is exponentially small with a gap. The black lines are the infinite chain.
 
 The examples below use `critical` and the imports above.
 
@@ -60,7 +60,7 @@ specific_heat(ring.even, 5.0)  # 2.9361
 
 On a ring the fermions have one Hamiltonian for the states of even parity and another for the odd ones. With a ring all the functions of this page count each state with its own Hamiltonian, and give the exact result for the spins. The second number uses one Hamiltonian for all the states.
 
-For $h < 1$ the difference is large at low temperature, where the excitations of the ring come in pairs. At `beta=2.0` it is about 1%. For $h > 1$ and a long chain the two results coincide.
+For $h < 1$ the difference is large at low temperature, where the excitations of the ring come in pairs. At `beta=2.0` it is about 1%: [this study](../example/thermal_ring.md#specific-heat) shows it against `beta`. For $h > 1$ and a long chain the two results coincide.
 
 ## Good to know
 

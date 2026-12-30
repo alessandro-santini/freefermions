@@ -49,7 +49,7 @@ empty = GaussianState.from_correlations(np.zeros((L, L)), np.zeros((L, L)))
 ends = np.eye(L)[[0, -1]]
 c_ops = fermion_gain(ends[0]) + fermion_loss(ends[1])  # both with rate 1
 
-result = mesolve(H, empty, [0, 5, 10, 40], c_ops, e_ops=density)
+result = mesolve(H, empty, [0, 5, 40, 300], c_ops, e_ops=density)
 steady = steadystate(H, c_ops)
 -2 * steady.G[9, 10].imag  # 0.4000
 
@@ -57,6 +57,7 @@ plt.plot(density(0, steady), color="black", label="steady state")
 for k, marker, color in ((1, "o", "olive"), (2, "s", "purple"), (3, "^", "teal")):
     label = f"$t = {result.times[k]:.0f}$"
     plt.plot(result.expect[0][k], marker, color=COLORS[color], label=label)
+plt.xticks(range(0, L, 5))
 plt.xlabel("site")
 plt.ylabel("density")
 plt.legend(frameon=False)
