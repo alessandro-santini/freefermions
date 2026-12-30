@@ -12,6 +12,8 @@
 
 ::: freefermions.GaussianState
 
+::: freefermions.GaussianSum
+
 ::: freefermions.expect
 
 ::: freefermions.correlators

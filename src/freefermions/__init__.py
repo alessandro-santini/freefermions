@@ -2,13 +2,13 @@
 Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of
 spin chains that map to free fermions.
 
-The states are Gaussian: every quantity follows from matrices of size L or 2L, where L is the number
-of sites.
+The states are Gaussian, or sums of a few Gaussian operators: every quantity follows from matrices of
+size L or 2L, where L is the number of sites.
 
 Modules:
 - core: FermionicHamiltonian, a general quadratic Hamiltonian
 - models: XY (Ising) and long-range Kitaev chains
-- states: GaussianState, a Gaussian state, pure or mixed
+- states: GaussianState, a Gaussian state, pure or mixed, and GaussianSum, a weighted sum of them
 - correlators: XX and ZZ correlations, magnetization, expectation values
 - quantum_info: entropies, entanglement spectrum and fidelity
 - thermodynamics: partition function, energy, entropy and specific heat
@@ -39,7 +39,7 @@ from .models import (
     ground_state_energy_and_parity,
     parity_sector_hamiltonians,
 )
-from .states import GaussianState
+from .states import GaussianState, GaussianSum
 
 __version__ = _version("freefermions")
 
@@ -47,6 +47,7 @@ __all__ = [
     "FermionicHamiltonian",
     "Floquet",
     "GaussianState",
+    "GaussianSum",
     "LongRangeKitaevHamiltonian",
     "XYHamiltonian",
     "correlators",
