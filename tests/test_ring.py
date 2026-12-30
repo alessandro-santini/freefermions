@@ -18,6 +18,7 @@ from freefermions import (
     RingHamiltonian,
     XYChain,
     expect,
+    states,
     thermodynamics,
 )
 from freefermions.correlators import xx, zz
@@ -396,6 +397,17 @@ def test_the_parity_of_a_state_after_many_evolutions():
     assert np.isclose(expect(ring, state), ring.sector_energies()[1])
 
 
+def test_the_parity_of_a_state_is_computed_once_for_many_evolutions(monkeypatch):
+    calls, parity = [], states._definite_parity
+    pfaffian = states.pfaffian
+    monkeypatch.setattr(states, "pfaffian", lambda M: calls.append(1) or pfaffian(M))
+    state, floquet = GaussianState.ground(RING, 1), Floquet([RING, [RING, np.cos]], 1.0)
+    for n in range(5):
+        state = floquet.evolve(state, n).evolve(RING, 0.3)
+        assert np.isclose(expect(RING, state), expect(RING.odd, state))
+    assert parity(state) == 1 and len(calls) == 1
+
+
 def test_rings_and_single_sectors_together_raise_an_error():
     field, state = IsingChain(4, 0.0, 1.0), GaussianState.ground(RING)
 
@@ -464,6 +476,14 @@ def test_the_thermal_state_of_a_ring_is_a_sum():
 
 def test_the_two_hamiltonians_of_a_ring_in_a_tuple_raise_an_error():
     pair, state = (RING.even, RING.odd), GaussianState.ground(RING)
+    for call in (
+        lambda H: thermodynamics.free_energy(H, 1.0),
+        lambda H: GaussianState.ground(H),
+        lambda H: state.evolve(H, 1.0),
+        lambda H: expect(H, state),
+    ):
+        with pytest.raises(TypeError, match=r"got tuple: .* give RingHamiltonian\(even, odd\)"):
+            call(pair)
     for solve in (
         lambda H: sesolve(H, state, [0, 1]),
         lambda H: mesolve(H, state, [0, 1]),
