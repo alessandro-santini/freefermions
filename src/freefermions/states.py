@@ -292,8 +292,9 @@ class GaussianState:
             Hamiltonian.
         parity : int, optional
             Fermion parity of the state (0 = even, 1 = odd). If None, the state is the Bogoliubov
-            vacuum, or for a `PeriodicSpinChain` its ground state. If H is one of its parity sectors
-            pass the parity of the sector, so that the state is a state of the spin chain.
+            vacuum, or for a `PeriodicSpinChain` its ground state. For one of its sectors, `H.even` or
+            `H.odd`, it is the lowest state with the parity of the sector, and the other parity raises
+            an error.
 
         Returns
         -------
@@ -333,7 +334,7 @@ class GaussianState:
 
         Zero modes: for beta = inf the state is the equal mixture of all the lowest states of H.
         If some ε_k vanish it is mixed, with `<n_k> = 1/2` in these modes, and it differs from
-        `ground(H)`, which is one of these states. An ε_k below the rounding error of the
+        `ground(H)`, which is one of these states if H is not a sector of a periodic chain. An ε_k below the rounding error of the
         diagonalization, 2L times the machine precision times the largest ε_k, is taken as zero.
         A larger one is not, however small: its mode is mixed for beta ε_k << 1 and empty for
         beta ε_k >> 1.
@@ -343,6 +344,10 @@ class GaussianState:
         state of the periodic spin chain is instead a sum of two terms, one for each parity, each
         projected on its sector: for beta > 0 it is in general not Gaussian, and it is not what
         this method returns. `GaussianSum.thermal` gives it. A `PeriodicSpinChain` raises an error.
+        One of its sectors, `H.even` or `H.odd`, is accepted as an approximation, with the trace over
+        the states of both parities: at low temperature it is the Bogoliubov vacuum, which can have the
+        other parity. In this state `expect` and the evolutions
+        need `FermionicHamiltonian(H.even.A, H.even.B)`, which has no parity.
 
         Parameters
         ----------
@@ -686,7 +691,7 @@ class GaussianState:
 
         In a periodic spin chain the state evolves with the Hamiltonian of its parity, which must be
         definite: `parity_expectation` must be 1 or -1 within 1e-8, and only pure states have such a
-        value. H can also be the Hamiltonian of this parity sector alone.
+        value. H can also be the sector of this parity alone, and the other one raises an error.
 
         Parameters
         ----------
@@ -714,8 +719,10 @@ class GaussianState:
         """
         _check_hamiltonian("H", H)
         _check_same_size(self, H)
-        if isinstance(H, PeriodicSpinChain):
-            H = H._sector(_definite_parity(self))
+        return self._evolve(_hamiltonian_of_parity(self, H), t)
+
+    def _evolve(self, H: FermionicHamiltonian, t: float) -> "GaussianState":
+        """The evolution with H on all the states, also if it is a sector."""
         t = _real("t", t)
         if not math.isfinite(t):
             raise ValueError(f"t must be finite, got {t}")
@@ -738,10 +745,31 @@ def _definite_parity(state: GaussianState) -> int:
     if abs(average) < 1 - _PARITY_TOLERANCE:
         raise ValueError(
             f"the state has no definite parity, the average of P is {average:.10g}, and a "
-            "periodic spin chain has one Hamiltonian for each parity: use a GaussianSum, or give H.even "
-            "or H.odd, which act on the states of both parities"
+            "periodic spin chain has one Hamiltonian for each parity: the thermal state of "
+            "the spin chain is GaussianSum.thermal(H, beta), with H the PeriodicSpinChain. For fermions "
+            "on a closed chain, and not for spins, give FermionicHamiltonian(H.even.A, H.even.B), or the "
+            "same with H.odd, which acts on the states of both parities"
         )
     return int(average < 0)
+
+
+def _hamiltonian_of_parity(
+    state: Any, H: FermionicHamiltonian | PeriodicSpinChain
+) -> FermionicHamiltonian:
+    """
+    The quadratic Hamiltonian to use on the state, after the check of its parity.
+
+    A periodic spin chain gives the Hamiltonian of the parity of the state, a sector of it raises an
+    error if the parity is the other one, and any other Hamiltonian acts on all the states.
+    """
+    if isinstance(H, FermionicHamiltonian) and H.parity is None:
+        return H
+    if isinstance(state, GaussianSum):
+        raise ValueError(
+            "a GaussianSum can hold states of both parities, and a sector of a periodic spin chain acts "
+            "only on those of its parity: give the PeriodicSpinChain in its place"
+        )
+    return H._sector(_definite_parity(state))
 
 
 # ---------- Sums ----------
@@ -1079,8 +1107,8 @@ class GaussianSum:
 
         Every term evolves as in `GaussianState.evolve`, ρ -> exp(-i H t) ρ exp(i H t). In a
         `PeriodicSpinChain` each of the two Hamiltonians acts on the states of its parity, and P
-        does not change. A single Hamiltonian acts on the states of both parities: the one of a
-        sector alone does not give the evolution of the spin chain. The cost is O(L^3).
+        does not change. One of the two alone, `H.even` or `H.odd`, raises an error. Any other
+        `FermionicHamiltonian` acts on the states of both parities. The cost is O(L^3).
 
         Parameters
         ----------
@@ -1110,11 +1138,15 @@ class GaussianSum:
         _check_same_size(self, H)
         if isinstance(H, PeriodicSpinChain):
             even, odd = self._by_parity()
-            return self._new(even.evolve(H.even, t)._terms + odd.evolve(H.odd, t)._terms, self.L)
+            return self._new(even._evolve(H.even, t)._terms + odd._evolve(H.odd, t)._terms, self.L)
+        return self._evolve(_hamiltonian_of_parity(self, H), t)
+
+    def _evolve(self, H: FermionicHamiltonian, t: float) -> "GaussianSum":
+        """The evolution with H on all the states, also if it is a sector."""
         hamiltonians = {self.L: H}
         for _, _, rho in self._terms:
             if rho.L not in hamiltonians:  # the sites that were traced out do not evolve
                 zeros = (0, rho.L - self.L)
                 hamiltonians[rho.L] = FermionicHamiltonian(np.pad(H.A, zeros), np.pad(H.B, zeros))
-        terms = [(a, b, rho.evolve(hamiltonians[rho.L], t)) for a, b, rho in self._terms]
+        terms = [(a, b, rho._evolve(hamiltonians[rho.L], t)) for a, b, rho in self._terms]
         return self._new(terms, self.L)

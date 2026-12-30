@@ -1,4 +1,4 @@
-"""Figures of the pages of the guide on the solvers, made by the code of the pages themselves."""
+"""Figures of the pages of the guide that show the code of their plots, made by that code."""
 
 import re
 from pathlib import Path
@@ -8,12 +8,20 @@ from style import SQUARE, WIDE, save, themes
 
 from freefermions import visualization
 
-SQUARES = ("floquet-2", "measurements-1", "measurements-2", "open-systems-1")  # no time axis
+PAGES = ("distance", "dynamics", "floquet", "magic", "measurements", "open-systems", "ssesolve")
+SQUARES = (  # no time axis
+    "distance-1",
+    "floquet-2",
+    "magic-1",
+    "measurements-1",
+    "measurements-2",
+    "open-systems-1",
+)
 GUIDE = Path(__file__).parents[2] / "docs" / "guide"
 
 for theme, ink, colors in themes():
     visualization.COLORS = colors  # the pages import it from there
-    for page in ("dynamics", "floquet", "measurements", "open-systems", "ssesolve"):
+    for page in PAGES:
         text = (GUIDE / f"{page}.md").read_text(encoding="utf-8")
         code = "".join(re.findall(r"^```python\n(.*?)^```", text, re.M | re.S))
         names = {}

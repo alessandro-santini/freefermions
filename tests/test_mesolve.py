@@ -94,7 +94,7 @@ def test_time_dependent_hamiltonian_matches_qutip(L):
 def test_a_periodic_chain_is_that_of_the_fermions_and_not_of_the_spins(parity):
     # a jump changes the parity, and with it the boundary term of the spin chain
     L, t = 3, 1.0
-    H = XYChain(L, 1.0, 0.3, 0.4, parity=parity, pbc=True)
+    H = exact.fermions(XYChain(L, 1.0, 0.3, 0.4, pbc=True)._sector(parity))
     c_ops = on_all_sites(fermion_loss, 0.5, L)
     jumps = [0.5**0.5 * c for c in exact.fermion_ops(L)]
     state0 = GaussianState.ground(H, parity)
@@ -366,7 +366,7 @@ def test_spin_raising_at_the_ends_of_an_open_chain(L):
 
 def test_spin_raising_elsewhere_is_refused():
     H, state0 = XYChain(4, 1.0, 0.0, 0.3, pbc=False), GaussianState.random(4, rng=0)
-    chain = XYChain(4, 1.0, 0.0, 0.3, parity=0, pbc=True)
+    chain = exact.fermions(XYChain(4, 1.0, 0.0, 0.3, pbc=True).even)
     for site in (1, 2):
         with pytest.raises(ValueError, match="mcsolve"):
             mesolve(H, state0, [0, 1], [spin_raising(site, 1.0)])

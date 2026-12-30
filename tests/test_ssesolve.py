@@ -427,7 +427,7 @@ def steps(monkeypatch):
 
 def test_the_states_stay_valid_after_thousands_of_steps(steps):
     L = 12
-    H = XYChain(L, 1.0, 0.4, 0.3, parity=0, pbc=True)
+    H = exact.fermions(XYChain(L, 1.0, 0.4, 0.3, pbc=True).even)
     c_ops = [dephasing(j, 1.0) for j in range(L)]
     options = KEEP | {"max_step": 0.05}
     for state0 in (GaussianState.ground(H), GaussianState.thermal(H, 0.2)):
@@ -472,7 +472,7 @@ def test_the_default_step_follows_the_hamiltonian(drive_of_H1):
         tlist = tlist[[0, 1, 3, 4]]
     H0, H1 = IsingChain(L, 0.0, 0.1, pbc=False), XYChain(L, 1.0, 0.5, 0.0, pbc=False)
     state0 = GaussianState.random(L, rng=1)
-    generator = dynamics._prepare_hamiltonian([H0, [H1, f]], state0, {}, None)
+    generator = dynamics._prepare_hamiltonian([H0, [H1, f]], state0, {}, lambda H: H)
     steps = dynamics._monitoring_steps(generator, tlist, rate, None, 1e-6)
     same_site = np.kron(np.eye(L), np.ones((2, 2)))
     M, matrices = state0.covariance, []

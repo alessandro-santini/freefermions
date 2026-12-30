@@ -6,7 +6,7 @@ Symbols defined in other pages:
 - $P$ is the fermion parity, $H^{(p)}$ is the quadratic Hamiltonian of the sector $p$ of a periodic chain, with $p = 0$ for $P = 1$ and $p = 1$ for $P = -1$, and $p_0$ is the parity of its vacuum: see [Periodic boundaries and parity](models.md#periodic-boundaries-and-parity).
 - $\beta$ is the inverse temperature, and the thermal state is Gaussian: see [Thermal states](gaussian-states.md#thermal-states).
 
-The Boltzmann constant is 1, so that the temperature is $1/\beta$, and all the quantities are those of the whole chain, not per site. The functions are in `freefermions.thermodynamics`.
+The Boltzmann constant is 1, so that the temperature is $1/\beta$, and the quantities are those of the whole chain, not per site: only the function `specific_heat` divides by $L$. The functions are in `freefermions.thermodynamics`.
 
 ## Quadratic Hamiltonians
 
@@ -70,7 +70,7 @@ A mode with $\varepsilon_k = 0$ contributes $\ln 2$ at every temperature, while 
 
 ### Specific heat
 
-The derivative of the internal energy with respect to the temperature, at fixed couplings, is
+The heat capacity of the whole chain, the derivative of the internal energy with respect to the temperature at fixed couplings, is
 
 $$
 C_V = \frac{\partial \langle H \rangle}{\partial (1/\beta)}
@@ -78,7 +78,7 @@ C_V = \frac{\partial \langle H \rangle}{\partial (1/\beta)}
 = \sum_k \left( \frac{\beta \varepsilon_k}{\cosh \beta \varepsilon_k} \right)^2 .
 $$
 
-Since $\partial^2 \ln Z / \partial \beta^2 = \langle H^2 \rangle - \langle H \rangle^2$, it is also $\beta^2$ times the variance of the energy. It vanishes for $\beta = 0$ and for $\beta \to \infty$, and the zero modes do not contribute.
+Since $\partial^2 \ln Z / \partial \beta^2 = \langle H^2 \rangle - \langle H \rangle^2$, it is also $\beta^2$ times the variance of the energy. It vanishes for $\beta = 0$ and for $\beta \to \infty$, and the zero modes do not contribute. The function `specific_heat` returns the value per site, $C_V / L$. The other quantities of this page are those of the whole chain, also in the library.
 
 ## Periodic spin chains
 
@@ -164,6 +164,8 @@ $$
 \mathcal{F} = u - \frac{S}{\beta} , \qquad
 C_V = \beta^2 v .
 $$
+
+Here too $C_V$ is that of the whole chain, and `specific_heat` returns $C_V / L$.
 
 ### Degenerate levels
 

@@ -341,7 +341,7 @@ def test_the_samples_are_the_same_without_numba(monkeypatch):
 
 @pytest.mark.parametrize("parity", [0, 1])
 def test_samples_of_a_long_chain(parity):
-    H = XYChain(60, 1.0, 0.3, 0.7, parity=parity, pbc=True)
+    H = XYChain(60, 1.0, 0.3, 0.7, pbc=True)._sector(parity)
     state = GaussianState.ground(H, parity)
     samples = sample_occupations(state, 400, rng=parity)
     assert np.all(samples.sum(axis=1) % 2 == parity)

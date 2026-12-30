@@ -6,7 +6,7 @@
 
 ::: freefermions.IsingChain
 
-::: freefermions.KitaevChain
+::: freefermions.LongRangeKitaevChain
 
 ::: freefermions.PeriodicSpinChain
 

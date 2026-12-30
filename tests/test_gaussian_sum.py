@@ -14,7 +14,7 @@ from freefermions import (
     FermionicHamiltonian,
     GaussianState,
     GaussianSum,
-    KitaevChain,
+    LongRangeKitaevChain,
     PeriodicSpinChain,
     XYChain,
     correlators,
@@ -32,11 +32,11 @@ BETAS = [0.0, 1e-3, 0.3, 2.0, 15.0, 300.0]
 
 
 def random_couplings(L):
-    """Jx, Jy and hz of the sites of a periodic chain."""
+    """Jx, Jy and h of the sites of a periodic chain."""
     return tuple(np.random.default_rng(L).normal(size=(3, L)))
 
 
-PERIODIC = {  # L, (Jx, Jy, hz)
+PERIODIC = {  # L, (Jx, Jy, h)
     **{f"random, {L} sites": (L, random_couplings(L)) for L in range(2, 9)},
     "critical Ising, one zero mode": (6, (1.0, 0.0, 1.0)),
     "critical Ising, negative field": (5, (1.0, 0.0, -1.0)),
@@ -106,21 +106,21 @@ def test_thermal_states_of_periodic_chains_match_exact_diagonalization(L, coupli
 
 
 def test_yy_is_xx_of_the_chain_with_the_two_couplings_exchanged():
-    L, (Jx, Jy, hz) = PERIODIC["random, 6 sites"]
-    rho = exact.thermal_state(exact.xy_hamiltonian(L, Jx, Jy, hz, pbc=True), 0.7)
+    L, (Jx, Jy, h) = PERIODIC["random, 6 sites"]
+    rho = exact.thermal_state(exact.xy_hamiltonian(L, Jx, Jy, h, pbc=True), 0.7)
     for thermal, pbc in ((GaussianSum.thermal, True), (GaussianState.thermal, False)):
-        state = thermal(XYChain(L, Jx, Jy, hz, pbc=pbc), 0.7)
-        exchanged = thermal(XYChain(L, Jy, Jx, hz, pbc=pbc), 0.7)
+        state = thermal(XYChain(L, Jx, Jy, h, pbc=pbc), 0.7)
+        exchanged = thermal(XYChain(L, Jy, Jx, h, pbc=pbc), 0.7)
         assert close(correlators.yy(state), correlators.xx(exchanged))
         assert not close(correlators.yy(state), correlators.xx(state), 0.1)
         if pbc:
             assert close(correlators.yy(state), exact.yy_correlations(rho, L))
 
 
-@pytest.mark.parametrize("L, hz", [(5, 0.4), (6, 0.4), (6, -0.9)])
-def test_thermal_states_of_the_long_range_periodic_kitaev_chain(L, hz):
-    chain = KitaevChain(L, hz, 1.5, pbc=True)
-    H = exact.kitaev_cluster_hamiltonian(L, hz, 1.5, 1.0, pbc=True, kac_normalize=True)
+@pytest.mark.parametrize("L, h", [(5, 0.4), (6, 0.4), (6, -0.9)])
+def test_thermal_states_of_the_long_range_periodic_kitaev_chain(L, h):
+    chain = LongRangeKitaevChain(L, J=1.0, h=h, alpha=1.5, pbc=True, kac_normalize=True)
+    H = exact.kitaev_cluster_hamiltonian(L, h, 1.5, 1.0, pbc=True, kac_normalize=True)
     for beta in BETAS:
         assert_same_averages(GaussianSum.thermal(chain, beta), exact.thermal_state(H, beta))
 
@@ -183,16 +183,16 @@ def test_the_difference_from_a_single_gaussian_state_vanishes_for_long_chains():
 
 
 @pytest.mark.parametrize(
-    "L, hz, betas",
+    "L, h, betas",
     [
         (15, 0.3, (1.0, 5.0, 20.0, 1e3, 1e6, 1e17)),
         (41, 0.3, (1.0, 5.0, 20.0, 1e3, 1e6, 1e17)),
         (41, 0.01, (5.0, 20.0)),  # all the energies are close: states with many quasiparticles
     ],
 )
-def test_low_temperature_of_a_long_frustrated_periodic_chain(L, hz, betas):
+def test_low_temperature_of_a_long_frustrated_periodic_chain(L, h, betas):
     # the lowest states hold one quasiparticle, and the vacuum has a lower energy
-    couplings = (-1.0, 0.0, hz)
+    couplings = (-1.0, 0.0, h)
     chain = XYChain(L, *couplings, pbc=True)
     for beta in betas:
         state = GaussianSum.thermal(chain, beta)
@@ -380,7 +380,7 @@ def test_evolution_of_any_sum_with_random_complex_hamiltonians(L):
     states, matrices = zip(*some_states(L), strict=True)
     p = [0.1, 0.2, 0.3, 0.0, 0.4]
     mixed = sum(weight * matrix for weight, matrix in zip(p, matrices, strict=True))
-    single, U1 = final.even, (-0.7j * exact_hamiltonian(final.even)).expm()
+    single, U1 = exact.fermions(final.even), (-0.7j * exact_hamiltonian(final.even)).expm()
     U = (-0.7j * H1).expm()
     for state, rho in (
         (GaussianSum.thermal(initial, 0.3), exact.thermal_state(H0, 0.3)),

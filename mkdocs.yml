@@ -12,7 +12,11 @@ nav:
       - Models and states: guide/models-and-states.md
       - Correlations: guide/correlations.md
       - Thermodynamics: guide/thermodynamics.md
-      - Quantum information: guide/quantum-information.md
+      - Quantum information:
+          - Entropies: guide/quantum-information.md
+          - Entanglement Hamiltonian: guide/entanglement-hamiltonian.md
+          - Distance between states: guide/distance.md
+          - Magic: guide/magic.md
       - Dynamics:
           - Closed chains: guide/dynamics.md
           - Periodic drives: guide/floquet.md

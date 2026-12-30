@@ -3,6 +3,8 @@
 import numpy as np
 import qutip as qt
 
+from freefermions import FermionicHamiltonian
+
 
 def site_ops(op, L):
     """The single-site operator `op` on every site of an L-site chain."""
@@ -14,9 +16,9 @@ def site_ops(op, L):
     return ops
 
 
-def xy_hamiltonian(L, Jx, Jy, hz, pbc):
-    """H = -sum_i [Jx X_i X_{i+1} + Jy Y_i Y_{i+1} + hz Z_i], with one number or L for each."""
-    Jx, Jy, hz = (np.broadcast_to(value, L) for value in (Jx, Jy, hz))
+def xy_hamiltonian(L, Jx, Jy, h, pbc):
+    """H = -sum_i [Jx X_i X_{i+1} + Jy Y_i Y_{i+1} + h Z_i], with one number or L for each."""
+    Jx, Jy, h = (np.broadcast_to(value, L) for value in (Jx, Jy, h))
     X, Y, Z = (site_ops(op, L) for op in (qt.sigmax(), qt.sigmay(), qt.sigmaz()))
     bonds = [(i, i + 1) for i in range(L - 1)]
     if pbc and L > 1:
@@ -25,7 +27,7 @@ def xy_hamiltonian(L, Jx, Jy, hz, pbc):
     for i, j in bonds:
         H -= Jx[i] * X[i] * X[j] + Jy[i] * Y[i] * Y[j]
     for i in range(L):
-        H -= hz[i] * Z[i]
+        H -= h[i] * Z[i]
     return H
 
 
@@ -50,6 +52,11 @@ def quadratic_hamiltonian(A, B):
     return H
 
 
+def fermions(sector):
+    """The Hamiltonian of a sector of a periodic chain, on the states of both parities."""
+    return FermionicHamiltonian(sector.A, sector.B)
+
+
 def lowest_energy_by_parity(H, L):
     """Lowest eigenvalue of H in the even and in the odd sector of P = prod_i Z_i."""
     parity = qt.tensor([qt.sigmaz()] * L).diag().real
@@ -60,7 +67,7 @@ def lowest_energy_by_parity(H, L):
     )
 
 
-def kitaev_cluster_hamiltonian(L, hz, alpha, J, pbc, kac_normalize):
+def kitaev_cluster_hamiltonian(L, h, alpha, J, pbc, kac_normalize):
     """
     Spin chain equal to the long-range Kitaev chain, built without fermions.
 
@@ -82,7 +89,7 @@ def kitaev_cluster_hamiltonian(L, hz, alpha, J, pbc, kac_normalize):
     norm = sum(distance(0, j) ** (-alpha) for j in range(1, L)) if kac_normalize else 1.0
     H = 0
     for i in range(L):
-        H -= hz * Z[i]
+        H -= h * Z[i]
         for j in range(i + 1, L):
             coupling = J * distance(i, j) ** (-alpha) / norm
             if not pbc or j - i < L - (j - i):

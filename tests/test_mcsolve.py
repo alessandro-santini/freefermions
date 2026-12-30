@@ -85,7 +85,7 @@ def exact_trajectory(H, jumps, rho, tlist, collapse, seed):
 
 # ---------- One trajectory, without statistical error ----------
 ISING = XYChain(6, 1.0, 0.0, 0.0, pbc=False)  # one zero mode
-XX_CHAIN = XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True)  # two zero modes
+XX_CHAIN = exact.fermions(XYChain(6, 1.0, 1.0, 0.0, pbc=True).even)  # two zero modes
 TRAJECTORIES = {  # Hamiltonian, initial state, whether the chain is open
     **{
         f"L={L}, {'pure' if pure else 'mixed'}": (
@@ -229,9 +229,10 @@ def test_the_averages_are_those_of_the_lindblad_equation(driven):
 
 
 def test_loss_and_gain_have_the_averages_of_mesolve():
-    # with periodic boundaries too: the Hamiltonian is that of a sector also after the jumps
+    # on a closed chain of fermions too, whose Hamiltonian does not change after the jumps
     L, tlist = 4, [0.0, 0.5, 2.0]
-    H, state0 = XYChain(L, 1.0, 0.4, 0.3, parity=0, pbc=True), GaussianState.random(L, rng=1)
+    H = exact.fermions(XYChain(L, 1.0, 0.4, 0.3, pbc=True).even)
+    state0 = GaussianState.random(L, rng=1)
     c_ops = [(0.4 * u, 0.4 * v) for u, v in random_jumps(L)]
     c_ops += on_all_sites(fermion_loss, 0.3, L)
     observables = OBSERVABLES[:1]
@@ -313,7 +314,7 @@ def test_very_strong_and_very_weak_rates():
 @pytest.mark.parametrize("driven", [False, True])
 def test_the_states_stay_valid_after_many_jumps(driven):
     L = 12
-    H = XYChain(L, 1.0, 0.4, 0.3, parity=0, pbc=True)
+    H = exact.fermions(XYChain(L, 1.0, 0.4, 0.3, pbc=True).even)
     H_t = [[H, lambda t: 1.0]] if driven else H
     c_ops = on_all_sites(dephasing, 2.0, L) + on_all_sites(fermion_loss, 0.5, L)
     for state0 in (GaussianState.ground(H), GaussianState.thermal(H, 0.2)):
@@ -326,7 +327,7 @@ def test_the_states_stay_valid_after_many_jumps(driven):
 
 
 def test_dephasing_on_a_periodic_chain_keeps_the_parity():
-    H = XYChain(6, 1.0, 0.4, 0.3, parity=1, pbc=True)
+    H = XYChain(6, 1.0, 0.4, 0.3, pbc=True).odd
     state0 = GaussianState.ground(H, parity=1)
     c_ops = [dephasing(j, 1.0) for j in range(6)]
     result = mcsolve(H, state0, [0.0, 3.0], c_ops, ntraj=2, seeds=0, options=KEEP)
@@ -380,7 +381,7 @@ def test_the_result():
 
 def test_wrong_arguments():
     H, state0 = open_chain(4), GaussianState.random(4, rng=0)
-    chain = XYChain(4, 1.0, 0.0, 0.3, parity=0, pbc=True)
+    chain = exact.fermions(XYChain(4, 1.0, 0.0, 0.3, pbc=True).even)
     c_op = spin_raising(1, 1.0)
     for ntraj in (0, -1):
         with pytest.raises(ValueError, match="ntraj must be at least 1"):

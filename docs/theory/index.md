@@ -79,7 +79,7 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\mathrm{Pf}$ | Pfaffian | [Correlations](correlations.md#wicks-theorem) |
 | $d$ | distance $j - i$ of two spins | [Correlations](correlations.md#spin-correlations) |
 | $h_x$, $h_y$, $H'$ | field on the last site of a chain, and the Hamiltonian where one more spin replaces it | [Correlations](correlations.md#magnetization-along-x-and-y) |
-| $Z$, $\mathcal{F}$, $S$, $C_V$ | partition function, free energy, entropy and specific heat | [Thermodynamics](thermodynamics.md#quadratic-hamiltonians) |
+| $Z$, $\mathcal{F}$, $S$, $C_V$ | partition function, free energy, entropy and heat capacity | [Thermodynamics](thermodynamics.md#quadratic-hamiltonians) |
 | $Z_p$ | partition function of the parity sector $p$ of a periodic chain | [Thermodynamics](thermodynamics.md#periodic-spin-chains) |
 | $e_k$, $g_k$ | half the energy of an excitation above the lowest state of a sector, and $e^{-2 \beta e_k}$ | [Thermodynamics](thermodynamics.md#projection-on-a-sector) |
 | $Z_+$, $Z_-$ | sums of the products of an even and of an odd number of factors $g_k$ | [Thermodynamics](thermodynamics.md#adding-the-modes-one-at-a-time) |

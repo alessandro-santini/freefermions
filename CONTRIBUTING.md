@@ -62,10 +62,11 @@ They are the same in the code, in the docstrings and in the
 
 - H = sum_ij A_ij (c†_i c_j - c_j c†_i) + sum_ij (B_ij c†_i c†_j + B*_ij c_j c_i)
   = sum_k ε_k (2 n_k - 1), with A Hermitian and B antisymmetric. One excitation costs 2 ε_k, and
-  `energies` holds ε_k.
+  `energies` holds ε_k, and `excitation_energies` 2 ε_k.
 - c_i = (prod_{k<i} Z_k) σ^+_i, with Z_i = 1 - 2 c†_i c_i: a spin down is a fermion.
 - The parity is P = prod_i Z_i. `parity=0` is the even sector, P = 1, and `parity=1` the odd one,
-  P = -1. With periodic boundaries the Hamiltonian depends on the parity.
+  P = -1. With periodic boundaries the Hamiltonian depends on the parity: a sector, `H.even` or
+  `H.odd`, acts only on the states of its parity, and with other states there is an error.
 - G[i, j] = <c†_j c_i> and F[i, j] = <c_j c_i>.
 - The Majorana operators are a_j = c_j + c†_j and b_j = i (c†_j - c_j), in the order
   (a_0, b_0, a_1, b_1, ...). The covariance matrix M is defined by <γ_m γ_n> = δ_mn + i M_mn.

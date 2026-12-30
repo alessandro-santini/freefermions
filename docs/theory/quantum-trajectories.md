@@ -255,7 +255,7 @@ The average over the trajectories has a statistical error. `mcsolve` returns its
 
 ## Trajectories and periodic boundaries
 
-The operator $c^\dagger_j c_j$ commutes with $P$. With dephasing alone a state of definite parity keeps it in every trajectory, and in a periodic chain it evolves with the Hamiltonian $H^{(p)}$ of its sector. The other jumps change the parity, and after each of them the Hamiltonian of the spin chain is that of the other sector. `mcsolve` does not change $H$: `spin_raising` is refused if $H$ couples the first and the last site, and with loss and gain the result is that of the closed chain of fermions described [in the previous page](open-systems.md#periodic-boundaries).
+The operator $c^\dagger_j c_j$ commutes with $P$. With dephasing alone a state of definite parity keeps it in every trajectory, and in a periodic chain it evolves with the Hamiltonian $H^{(p)}$ of its sector. The other jumps change the parity, and after each of them the Hamiltonian of the spin chain is that of the other sector. `mcsolve` does not change $H$: with these jumps it refuses a `PeriodicSpinChain` and its sectors, and `spin_raising` is refused if $H$ couples the first and the last site. With loss and gain and `FermionicHamiltonian(A, B)` the result is that of the closed chain of fermions described [in the previous page](open-systems.md#periodic-boundaries).
 
 ## References
 

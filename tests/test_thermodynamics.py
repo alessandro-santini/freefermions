@@ -10,7 +10,7 @@ from test_states import ZERO_MODES, exact_hamiltonian, random_hamiltonian
 from freefermions import (
     FermionicHamiltonian,
     GaussianState,
-    KitaevChain,
+    LongRangeKitaevChain,
     PeriodicSpinChain,
     XYChain,
     expect,
@@ -22,7 +22,7 @@ BETAS = [0.0, 1e-3, 0.3, 2.0, 50.0, 1e4, 1e17, np.inf]
 NAMES = ["log_partition_function", "free_energy", "internal_energy", "entropy", "specific_heat"]
 FUNCTIONS = [getattr(th, name) for name in NAMES]
 
-PERIODIC = {  # Jx, Jy, hz
+PERIODIC = {  # Jx, Jy, h
     "critical Ising, zero mode in the odd sector": (1.0, 0.0, 1.0),
     "disordered Ising, negative field": (1.0, 0.0, -1.5),
     "antiferromagnetic XY": (-1.0, 0.3, 0.4),
@@ -64,7 +64,7 @@ def check(H, levels, beta):
         assert values[1] == -np.inf if beta == 0 else close(values[1], energy, size)
     assert close(values[2], energy, size)
     assert close(values[3], entropy, noise)
-    assert close(values[4], heat, noise)
+    assert close(values[4], heat / H.L, noise)  # per site
 
 
 # ---------- Quadratic Hamiltonians ----------
@@ -89,7 +89,7 @@ def test_zero_modes_keep_their_entropy_at_zero_temperature(H, modes):
 
 def test_energies_at_the_rounding_error_are_zero_and_larger_ones_are_not():
     # the largest energy is 2000, and the computed value of the two zero ones can be above 1e-14
-    H = XYChain(50, 1e3, 1e3, 0.0, parity=0, pbc=True)
+    H = XYChain(50, 1e3, 1e3, 0.0, pbc=True).even
     for beta in (1e13, 1e15, np.inf):
         assert close(th.entropy(H, beta), 2 * np.log(2))
         assert th.specific_heat(H, beta) == 0
@@ -98,7 +98,7 @@ def test_energies_at_the_rounding_error_are_zero_and_larger_ones_are_not():
     assert th.entropy(H, 1e13) == pytest.approx(
         np.log1p(np.exp(-2)) + 2 / (np.exp(2) + 1), rel=0.01
     )
-    assert th.specific_heat(H, 1e13) == pytest.approx(np.cosh(1) ** -2, rel=0.01)
+    assert th.specific_heat(H, 1e13) == pytest.approx(np.cosh(1) ** -2 / 2, rel=0.01)
 
 
 def test_extreme_temperatures():
@@ -126,7 +126,7 @@ def test_when_the_hamiltonian_vanishes_ln_z_is_finite_at_any_temperature():
     "H",
     [
         random_hamiltonian(6),
-        XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True),
+        exact.fermions(XYChain(6, 1.0, 1.0, 0.0, pbc=True).even),
         XYChain(60, 1.0, 0.2, 0.7, pbc=False),
     ],
     ids=["random", "zero modes", "long chain"],
@@ -150,7 +150,20 @@ def test_small_entropy_and_specific_heat_keep_their_relative_accuracy():
     H = matrix_hamiltonian(0.5, 50.0)
     chain = PeriodicSpinChain(H, H)
     assert th.entropy(chain, 100) == pytest.approx(101 * np.exp(-100.0), rel=1e-12, abs=0)
-    assert th.specific_heat(chain, 100) == pytest.approx(1e4 * np.exp(-100.0), rel=1e-12, abs=0)
+    assert th.specific_heat(chain, 100) == pytest.approx(1e4 * np.exp(-100.0) / 2, rel=1e-12, abs=0)
+
+
+def test_the_specific_heat_per_site_does_not_grow_with_the_chain():
+    # the integral of [beta e(k) / cosh(beta e(k))]^2 over k / 2 pi, for h = 1.5 and beta = 0.7
+    k = 2 * np.pi * np.arange(4096) / 4096
+    x = 0.7 * np.sqrt((1.5 - np.cos(k)) ** 2 + np.sin(k) ** 2)
+    expected = np.mean((x / np.cosh(x)) ** 2)
+    for L in (50, 100, 400):
+        chain = XYChain(L, 1.0, 0.0, 1.5, pbc=True)
+        assert th.specific_heat(chain, 0.7) == pytest.approx(expected, rel=1e-6)
+        assert th.specific_heat(chain.even, 0.7) == pytest.approx(expected, rel=1e-6)
+        opened = th.specific_heat(XYChain(L, 1.0, 0.0, 1.5, pbc=False), 0.7)
+        assert opened == pytest.approx(expected, rel=1 / L)
 
 
 def test_quantities_are_the_derivatives_of_the_partition_function():
@@ -164,7 +177,8 @@ def test_quantities_are_the_derivatives_of_the_partition_function():
             return (f(either, x + step) - f(either, x - step)) / (2 * step)
 
         assert energy(either, beta) == pytest.approx(-derivative(log_z, beta), rel=1e-7)
-        assert heat(either, beta) == pytest.approx(-(beta**2) * derivative(energy, beta), rel=1e-7)
+        slope = -(beta**2) * derivative(energy, beta) / either.L
+        assert heat(either, beta) == pytest.approx(slope, rel=1e-7)
         slope = derivative(lambda H, t: free(H, 1 / t), 1 / beta)
         assert entropy(either, beta) == pytest.approx(-slope, rel=1e-7)
 
@@ -193,7 +207,7 @@ def test_periodic_spin_chains_match_the_exact_spectrum(L, couplings):
 
 def test_periodic_kitaev_chain_matches_the_exact_spectrum():
     H = exact.kitaev_cluster_hamiltonian(6, 0.4, 1.5, 1.0, pbc=True, kac_normalize=True)
-    chain = KitaevChain(6, 0.4, 1.5, pbc=True)
+    chain = LongRangeKitaevChain(6, J=1.0, h=0.4, alpha=1.5, pbc=True, kac_normalize=True)
     for beta in BETAS:
         check(chain, np.linalg.eigvalsh(H.full()), beta)
 
@@ -226,7 +240,7 @@ def test_a_splitting_above_the_rounding_error_is_resolved(L, distance, error):
     # its rounding error is about 1 %
     chain = XYChain(L, 1.0, 0.0, 0.5, pbc=True)
     beta = 2 / distance  # beta e = 1 for a single mode with 2 e = distance
-    assert th.specific_heat(chain, beta) == pytest.approx(np.cosh(1) ** -2, rel=error)
+    assert th.specific_heat(chain, beta) == pytest.approx(np.cosh(1) ** -2 / L, rel=error)
     entropy = np.log1p(np.exp(-2)) + 2 / (np.exp(2) + 1)
     assert th.entropy(chain, beta) == pytest.approx(entropy, rel=error)
 

@@ -12,7 +12,7 @@ T = np.linspace(0.02, 1.5, 38)
 
 def chain(h):
     H = IsingChain(L=200, J=1.0, h=h, pbc=False)
-    return [specific_heat(H, beta) / 200 for beta in 1 / T]
+    return [specific_heat(H, beta) for beta in 1 / T]
 
 
 def infinite_chain(h):

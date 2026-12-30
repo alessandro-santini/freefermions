@@ -10,7 +10,13 @@ import qutip as qt
 from test_sesolve import ARGS, drive, exact_propagators, pulse
 from test_states import close, exact_hamiltonian, random_hamiltonian
 
-from freefermions import FermionicHamiltonian, GaussianState, IsingChain, KitaevChain, XYChain
+from freefermions import (
+    FermionicHamiltonian,
+    GaussianState,
+    IsingChain,
+    LongRangeKitaevChain,
+    XYChain,
+)
 from freefermions.correlators import magnetization_x, magnetization_y
 
 FIELDS = [{"edge_hx": 0.4}, {"edge_hx": -0.7}, {"edge_hy": 0.6}, {"edge_hy": -0.5}]
@@ -97,9 +103,9 @@ def test_driven_hamiltonian_in_all_the_forms(L):
 
 
 def test_transverse_field_only_on_the_last_site():
-    L, hz = 5, np.array([0.0, 0.0, 0.0, 0.0, 0.8])
-    psi = exact_ground_state(exact.xy_hamiltonian(L, 1.0, 0.3, hz, pbc=False), L, 0.2, 0.1)
-    assert_magnetizations(XYChain(L, 1.0, 0.3, hz), psi, L, edge_hx=0.2, edge_hy=0.1)
+    L, h = 5, np.array([0.0, 0.0, 0.0, 0.0, 0.8])
+    psi = exact_ground_state(exact.xy_hamiltonian(L, 1.0, 0.3, h, pbc=False), L, 0.2, 0.1)
+    assert_magnetizations(XYChain(L, 1.0, 0.3, h), psi, L, edge_hx=0.2, edge_hy=0.1)
 
 
 # ---------- Known results ----------
@@ -247,7 +253,7 @@ def test_a_ground_state_that_is_not_unique_is_refused():
 
 
 H3, OTHER = IsingChain(3, 1.0, 0.5), IsingChain(4, 1.0, 0.5)
-PERIODIC, SECTOR = IsingChain(3, 1.0, 0.5, pbc=True), IsingChain(3, 1.0, 0.5, pbc=True, parity=1)
+PERIODIC, SECTOR = IsingChain(3, 1.0, 0.5, pbc=True), IsingChain(3, 1.0, 0.5, pbc=True).odd
 TIMES = [0.0, 1.0]
 
 
@@ -257,8 +263,12 @@ TIMES = [0.0, 1.0]
         ((GaussianState.ground(H3),), TypeError, "H0 must be .* got GaussianState: .*parity"),
         ((PERIODIC,), ValueError, "H0 .*open chain"),
         ((SECTOR,), ValueError, "H0 .*open chain"),
-        ((KitaevChain(4, 0.5, 2.0),), ValueError, "H0 .*first and the last site"),
-        ((XYChain(4, 1.0, -1.0, 0.5, pbc=True, parity=0),), ValueError, "H0 .*open chain"),
+        (
+            (LongRangeKitaevChain(4, J=1.0, h=0.5, alpha=2.0),),
+            ValueError,
+            "H0 .*first and the last",
+        ),
+        ((XYChain(4, 1.0, -1.0, 0.5, pbc=True).even,), ValueError, "H0 .*open chain"),
         ((H3, PERIODIC, TIMES), ValueError, "H .*open chain"),
         ((H3, [H3, SECTOR], TIMES), ValueError, "H .*open chain"),
         ((H3, [H3, [PERIODIC, np.cos]], TIMES), ValueError, "H .*open chain"),
