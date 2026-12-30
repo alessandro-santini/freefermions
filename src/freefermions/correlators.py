@@ -24,9 +24,9 @@ from .states import (
     _check_hamiltonian,
     _check_same_size,
     _check_type,
+    _definite_parity,
     _pfaffian_cofactors,
     _real,
-    _sector_of_state,
     _site_index,
 )
 
@@ -570,7 +570,7 @@ def expect(
         if isinstance(state, GaussianSum):
             even, odd = state._by_parity()
             return expect(oper.even, even) + expect(oper.odd, odd)
-        oper = _sector_of_state(oper, state)
+        oper = oper._sector(_definite_parity(state))
     hopping = np.sum(oper.A * (2 * state.G.T - np.eye(state.L)))
     pairing = 2 * np.sum(oper.B * state.F.conj())
     return float((hopping + pairing).real)

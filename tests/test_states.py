@@ -10,11 +10,15 @@ import qutip as qt
 
 from freefermions import (
     FermionicHamiltonian,
+    Floquet,
     GaussianState,
     XYChain,
     correlators,
     expect,
+    states,
 )
+from freefermions.dynamics import sesolve
+from freefermions.measurement import measure_occupation
 
 SIZES = [2, 3, 4, 5, 6]
 BETAS = [0.0, 0.3, 50.0, np.inf]
@@ -535,3 +539,31 @@ def test_correlators_reject_invalid_sites(function):
         function(state, 1, 0.5)
     with pytest.raises(TypeError, match=r"True in the argument i "):
         function(state, True, 0)
+
+
+@pytest.mark.parametrize("pure", [True, False])
+def test_the_parity_is_computed_once_and_is_that_of_each_state(monkeypatch, pure):
+    H, calls = random_hamiltonian(4), []
+    pfaffian = states.pfaffian
+    monkeypatch.setattr(states, "pfaffian", lambda M: calls.append(1) or pfaffian(M))
+    state = GaussianState.random(4, pure=pure, rng=1)
+    before = state.evolve(H, 0.7)  # it does not know the parity
+    assert not calls
+    P = state.parity_expectation
+    for same in (state, state.evolve(H, 0.7), Floquet(H, 1.0).evolve(state, 3)):
+        assert same.parity_expectation == P
+    assert len(calls) == 1
+    # these states compute their own, also if they come from a state that knows it
+    _, measured = measure_occupation(state, 1, rng=0)
+    other = GaussianState.ground(H, parity=int(P > 0))
+    solved = sesolve(H, state, [0.0, 0.7]).final_state
+    new = (before, state.ptrace([0, 2]), measured, other, solved, state.evolve(H, 0.7).ptrace(1))
+    for each in (
+        *new,
+        state.evolve(H, 0.7),
+        copy.deepcopy(state),
+        pickle.loads(pickle.dumps(state)),
+    ):
+        assert close(each.parity_expectation, pfaffian(each.covariance).real)
+    assert not close(state.ptrace([0, 2]).parity_expectation, P, 1e-3)
+    assert close(state.evolve(H, -1e4).parity_expectation, P)
