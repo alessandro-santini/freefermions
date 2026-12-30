@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from .core import FermionicHamiltonian, PeriodicSpinChain, _parity_name
+from .core import FermionicHamiltonian, PeriodicSpinChain
 from .dynamics import (
     _OPTIONS,
     _check_options,
@@ -27,11 +27,11 @@ from .states import (
     GaussianState,
     _check_same_size,
     _check_type,
-    _definite_parity,
     _hamiltonian_of_parity,
     _integer,
     _read_only,
     _real,
+    _state_of_modes,
 )
 
 
@@ -50,16 +50,16 @@ class Floquet:
     between 0 and π/T.
 
     Filled modes: there is no lowest state, since the energies are folded, and the user chooses
-    the filled modes with `mode_state(filled)`. In general the state with no filled mode is not the
+    the filled modes with `eigenstate(modes)`. In general the state with no filled mode is not the
     ground state of H, not even if H is constant. For a mode at 0 or at π/T, which of the two
     states is called filled is arbitrary. If two modes have equal quasienergies, as k and -k in a
     uniform periodic chain, a state with only one of them filled depends on the choice of the modes.
 
     Periodic boundaries: if all the terms of H are built with `pbc=True`, `evolve` uses the
     Hamiltonian of the parity of the state, which must be definite. Each of the two sectors has its
-    own modes: for the propagator, the quasienergies and `mode_state` give `H1.even` or `H1.odd` in
+    own modes: for the propagator, the quasienergies and `eigenstate` give `H1.even` or `H1.odd` in
     place of each term H1, the same parity for all of them. The states are then those with the parity
-    of the sector: `evolve` raises an error for the others, and so does `mode_state`, since filling one
+    of the sector: `evolve` raises an error for the others, and so does `eigenstate`, since filling one
     more mode changes the parity.
 
     H(t) is computed only between t0 and t0 + T: that it is periodic is not checked. To give the same
@@ -103,7 +103,7 @@ class Floquet:
     `qutip.FloquetBasis(H, T)` describes many-body states. Its `e_quasi` are the 2^L quasienergies
     of the whole system: their differences are sums of the `quasienergies` of this class with the
     signs + and -, folded. Q does not determine their common origin, but only up to π/T. When they
-    are all different, its `mode(t)` are the 2^L states given by `mode_state` of a `Floquet` with
+    are all different, its `mode(t)` are the 2^L states given by `eigenstate` of a `Floquet` with
     t0 = t.
 
     Examples
@@ -130,9 +130,9 @@ class Floquet:
     A choice of the filled modes: those that lower the average of a Hamiltonian, here of `bonds`.
     The averages of the modes add up, so that they can be tried one at a time.
 
-    >>> empty = expect(bonds, floquet.mode_state([]))
-    >>> changes = [expect(bonds, floquet.mode_state([k])) - empty for k in range(20)]
-    >>> lowest = floquet.mode_state([k for k in range(20) if changes[k] < 0])
+    >>> empty = expect(bonds, floquet.eigenstate([]))
+    >>> changes = [expect(bonds, floquet.eigenstate([k])) - empty for k in range(20)]
+    >>> lowest = floquet.eigenstate([k for k in range(20) if changes[k] < 0])
     >>> bool(expect(bonds, lowest) <= empty)
     True
     """
@@ -245,18 +245,24 @@ class Floquet:
         Q_n = ((modes * phases) @ modes.conj().T).real
         return GaussianState._new(Q_n @ state.covariance @ Q_n.T, state._parity)
 
-    def mode_state(self, filled: Iterable[int]) -> GaussianState:
+    def eigenstate(self, modes: Iterable[int]) -> GaussianState:
         """
-        The pure state with some modes filled and all the others empty.
+        An eigenstate of the evolution over one period, with these modes filled and the others empty.
 
-        Every period leaves it unchanged, up to a phase. The cost is O(L^3).
+        The state comes back to itself after each period, up to a phase. There is no lowest state,
+        since the quasienergies are defined up to multiples of 2π/T, and so `modes` has no default.
+        The cost is O(L^3).
 
         If H is a sector of a periodic spin chain, a choice of the modes that gives a state of the
         other parity raises an error.
 
+        `FermionicHamiltonian.excited_state` has the same argument. For a constant H, with a period so
+        short that no energy is folded, the two give the same states if no two energies are equal and
+        none is zero.
+
         Parameters
         ----------
-        filled : iterable of int
+        modes : iterable of int
             Indices of the filled modes, in the order of `quasienergies`. It can be empty.
 
         Returns
@@ -264,23 +270,7 @@ class Floquet:
         state : GaussianState
             The state at the times t0 + n T.
         """
-        indices = [_integer("each mode in filled", k) for k in filled]
-        if any(not 0 <= k < self.L for k in indices):
-            raise ValueError(f"the modes must be between 0 and {self.L - 1}, got {indices}")
-        if len(set(indices)) < len(indices):
-            raise ValueError(f"filled holds repeated modes: {indices}")
-        _, _, modes = self._solution()
-        polarization = np.ones(self.L)
-        polarization[indices] = -1.0
-        state = GaussianState._new(((modes * polarization) @ modes.conj().T).imag)
-        (parity,) = self._parities
-        if parity is not None and _definite_parity(state) != parity:
-            raise ValueError(
-                f"with the modes {indices} filled the state has {_parity_name(1 - parity)} parity, and "
-                f"H is the {_parity_name(parity)} sector of a periodic spin chain: fill one mode more, "
-                "or one less"
-            )
-        return state
+        return _state_of_modes(self._solution()[2], modes, self._parities[0])
 
 
 # ---------- Eigenvectors in exact particle-hole pairs ----------

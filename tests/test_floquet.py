@@ -35,7 +35,7 @@ def check_the_floquet_states(floquet, U, tol=1e-11):
     phases = {}
     for r in range(L + 1):
         for filled in itertools.combinations(range(L), r):
-            state = floquet.mode_state(filled)
+            state = floquet.eigenstate(filled)
             rho = exact.gaussian_state(state.covariance)
             phases[filled] = (U * rho).tr()
             assert close(abs(phases[filled]), 1, tol)
@@ -44,7 +44,7 @@ def check_the_floquet_states(floquet, U, tol=1e-11):
             assert close(phases[filled] / phases[()], expected, tol)
             assert close(floquet.evolve(state, 7).covariance, state.covariance, tol)
     assert close(sum(np.array([*phases.values()])), U.tr(), 1e-9)  # they are all different
-    return floquet.mode_state([])
+    return floquet.eigenstate([])
 
 
 # ---------- Against exact many-body propagators ----------
@@ -99,12 +99,12 @@ def test_periodic_spin_chain_of_one_sector(parity):
     states = 0
     for r in range(L + 1):
         for filled in itertools.combinations(range(L), r):
-            state = both.mode_state(filled)
+            state = both.eigenstate(filled)
             if state.parity_expectation * (-1) ** parity < 0:
-                with pytest.raises(ValueError, match="fill one mode more, or one less"):
-                    floquet.mode_state(filled)
+                with pytest.raises(ValueError, match="add or remove one"):
+                    floquet.eigenstate(filled)
             else:
-                assert np.array_equal(floquet.mode_state(filled).covariance, state.covariance)
+                assert np.array_equal(floquet.eigenstate(filled).covariance, state.covariance)
                 rho = exact.gaussian_state(state.covariance)
                 assert close(abs((U * rho).tr()), 1)
                 states += 1
@@ -136,7 +136,7 @@ def test_long_chain_with_edge_modes_almost_at_zero_and_at_pi():
     assert angles[0] < 1e-13 and np.pi - angles[-1] < 1e-13
     assert angles[1] > 0.1 and np.pi - angles[-2] > 0.1
     for filled in ([], [0], [L - 1], [0, 3, L - 1]):
-        state = floquet.mode_state(filled)
+        state = floquet.eigenstate(filled)
         M = state.covariance
         assert close(M @ M.T, np.eye(2 * L), 1e-13)
         assert close(floquet.evolve(state, 1).covariance, M, 1e-12)
@@ -202,9 +202,9 @@ def test_another_origin_of_time_changes_the_modes_and_not_the_quasienergies():
     options = {"atol": 1e-11}
     first, second = (Floquet(H, 1.0, t0=t0, options=options) for t0 in (0.0, 0.3))
     assert close(first.quasienergies, second.quasienergies, 1e-9)
-    evolved = sesolve(H, first.mode_state([1]), [0.0, 0.3], options=options).final_state
-    assert not close(first.mode_state([1]).covariance, evolved.covariance, 1e-2)
-    assert close(second.mode_state([1]).covariance, evolved.covariance, 1e-9)
+    evolved = sesolve(H, first.eigenstate([1]), [0.0, 0.3], options=options).final_state
+    assert not close(first.eigenstate([1]).covariance, evolved.covariance, 1e-2)
+    assert close(second.eigenstate([1]).covariance, evolved.covariance, 1e-9)
 
 
 def test_constant_hamiltonian_gives_its_folded_excitation_energies():
@@ -216,7 +216,7 @@ def test_constant_hamiltonian_gives_its_folded_excitation_energies():
         angles = np.abs((2 * H.energies * T + np.pi) % (2 * np.pi) - np.pi)
         assert close(T * floquet.quasienergies, np.sort(angles), 1e-13)
         assert close(floquet.quasienergies, 2 * H.energies, 1e-12) is not folded
-        vacuum = floquet.mode_state([])
+        vacuum = floquet.eigenstate([])
         assert close(vacuum.covariance, GaussianState.ground(H).covariance, 1e-12) is not folded
         assert close(floquet.evolve(state, 20).covariance, state.evolve(H, 20 * T).covariance)
 
@@ -291,14 +291,15 @@ def test_wrong_drives(arguments, error, message):
         ([2], ValueError, "between 0 and 1"),
         ([-1], ValueError, "between 0 and 1"),
         ([1, 1], ValueError, "repeated"),
-        ([0.5], TypeError, "filled must be an integer"),
-        ([True, False], TypeError, "filled must be an integer"),
-        (np.array([True, False]), TypeError, "filled must be an integer"),
+        ([0.5], TypeError, "modes must be an integer"),
+        ([True, False], TypeError, "modes must be an integer"),
+        (np.array([True, False]), TypeError, "modes must be an integer"),
     ],
 )
 def test_wrong_modes(filled, error, message):
     with pytest.raises(error, match=message):
-        Floquet(H2, 1.0).mode_state(filled)
+        Floquet(H2, 1.0).eigenstate(filled)
+    assert not hasattr(Floquet, "mode_state")  # its old name
 
 
 def test_wrong_states_and_numbers_of_periods():
