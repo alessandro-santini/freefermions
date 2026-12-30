@@ -70,9 +70,6 @@ $$
 \eta_k = \sum_i \left( U^*_{ik} c_i + V^*_{ik} c^\dagger_i \right).
 $$
 
-<details markdown="1">
-<summary>Proof that the quasiparticle operators are fermions</summary>
-
 The last $L$ components of $R^\dagger \Psi$ are $\sum_i (V_{ik} c_i + U_{ik} c^\dagger_i) = \eta^\dagger_k$, so that $R^\dagger \Psi = (\eta_0, \dots, \eta_{L-1}, \eta^\dagger_0, \dots, \eta^\dagger_{L-1})^T$ has the same structure as $\Psi$. The anticommutation relations of the fermions are $\{\Psi_a, \Psi^\dagger_b\} = \delta_{ab}$ for $a, b = 0, \dots, 2L-1$, and a unitary transformation preserves them:
 
 $$
@@ -81,11 +78,7 @@ $$
 = (R^\dagger R)_{ab} = \delta_{ab} ,
 $$
 
-that is $\{\eta_k, \eta^\dagger_q\} = \delta_{kq}$ and $\{\eta_k, \eta_q\} = 0$.
-
-</details>
-
-The inverse transformation, $\Psi = R \, (R^\dagger \Psi)$, is
+that is $\{\eta_k, \eta^\dagger_q\} = \delta_{kq}$ and $\{\eta_k, \eta_q\} = 0$. The inverse transformation, $\Psi = R \, (R^\dagger \Psi)$, is
 
 $$
 c_i = \sum_k \left( U_{ik} \eta_k + V^*_{ik} \eta^\dagger_k \right).
@@ -194,7 +187,7 @@ $$
 with $\mathcal{C}$ real.
 
 <details markdown="1">
-<summary>Construction of the matrix O</summary>
+<summary markdown="span">Construction of the matrix $O$ with reflections</summary>
 
 We find $O$ with a sequence of reflections. Let $x$ be the vector of the elements of the first row after the diagonal, $|x|$ its norm and $e_1 = (1, 0, \dots, 0)$. The matrix $1 - 2 r r^T$ with
 
