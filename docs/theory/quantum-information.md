@@ -6,6 +6,7 @@ Symbols defined in other pages:
 - $\sigma^x_i$ is a Pauli matrix of the site $i$, and $K_i = \prod_{k<i} \sigma^z_k$ is the Jordan-Wigner string: see [Jordan-Wigner transformation](hamiltonians.md#jordan-wigner-transformation).
 - $\gamma_m$ are the Majorana operators $a_j$ and $b_j$ in the order $a_0, b_0, a_1, b_1, \dots$, $M$ is their covariance matrix and $\Gamma = i M$: see [Covariance matrix](gaussian-states.md#covariance-matrix).
 - $\Psi$ is the column vector of the $c_i$ and the $c^\dagger_i$, and $D$ is the matrix of the relation $\Psi = D \gamma$: see [Occupations of the quasiparticles](gaussian-states.md#occupations-of-the-quasiparticles).
+- $N$ is the real antisymmetric matrix of the evolution with a quadratic Hamiltonian, $dM/dt = [N, M]$: see [Equation for the Majorana operators](time-evolution.md#equation-for-the-majorana-operators).
 - $\gamma_I$ is the ordered product of the $\gamma_m$ with $m$ in the set $I$, and $M_I$ is the block of $M$ with these rows and columns: see [Overlap](gaussian-states.md#overlap).
 - $\rho$ is a Gaussian state, defined by the matrix $W$ and normalized by $Z(W)$, and $d_q$ are its modes, with the eigenvalues $\pm z_q$ and the eigenvectors $w_q$ of $W$: see [Gaussian states](gaussian-states.md#gaussian-states).
 
@@ -402,9 +403,148 @@ The factor $1 + \sigma_q$ needs $\sqrt{1 - \lambda'^2_q}$, which keeps only half
 
 The loss remains if a mode is pure in one state and mixed in the other. There an error $\delta$ on $M$ changes the exact fidelity by an amount of order $\sqrt{\delta}$, about $10^{-8}$, and no formula can avoid it. The library removes it for the modes that are pure up to the rounding errors, $\lambda_q > 1 - 10^{-13}$ as for the Rényi entropies, by taking $\lambda_q = 1$ in $\sqrt{1 + M^2}$, so that $\mathcal{N} = 0$ for a pure state. For the same reason two orthogonal states can give a fidelity of about $10^{-8}$ instead of zero. In a cold thermal state the $\lambda_q$ of some modes that are not pure are above $1 - 10^{-13}$, and the relative error of $f$ can reach the order of $10^{-5}$.
 
+## Quantum Fisher information
+
+Let $\rho(\theta)$ be a family of states, with the eigenvalues $p_i$ and the eigenvectors $|i\rangle$. In this section $\partial$ is the derivative with respect to $\theta$. The quantum Fisher information is
+
+$$
+F_Q = 2 \sum_{ij} \frac{\left| \langle i | \, \partial \rho \, | j \rangle \right|^2}{p_i + p_j} ,
+$$
+
+where the sum is over the pairs with $p_i + p_j > 0$. The variance of an estimate of $\theta$ without bias, from $n$ independent measurements, is at least $1 / (n F_Q)$, whatever is measured [5, 9]. For Gaussian states
+
+$$
+F_Q = \frac{1}{2} \sum_{ab} \frac{\left| \langle a | \, \partial \Gamma \, | b \rangle \right|^2}{1 - g_a g_b} ,
+\qquad
+\Gamma \, | a \rangle = g_a \, | a \rangle ,
+$$
+
+where the sum is over the pairs of the $2L$ eigenvectors of $\Gamma = i M$ with $g_a g_b \neq 1$. Banchi, Giorda and Zanardi [6] give this formula for the distance of two close Gaussian states, with a metric that is $2F_Q$ in their eq. 2. Carollo, Spagnolo and Valenti [5] derive the operator $\mathcal{L}$ with $\partial \rho = (\rho \mathcal{L} + \mathcal{L} \rho) / 2$, for which $F_Q = \mathrm{Tr} \, \rho \mathcal{L}^2$. The derivation below starts from the definition instead, and uses only the modes of $\rho$, so that it holds also for pure states.
+
+If the parameter is the angle of a unitary transformation with a quadratic generator, $\rho(\theta) = e^{-i \mathcal{G} \theta} \rho \, e^{i \mathcal{G} \theta}$, the state evolves as with the Hamiltonian $\mathcal{G}$ in the time $\theta$. With the real antisymmetric matrix $N$ of $\mathcal{G}$, [defined with the time evolution](time-evolution.md#equation-for-the-majorana-operators), $\partial \Gamma = [N, \Gamma]$ and
+
+$$
+F_Q = \frac{1}{2} \sum_{ab} \left| \langle a | N | b \rangle \right|^2 \, \frac{(g_a - g_b)^2}{1 - g_a g_b} .
+$$
+
+For $g_a \ge g_b$ we have $1 - g_a g_b - (g_a - g_b) = (1 - g_a)(1 + g_b) \ge 0$. The fraction is then at most $|g_a - g_b| \le 2$, and pure modes give no loss of precision. For a pure state $F_Q = 4 ( \langle \mathcal{G}^2 \rangle - \langle \mathcal{G} \rangle^2 )$.
+
+<details markdown="1">
+<summary>Derivation of the two formulas</summary>
+
+Let $d_q$ be the modes of $\rho$, with $w_q$ and $w^*_q$ the eigenvectors of $\Gamma$ with the eigenvalues $-\lambda_q$ and $\lambda_q$. Each mode is empty with the probability $p_q = (1 + \lambda_q) / 2$, and the $|i\rangle$ are the states with definite occupations. We choose the eigenvectors with the same eigenvalue $g$ such that $\partial \Gamma$ is diagonal among them.
+
+**The two parts of the derivative.** Let $N$ be the matrix with $\langle a | N | b \rangle = \langle a | \partial \Gamma | b \rangle / (g_b - g_a)$ if $g_a \neq g_b$, and zero otherwise. It is real and antisymmetric, as $\partial M$, and
+
+$$
+\partial \Gamma = [N, \Gamma] + \sum_q \partial \lambda_q \left( w^*_q w_q^T - w_q w_q^\dagger \right) .
+$$
+
+The state is a function of $\Gamma$ alone. The first part of $\partial \Gamma$ is the evolution with the Hamiltonian $\mathcal{G} = \frac{i}{4} \sum_{mn} \gamma_m N_{mn} \gamma_n$, and the second changes the probabilities of the modes:
+
+$$
+\partial \rho = -i \, [\mathcal{G}, \rho] + \sum_q \partial \lambda_q \, \frac{\partial \rho}{\partial \lambda_q} .
+$$
+
+The matrix of the second term is diagonal on the states $|i\rangle$. The first has the elements $-i \langle i | \mathcal{G} | j \rangle (p_j - p_i)$, which vanish on the diagonal. There are no products of the two in $F_Q$.
+
+**Probabilities.** The second term gives $\sum_i (\partial p_i)^2 / p_i$, the Fisher information of the occupations. They are independent, and each mode gives
+
+$$
+\frac{(\partial p_q)^2}{p_q} + \frac{(\partial p_q)^2}{1 - p_q} = \frac{(\partial \lambda_q)^2}{1 - \lambda_q^2} .
+$$
+
+These are the terms $a = b$ of the formula, the same for $w_q$ and $w^*_q$. The element of $\partial \Gamma$ between $w_q$ and $w^*_q$ is zero, because $\partial \Gamma$ is antisymmetric.
+
+**Rotation of the modes.** For every eigenvector let $\gamma_a = \langle a | \gamma \rangle / \sqrt{2} = \sum_m a^*_m \gamma_m / \sqrt{2}$. It is $d_q$ for $|a\rangle = w^*_q$ and $d^\dagger_q$ for $|a\rangle = w_q$. Then
+
+$$
+\mathcal{G} = \frac{i}{2} \sum_{ab} \langle a | N | b \rangle \, \gamma^\dagger_a \gamma_b .
+$$
+
+For two modes $q \neq r$, the operator $d^\dagger_q d_r$ comes from the pair $(a, b) = (w^*_q, w^*_r)$ and from $(w_r, w_q)$. The two terms are equal, since $N$ is antisymmetric and the $\gamma_a$ anticommute: its coefficient has the modulus $|\langle a | N | b \rangle|$. In the same way $d^\dagger_q d^\dagger_r$ comes from $(w^*_q, w_r)$ and $(w^*_r, w_q)$.
+
+The operator $d^\dagger_q d_r$ connects the states where only $r$ is full to those where only $q$ is. Without the factors of the other modes, whose sum is 1, their probabilities are $p_q (1 - p_r)$ and $(1 - p_q) p_r$, and
+
+$$
+\frac{(p_i - p_j)^2}{p_i + p_j} = \frac{(p_q - p_r)^2}{p_q + p_r - 2 p_q p_r} = \frac{1}{2} \, \frac{(\lambda_q - \lambda_r)^2}{1 - \lambda_q \lambda_r} .
+$$
+
+For $d^\dagger_q d^\dagger_r$ the probabilities are $p_q p_r$ and $(1 - p_q)(1 - p_r)$, and the result is the same with $-\lambda_r$ in place of $\lambda_r$. In both cases it is $(g_a - g_b)^2 / [2 (1 - g_a g_b)]$. In $F_Q$ it has the factor $2 \cdot 2 \, |\langle a | N | b \rangle|^2$, where one 2 is for the exchange of $i$ and $j$. In the sum over $a$ and $b$ the same term appears four times: for $d^\dagger_q d_r$ the pairs are $(w^*_q, w^*_r)$, $(w_r, w_q)$ and their exchanges. The factor $\tfrac{1}{2}$ of the formula takes this into account. With $(g_a - g_b)^2 |\langle a | N | b \rangle|^2 = |\langle a | \partial \Gamma | b \rangle|^2$ we have the first formula.
+
+**Pure modes.** If $g_a g_b = 1$ the two modes are pure. The two states have $p_i = p_j = 0$ and are not in the sum of the definition. For a pure state only one $p_i$ is not zero, and the definition gives $4 \sum_{i \neq 0} |\langle i | \mathcal{G} | 0 \rangle|^2 = 4 ( \langle \mathcal{G}^2 \rangle - \langle \mathcal{G} \rangle^2 )$.
+
+</details>
+
+### Fidelity of close states
+
+Where the rank of $\rho$ does not change, the fidelity $f$ of two states at the distance $d$ is [7]
+
+$$
+f^2 = 1 - \frac{F}{4} \, d^2 + O(d^3) .
+$$
+
+The rank changes if a mode is pure at one value of $\theta$ and mixed at the others, and there $F_Q$ is not continuous [7]. For example, let the occupation of a mode be $\theta^2$. Then $F_Q = 4 / (1 - \theta^2)$ for $\theta \neq 0$, but $F_Q = 0$ for $\theta = 0$, where $\partial \rho = 0$. The fidelity of the states at $0$ and $d$ is $f^2 = 1 - d^2$, which corresponds to the value 4 of the states around.
+
+### Derivative at a pure state
+
+The occupation $n_q = (1 - \lambda_q) / 2$ of a mode cannot be negative. A matrix $\partial M$ can then be the derivative of a family of states only if it does not decrease the occupations of the modes with $n_q = 0$, for $\theta$ that grows, or does not increase them, for $\theta$ that decreases. These derivatives are $-1/2$ times the eigenvalues of the block of $\partial \Gamma$ on the eigenvectors with $g_a = 1$. The library computes them, and there are three cases:
+
+- They vanish. This is necessary if $\theta$ can change in both directions, since $n_q = 0$ is a minimum. The elements with $g_a g_b = 1$ are zero, and they are left out.
+- Some of them are not zero, all with the same sign. The family begins or ends at this state, as a pure state that begins to lose fermions. The mode contributes $(\partial n_q)^2 / [n_q (1 - n_q)]$, which grows without limit for $n_q \to 0$: the result is $\infty$, with a warning.
+- They have both signs. No family of states has this derivative, and there is an error.
+
+A generator always belongs to the first case.
+
+### Precision of the derivative
+
+The library takes a mode as pure for $\lambda_q > 1 - 10^{-13}$, as for the entanglement spectrum. If $\partial M$ is computed as the difference $[M(\theta + d) - M(\theta - d)] / 2d$, it has an error of order $d^2$, and a rounding error of about $10^{-16} / d$. For the pure modes the library accepts an error up to $10^{-5}$ times the norm of $\partial M$.
+
+The modes that are almost pure need more care, since the error $\delta$ of an element contributes $\delta^2 / (1 - g_a g_b)$, with a divisor that can be as small as $10^{-13}$. If the elements smaller than $10^{-5}$ times the norm contribute more than $10^{-3}$ of $F_Q$ through divisors below $10^{-6}$, there is a warning.
+
+These are the relative errors of $F_Q$. The first two rows are the ground state of the periodic Ising chain with $J = 1$ against the field at $h = 1$, with the exact value of the next section. The others are thermal states of a Hamiltonian with $L = 20$ and random complex $A$ and $B$, whose energies $\varepsilon_k$ are up to 24. There $\theta$ is the time of the evolution with another random Hamiltonian, whose largest $\varepsilon_k$ is 1, and the reference is the formula with the generator. A star marks the results with a warning.
+
+| $d$ | $10^{-2}$ | $10^{-3}$ | $10^{-4}$ | $10^{-5}$ | $10^{-6}$ |
+|---|---|---|---|---|---|
+| Ising, $L = 50$ | $\infty$ * | $2 \cdot 10^{-4}$ | $2 \cdot 10^{-6}$ | $2 \cdot 10^{-8}$ | $4 \cdot 10^{-10}$ |
+| Ising, $L = 400$ | $\infty$ * | $\infty$ * | $1 \cdot 10^{-4}$ | $1 \cdot 10^{-6}$ | $1 \cdot 10^{-8}$ |
+| random, $\beta = 0.3$ | $2 \cdot 10^{-4}$ | $2 \cdot 10^{-6}$ | $2 \cdot 10^{-8}$ | $2 \cdot 10^{-10}$ | $2 \cdot 10^{-11}$ |
+| random, $\beta = 1$ | 60 * | $6 \cdot 10^{-3}$ * | $5 \cdot 10^{-7}$ | $8 \cdot 10^{-11}$ | $1 \cdot 10^{-9}$ |
+| random, $\beta = 3$ | $\infty$ * | $1 \cdot 10^{-3}$ * | $9 \cdot 10^{-8}$ | $1 \cdot 10^{-10}$ | $8 \cdot 10^{-11}$ |
+
+A step of $10^{-5}$ is a good choice for a parameter of order one. For blocks of 3 to 12 sites of the ground state of an open critical chain with 24 sites, some of whose modes are far above the limit $1 - 10^{-13}$, the error with this step is below $4 \cdot 10^{-9}$, from a calculation with 80 digits.
+
+### Ground state of the Ising chain against the field
+
+In the periodic chain with $J = 1$ the ground state of the even sector is a product over the pairs of momenta $k$ and $-k$, with $k = (2n + 1) \pi / L$ between 0 and $\pi$. Each pair is a system with two levels, the empty and the doubly occupied one, whose ground state points in the direction with the angle $\theta_k$, where $\tan \theta_k = \sin k / (h - \cos k)$. A rotation by the angle $\theta_k$ has the generator $\sigma^y / 2$, whose variance is $1/4$: the pair contributes $(\partial \theta_k)^2$, and
+
+$$
+F_Q = \sum_{0 < k < \pi} \left( \frac{\partial \theta_k}{\partial h} \right)^2 = \sum_{0 < k < \pi} \frac{\sin^2 k}{(1 + h^2 - 2 h \cos k)^2} .
+$$
+
+At the critical field the terms are $\frac{1}{4} \cot^2 (k/2)$, and $F_Q = L (L - 1) / 8$. Elsewhere, for $L \to \infty$ the sum becomes an integral, and
+
+$$
+\frac{F}{L} = \frac{1}{4 (1 - h^2)} \quad \text{for } 0 \le h < 1 ,
+\qquad
+\frac{F}{L} = \frac{1}{4 h^2 (h^2 - 1)} \quad \text{for } h > 1 .
+$$
+
+Zanardi, Giorda and Cozzini [8] find the first of these results for the XY chain, with a metric that is $F_Q / 4$. The library agrees with the sum within $10^{-6}$ for $L = 200$ and $h = 0.5$, 0.9, 1 and 1.5.
+
+### Rotation of the spins around x
+
+The generator $\mathcal{G} = \frac{1}{2} \sum_i \sigma^x_i$ is not quadratic in the fermions, and the function does not accept it. For a pure state with a definite parity $\langle \sigma^x_i \rangle = 0$, and the variance follows from the correlations:
+
+$$
+F_Q = \sum_{ij} \langle \sigma^x_i \sigma^x_j \rangle ,
+$$
+
+which is `correlators.xx(state).sum()`. If the state is a product of groups of at most $m$ spins, or a mixture of such states, $F_Q \le m L$ for this generator [9]. A larger value then proves that at least $m + 1$ spins are entangled. In the ground state of the open critical Ising chain $F_Q / L$ is 13.2, 22.1 and 37.1 for $L = 50$, 100 and 200.
+
 ## Stabilizer entropy
 
-The Clifford gates transform the products of Pauli matrices into each other, up to a phase. The stabilizer states are the pure states that these gates prepare from a product state along $z$. The stabilizer entropy tells how far a pure state is from them, a property also called magic or nonstabilizerness [5].
+The Clifford gates transform the products of Pauli matrices into each other, up to a phase. The stabilizer states are the pure states that these gates prepare from a product state along $z$. The stabilizer entropy tells how far a pure state is from them, a property also called magic or nonstabilizerness [10].
 
 The $4^L$ strings $\gamma_I$ of Majorana operators are, up to phases, the $4^L$ products of Pauli matrices of the chain, so that the quantities of this section are those of the spins. By [Wick's theorem](correlations.md#wicks-theorem) $|\langle \gamma_I \rangle|^2 = (\mathrm{Pf} \, M_I)^2 = \det M_I$, which is zero if $I$ has an odd number of indices. We give to each string the probability
 
@@ -429,11 +569,11 @@ $$
 S^{\mathrm{stab}}_\alpha = \frac{1}{1 - \alpha} \ln \sum_I p_I^\alpha - L \ln 2 ,
 $$
 
-the stabilizer Rényi entropy, defined in [6] and called $M_\alpha$ in [5] and [6]. Since $|\langle \gamma_I \rangle|^2 \le 1$ they are not negative. They are zero if and only if $|\langle \gamma_I \rangle| = 1$ for all the strings with $p_I \neq 0$, that is for a stabilizer state. That Clifford operations cannot increase them is proven only for $\alpha \ge 2$ [5].
+the stabilizer Rényi entropy, defined in [11] and called $M_\alpha$ in [10] and [11]. Since $|\langle \gamma_I \rangle|^2 \le 1$ they are not negative. They are zero if and only if $|\langle \gamma_I \rangle| = 1$ for all the strings with $p_I \neq 0$, that is for a stabilizer state. That Clifford operations cannot increase them is proven only for $\alpha \ge 2$ [10].
 
-For a mixed state the library uses the definitions with $|\langle \gamma_I \rangle|^2$ above. For the order 2 this is the entropy $\tilde{M}_2$ that [6] defines for mixed states (eq. 7), where the [Rényi entropy](#renyi-entropies) $S_2 = -\ln \mathrm{Tr} \, \rho^2$ is already subtracted. Eq. 5 of [5] for a mixed state is another quantity: it is the last formula, whose value is $S^{\mathrm{stab}}_\alpha - S_2$, and it can be negative.
+For a mixed state the library uses the definitions with $|\langle \gamma_I \rangle|^2$ above. For the order 2 this is the entropy $\tilde{M}_2$ that [11] defines for mixed states (eq. 7), where the [Rényi entropy](#renyi-entropies) $S_2 = -\ln \mathrm{Tr} \, \rho^2$ is already subtracted. Eq. 5 of [10] for a mixed state is another quantity: it is the last formula, whose value is $S^{\mathrm{stab}}_\alpha - S_2$, and it can be negative.
 
-The states without magic of [6] are $2^{-L} (1 + \sum_Q \phi_Q \, Q)$ with the sum over some of the products $Q$ of Pauli matrices, and $S^{\mathrm{stab}}_\alpha = 0$ only if all the averages $\phi_Q$ in the sum are 1 or $-1$. Other mixtures of stabilizer states have a positive $S^{\mathrm{stab}}_\alpha$, although Clifford gates and random choices can prepare them: for a mixed state it is not a measure of magic. Take one spin with $\langle \sigma^z \rangle = m$ and $\langle \sigma^x \rangle = \langle \sigma^y \rangle = 0$, which is a mixture of up and down. The strings are 1 and $\sigma^z$, with the squared averages 1 and $m^2$, and
+The states without magic of [11] are $2^{-L} (1 + \sum_Q \phi_Q \, Q)$ with the sum over some of the products $Q$ of Pauli matrices, and $S^{\mathrm{stab}}_\alpha = 0$ only if all the averages $\phi_Q$ in the sum are 1 or $-1$. Other mixtures of stabilizer states have a positive $S^{\mathrm{stab}}_\alpha$, although Clifford gates and random choices can prepare them: for a mixed state it is not a measure of magic. Take one spin with $\langle \sigma^z \rangle = m$ and $\langle \sigma^x \rangle = \langle \sigma^y \rangle = 0$, which is a mixture of up and down. The strings are 1 and $\sigma^z$, with the squared averages 1 and $m^2$, and
 
 $$
 S^{\mathrm{stab}}_1 = - \frac{m^2 \ln m^2}{1 + m^2} ,
@@ -484,13 +624,13 @@ The Gaussian elimination without exchanges of rows gives all these determinants:
 
 </details>
 
-A string costs $O(L^3)$, as one elimination; in [5] each probability is computed with a determinant. The matrix $\mathcal{K}$ is not symmetric, and its rows and columns are both needed. After $n$ strings the logarithms of the $|\langle \gamma_I \rangle|^2 = p_I \det (1 + M)$ give the estimates, with $\ln \det (1 + M) = \sum_q \ln (1 + \lambda_q^2)$.
+A string costs $O(L^3)$, as one elimination; in [10] each probability is computed with a determinant. The matrix $\mathcal{K}$ is not symmetric, and its rows and columns are both needed. After $n$ strings the logarithms of the $|\langle \gamma_I \rangle|^2 = p_I \det (1 + M)$ give the estimates, with $\ln \det (1 + M) = \sum_q \ln (1 + \lambda_q^2)$.
 
 ### Precision of the sampling
 
 - **Rounding errors.** The divisor $d$ is, up to the sign, the probability of the choice: it is small only for a choice that is rare. For $L = 400$ the difference between $\ln p_I$ and the value from the determinant of $M_I$ is about $10^{-12}$ at most, for ground states, a state after a quench, thermal states from $\beta = 10^{-4}$ to $10^3$ and random states, pure and mixed.
-- **Order 1.** The estimate is the average of $-\ln |\langle \gamma_I \rangle|^2$, and its error is the standard deviation divided by $\sqrt{n}$. The number of strings for a given error grows at most as $L^2$ [5].
-- **Order 2.** The estimate is minus the logarithm of the average of $|\langle \gamma_I \rangle|^2$, and its error is the relative error of this average. The number of strings can grow exponentially with $L$ [5], since a few rare strings dominate the average. If the sample does not contain them, the entropy is too large and the error too small.
+- **Order 1.** The estimate is the average of $-\ln |\langle \gamma_I \rangle|^2$, and its error is the standard deviation divided by $\sqrt{n}$. The number of strings for a given error grows at most as $L^2$ [10].
+- **Order 2.** The estimate is minus the logarithm of the average of $|\langle \gamma_I \rangle|^2$, and its error is the relative error of this average. The number of strings can grow exponentially with $L$ [10], since a few rare strings dominate the average. If the sample does not contain them, the entropy is too large and the error too small.
 - **Rare strings, both orders.** If almost all the strings have the same average, as close to a stabilizer state or to the maximally mixed one, the others may not be in the sample. An entropy below about $10/n$ is not resolved, and its error can be zero or much too small, without a warning. For the thermal state of 4 sites with $J = h = 1$ and $\beta = 0.01$ the entropy of order 1 is 0.0064: with 1000 strings 55 % of the samples give 0 with the error 0, and with 10000 the estimate is within two errors in 93 % of the samples.
 
 This is the relative error of order 2 with 1000 strings, the median of 20 samples, for an Ising chain with $J = 1$ and for one random pure state of each size, `GaussianState.random(L, rng=L)`. `stabilizer_entropy` gives a warning above 0.2.
@@ -504,7 +644,7 @@ This is the relative error of order 2 with 1000 strings, the median of 20 sample
 
 The random state shows that an error below 0.2 is not a guarantee: for the one of 60 sites the average of 20 estimates is 0.6 above the estimate with 100000 strings.
 
-For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 2 - 0.50 \ln L - 0.78$, a fit of the authors of [5]. It is for the entropy without the identity and $P$, whose difference is of the order of $L / 2^L$. The library gives $L \ln 2 - 2.285(4)$, $2.744(6)$ and $3.087(16)$ for $L = 20$, 50 and 100, with 300, 100 and 40 states. The fit gives 2.278, 2.736 and 3.083.
+For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 2 - 0.50 \ln L - 0.78$, a fit of the authors of [10]. It is for the entropy without the identity and $P$, whose difference is of the order of $L / 2^L$. The library gives $L \ln 2 - 2.285(4)$, $2.744(6)$ and $3.087(16)$ for $L = 20$, 50 and 100, with 300, 100 and 40 states. The fit gives 2.278, 2.736 and 3.083.
 
 ## References
 
@@ -512,5 +652,10 @@ For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 
 2. V. Eisler and I. Peschel, *Properties of the entanglement Hamiltonian for finite free-fermion chains*, [arXiv:1805.00078](https://arxiv.org/abs/1805.00078).
 3. G. Giudici, T. Mendes-Santos, P. Calabrese and M. Dalmonte, *Entanglement Hamiltonians of lattice models via the Bisognano-Wichmann theorem*, [arXiv:1807.01322](https://arxiv.org/abs/1807.01322).
 4. J. Cardy and E. Tonni, *Entanglement Hamiltonians in two-dimensional conformal field theory*, [arXiv:1608.01283](https://arxiv.org/abs/1608.01283).
-5. M. Collura, J. De Nardis, V. Alba and G. Lami, *The non-stabilizerness of fermionic Gaussian states*, [arXiv:2412.05367](https://arxiv.org/abs/2412.05367).
-6. L. Leone, S. F. E. Oliviero and A. Hamma, *Stabilizer Rényi entropy*, [arXiv:2106.12587](https://arxiv.org/abs/2106.12587).
+5. A. Carollo, B. Spagnolo and D. Valenti, *Symmetric logarithmic derivative of fermionic Gaussian states*, [arXiv:1912.12313](https://arxiv.org/abs/1912.12313).
+6. L. Banchi, P. Giorda and P. Zanardi, *Quantum information-geometry of dissipative quantum phase transitions*, [arXiv:1305.4527](https://arxiv.org/abs/1305.4527).
+7. D. Šafránek, *Discontinuities of the quantum Fisher information and the Bures metric*, [arXiv:1612.04581](https://arxiv.org/abs/1612.04581).
+8. P. Zanardi, P. Giorda and M. Cozzini, *The differential information-geometry of quantum phase transitions*, [arXiv:quant-ph/0701061](https://arxiv.org/abs/quant-ph/0701061).
+9. P. Hyllus et al., *Fisher information and multiparticle entanglement*, [arXiv:1006.4366](https://arxiv.org/abs/1006.4366).
+10. M. Collura, J. De Nardis, V. Alba and G. Lami, *The non-stabilizerness of fermionic Gaussian states*, [arXiv:2412.05367](https://arxiv.org/abs/2412.05367).
+11. L. Leone, S. F. E. Oliviero and A. Hamma, *Stabilizer Rényi entropy*, [arXiv:2106.12587](https://arxiv.org/abs/2106.12587).
