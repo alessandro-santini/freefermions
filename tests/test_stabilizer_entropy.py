@@ -188,6 +188,19 @@ def test_the_entropies_of_two_independent_parts_add():
     assert close(_log_probabilities(kernel_matrix(M), uniform), separately)
 
 
+def test_the_second_entropy_of_a_long_chain():
+    # Five independent parts, whose exact entropies add. The identity is not drawn: its probability is 2^-20.
+    M, expected = np.zeros((40, 40)), 0.0
+    for part in range(5):
+        block = slice(8 * part, 8 * part + 8)
+        M[block, block] = GaussianState.random(4, rng=part).covariance
+        rho = exact.gaussian_state(M[block, block])
+        expected += exact_value(exact.pauli_averages(rho, 4) ** 2, 2)[0]
+    value, error = stabilizer_entropy(GaussianState.from_covariance(M), 2, shots=3000, rng=0)
+    assert 0 < error < 0.1
+    assert abs(value - expected) < 4 * error
+
+
 def test_a_clifford_rotation_does_not_change_the_entropy():
     # exp(i pi/4 Z) on two of the four spins maps X into Y and Y into -X
     state = GaussianState.random(4, rng=7)
@@ -242,8 +255,11 @@ def test_a_large_error_gives_a_warning():
 
 def test_wrong_arguments():
     state = GaussianState.random(3, rng=0)
-    for alpha in (0, 0.5, 3, np.inf, "2"):
+    for alpha in (0, 0.5, 3, np.inf):
         with pytest.raises(ValueError, match="alpha must be 1 or 2, got"):
+            stabilizer_entropy(state, alpha)
+    for alpha in ("2", np.array([1, 2])):
+        with pytest.raises(TypeError, match="alpha must be a real number, got"):
             stabilizer_entropy(state, alpha)
     for shots in (-1, 0, 1):
         with pytest.raises(ValueError, match="shots must be at least 2, got"):

@@ -91,7 +91,7 @@ S  # 77.6
 error  # 0.2
 ```
 
-The stabilizer entropy is zero for the states that Clifford gates can prepare, and it grows with the number of sites for the others. It is an average over random products of Pauli matrices, `shots` of them, and comes with its statistical error. Here it is largest at the critical field: it is 25.4 for $h = 0.5$ and 40.1 for $h = 1.5$.
+The stabilizer entropy is zero for the states that Clifford gates can prepare, and positive for the other pure states. The entropies of independent parts add. It is an average over random products of Pauli matrices, `shots` of them, and comes with its statistical error. Here it is largest at the critical field: it is 25.4 for $h = 0.5$ and 40.1 for $h = 1.5$.
 
 ## Good to know
 

@@ -394,9 +394,9 @@ def stabilizer_entropy(
     for a given seed does not depend on the number of threads. See the theory page on quantum
     information.
 
-    For a mixed state it is not a measure of magic: it is zero for the maximally mixed state, but it
-    can be positive for a mixture of stabilizer states, such as the thermal state of spins in a field
-    along z.
+    For a mixed state it is zero only if every <Q> is 0, 1 or -1. It is then not a measure of magic:
+    it can be positive for a mixture of stabilizer states, such as the thermal state of spins in a
+    field along z.
 
     For a block of neighboring sites, anywhere in the chain, `state.ptrace(sites)` gives the stabilizer
     entropy of the spins. For sites that are not neighbors it is that of the fermions of these
@@ -431,6 +431,10 @@ def stabilizer_entropy(
     For alpha = 1 the estimate has no bias. For the ground state of a critical Ising chain with 200
     sites the error of 1000 samples is 0.3 % of the entropy.
 
+    If almost all the strings have the same average, as close to a stabilizer state or to the maximally
+    mixed one, the others may not be drawn, for both orders: an entropy below about 10 / shots is not
+    resolved, and its error can be zero or much too small, without a warning.
+
     For alpha = 2 a few rare strings, with a large <Q>^2, dominate the average of a long chain, and
     the number of samples can grow exponentially with L. If they are not in the sample the entropy is too
     large and the error too small. With 1000 samples the warning appears from about 40 sites in the
@@ -453,6 +457,7 @@ def stabilizer_entropy(
     0.00 +- 0.00
     """
     _check_type("state", state, GaussianState)
+    alpha = _real("alpha", alpha)
     if alpha not in (1, 2):
         raise ValueError(f"alpha must be 1 or 2, got {alpha!r}")
     shots = _integer("shots", shots)
