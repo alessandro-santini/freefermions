@@ -1,3 +1,7 @@
+---
+description: "What you can compute with freefermions, and the function for it: one page for each topic or solver, with examples that run if copied."
+---
+
 # Guide
 
 One page for each topic or solver, with examples that run if copied. The notation and the signs are in the [conventions](conventions.md).

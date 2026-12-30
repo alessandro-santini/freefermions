@@ -1,3 +1,7 @@
+---
+description: Reference of FermionicHamiltonian, XYChain, IsingChain, LongRangeKitaevChain, PeriodicSpinChain, GaussianState and GaussianSum.
+---
+
 # Models and states
 
 ::: freefermions.FermionicHamiltonian

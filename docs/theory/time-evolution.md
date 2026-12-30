@@ -1,3 +1,7 @@
+---
+description: "Quenches and ramps: the evolution of the covariance matrix of a Gaussian state, and the integrator for a Hamiltonian that depends on time."
+---
+
 # Time evolution
 
 Symbols defined in other pages:

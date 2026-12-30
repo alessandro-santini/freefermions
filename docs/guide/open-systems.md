@@ -1,3 +1,7 @@
+---
+description: Which solver to use for an open chain, where fermions enter or leave, spins decay or an instrument observes the sites.
+---
+
 # Open systems: which solver
 
 A chain is open when something outside acts on it: fermions enter or leave, spins decay, or an instrument observes the sites. This page tells you which function to use, and shows three examples: a current between two ends, one site observed in two ways, and a chain where every site is observed.

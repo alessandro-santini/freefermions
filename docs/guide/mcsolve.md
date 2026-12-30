@@ -1,3 +1,7 @@
+---
+description: "Quantum trajectories with mcsolve: a detector clicks at random times, and at each click the state of the chain jumps."
+---
+
 # Detectors that click: `mcsolve`
 
 An excited spin decays and emits a photon, or an atom leaves the chain and hits a detector. The detector clicks at random times, and at each click the state jumps. The state that follows from one history of clicks is a quantum trajectory. Use `mcsolve` to see single runs, for jump operators that [`mesolve`](mesolve.md) does not accept, or to average quantities such as the entropy.

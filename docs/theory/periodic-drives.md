@@ -1,3 +1,7 @@
+---
+description: Quasienergies and modes of one period of a drive, the modes at zero and at the edge of the zone, and the evolution over many periods.
+---
+
 # Periodic drives
 
 Symbols defined in other pages:

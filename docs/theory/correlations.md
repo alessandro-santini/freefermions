@@ -1,3 +1,7 @@
+---
+description: Wick's theorem, the spin correlations of a Gaussian state as Pfaffians, and the magnetization of an ordered chain.
+---
+
 # Correlations
 
 Symbols defined in other pages:

@@ -1,3 +1,7 @@
+---
+description: The state after a projective or weak measurement of a site, continuous monitoring, the sampling of all the sites and the number of fermions.
+---
+
 # Measurements
 
 Symbols defined in other pages:

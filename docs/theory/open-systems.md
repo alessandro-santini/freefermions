@@ -1,3 +1,7 @@
+---
+description: "The Lindblad equation with loss and gain of fermions: why the state stays Gaussian, the solution, the steady state and the raising of a spin."
+---
+
 # Lindblad equation
 
 Symbols defined in other pages:

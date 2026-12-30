@@ -1,3 +1,7 @@
+---
+description: The quantities that freefermions computes and the derivations of its formulas, with the conventions and a table of the symbols.
+---
+
 # Theory
 
 The library computes the ground states and the thermal states of spin chains that map to free fermions, the reduced states of a part of the chain, their spin correlations and entanglement entropy, and the evolution of pure and mixed states, for example after a quench or along a ramp. The states are fermionic Gaussian states, so that every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites. These pages define the quantities and derive the formulas that the library uses.

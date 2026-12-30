@@ -1,3 +1,7 @@
+---
+description: Quantum trajectories for the raising of a spin on any site and for dephasing, where the averaged state is not Gaussian.
+---
+
 # Quantum trajectories
 
 Symbols defined in other pages:

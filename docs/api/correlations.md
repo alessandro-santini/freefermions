@@ -1,3 +1,7 @@
+---
+description: Reference of the correlations xx, yy and zz, the magnetization along x, y and z, and expect.
+---
+
 # Correlations
 
 ::: freefermions.correlators

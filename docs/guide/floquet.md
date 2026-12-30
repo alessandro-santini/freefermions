@@ -1,3 +1,7 @@
+---
+description: "Periodic drives with Floquet: the modes of one period, the energies of the excitations and the state after any number of periods."
+---
+
 # Periodic drives: `Floquet`
 
 The field or the couplings of a chain can repeat after a period: a field that oscillates, or two Hamiltonians that act in turn. `Floquet` solves one period, finds its modes, and gives the state after any number of periods. Use it to look at the chain once in each period, at long times, or to find the energies of the excitations of the driven chain.

@@ -1,3 +1,7 @@
+---
+description: The XY chain and the long-range Kitaev chain as free fermions, periodic boundaries and the parity of the states.
+---
+
 # Models
 
 Symbols defined in other pages:
