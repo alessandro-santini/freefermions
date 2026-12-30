@@ -232,10 +232,10 @@ def _monitor_sites(M, sites, roots, dt, uniform, normal):
     Continuous monitoring of some sites for a time dt without H, one after the other. In place.
 
     `roots` are the square roots of the rates, and `uniform` and `normal` the random numbers, one of
-    each kind for every site. It returns the records dY.
+    each kind for every site. It returns the records of σ^z, sqrt(g) <σ^z> dt + dW with g the rate.
 
     If the occupation of a site is certain, z is always its value. Only the noise can give x the
-    other sign: with g the rate, x z = g dt + sqrt(g dt) ξ is never below -ξ^2 / 4. Then |x| stays
+    other sign: x z = g dt + sqrt(g dt) ξ is never below -ξ^2 / 4. Then |x| stays
     far from the values, above 350, where the denominator of _measure_site vanishes.
     """
     record = np.empty(sites.size)

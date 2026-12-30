@@ -12,7 +12,6 @@ nav:
       - Thermodynamics: guide/thermodynamics.md
       - Quantum information: guide/quantum-information.md
       - Dynamics: guide/dynamics.md
-      - Open systems: guide/open-systems.md
   - Theory:
       - Overview: theory/index.md
       - Models and states:

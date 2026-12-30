@@ -123,9 +123,12 @@ The library computes the ground states and the thermal states of spin chains tha
 | $s$, $\zeta$ | strength of a weak measurement, and $\zeta = o_i s$ | [Measurements](measurements.md#weak-measurements) |
 | $\Pi_i(\zeta)$ | operator of a weak measurement, $(1 + \zeta \sigma^z_i)/2$ | [Measurements](measurements.md#weak-measurements) |
 | $\rho_+$, $\rho_-$ | parts of $\rho$ that commute and anticommute with $\sigma^z_i$ | [Measurements](measurements.md#average-over-the-outcomes) |
-| $dY$, $A(dY)$ | record of a site that is monitored for the time $dt$, and operator that acts on the state | [Measurements](measurements.md#measurement-for-a-time-dt) |
-| $g_j$, $dW_j$ | rate of the monitoring of the site $j$, and increment of a Wiener process | [Measurements](measurements.md#continuous-monitoring) |
-| $\mathcal{L}_H$, $\mathcal{L}_g$ | generators of the change of a function of the state, due to $H$ and to the measurements | [Measurements](measurements.md#steps-with-the-hamiltonian) |
+| $y$, $A(y)$ | record of $\sigma^z_i$ for a site that is monitored for the time $dt$, and operator that acts on the state | [Measurements](measurements.md#measurement-for-a-time-dt) |
+| $o$, $x$ | value of $\sigma^z_i$ in the average of $y$, and $x = \sqrt{g} \, y$ | [Measurements](measurements.md#measurement-for-a-time-dt) |
+| $n_i$, $dY$ | occupation $c^\dagger_i c_i$, and record of the operator $\sqrt{g} \, n_i$ | [Measurements](measurements.md#the-limit-of-short-times) |
+| $g_j$, $dW^z_j$, $dW_j$ | rate of the monitoring of the site $j$, and increments of the Wiener processes in the two records | [Measurements](measurements.md#the-limit-of-short-times) |
+| $e_m$, $P_j$, $J_j$ | unit vector, projector on the two indices of the site $j$, and the matrix of $\sigma^z_j$ | [Measurements](measurements.md#the-limit-of-short-times) |
+| $f(\rho)$, $\mathcal{L}_H$, $\mathcal{L}_g$ | function of the state, and generators of its change due to $H$ and to the measurements | [Measurements](measurements.md#steps-with-the-hamiltonian) |
 | $M_o$ | covariance matrix of the state with all the outcomes $o_0, \dots, o_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |
 
 Some letters have more than one meaning:
@@ -141,11 +144,12 @@ Some letters have more than one meaning:
 - $g$ is a rate in the pages on the [Lindblad equation](open-systems.md) and on the [measurements](measurements.md#continuous-monitoring), and a coupling in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). In the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector) $g_k = e^{-2 \beta e_k}$, where $e_k$ can be negative. In the section on the [low temperature](gaussian-states.md#low-temperature) of a sum $g_k = e^{-2 \beta \varepsilon_k}$, and $g$ is the sum of the $g_k$.
 - $r$ is the smallest decay rate of an open system, the vector of a reflection in the section on [computing the modes](hamiltonians.md#computing-the-modes), the number of indices of a set $I$, and the rotation of one site in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). $r_\pm$ and $r_a$ have an index.
 - $T$ is the duration of a ramp or of an evolution, the period of a drive, a function of $\theta$ in the section on the [low temperature](gaussian-states.md#low-temperature) of a sum, and a matrix in the section on the [state after a measurement](measurements.md#state-after-a-measurement).
-- $u$ and $v$ are the halves of a vector $w$. $u_{kj}$ and $v_{kj}$ are the components of a jump operator, $u_a$ and $v_a$ the average and the variance of the energy, and in $X(u)$ they are an element and a block.
+- $u$ and $v$ are the halves of a vector $w$. $u_{kj}$ and $v_{kj}$ are the components of a jump operator, $u_a$ and $v_a$ the average and the variance of the energy, and in $X(u)$ they are an element and a block. In the page on the [measurements](measurements.md#precision) $v$ is also a small deviation.
 - $w$ is an eigenvector of $\mathcal{H}$, of $W$ and, in the section on the [modes that are not damped](open-systems.md#modes-that-are-not-damped), of $X$.
 - $Y$ is the matrix of the averages in [Wick's theorem](correlations.md#wicks-theorem), and $Y_n$ are the terms of the series of $M_0(t)$.
 - $O$ is an orthogonal matrix, and an operator in the page on the [Lindblad equation](open-systems.md#equation-for-the-covariance-matrix).
-- $y_k$, with the index of a mode, is a vector, and $y_m$ is an average before a [jump](quantum-trajectories.md#state-after-a-jump).
+- $y_k$, with the index of a mode, is a vector, and $y_m$ is an average before a [jump](quantum-trajectories.md#state-after-a-jump). $y$ is the record of a [site that is monitored](measurements.md#measurement-for-a-time-dt).
+- $P$ is the parity, $J$ a coupling and $e_k$ half an energy. $P_j$, $J_j$ and $e_m$ are matrices and vectors in the equation for the [covariance matrix of a monitored chain](measurements.md#the-limit-of-short-times).
 - $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and the matrix of the averages with $P$ in a [sum](gaussian-states.md#two-operators). $N(t)$ is the generator of $Q(t)$.
 - $a_j$ and $b_j$ are Majorana operators, and the coefficients of a [sum of Gaussian operators](gaussian-states.md#sums-of-gaussian-operators).
 - $K$ is a matrix in the section on the [averages of two operators](gaussian-states.md#two-operators), and $K_i$ is the Jordan-Wigner string.

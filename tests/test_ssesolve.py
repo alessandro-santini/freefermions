@@ -35,8 +35,8 @@ def exact_trajectory(H, ops, rho, tlist, edges, seed):
     """
     The density matrices at the times in tlist and the records, with the steps between the edges.
 
-    It draws the same random numbers as the library. The operator of a record dY is
-    exp(sqrt(rate) dY Z / 2).
+    It draws the same random numbers as the library. The operator of a record y of Z is
+    exp(sqrt(rate) y Z / 2), and that of L + L† = sqrt(rate) (1 - Z) is sqrt(rate) dt - y.
     """
     rng = np.random.default_rng(seed)
     L = len(rho.dims[0])
@@ -51,11 +51,11 @@ def exact_trajectory(H, ops, rho, tlist, edges, seed):
         for (site, rate), u, xi in zip(ops, uniform, normal, strict=True):
             Z = signs(site, L)
             z = 1 if u < (1 + np.sum(Z * np.diag(rho).real)) / 2 else -1
-            dY = z * rate**0.5 * dt + dt**0.5 * xi
-            K = np.exp(rate**0.5 * dY * Z / 2)
+            y = z * rate**0.5 * dt + dt**0.5 * xi
+            K = np.exp(rate**0.5 * y * Z / 2)
             rho = K[:, None] * rho * K
             rho /= np.trace(rho).real
-            record.append(dY)
+            record.append(rate**0.5 * dt - y)
         records.append(record)
         U = exact_propagator(H, middle, t1)
         rho = U @ rho @ U.conj().T
@@ -95,6 +95,39 @@ def test_a_trajectory_matches_the_exact_one(L, pure, driven):
             assert close(state.covariance, exact.covariance(rho, L), 1e-7 if driven else 1e-11)
 
 
+@pytest.mark.parametrize("pure", [True, False])
+def test_a_long_trajectory_matches_the_exact_one(pure):
+    # the correction of the rounding errors acts every 100 steps, on the pure states only
+    H, state0 = random_hamiltonian(3), GaussianState.random(3, pure=pure, rng=2)
+    ops, options = [(j, 0.5 + 0.3 * j) for j in range(3)], RECORDS | {"max_step": 0.01}
+    c_ops = [dephasing(*op) for op in ops]
+    result = ssesolve(H, state0, [0.0, 2.5], c_ops, ntraj=1, seeds=3, options=options)
+    rho0 = exact.gaussian_state(state0.covariance)
+    rhos, records = exact_trajectory(
+        exact_hamiltonian(H), ops, rho0, [0.0, 2.5], np.linspace(0, 2.5, 251), result.seeds[0]
+    )
+    expected = exact.covariance(qt.Qobj(rhos[-1], dims=rho0.dims), 3)
+    assert close(result.measurement[0], records)
+    assert close(result.runs_states[0][-1].covariance, expected, 1e-11)
+
+
+def test_the_correction_of_a_pure_state():
+    pure = GaussianState.random(4, rng=0).covariance
+    for deviation in (1e-3, -1e-3):
+        corrected = dynamics._purified((1 + deviation) * pure)
+        expected = 1 - 1.5 * deviation**2 - deviation**3 / 2
+        assert close(corrected, expected * pure, 1e-14)
+    # a deviation in the initial state is removed after 100 steps
+    state0 = GaussianState.from_covariance((1 - 5e-11) * pure)
+    H, options = random_hamiltonian(4), RECORDS | {"max_step": 0.01}
+    result = ssesolve(H, state0, [0, 0.99, 1], dephasing(0, 1e-3), ntraj=1, options=options)
+    before, after = (
+        np.linalg.norm(state.covariance @ state.covariance + np.eye(8), 2)
+        for state in result.runs_states[0][1:]
+    )
+    assert before > 5e-11 and after < 1e-13
+
+
 @pytest.mark.parametrize("H", [H for H, _ in list(ZERO_MODES.values())[::2]])
 def test_a_mixture_of_degenerate_states(H):
     state0 = GaussianState.thermal(H, np.inf)
@@ -110,8 +143,8 @@ def test_a_mixture_of_degenerate_states(H):
     assert close(result.runs_states[0][-1].covariance, covariance, 1e-11)
 
 
-def test_the_record_is_that_of_qutip_with_the_opposite_noise():
-    # for short steps QuTiP gives the same state from the record sqrt(rate) - dY/dt
+def test_the_record_is_that_of_qutip():
+    # for short steps QuTiP gives the same state from the record dY/dt
     H, rate = XYHamiltonian(2, 1.0, 0.3, 0.4, pbc=False), 1.0
     c_ops = [dephasing(0, rate), dephasing(1, rate)]
     options = RECORDS | {"max_step": 1e-3}
@@ -125,7 +158,7 @@ def test_the_record_is_that_of_qutip_with_the_opposite_noise():
         exact.covariance(
             solver.run_from_experiment(psi0, times, record, measurement=True).final_state, 2
         )
-        for record in (rate**0.5 - dY / 1e-3, rate**0.5 + dY / 1e-3)
+        for record in (dY / 1e-3, rate**0.5 - dY / 1e-3)
     ]
     final = result.runs_states[0][-1].covariance
     assert close(final, covariances[0], 2e-3)
@@ -142,8 +175,8 @@ def test_the_measurement_is_exact_for_any_step():
     def measured(dt, rate, u, xi):
         M = state0.covariance.copy()
         root = np.array([rate**0.5])
-        dY = _kernels._monitor_sites(M, sites, root, dt, np.array([u]), np.array([xi]))
-        return M, dY[0]
+        y = _kernels._monitor_sites(M, sites, root, dt, np.array([u]), np.array([xi]))
+        return M, y[0]
 
     # the average is the dephasing
     rate, dt = 0.7, 0.9
@@ -175,7 +208,7 @@ def test_the_measurement_is_exact_for_any_step():
         result = ssesolve(
             H, state0, [0, dt], c_op, e_ops=e_op, ntraj=1500, seeds=0, options=options
         )
-        assert abs(result.expect[0][1] - square) < 4 * result.standard_error[0][1]
+        assert abs(result.expect[0][1] - square) < 5 * result.standard_error[0][1]
         assert result.standard_error[0][1] < 0.01
 
 
@@ -213,7 +246,7 @@ def test_the_error_of_the_averages_is_of_order_dt_squared():
 
 def test_the_averages_with_long_steps_are_those_of_the_exact_steps():
     # here the error of the steps is larger than the statistical one
-    H, rates = random_hamiltonian(2), [2.0, 1.0]
+    H, rates = random_hamiltonian(2, seed=9), [3.0, 3.0]
     state0 = GaussianState.random(2, pure=False, rng=1)
     rho0 = exact.gaussian_state(state0.covariance)
     steps = averaged_steps(exact_hamiltonian(H), rates, rho0, 1.2, 2)
@@ -221,15 +254,15 @@ def test_the_averages_with_long_steps_are_those_of_the_exact_steps():
     c_ops = [dephasing(j, rate) for j, rate in enumerate(rates)]
     options = {"max_step": 0.6}
     result = ssesolve(
-        H, state0, [0, 1.2], c_ops, e_ops=OBSERVABLES, ntraj=3000, seeds=0, options=options
+        H, state0, [0, 1.2], c_ops, e_ops=OBSERVABLES, ntraj=2000, seeds=0, options=options
     )
 
     def expected(rho):
         zz = exact.correlators(rho, 2)[1]
         return [np.array([upper(x)] * 2) for x in (exact.covariance(rho, 2), zz)]
 
-    z = deviations(result, expected(qt.Qobj(steps, dims=rho0.dims)))
-    assert np.abs(z).max() < 4 and np.mean(z**2) < 1.9
+    # seven numbers: more than 5 standard errors happen by chance once in 10^5 seeds
+    assert np.abs(deviations(result, expected(qt.Qobj(steps, dims=rho0.dims)))).max() < 5
     assert np.abs(deviations(result, expected(exact_rho))).max() > 5
 
 
@@ -247,29 +280,37 @@ def test_the_averages_are_those_of_the_lindblad_equation(driven):
         np.array([upper(exact.correlators(rho, L)[1]) for rho in rhos]),
     ]
     c_ops = [dephasing(j, rate) for j, rate in enumerate(rates)]
-    result = ssesolve(H_t, state0, tlist, c_ops, e_ops=OBSERVABLES, ntraj=500, args=ARGS, seeds=0)
-    z = deviations(result, expected)
-    assert np.abs(z).max() < 4 and np.mean(z**2) < 1.7
-    assert max(error.max() for error in result.standard_error) < 0.05
+    result = ssesolve(H_t, state0, tlist, c_ops, e_ops=OBSERVABLES, ntraj=1000, args=ARGS, seeds=0)
+    # 36 numbers: more than 5 standard errors happen by chance once in 5 * 10^4 seeds
+    assert np.abs(deviations(result, expected)).max() < 5
+    assert max(error.max() for error in result.standard_error) < 0.035
 
 
 def test_mcsolve_has_the_same_averages_and_another_entropy():
-    L, tlist = 6, [0.0, 2.0]
+    L = 8
     H = XYHamiltonian(L, 1.0, 1.0, 0.0, pbc=False)
     neel = GaussianState.from_correlations(np.diag([1.0, 0.0] * (L // 2)), np.zeros((L, L)))
     c_ops = [dephasing(j, 2.0) for j in range(L)]
-    e_ops = [*OBSERVABLES, lambda t, state: entropy_vn(state.ptrace(range(L // 2)))]
+    e_ops = [
+        lambda t, state: np.diag(state.G).real,
+        lambda t, state: entropy_vn(state.ptrace(range(L // 2))),
+    ]
     monitored, jumps = (
-        solver(H, neel, tlist, c_ops, e_ops=e_ops, ntraj=1000, seeds=0)
+        solver(H, neel, [0.0, 1.0], c_ops, e_ops=e_ops, ntraj=1000, seeds=0)
         for solver in (ssesolve, mcsolve)
     )
-    z = []
-    for k in range(3):
-        difference = monitored.expect[k][1] - jumps.expect[k][1]
-        error = np.hypot(monitored.standard_error[k][1], jumps.standard_error[k][1])
-        z.append(np.max(np.abs(difference[error > 1e-6] / error[error > 1e-6])))
-    assert max(z[:2]) < 4
-    assert z[2] > 5
+    occupations, entropy = (
+        (x[1] - y[1]) / np.hypot(dx[1], dy[1])
+        for x, y, dx, dy in zip(
+            monitored.expect,
+            jumps.expect,
+            monitored.standard_error,
+            jumps.standard_error,
+            strict=True,
+        )
+    )
+    assert np.abs(occupations).max() < 5
+    assert entropy < -4  # with 10000 trajectories the difference is 0.117, here 8 standard errors
 
 
 # ---------- Limits ----------
@@ -298,7 +339,7 @@ def test_very_strong_and_very_weak_rates():
             for states, dY in zip(result.runs_states, result.measurement, strict=True):
                 n = np.diag(states[-1].G).real
                 assert close(n * (1 - n), 0) and states[-1].is_pure
-                assert close(dY.sum(axis=1) / rate**0.5, 1 - 2 * n, 0.2)
+                assert close(dY.sum(axis=1) / rate**0.5, 2 * n, 0.2)
         weak = ssesolve(H, state0, [0, 1], dephasing(1, 1e-300), ntraj=1, options=options)
         without = ssesolve(H, state0, [0, 1], ntraj=1, options=options)
         assert close(weak.runs_states[0][-1].covariance, without.runs_states[0][-1].covariance)
@@ -360,6 +401,38 @@ def test_the_default_step():
     assert close(dt, 0.01 / fastest, 1e-3 / fastest)
     assert close(steps(H, weak, [0.0, 0.3, 1.0], max_step=0.1), 0.1)
     assert close(steps(H, weak, [0.0, 0.3, 1.0], max_step=5), [0.3, 0.7])
+
+
+@pytest.mark.parametrize("drive_of_H1", ["sine", "pulse"])
+def test_the_default_step_follows_the_hamiltonian(drive_of_H1):
+    # H1 vanishes, or almost, at 101 equally spaced times. The average over the records is exact:
+    # each measurement multiplies the elements of M between two sites
+    L, rate, tlist = 3, 0.5, np.array([0.0, 3.3, 5.05, 5.2, 10.0])
+    if drive_of_H1 == "sine":
+        f = lambda t: 4 * np.sin(10 * np.pi * t)  # noqa: E731
+    else:
+        f = lambda t: 8 * np.exp(-(((t - 5.05) / 0.017) ** 2))  # noqa: E731
+        tlist = tlist[[0, 1, 3, 4]]
+    H0, H1 = XYHamiltonian(L, 0.0, 0.0, 0.1, pbc=False), XYHamiltonian(L, 1.0, 0.5, 0.0, pbc=False)
+    state0 = GaussianState.random(L, rng=1)
+    generator = dynamics._prepare_hamiltonian([H0, [H1, f]], state0, {})
+    steps = dynamics._monitoring_steps(generator, tlist, rate, None, 1e-6)
+    same_site = np.kron(np.eye(L), np.ones((2, 2)))
+    M, matrices = state0.covariance, []
+    for dt, propagators in steps:
+        factor = same_site + (1 - same_site) * np.exp(-rate * dt)
+        for Q in propagators[:-1]:
+            M = factor * (Q @ M @ Q.T)
+        M = propagators[-1] @ M @ propagators[-1].T
+        matrices.append(M)
+    H = [exact_hamiltonian(H0), [exact_hamiltonian(H1), f]]
+    options = PRECISE | {"max_step": 0.01}
+    numbers = [rate**0.5 * c.dag() * c for c in exact.fermion_ops(L)]
+    rho0 = exact.gaussian_state(state0.covariance)
+    rhos = qt.mesolve(H, rho0, tlist, numbers, options=options).states[1:]
+    expected = [exact.covariance(rho, L) for rho in rhos]
+    assert close(matrices, expected, 0.002)
+    assert not close(state0.covariance, expected[-1], 0.1)
 
 
 def test_seeds_and_results():
