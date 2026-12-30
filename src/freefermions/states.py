@@ -21,6 +21,7 @@ from .core import (
     PeriodicSpinChain,
     _antidiagonal_blocks,
     _check_parity,
+    _parity_name,
     _singular_vectors,
 )
 
@@ -723,6 +724,30 @@ def _definite_parity(state: GaussianState) -> int:
             "same with H.odd, which acts on the states of both parities"
         )
     return int(average < 0)
+
+
+def _state_of_modes(y: np.ndarray, modes: Iterable[int], parity: int | None) -> GaussianState:
+    """
+    The pure state with these modes filled and the others empty.
+
+    The columns of y are the components of all the modes on the Majorana operators. If H is a sector
+    of a periodic spin chain `parity` is its parity, and a state of the other one raises an error.
+    """
+    indices = [_integer("each mode in modes", k) for k in modes]
+    L = y.shape[1]
+    if any(not 0 <= k < L for k in indices):
+        raise ValueError(f"the modes must be between 0 and {L - 1}, got {indices}")
+    if len(set(indices)) < len(indices):
+        raise ValueError(f"modes holds repeated modes: {indices}")
+    polarization = np.ones(L)
+    polarization[indices] = -1.0
+    state = GaussianState._new(((y * polarization) @ y.conj().T).imag)
+    if parity is not None and _definite_parity(state) != parity:
+        raise ValueError(
+            f"with the modes {indices} the state has {_parity_name(1 - parity)} parity, and H is the "
+            f"{_parity_name(parity)} sector of a periodic spin chain: add or remove one mode"
+        )
+    return state
 
 
 def _hamiltonian_of_parity(
