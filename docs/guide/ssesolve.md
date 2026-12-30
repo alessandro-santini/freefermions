@@ -4,7 +4,7 @@ An instrument can watch the occupation of a site all the time, instead of measur
 
 ## The equation for the state
 
-The occupation $n_j = c^\dagger_j c_j$ of the site $j$ is monitored with the rate $\gamma_j$. A pure state $|\psi\rangle$ obeys the stochastic Schrödinger equation
+The occupation $n_j = c^\dagger_j c_j$ of the site $j$ is monitored with the [rate](conventions.md) $\gamma_j$. A pure state $|\psi\rangle$ obeys the stochastic Schrödinger equation
 
 $$
 \begin{aligned}
@@ -30,19 +30,14 @@ The state stays Gaussian, so that the covariance matrix $M$ of the Majorana oper
 $$
 \begin{aligned}
 dM = \; & (N M - M N) \, dt - \sum_j \frac{\gamma_j}{2} \left( P_j M + M P_j - 2 P_j M P_j \right) dt \\
-& - \sum_j \sqrt{\gamma_j} \left[ J_j + (M e_b)(M e_a)^T - (M e_a)(M e_b)^T \right] dW_j .
+& + \sum_j \sqrt{\gamma_j} \left[ J_j + (M e_b)(M e_a)^T - (M e_a)(M e_b)^T \right] dW^z_j ,
+\qquad dW^z_j = - dW_j .
 \end{aligned}
 $$
 
 The matrix $N$ is real and antisymmetric, and gives the [evolution with $H$](../theory/time-evolution.md#equation-for-the-majorana-operators). The second term damps the correlations between different sites, and leaves alone those inside a site.
 
-The noise has a minus sign because $\sigma^z_j = 1 - 2 n_j$. The [derivation](../theory/measurements.md#continuous-monitoring) uses the record of $\sigma^z_j$, which is $dY^Z_j = \sqrt{\gamma_j} \, \langle \sigma^z_j \rangle \, dt + dW^Z_j$. The two are related by
-
-$$
-dY_j = \sqrt{\gamma_j} \, dt - dY^Z_j , \qquad dW_j = - dW^Z_j ,
-$$
-
-and with $dW^Z_j$ the sign of the last term is plus.
+The [derivation](../theory/measurements.md#the-limit-of-short-times) uses the record of $\sigma^z_j = 1 - 2 n_j$, which is $y_j = \sqrt{\gamma_j} \, \langle \sigma^z_j \rangle \, dt + dW^z_j$. It holds the same information as $dY_j = \sqrt{\gamma_j} \, dt - y_j$, with the opposite noise.
 
 `ssesolve` does not integrate this equation. In each step it evolves with $H$ for $dt/2$, applies the measurement of a time $dt$, which is known exactly, and evolves with $H$ for $dt/2$. For any $dt$ the matrix $M$ is that of a state, and a pure state stays pure. The only error comes from dividing $H$ from the measurements, and on the averages it is of order $dt^2$.
 
@@ -56,7 +51,7 @@ and with $dW^Z_j$ the sign of the last term is plus.
 | $dt$ | `options={"max_step": dt}` |
 | $dW_j$ | `seeds`: the same integer gives the same trajectories |
 
-`tlist` holds the times of the results, and `e_ops` what to compute at each of them: a function `f(t, state)`, a Hamiltonian, or a list of these. For a constant $H$ the default of $dt$ is 0.2 divided by the largest of the rates and of the excitation energies. To check it, halve it.
+`tlist` holds the times of the results, and `e_ops` what to compute at each of them: a function `f(t, state)`, a Hamiltonian, or a list of these. By default $dt$ is 0.2 divided by the largest of the rates and of the excitation energies, at any time if $H$ depends on time. To check it, halve it. For a drive with a period shorter than $6 \, dt$, set `max_step` to a sixth of the period.
 
 The solver runs `ntraj` trajectories. In the result
 
@@ -71,12 +66,12 @@ Fermions hop on a chain of 100 sites, and all the sites are monitored. At the be
 ```python
 import matplotlib.pyplot as plt
 import numpy as np
-from freefermions import GaussianState, XYHamiltonian
+from freefermions import GaussianState, XYChain
 from freefermions.correlators import magnetization_z
 from freefermions.dynamics import dephasing, sesolve, ssesolve
 
 L, gamma, dt = 100, 1.0, 0.1
-H = XYHamiltonian(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
+H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
 neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2), np.zeros((L, L)))
 ops = [dephasing(j, gamma) for j in range(L)]
 times = np.linspace(0, 5, 51)
@@ -106,7 +101,7 @@ plt.plot(times, one, color="olive", alpha=0.6, label="one trajectory")
 plt.errorbar(times[::3], mean, error, fmt="o", color="olive", label="60 trajectories")
 plt.xlabel("time, $t$")
 plt.ylabel(r"$\langle \sigma^z_{50} \rangle$")
-plt.legend(frameon=False)
+plt.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
 plt.show()
 ```
 
@@ -125,7 +120,7 @@ The entropy of half the chain, averaged over the trajectories, for three rates. 
 from freefermions.quantum_info import entropy_vn
 
 L = 40
-H = XYHamiltonian(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
+H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
 neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2), np.zeros((L, L)))
 times = np.linspace(0, 10, 21)
 
