@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 - 2026-12-30
 
 `GaussianState` describes all the states, pure and mixed. Functions with the
 names of QuTiP replace the three classes of 0.4.3, with the same results within
