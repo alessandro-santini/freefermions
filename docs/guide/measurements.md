@@ -61,7 +61,7 @@ from freefermions import GaussianState, XYChain
 from freefermions.measurement import measure_occupation, sample_occupations
 
 L = 100
-H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
+H = XYChain(L=L, Jx=0.5, Jy=0.5, h=0.0, pbc=False)
 state = GaussianState.ground(H)
 occupation = {}
 for s in (1.0, 0.5):

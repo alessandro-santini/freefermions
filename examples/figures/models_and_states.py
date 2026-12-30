@@ -7,7 +7,9 @@ from style import save, themes
 from freefermions import IsingChain
 
 fields = np.linspace(0, 2, 21)
-lowest = np.array([2 * IsingChain(L=100, J=1.0, h=h, pbc=False).energies[:2] for h in fields])
+lowest = np.array(
+    [IsingChain(L=100, J=1.0, h=h, pbc=False).excitation_energies[:2] for h in fields]
+)
 
 
 for theme, ink, colors in themes():

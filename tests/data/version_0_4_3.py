@@ -19,9 +19,21 @@ from freefermions import FermionicHamiltonian
 
 try:
     from freefermions import LongRangeKitaevHamiltonian, XYHamiltonian
-except ImportError:  # in the test: the models have other names now
-    from freefermions import KitaevChain as LongRangeKitaevHamiltonian
-    from freefermions import XYChain as XYHamiltonian
+except ImportError:  # in the test: the same Hamiltonians with the present calls
+    from freefermions import LongRangeKitaevChain, XYChain
+
+    def sector_of(chain, parity):
+        return chain if parity is None else (chain.even, chain.odd)[parity]
+
+    def XYHamiltonian(L, Jx, Jy, h, pbc, parity=None):
+        return sector_of(XYChain(L, Jx, Jy, h, pbc=pbc), parity)
+
+    def LongRangeKitaevHamiltonian(L, h, alpha, pbc, kac_normalize, parity=None):
+        chain = LongRangeKitaevChain(
+            L, J=1.0, h=h, alpha=alpha, pbc=pbc, kac_normalize=kac_normalize
+        )
+        return sector_of(chain, parity)
+
 
 DATA = Path(__file__).with_suffix(".npz")
 SIZES = (2, 9, 30)
@@ -46,7 +58,7 @@ def hamiltonians(L):
             yield f"critical Ising {where}", XYHamiltonian(L, 1.0, 0.0, 1.0, **sector), parity
             yield f"XX {where}", XYHamiltonian(L, J, J, h, **sector), parity
             yield f"XY {where}", XYHamiltonian(L, J, Jy, h, **sector), parity
-            kitaev = LongRangeKitaevHamiltonian(L, h, 1.5, **sector)
+            kitaev = LongRangeKitaevHamiltonian(L, h, 1.5, kac_normalize=True, **sector)
             yield f"Kitaev {where}", kitaev, parity
     A = disorder(-1, 1, 4, L, L) + 1j * disorder(-1, 1, 5, L, L)
     B = disorder(-1, 1, 6, L, L) + 1j * disorder(-1, 1, 7, L, L)

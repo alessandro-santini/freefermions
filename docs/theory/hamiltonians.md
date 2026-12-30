@@ -21,7 +21,7 @@ $$
 E_0 = -\sum_k \varepsilon_k ,
 $$
 
-and one excitation costs the energy $2\varepsilon_k$. The attribute `energies` holds $\varepsilon_k$.
+and one excitation costs the energy $2\varepsilon_k$. The attribute `energies` holds $\varepsilon_k$, and `excitation_energies` holds $2\varepsilon_k$.
 
 ### Bogoliubov transformation
 
@@ -94,7 +94,7 @@ $$
 
 The operators $n_k = \eta^\dagger_k \eta_k$ commute with each other and have the eigenvalues 0 and 1. A state $|0\rangle$ annihilated by all the $\eta_k$, the Bogoliubov vacuum, exists: starting from any state, we apply in turn each $\eta_k$ that does not annihilate it, and the result is annihilated by all of them, since $\eta_k^2 = 0$ and $\eta_k \eta_q = -\eta_q \eta_k$. The $2^L$ states $\prod_k (\eta^\dagger_k)^{n_k} |0\rangle$ with $n_k = 0, 1$ are orthonormal by the anticommutation relations, hence they are a basis, and the vacuum is the only one of them with all $n_k = 0$: it is unique up to a phase. These states are the eigenstates of $H$, with the energies $\sum_k \varepsilon_k (2 n_k - 1)$. For positive $\varepsilon_k$ the vacuum is the ground state, with the energy $E_0 = -\sum_k \varepsilon_k$, and each quasiparticle costs $2 \varepsilon_k$.
 
-`ground_state_energy` returns $E_0$, the energy of the vacuum. With periodic boundaries the vacuum may not be a state of the spin chain: see [the section on the parity](models.md#parity-of-the-eigenstates).
+`ground_state_energy` returns $E_0$, the energy of the vacuum. With periodic boundaries the vacuum may not be a state of the spin chain, and for the Hamiltonian of a parity sector the function returns the lowest energy with that parity: see [the section on the parity](models.md#parity-of-the-eigenstates).
 
 ### Zero modes
 
