@@ -146,6 +146,10 @@ Other changes that can break a program:
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
   information, entanglement spectrum, fidelity, and the entropies of the first l
   sites.
+- `quantum_info.entropy_relative(state1, state2)`, the relative entropy of two
+  states, with the name and the arguments of QuTiP.
+- `quantum_info.entanglement_hamiltonian(state)`, the `FermionicHamiltonian` H_E of
+  a reduced state exp(-H_E) / Z.
 - `freefermions.thermodynamics`: partition function, free energy, internal
   energy, entropy and specific heat at any temperature, also for a periodic
   spin chain.

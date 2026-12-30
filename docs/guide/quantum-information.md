@@ -69,6 +69,20 @@ The fidelity is 1 for equal states and 0 for orthogonal ones. For pure states it
 
 Two ground states of opposite parity are always orthogonal. This is why `ground` asks for the same `parity` at every field.
 
+The relative entropy also compares two states, and is not symmetric:
+
+```python
+from freefermions.quantum_info import entropy_relative
+
+warm, cold = (
+    GaussianState.thermal(IsingChain(L=200, J=1.0, h=1.0, pbc=False), beta) for beta in (1.0, 2.0)
+)
+entropy_relative(warm, cold)  # 16.0559
+entropy_relative(cold, warm)  # 8.0030
+```
+
+It is infinite if the second state is pure and the first is another state.
+
 ## Mutual information in a thermal state
 
 ```python
@@ -80,6 +94,28 @@ entropy_mutual(thermal, range(100), range(100, 200))  # 0.5543
 ```
 
 In a mixed state `entropy_vn` of a block also counts its thermal entropy. The mutual information $S_A + S_B - S_{AB}$ keeps only what the two blocks share.
+
+## Entanglement Hamiltonian of half a chain
+
+The reduced state of a block is $\rho = e^{-H_E} / Z$. `entanglement_hamiltonian` returns $H_E$, a [`FermionicHamiltonian`][freefermions.FermionicHamiltonian], so that you can look at its couplings:
+
+```python
+from freefermions.quantum_info import entanglement_hamiltonian
+
+half = ground(1.0).ptrace(range(100))
+H_E = entanglement_hamiltonian(half)  # with a warning, see below
+field = H_E.A.diagonal().real[::-1]  # on each site, starting from the cut
+coupling = -(H_E.A + H_E.B).diagonal(1).real[::-1]  # between two neighbors
+field[0]  # 1.571
+coupling[0]  # 3.141
+```
+
+![Field and coupling of the entanglement Hamiltonian of half a critical Ising chain, against the distance from the cut](../images/guide/entanglement-hamiltonian-light.svg#only-light)
+![Field and coupling of the entanglement Hamiltonian of half a critical Ising chain, against the distance from the cut](../images/guide/entanglement-hamiltonian-dark.svg#only-dark)
+
+$H_E$ is the Hamiltonian of the chain with couplings that grow linearly from the cut, as $2 \pi r / v$: this is the theorem of [Bisognano and Wichmann](../theory/quantum-information.md#a-critical-chain-cut-in-two), and $v = 2$ is the velocity of the excitations for $J = h = 1$. The distance $r$ is half-integer for the field and integer for the coupling of two sites. The points follow the line up to $r = 2$, and there double precision ends: the modes far from the cut are pure within the rounding errors, their energies are cut at a finite value, and a `RuntimeWarning` tells how many they are. The finite length of the chain changes the line by only 0.1 % at $r = 5$.
+
+A thermal state has no pure modes at $\beta = 5$, and all its points are reliable. Near the cut they follow the same line, and far from it $H_E = \beta H$.
 
 ## Good to know
 
