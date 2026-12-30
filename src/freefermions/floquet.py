@@ -46,7 +46,8 @@ class Floquet:
     Its eigenvalues are the pairs exp(∓2i μ_k T), so that one excitation costs 2 μ_k, up to
     multiples of 2π/T. `quasienergies` holds these energies 2 μ_k: they compare with
     `excitation_energies` of a `FermionicHamiltonian`, and not with `energies`. They are folded into
-    (-π/T, π/T]. A mode and its hole have opposite quasienergies, and `quasienergies` gives the one between 0 and π/T.
+    (-π/T, π/T]. A mode and its hole have opposite quasienergies, and `quasienergies` gives the one
+    between 0 and π/T.
 
     Filled modes: there is no lowest state, since the energies are folded, and the user chooses
     the filled modes with `mode_state(filled)`. In general the state with no filled mode is not the
@@ -167,8 +168,9 @@ class Floquet:
         self.L = int(getattr(term, "L", 1))  # if it is not a Hamiltonian there is an error below
         any_state = GaussianState._new(np.zeros((2 * self.L, 2 * self.L)))
         times = np.array([self.t0, *inner, end])
-        self._term = term  # it tells on which states the drive acts
+        self._term = term
         two_sectors = isinstance(term, PeriodicSpinChain)
+        # the parities of the states on which it acts, None for a Hamiltonian that acts on both
         self._parities: tuple[int | None, ...] = (
             (0, 1) if two_sectors else (getattr(term, "parity", None),)
         )

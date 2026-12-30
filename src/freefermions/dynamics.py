@@ -1154,7 +1154,9 @@ def _periodic_refusal(solver: str, c_ops: list) -> _Sector:
     def refuse(H: FermionicHamiltonian | PeriodicSpinChain) -> FermionicHamiltonian:
         if isinstance(H, FermionicHamiltonian) and H.parity is None:
             return H
-        raise ValueError(f"{solver} does not accept a periodic spin chain here: {reason}")
+        raise ValueError(
+            f"{solver} does not accept a periodic spin chain, or one of its sectors, here: {reason}"
+        )
 
     return refuse
 
