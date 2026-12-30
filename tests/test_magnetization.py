@@ -200,6 +200,8 @@ def test_the_warning_does_not_depend_on_the_component():
         magnetization_y(IsingChain(200, 1.0, 0.5))
     with pytest.warns(RuntimeWarning, match="Give edge_hy.* magnetization_y gives the one along y"):
         magnetization_x(XYChain(200, 0.2, 1.0, 0.5))
+    with pytest.warns(RuntimeWarning, match="to choose one of the two directions$"):
+        magnetization_x(IsingChain(12, 1.0, 0.3))
 
 
 @pytest.mark.parametrize(
