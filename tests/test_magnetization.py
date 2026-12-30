@@ -1,5 +1,6 @@
 """The magnetizations along x and y of an open chain with a field on its last site."""
 
+import re
 import warnings
 
 import exact
@@ -142,6 +143,63 @@ def test_the_warning_bounds_the_rounding_errors():
     assert 0.02 < max(ratios) < 1
 
 
+# ---------- Without a field ----------
+ORDERED = {  # the function, its field, and a chain ordered in that direction
+    "x, 10 sites": (magnetization_x, "edge_hx", IsingChain(10, 1.0, 0.5)),
+    "x, 16 sites": (magnetization_x, "edge_hx", IsingChain(16, 1.0, 0.5)),
+    "x, 100 sites": (magnetization_x, "edge_hx", IsingChain(100, 1.0, 0.8)),
+    "x, large units": (magnetization_x, "edge_hx", IsingChain(16, 1e9, 0.5e9)),
+    "x, degenerate": (magnetization_x, "edge_hx", IsingChain(12, 1.0, 0.0)),
+    "x, antiferromagnet": (magnetization_x, "edge_hx", IsingChain(30, -1.0, 0.5)),
+    "y, 12 sites": (magnetization_y, "edge_hy", XYChain(12, 0.2, 1.0, 0.5)),
+}
+
+
+@pytest.mark.parametrize("case", ORDERED)
+def test_without_a_field_an_ordered_chain_gives_zeros_and_a_warning(case):
+    function, name, H0 = ORDERED[case]
+    for evolution, shape in (
+        ({}, (H0.L,)),
+        ({"H": H0, "tlist": [0.0, 1.0, 2.0]}, (3, H0.L)),
+        ({"H": [H0, [H0, np.cos]], "tlist": [0.0, 1.0]}, (2, H0.L)),
+        ({"H": lambda t: H0, "tlist": [0.0]}, (1, H0.L)),
+    ):
+        with pytest.warns(RuntimeWarning, match="the chain is ordered") as record:
+            value = function(H0, **evolution)
+        assert np.array_equal(value, np.zeros(shape)) and value.dtype == float
+        assert len(record) == 1 and record[0].filename == __file__
+    # the field and the magnetization in the message are those of a call with this field
+    message = str(record[0].message)
+    field, middle = re.search(
+        r"field of (\S+) along .* from 0 to (-?0\.\d\d|1\.00)", message
+    ).groups()
+    assert f"Give {name}, for example" in message
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        m = function(H0, **{name: float(field)})[H0.L // 2]
+    assert abs(m) > 0.55 and close(m, float(middle), 0.006)
+
+
+def test_without_a_field_there_is_no_warning_if_the_chain_is_not_ordered():
+    random = np.random.default_rng(0).uniform(0.5, 1.5, size=(2, 50))
+    chains = [IsingChain(L, 1.0, h) for L in (1, 10, 100, 400) for h in (1.0, 1.01, 2.0)]
+    chains += [XYChain(L, 0.5, 0.5, h) for L in (10, 11, 50, 51) for h in (0.0, 0.5, 3.0)]
+    chains += [IsingChain(50, random[0], 2 + random[1]), FermionicHamiltonian(np.zeros((4, 4)))]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for H0 in chains:
+            for function in (magnetization_x, magnetization_y):
+                assert np.array_equal(function(H0), np.zeros(H0.L))
+        # the order is along the other axis: with 12 sites the trial has no effect, with 200 it fails
+        for L in (12, 200):
+            assert not magnetization_y(IsingChain(L, 1.0, 0.5)).any()
+            assert not magnetization_x(XYChain(L, 0.2, 1.0, 0.5)).any()
+        quench = {"H": IsingChain(10, 1.0, 0.5), "tlist": TIMES}
+        assert np.array_equal(
+            magnetization_x(IsingChain(10, 1.0, 2.0), **quench), np.zeros((2, 10))
+        )
+
+
 # ---------- Arguments ----------
 def test_a_ground_state_that_is_not_unique_is_refused():
     ordered = IsingChain(200, 1.0, 0.5)
@@ -192,19 +250,15 @@ def test_wrong_arguments(arguments, error, message):
     for function in (magnetization_x, magnetization_y):
         with pytest.raises(error, match=message):
             function(arguments[0], **evolution, edge_hx=1.0)
+        # the same without the field, unless a function of time is wrong: none is called there
+        if "called" not in message and not callable(evolution.get("H")):
+            with pytest.raises(error, match=message):
+                function(arguments[0], **evolution)
 
 
 @pytest.mark.parametrize(
     "arguments, field, error, message",
     [
-        ((H3,), {}, ValueError, "give edge_hx or edge_hy, the field on the last site"),
-        (
-            (H3,),
-            {"edge_hx": 0.0, "edge_hy": 0.0},
-            ValueError,
-            "give edge_hx or edge_hy, the field on the last site",
-        ),
-        ((H3,), {"H": H3, "tlist": TIMES}, ValueError, "give edge_hx or edge_hy"),
         # the old forms, and the two Hamiltonians by position, which could be exchanged
         ((H3, 1.0), {}, TypeError, "takes 1 positional argument"),
         ((H3, (0.0, 1.0)), {}, TypeError, "takes 1 positional argument"),
