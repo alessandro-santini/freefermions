@@ -9,14 +9,17 @@ from test_states import close, exact_hamiltonian, random_hamiltonian
 
 from freefermions import FermionicHamiltonian, GaussianState, XYChain
 from freefermions.dynamics import (
+    dephasing,
     fermion_gain,
     fermion_loss,
+    mcsolve,
     mesolve,
     sesolve,
-    spin_decay,
+    spin_raising,
     steadystate,
 )
 
+KEEP = {"keep_runs_results": True, "store_states": True}
 PRECISE = {"method": "vern9", "atol": 1e-12, "rtol": 1e-12, "nsteps": 100000}
 
 
@@ -24,6 +27,10 @@ def random_jumps(L, number=2, seed=0):
     """Random complex pairs (u, v)."""
     rng = np.random.default_rng([L, seed, 5])
     return list(rng.normal(size=(number, 2, L)) + 1j * rng.normal(size=(number, 2, L)))
+
+
+def on_all_sites(c_op, rate, L):
+    return [c_op(j, rate) for j in range(L)]
 
 
 def as_pairs(c_ops):
@@ -88,8 +95,8 @@ def test_a_periodic_chain_is_that_of_the_fermions_and_not_of_the_spins(parity):
     # a jump changes the parity, and with it the boundary term of the spin chain
     L, t = 3, 1.0
     H = exact.fermions(XYChain(L, 1.0, 0.3, 0.4, pbc=True)._sector(parity))
-    c_ops = fermion_loss([0.5] * L)
-    jumps = exact_jumps(c_ops, L)
+    c_ops = on_all_sites(fermion_loss, 0.5, L)
+    jumps = [0.5**0.5 * c for c in exact.fermion_ops(L)]
     state0 = GaussianState.ground(H, parity)
     rho0 = exact.gaussian_state(state0.covariance)
     M = mesolve(H, state0, [0.0, t], c_ops).final_state.covariance
@@ -103,10 +110,38 @@ def test_one_site_with_loss_and_gain():
     # n(t) = n_ss + (n_0 - n_ss) exp(-(loss + gain) t), with n_ss = gain / (loss + gain)
     H = FermionicHamiltonian(np.array([[0.7]]), np.zeros((1, 1)))
     state0 = GaussianState.from_correlations(np.array([[0.9]]), np.zeros((1, 1)))
-    c_ops = fermion_loss([0.6]) + fermion_gain([0.2])
+    c_ops = [fermion_loss(0, 0.6), fermion_gain(0, 0.2)]
     tlist = [0.0, 0.5, 2.0]
     n = mesolve(H, state0, tlist, c_ops, e_ops=lambda t, state: state.G[0, 0].real).expect[0]
     assert close(n, 0.25 + 0.65 * np.exp(-0.8 * np.array(tlist)))
+
+
+@pytest.mark.parametrize("L", [1, 2, 3, 4])
+def test_loss_and_gain_match_the_exact_evolution(L):
+    H, state0, tlist = random_hamiltonian(L), GaussianState.random(L, pure=False, rng=1), [0.0, 0.8]
+    rho0, c, one = exact.gaussian_state(state0.covariance), exact.fermion_ops(L), L // 2
+    loss, gain = [0.3 + 0.2 * j for j in range(L)], [0.7 - 0.1 * j for j in range(L)]
+    # on one site and on all of them: the operators, those of the exact evolution and the pairs (u, v)
+    e, zero = np.eye(L), np.zeros(L)
+    cases = [
+        (fermion_loss(one, 0.6), [0.6**0.5 * c[one]], [(0.6**0.5 * e[one], zero)]),
+        (fermion_gain(one, 0.6), [0.6**0.5 * c[one].dag()], [(zero, 0.6**0.5 * e[one])]),
+        (
+            [fermion_loss(j, loss[j]) for j in range(L)]
+            + [fermion_gain(j, gain[j]) for j in range(L)],
+            [loss[j] ** 0.5 * c[j] for j in range(L)]
+            + [gain[j] ** 0.5 * c[j].dag() for j in range(L)],
+            [(loss[j] ** 0.5 * e[j], zero) for j in range(L)]
+            + [(zero, gain[j] ** 0.5 * e[j]) for j in range(L)],
+        ),
+    ]
+    for c_ops, jumps, pairs in cases:
+        rho = exact_evolution(exact_hamiltonian(H), jumps, rho0, 0.8)
+        state = mesolve(H, state0, tlist, c_ops).final_state
+        assert close(exact.gaussian_state(state.covariance).full(), rho.full())
+        assert np.array_equal(
+            state.covariance, mesolve(H, state0, tlist, pairs).final_state.covariance
+        )
 
 
 @pytest.mark.parametrize("rate, t", [(1e3, 1.0), (1e3, 1e4), (0.1, 1e6), (1e-3, 1.0)])
@@ -129,14 +164,12 @@ def test_the_state_stays_valid_and_the_undamped_modes_stay_pure():
     # the loss on the site in the middle of a uniform chain does not act on half of its modes
     L = 21
     H = XYChain(L, 1.0, 1.0, 0.3, pbc=False)
-    rates = np.zeros(L)
-    rates[L // 2] = 1.0
     tlist = [0.0, 1.0, 1e2, 1e4]
     state0 = GaussianState.ground(random_hamiltonian(L))
     for H_t in (H, [[H, lambda t: 1.0]]):
         options = {"store_states": True, "atol": 1e-6}
         times = tlist if H_t is H else tlist[:3]
-        for state in mesolve(H_t, state0, times, fermion_loss(rates), options=options).states:
+        for state in mesolve(H_t, state0, times, fermion_loss(L // 2, 1.0), options=options).states:
             singular_values = np.linalg.svd(state.covariance, compute_uv=False)
             assert singular_values[0] < 1 + 1e-11
             assert singular_values[L // 2] > 1 - 1e-11
@@ -195,7 +228,7 @@ def test_without_jumps_it_is_sesolve():
     H, state0, tlist = random_hamiltonian(3), GaussianState.random(3, rng=0), [0.0, 1.0, 2.0]
     for H_t in (H, [H, [random_hamiltonian(3, seed=1), np.cos]]):
         expected = sesolve(H_t, state0, tlist, e_ops=H).expect[0]
-        for c_ops in (None, [], fermion_loss([0.0] * 3)):
+        for c_ops in (None, [], fermion_loss(1, 0.0)):
             assert np.array_equal(mesolve(H_t, state0, tlist, c_ops, e_ops=H).expect[0], expected)
 
 
@@ -218,11 +251,11 @@ def test_steady_state_of_loss_and_gain_on_every_site():
     # with the same rates on all the sites and B = 0 it does not depend on H
     A = random_hamiltonian(5).A
     H = FermionicHamiltonian(A, np.zeros((5, 5)))
-    state = steadystate(H, fermion_loss([0.6] * 5) + fermion_gain([0.2] * 5))
+    state = steadystate(H, on_all_sites(fermion_loss, 0.6, 5) + on_all_sites(fermion_gain, 0.2, 5))
     assert close(state.G, 0.25 * np.eye(5))
-    empty = steadystate(H, fermion_loss([0.3] * 5))
+    empty = steadystate(H, on_all_sites(fermion_loss, 0.3, 5))
     assert close(empty.G, 0) and empty.is_pure
-    full = steadystate(H, fermion_gain([0.3] * 5))
+    full = steadystate(H, on_all_sites(fermion_gain, 0.3, 5))
     assert close(full.G, np.eye(5)) and full.is_pure
 
 
@@ -230,8 +263,8 @@ def test_steady_state_where_the_eigenvectors_are_not_a_basis():
     # two sites with hopping, loss and gain only on the first: at the total rate 8 the eigenvalues of
     # X are all equal to -2, with only two eigenvectors
     H = XYChain(2, 1.0, 1.0, 0.0, pbc=False)
-    c_ops = [*fermion_loss([7.9, 0.0]), *fermion_gain([0.1, 0.0])]
-    rho = qt.steadystate(exact_hamiltonian(H), exact_jumps(c_ops, 2))
+    c_ops, c = [fermion_loss(0, 7.9), fermion_gain(0, 0.1)], exact.fermion_ops(2)[0]
+    rho = qt.steadystate(exact_hamiltonian(H), [7.9**0.5 * c, 0.1**0.5 * c.dag()])
     assert close(steadystate(H, c_ops).covariance, exact.covariance(rho, 2), 1e-12)
 
 
@@ -239,7 +272,7 @@ def test_steady_state_of_a_long_chain_with_slow_modes():
     # loss at the first site only: the rates are of order L^-3, and the state is the vacuum of c
     L = 100
     H = XYChain(L, 1.0, 1.0, 0.3, pbc=False)
-    state = steadystate(H, fermion_loss(np.eye(L)[0]))
+    state = steadystate(H, fermion_loss(0, 1.0))
     assert close(state.G, 0, 1e-9)
     assert largest_singular_value(state) < 1 + 1e-14
 
@@ -251,7 +284,7 @@ def test_the_error_of_the_steady_state_is_not_larger_than_its_estimate():
         A = random_hamiltonian(L).A
         state = steadystate(
             FermionicHamiltonian(A, np.zeros((L, L))),
-            fermion_loss([1e-6] * L) + fermion_gain([3e-6] * L),
+            on_all_sites(fermion_loss, 1e-6, L) + on_all_sites(fermion_gain, 3e-6, L),
         )
         norm_X, r = 2 * np.linalg.norm(A, 2), 2e-6
         assert np.linalg.norm(state.G - 0.75 * np.eye(L), 2) < eps * norm_X / r
@@ -261,7 +294,7 @@ def test_a_mode_slower_than_the_rounding_errors_is_refused():
     # two sites that are not coupled, the second with rates below the threshold: the steady state
     # is unique, but what is computed is n_1 = 0.53 in place of 2/3
     H = FermionicHamiltonian(np.diag([1.0, 0.5]), np.zeros((2, 2)))
-    c_ops = fermion_loss([1.0, 1e-16]) + fermion_gain([0.0, 2e-16])
+    c_ops = [fermion_loss(0, 1.0), fermion_loss(1, 1e-16), fermion_gain(1, 2e-16)]
     with pytest.raises(ValueError, match="the steady state cannot be computed"):
         steadystate(H, c_ops)
 
@@ -285,7 +318,7 @@ def test_the_steady_state_is_valid_with_very_slow_modes():
 def test_a_very_slow_mode_gives_a_warning():
     # two sites that are not coupled, one with rates of 1e-10
     H = FermionicHamiltonian(np.diag([1.0, 0.5]), np.zeros((2, 2)))
-    c_ops = fermion_loss([1.0, 1e-10]) + fermion_gain([0.0, 2e-10])
+    c_ops = [fermion_loss(0, 1.0), fermion_loss(1, 1e-10), fermion_gain(1, 2e-10)]
     with pytest.warns(RuntimeWarning, match="slowest mode"):
         state = steadystate(H, c_ops)
     assert close(state.G, np.diag([0.0, 2 / 3]), 1e-5)
@@ -294,7 +327,7 @@ def test_a_very_slow_mode_gives_a_warning():
 def test_the_steady_state_must_be_unique():
     L = 5
     uniform = XYChain(L, 1.0, 1.0, 0.3, pbc=False)
-    middle = fermion_loss([0, 0, 1.0, 0, 0])
+    middle = fermion_loss(2, 1.0)
     empty = FermionicHamiltonian(np.zeros((L, L)), np.zeros((L, L)))
     zero_mode = XYChain(L, 1.0, 0.0, 0.0, pbc=False)  # b_0 commutes with H
     only_a0 = [(np.eye(L)[2], np.eye(L)[2])]
@@ -311,13 +344,13 @@ def test_the_steady_state_must_be_unique():
         steadystate(uniform)
 
 
-# ---------- Spin decay ----------
+# ---------- Raising of a spin ----------
 @pytest.mark.parametrize("L", [1, 2, 4])
-def test_spin_decay_at_the_ends_of_an_open_chain(L):
+def test_spin_raising_at_the_ends_of_an_open_chain(L):
     H = XYChain(L, 1.0, 0.4, 0.3, pbc=False)
     H1 = XYChain(L, 0.0, 0.0, 1.0, pbc=False)
     spin = exact.site_ops(qt.sigmap(), L)
-    c_ops = [spin_decay(0, 0.7), spin_decay(L - 1, 0.4), *fermion_gain([0.2] + [0.0] * (L - 1))]
+    c_ops = [spin_raising(0, 0.7), spin_raising(L - 1, 0.4), fermion_gain(0, 0.2)]
     jumps = [0.7**0.5 * spin[0], 0.4**0.5 * spin[-1], 0.2**0.5 * spin[0].dag()]
     state0, tlist = GaussianState.random(L, rng=2), [0.0, 0.5, 2.0]
     rho0 = exact.gaussian_state(state0.covariance)
@@ -331,53 +364,73 @@ def test_spin_decay_at_the_ends_of_an_open_chain(L):
     assert close(steadystate(H, c_ops).covariance, exact.covariance(rho, L), 1e-11)
 
 
-def test_spin_decay_elsewhere_is_refused():
+def test_spin_raising_elsewhere_is_refused():
     H, state0 = XYChain(4, 1.0, 0.0, 0.3, pbc=False), GaussianState.random(4, rng=0)
     chain = exact.fermions(XYChain(4, 1.0, 0.0, 0.3, pbc=True).even)
     for site in (1, 2):
         with pytest.raises(ValueError, match="mcsolve"):
-            mesolve(H, state0, [0, 1], [spin_decay(site, 1.0)])
+            mesolve(H, state0, [0, 1], [spin_raising(site, 1.0)])
         with pytest.raises(ValueError, match="mcsolve"):
-            steadystate(H, [spin_decay(site, 1.0)])
+            steadystate(H, [spin_raising(site, 1.0)])
     with pytest.raises(ValueError, match="between 0 and 3"):
-        mesolve(H, state0, [0, 1], [spin_decay(4, 1.0)])
+        mesolve(H, state0, [0, 1], [spin_raising(4, 1.0)])
     for H_t in (chain, [H, [chain, np.cos]], lambda t: chain):
         with pytest.raises(ValueError, match="periodic"):
-            mesolve(H_t, state0, [0, 1], [spin_decay(0, 1.0)])
+            mesolve(H_t, state0, [0, 1], [spin_raising(0, 1.0)])
     with pytest.raises(ValueError, match="periodic"):
-        steadystate(chain, [spin_decay(0, 1.0)])
+        steadystate(chain, [spin_raising(0, 1.0)])
+
+
+def test_the_old_name_of_spin_raising_is_an_error():
+    with pytest.raises(ImportError, match="spin_decay"):
+        from freefermions.dynamics import spin_decay  # noqa: F401
 
 
 # ---------- Wrong arguments ----------
-@pytest.mark.parametrize("function", [fermion_loss, fermion_gain])
-@pytest.mark.parametrize(
-    "rates", [0.5, [], [[0.1, 0.2]], [0.1, -0.2], [0.1, np.nan], [0.1, np.inf], [0.1j], ["a"]]
-)
-def test_wrong_rates(function, rates):
-    with pytest.raises(ValueError, match="rates"):
-        function(rates)
+OPERATORS = [fermion_loss, fermion_gain, spin_raising, dephasing]
 
 
-def test_wrong_spin_decay():
-    for rate in (-1.0, np.nan, [1.0], 1j):
+@pytest.mark.parametrize("c_op", OPERATORS, ids=lambda c_op: c_op.__name__)
+def test_wrong_site_and_rate(c_op):
+    for rate in (-1.0, np.nan, np.inf, [1.0], 1j, "a"):
         with pytest.raises(ValueError, match="rate"):
-            spin_decay(0, rate)
+            c_op(0, rate)
     with pytest.raises(ValueError, match="site"):
-        spin_decay(-1, 1.0)
+        c_op(-1, 1.0)
     for site in (0.0, 0.5, "0", True):
         with pytest.raises(TypeError, match="in the argument site is not an integer"):
-            spin_decay(site, 1.0)
+            c_op(site, 1.0)
+    # one call for all the sites
+    name = c_op.__name__
+    for arguments in (([0.1] * 4,), (np.ones(4),), ([0, 1], 0.1), (range(4), [0.1] * 4)):
+        with pytest.raises(TypeError, match=rf"\[{name}\(j, 0\.1\) for j in range\(L\)\]"):
+            c_op(*arguments)
+    with pytest.raises(TypeError, match=rf"{name}\(\) missing 1 .* argument: 'rate'"):
+        c_op(0)
+
+
+@pytest.mark.parametrize("c_op", OPERATORS, ids=lambda c_op: c_op.__name__)
+def test_one_operator_outside_the_chain_or_without_the_list(c_op):
+    H, state0 = XYChain(3, 1.0, 0.4, 0.3), GaussianState.random(3, rng=0)
+
+    def run(c_ops):
+        return mcsolve(H, state0, [0, 1], c_ops, ntraj=2, seeds=0, options=KEEP).runs_states
+
+    for one, other in zip(run(c_op(2, 0.7)), run([c_op(2, 0.7)]), strict=True):
+        assert np.array_equal(one[-1].covariance, other[-1].covariance)
+    with pytest.raises(ValueError, match=f"site 3 in the argument site of {c_op.__name__}"):
+        run(c_op(3, 0.7))
 
 
 def test_a_single_operator_does_not_need_a_list():
     for L in (1, 2, 3):
         H = XYChain(L, 1.0, 0.4, 0.3, pbc=False)
         state0, (u, v) = GaussianState.thermal(H, 0.5), random_jumps(L, number=1)[0]
-        for single in (spin_decay(0, 0.7), (u, v), [u.tolist(), v.tolist()], np.array([u, v])):
+        for single in (spin_raising(0, 0.7), (u, v), [u.tolist(), v.tolist()], np.array([u, v])):
             M = mesolve(H, state0, [0, 1], single).final_state.covariance
             expected = mesolve(H, state0, [0, 1], [single]).final_state.covariance
             assert np.array_equal(M, expected)
-        two = [spin_decay(0, 0.7), spin_decay(L - 1, 0.7)]  # two operators, not a pair (u, v)
+        two = [spin_raising(0, 0.7), spin_raising(L - 1, 0.7)]  # two operators, not a pair (u, v)
         state = mesolve(H, state0, [0, 1], two).final_state
         assert not close(state.covariance, mesolve(H, state0, [0, 1], two[:1]).states[1].covariance)
 
@@ -391,13 +444,25 @@ def test_jump_operators_in_single_precision():
     assert np.array_equal(M, expected)
 
 
+def test_a_list_of_lists_of_operators():
+    H, state0 = random_hamiltonian(3), GaussianState.random(3, rng=0)
+    loss, gain = on_all_sites(fermion_loss, 0.1, 3), on_all_sites(fermion_gain, 0.1, 3)
+    for c_ops in ([loss, gain], [loss], [loss, gain, gain], (loss, spin_raising(0, 0.1))):
+        for solve in (
+            lambda c_ops: mesolve(H, state0, [0, 1], c_ops),
+            lambda c_ops: mcsolve(H, state0, [0, 1], c_ops, ntraj=1),
+            lambda c_ops: steadystate(H, c_ops),
+        ):
+            with pytest.raises(TypeError, match=r"c_ops holds a list of operators.*with \+"):
+                solve(c_ops)
+
+
 U2 = np.array([1.0, 2.0j])
 
 
 @pytest.mark.parametrize(
     "c_ops, error",
     [
-        (fermion_loss([1.0] * 3), ValueError),
         ([(U2, np.zeros(3))], ValueError),
         ([(U2, 0.0)], ValueError),
         ([(U2, U2 * np.nan)], ValueError),
@@ -420,21 +485,20 @@ def test_wrong_jump_operators(c_ops, error):
         steadystate(H, c_ops)
 
 
-@pytest.mark.parametrize("function", [fermion_loss, fermion_gain])
-def test_rates_for_a_chain_of_another_length(function):
+def test_vectors_for_a_chain_of_another_length():
     H, state0 = random_hamiltonian(5), GaussianState.random(5, rng=0)
-    with pytest.raises(ValueError, match=r"5 elements.*got shape \(3,\).*one rate for each site"):
-        mesolve(H, state0, [0.0, 1.0], function([0.1] * 3))
+    with pytest.raises(ValueError, match=r"5 elements.*got shape \(3,\)"):
+        mesolve(H, state0, [0.0, 1.0], [(np.ones(3), np.zeros(3))])
 
 
 def test_wrong_states_and_hamiltonians():
     H, state0 = random_hamiltonian(2), GaussianState.random(2, rng=0)
-    c_ops = fermion_loss([1.0, 1.0])
+    c_ops = on_all_sites(fermion_loss, 1.0, 2)
     with pytest.raises(TypeError, match="state0"):
         mesolve(H, H, [0.0, 1.0], c_ops)
     H3 = random_hamiltonian(3)
     for H_t in (H3, [H3, [H3, np.cos]]):
         with pytest.raises(ValueError, match="state0 and all the terms of H"):
-            mesolve(H_t, state0, [0.0, 1.0], fermion_loss([1.0] * 3))
+            mesolve(H_t, state0, [0.0, 1.0], c_ops)
     with pytest.raises(TypeError, match="H must be"):
         steadystate([H], c_ops)

@@ -67,19 +67,19 @@ from freefermions import FermionicHamiltonian
 L = 100
 V = 3 * np.cos(2 * np.pi * 0.618 * np.arange(L))
 hopping = -np.eye(L, k=1) - np.eye(L, k=-1)
-H = FermionicHamiltonian((hopping + np.diag(V)) / 2, np.zeros((L, L)))
+H = FermionicHamiltonian((hopping + np.diag(V)) / 2)
 ```
 
-The first matrix holds half of each coefficient, because the library writes $c^\dagger_i c_j - c_j c^\dagger_i$. The second one holds the pairing terms $c^\dagger_i c^\dagger_j$.
+The matrix holds half of each coefficient, because the library writes $c^\dagger_i c_j - c_j c^\dagger_i$. A second matrix, which is zero if you do not give it, holds the pairing terms $c^\dagger_i c^\dagger_j$.
 
 ## Start from a product state
 
 ```python
 occupied = np.arange(100) % 2
-neel = GaussianState.from_correlations(np.diag(occupied), np.zeros((100, 100)))
+neel = GaussianState.from_correlations(np.diag(occupied))
 ```
 
-The spins are up and down in turn along $z$. The first matrix is $G_{ij} = \langle c^\dagger_j c_i \rangle$, with the occupations on its diagonal, and the second one is $F_{ij} = \langle c_j c_i \rangle$.
+The spins are up and down in turn along $z$. The matrix is $G_{ij} = \langle c^\dagger_j c_i \rangle$, with the occupations on its diagonal. A second one, $F_{ij} = \langle c_j c_i \rangle$, is zero if you do not give it.
 
 ## Good to know
 

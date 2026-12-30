@@ -29,7 +29,7 @@ from freefermions.dynamics import (
     mcsolve,
     mesolve,
     sesolve,
-    spin_decay,
+    spin_raising,
     ssesolve,
     steadystate,
 )
@@ -271,7 +271,7 @@ def test_a_sector_is_refused_where_the_parity_changes():
     small = IsingChain(2, 1.0, 0.5, pbc=True).even
     for H in sectors(CHAIN):
         for form in (H, [H, [H, np.cos]], lambda t, H=H: H):
-            for c_ops in (fermion_loss([0.1] * 4), fermion_gain([0.1] * 4), spin_decay(0, 0.1)):
+            for c_ops in (fermion_loss(0, 0.1), fermion_gain(0, 0.1), spin_raising(0, 0.1)):
                 for solve in (
                     lambda H, c_ops: mesolve(H, state, tlist, c_ops),
                     lambda H, c_ops: mcsolve(H, state, tlist, c_ops, ntraj=1),
@@ -279,23 +279,24 @@ def test_a_sector_is_refused_where_the_parity_changes():
                     with pytest.raises(ValueError, match=message):
                         solve(form, c_ops)
         with pytest.raises(ValueError, match=message):
-            steadystate(H, fermion_loss([0.1] * 4))
+            steadystate(H, fermion_loss(0, 0.1))
         with pytest.raises(ValueError, match="sesolve, which"):
             mesolve(H, state, tlist)
         with pytest.raises(ValueError, match="mcsolve, which"):
             mesolve(H, state, tlist, dephasing(0, 1.0))
     with pytest.raises(ValueError, match=message):  # it looks like an open chain
-        mesolve(small, GaussianState.ground(small), tlist, spin_decay(0, 0.1))
+        mesolve(small, GaussianState.ground(small), tlist, spin_raising(0, 0.1))
     # a closed chain of fermions
     fermions = FermionicHamiltonian(CHAIN.odd.A, CHAIN.odd.B)
-    assert mesolve(fermions, state, tlist, fermion_loss([0.1] * 4)).final_state.L == 4
+    assert mesolve(fermions, state, tlist, fermion_loss(0, 0.1)).final_state.L == 4
 
 
 def test_the_magnetization_of_an_open_chain_refuses_a_sector():
     for L in (2, 3):
         for J in (0.0, 1.0):
-            with pytest.raises(ValueError, match="H0 must be the Hamiltonian of an open chain"):
-                magnetization_x(IsingChain(L, J, 0.5, pbc=True).even, 1.0)
+            for edge_hx in (1.0, 0.0):
+                with pytest.raises(ValueError, match="H0 must be the Hamiltonian of an open chain"):
+                    magnetization_x(IsingChain(L, J, 0.5, pbc=True).even, edge_hx=edge_hx)
 
 
 # ---------- Floquet and thermodynamics ----------

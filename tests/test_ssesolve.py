@@ -20,7 +20,7 @@ from freefermions import (
     _kernels,
     dynamics,
 )
-from freefermions.dynamics import dephasing, fermion_loss, mcsolve, sesolve, spin_decay, ssesolve
+from freefermions.dynamics import dephasing, fermion_loss, mcsolve, sesolve, spin_raising, ssesolve
 from freefermions.quantum_info import entropy_vn
 
 RECORDS = KEEP | {"store_measurement": True}
@@ -87,16 +87,17 @@ def test_a_trajectory_matches_the_exact_one(L, pure, driven):
     options = RECORDS | {"max_step": 0.3, "atol": 1e-9}
     c_ops = [dephasing(*op) for op in ops]
     result = ssesolve(H_t, state0, tlist, c_ops, ntraj=2, args=ARGS, seeds=4, options=options)
-    edges = result.measurement_times
-    assert close(edges, np.concatenate([[0.2, 0.45], np.linspace(0.7, 2.0, 6)]))
+    edges = np.concatenate([[0.2, 0.45], np.linspace(0.7, 2.0, 6)])  # of the steps
     assert result.collapse == [[], []]
     rho0 = exact.gaussian_state(state0.covariance)
     for states, record, seed in zip(
         result.runs_states, result.measurement, result.seeds, strict=True
     ):
         rhos, expected = exact_trajectory(H_exact, ops, rho0, tlist, edges, seed)
-        assert record.shape == (len(ops), len(edges) - 1)
-        assert close(record, expected, 1e-8 if driven else 1e-12)
+        # the integral of dY over the 2 steps of the first interval, and over the 5 of the second
+        integral = np.add.reduceat(expected, [0, 2], axis=1)
+        assert record.shape == (len(ops), 2)
+        assert close(record * np.diff(tlist), integral, 1e-8 if driven else 1e-12)
         for state, rho in zip(states, rhos, strict=True):
             rho = qt.Qobj(rho, dims=rho0.dims)
             assert close(state.covariance, exact.covariance(rho, L), 1e-7 if driven else 1e-11)
@@ -108,13 +109,12 @@ def test_a_long_trajectory_matches_the_exact_one(pure):
     H, state0 = random_hamiltonian(3), GaussianState.random(3, pure=pure, rng=2)
     ops, options = [(j, 0.5 + 0.3 * j) for j in range(3)], RECORDS | {"max_step": 0.01}
     c_ops = [dephasing(*op) for op in ops]
-    result = ssesolve(H, state0, [0.0, 2.5], c_ops, ntraj=1, seeds=3, options=options)
+    tlist = np.linspace(0, 2.5, 251)  # one step for each interval
+    result = ssesolve(H, state0, tlist, c_ops, ntraj=1, seeds=3, options=options)
     rho0 = exact.gaussian_state(state0.covariance)
-    rhos, records = exact_trajectory(
-        exact_hamiltonian(H), ops, rho0, [0.0, 2.5], np.linspace(0, 2.5, 251), result.seeds[0]
-    )
+    rhos, records = exact_trajectory(exact_hamiltonian(H), ops, rho0, tlist, tlist, result.seeds[0])
     expected = exact.covariance(qt.Qobj(rhos[-1], dims=rho0.dims), 3)
-    assert close(result.measurement[0], records)
+    assert close(result.measurement[0] * 0.01, records)
     assert close(result.runs_states[0][-1].covariance, expected, 1e-11)
 
 
@@ -151,13 +151,14 @@ def test_a_mixture_of_degenerate_states(H):
 
 
 def test_the_record_is_that_of_qutip():
-    # for short steps QuTiP gives the same state from the record dY/dt
+    # for short steps QuTiP gives the same state from the current
     H, rate = XYChain(2, 1.0, 0.3, 0.4, pbc=False), 1.0
     c_ops = [dephasing(0, rate), dephasing(1, rate)]
     options = RECORDS | {"max_step": 1e-3}
     state0 = GaussianState.ground(XYChain(2, 1.0, 0.3, 2.0, pbc=False))
-    result = ssesolve(H, state0, [0.0, 0.5], c_ops, ntraj=1, seeds=1, options=options)
-    dY, times = result.measurement[0], result.measurement_times
+    times = np.linspace(0.0, 0.5, 501)
+    result = ssesolve(H, state0, times, c_ops, ntraj=1, seeds=1, options=options)
+    current = result.measurement[0]
     psi0 = exact.gaussian_state(state0.covariance).eigenstates()[1][-1]
     numbers = [c.dag() * c for c in exact.fermion_ops(2)]
     solver = qt.SSESolver(exact_hamiltonian(H), numbers, heterodyne=False, options={"dt": 1e-3})
@@ -165,11 +166,50 @@ def test_the_record_is_that_of_qutip():
         exact.covariance(
             solver.run_from_experiment(psi0, times, record, measurement=True).final_state, 2
         )
-        for record in (dY / 1e-3, rate**0.5 - dY / 1e-3)
+        for record in (current, rate**0.5 - current)
     ]
     final = result.runs_states[0][-1].covariance
     assert close(final, covariances[0], 2e-3)
     assert not close(final, covariances[1], 0.2)
+
+
+def test_the_measurement_has_the_shape_the_scale_and_the_average_of_qutip():
+    H, rates = XYChain(2, 1.0, 1.0, 0.0, pbc=False), [0.5, 2.0]
+    tlist = [0.0, 0.05, 0.15, 0.2]
+    state0 = GaussianState.from_correlations(np.diag([1.0, 0.0]))
+    psi0 = qt.basis([2, 2], [1, 0])  # a spin down is a fermion
+    c_ops = [dephasing(j, rate) for j, rate in enumerate(rates)]
+    options = {"store_measurement": True}
+    ours = ssesolve(H, state0, tlist, c_ops, ntraj=2000, seeds=0, options=options).measurement
+    numbers = [c.dag() * c for c in exact.fermion_ops(2)]
+    theirs = qt.ssesolve(
+        exact_hamiltonian(H),
+        psi0,
+        tlist,
+        [rate**0.5 * n for rate, n in zip(rates, numbers, strict=True)],
+        ntraj=2000,
+        seeds=1,
+        options={"store_measurement": "middle", "dt": 1e-3, "progress_bar": "", "map": "serial"},
+    ).measurement
+    assert len(ours) == len(theirs) == 2000
+    assert ours[0].shape == theirs[0].shape == (2, 3)
+    ours, theirs = np.array(ours), np.array(theirs)
+    error = np.sqrt((ours.var(axis=0) + theirs.var(axis=0)) / 2000)
+    # twelve numbers: more than 5 standard errors happen by chance once in 10^5 seeds
+    assert np.abs((ours.mean(axis=0) - theirs.mean(axis=0)) / error).max() < 5
+    # the exact average of the current, 2 sqrt(rate) <n>, over each interval
+    fine = np.linspace(0, 0.2, 201)
+    rhos = lindblad(exact_hamiltonian(H), rates, qt.ket2dm(psi0), fine)
+    for j, rate in enumerate(rates):
+        current = 2 * rate**0.5 * np.array(qt.expect(numbers[j], rhos))
+        average = [
+            np.trapezoid(current[a : b + 1], fine[a : b + 1]) / (fine[b] - fine[a])
+            for a, b in ((0, 50), (50, 150), (150, 200))
+        ]
+        assert np.abs((ours.mean(axis=0)[j] - average) / error[j]).max() < 5
+    # in short intervals the noise dominates, with variance 1 / dt
+    for values in (ours, theirs):
+        assert np.abs(values.var(axis=0) * np.diff(tlist) - 1).max() < 0.2
 
 
 # ---------- One measurement, averaged exactly over its records ----------
@@ -328,10 +368,7 @@ def test_without_operators_it_is_sesolve():
         for c_ops in ((), None, [dephasing(1, 0.0)]):
             result = ssesolve(H_t, state0, tlist, c_ops, ntraj=1, options=RECORDS)
             assert close(result.runs_states[0][-1].covariance, expected, 1e-5)
-            assert result.measurement[0].shape == (
-                len(c_ops or ()),
-                len(result.measurement_times) - 1,
-            )
+            assert result.measurement[0].shape == (len(c_ops or ()), 2)
 
 
 def test_very_strong_and_very_weak_rates():
@@ -343,16 +380,16 @@ def test_very_strong_and_very_weak_rates():
             c_ops = [dephasing(j, rate) for j in range(4)]
             zero = FermionicHamiltonian(np.zeros((4, 4)), np.zeros((4, 4)))
             result = ssesolve(zero, state0, [0, 1], c_ops, ntraj=5, seeds=0, options=options)
-            for states, dY in zip(result.runs_states, result.measurement, strict=True):
+            for states, current in zip(result.runs_states, result.measurement, strict=True):
                 n = np.diag(states[-1].G).real
                 assert close(n * (1 - n), 0) and states[-1].is_pure
-                assert close(dY.sum(axis=1) / rate**0.5, 2 * n, 0.2)
+                assert close(current[:, 0] / rate**0.5, 2 * n, 0.2)
         weak = ssesolve(H, state0, [0, 1], dephasing(1, 1e-300), ntraj=1, options=options)
         without = ssesolve(H, state0, [0, 1], ntraj=1, options=options)
         assert close(weak.runs_states[0][-1].covariance, without.runs_states[0][-1].covariance)
         one_time = ssesolve(H, state0, [0.5], dephasing(1, 1.0), ntraj=2, options=options)
         assert one_time.measurement[0].shape == (1, 0)
-        assert np.array_equal(one_time.measurement_times, [0.5])
+        assert not hasattr(one_time, "measurement_times")
 
 
 @pytest.mark.parametrize("rate", [1e-3, 1.0, 1e2, 1e4, 1e15])
@@ -375,14 +412,27 @@ def test_an_occupation_that_is_certain_does_not_change(rate):
         assert close(states[-1].covariance, state0.covariance)
 
 
-def test_the_states_stay_valid_after_thousands_of_steps():
+@pytest.fixture
+def steps(monkeypatch):
+    """The lengths of all the steps of the last trajectory of `ssesolve`."""
+    lengths, trajectory = [], dynamics._monitored_trajectory
+
+    def watched(M, steps, *rest):
+        lengths[:] = [dt for dt, propagators in steps for _ in propagators[1:]]
+        return trajectory(M, steps, *rest)
+
+    monkeypatch.setattr(dynamics, "_monitored_trajectory", watched)
+    return lengths
+
+
+def test_the_states_stay_valid_after_thousands_of_steps(steps):
     L = 12
     H = exact.fermions(XYChain(L, 1.0, 0.4, 0.3, pbc=True).even)
     c_ops = [dephasing(j, 1.0) for j in range(L)]
     options = KEEP | {"max_step": 0.05}
     for state0 in (GaussianState.ground(H), GaussianState.thermal(H, 0.2)):
         result = ssesolve(H, state0, [0.0, 250.0], c_ops, ntraj=1, seeds=0, options=options)
-        assert len(result.measurement_times) == 5001
+        assert len(steps) == 5000
         state = result.runs_states[0][-1]
         singular_values = np.linalg.svd(state.covariance, compute_uv=False)
         assert singular_values.max() < 1 + 1e-12
@@ -392,22 +442,22 @@ def test_the_states_stay_valid_after_thousands_of_steps():
 
 
 # ---------- Interface ----------
-def test_the_default_step():
+def test_the_default_step(steps):
     H, state0 = random_hamiltonian(3), GaussianState.random(3, rng=0)
     fastest = 2 * H.energies.max()
 
-    def steps(H, c_ops, tlist, **options):
-        result = ssesolve(H, state0, tlist, c_ops, ntraj=1, e_ops=[], options=options)
-        return np.diff(result.measurement_times)
+    def run(H, c_ops, tlist, **options):
+        ssesolve(H, state0, tlist, c_ops, ntraj=1, e_ops=[], options=options)
+        return np.array(steps)
 
     weak, strong = dephasing(0, 0.1), [dephasing(0, 10 * fastest), dephasing(0, 10 * fastest)]
     for H_t in (H, [[H, lambda t: 1.0]], [[H, lambda t: t / 7]]):
-        dt = steps(H_t, weak, [0.0, 7.0])
+        dt = run(H_t, weak, [0.0, 7.0])
         assert close(dt, 0.2 / fastest, 0.05 / fastest) and dt.max() <= 0.2 / fastest + 1e-12
-    dt = steps(H, strong, [0.0, 1.0])
+    dt = run(H, strong, [0.0, 1.0])
     assert close(dt, 0.01 / fastest, 1e-3 / fastest)
-    assert close(steps(H, weak, [0.0, 0.3, 1.0], max_step=0.1), 0.1)
-    assert close(steps(H, weak, [0.0, 0.3, 1.0], max_step=5), [0.3, 0.7])
+    assert close(run(H, weak, [0.0, 0.3, 1.0], max_step=0.1), 0.1)
+    assert close(run(H, weak, [0.0, 0.3, 1.0], max_step=5), [0.3, 0.7])
 
 
 @pytest.mark.parametrize("drive_of_H1", ["sine", "pulse"])
@@ -483,7 +533,7 @@ def test_the_results_are_the_same_without_numba(monkeypatch):
 
 def test_wrong_arguments():
     H, state0 = random_hamiltonian(3), GaussianState.random(3, rng=0)
-    for wrong in (spin_decay(1, 0.5), [spin_decay(1, 0.5)], fermion_loss([0.1] * 3), [1.0], [H]):
+    for wrong in (spin_raising(1, 0.5), [spin_raising(1, 0.5)], fermion_loss(1, 0.1), [1.0], [H]):
         with pytest.raises(ValueError, match=r"sc_ops accepts only the operators dephasing"):
             ssesolve(H, state0, [0, 1], wrong, ntraj=1)
     with pytest.raises(TypeError, match="sc_ops must be a list"):

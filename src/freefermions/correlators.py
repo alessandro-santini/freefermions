@@ -5,6 +5,7 @@ The functions act on a GaussianState or on a GaussianSum. The XX correlations ar
 of the covariance matrix, which include the Jordan-Wigner string.
 """
 
+import math
 import warnings
 from collections.abc import Callable, Iterable
 from typing import Any
@@ -352,38 +353,65 @@ def _with_extra_spin(H: Any, H0: FermionicHamiltonian | PeriodicSpinChain, v: co
     return FermionicHamiltonian(A, B, auto_diagonalize=False)
 
 
+def _warn_if_ordered(H0: Any) -> None:
+    """
+    A warning if a small field on the last site gives a large magnetization to the site in the middle.
+
+    The field is tried along x and along y, and the magnetization is the length of the vector of its
+    two components: an evolution can turn it from one axis to the other.
+
+    With a field of 1 % of the largest energy an Ising chain with h = 0.5 J is seen as ordered from 6
+    sites on, and with h = 0.8 J from 15. At the critical field the magnetization is 0.04 for 10 sites
+    and 0.19 for 1000, and it is below 0.07 for larger fields. In an XX chain, whose ground state can
+    be degenerate without order, it is at most 0.48 from 10 sites on.
+    """
+    field = float(f"{0.01 * H0.energies[-1]:.1g}")
+    if field == 0:  # H0 = 0
+        return
+    trials = []
+    for axis, hx, hy in (("x", field, 0.0), ("y", 0.0, field)):
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", RuntimeWarning)
+                mx, my = (
+                    _magnetization_xy(H0, None, None, hx, hy, None, None, along_y)[H0.L // 2]
+                    for along_y in (False, True)
+                )
+        except (ValueError, RuntimeWarning):  # the two lowest levels cannot be told apart
+            continue
+        trials.append((math.hypot(mx, my), axis))
+    m, axis = max(trials, default=(0.0, ""))
+    if m > 0.55:
+        warnings.warn(
+            f"the chain looks ordered: a field of {field:g} along {axis} on the last site changes the "
+            f"magnetization in the middle from 0 to {m:.2f}. Give edge_h{axis}, for example "
+            f"{10 * field:g}, to choose one of the two directions",
+            RuntimeWarning,
+            stacklevel=4,
+        )
+
+
 def _magnetization_xy(
     H0: Any,
-    edge_field: Any,
     H: Any,
     tlist: Any,
+    edge_hx: Any,
+    edge_hy: Any,
     args: dict[str, Any] | None,
     options: dict[str, Any] | None,
     along_y: bool,
 ) -> np.ndarray:
     """`magnetization_x`, or `magnetization_y` if `along_y` is True."""
-    from .dynamics import _with_args, sesolve  # that module imports this one
+    from .dynamics import _check_times, _with_args, sesolve  # that module imports this one
 
     if not isinstance(H0, FermionicHamiltonian | PeriodicSpinChain):
         raise TypeError(
             f"H0 must be a FermionicHamiltonian, got {type(H0).__name__}: a state with a definite "
             "parity does not know the direction of the magnetization, which is zero in it"
         )
-    try:
-        hx, hy = edge_field
-    except TypeError:
-        hx, hy = edge_field, 0.0
-    except ValueError:
-        raise ValueError(
-            f"edge_field must be a number or a pair (hx, hy), got {edge_field!r}"
-        ) from None
-    hx, hy = _real("edge_field", hx), _real("edge_field", hy)
+    hx, hy = _real("edge_hx", edge_hx), _real("edge_hy", edge_hy)
     if not np.isfinite([hx, hy]).all():
-        raise ValueError(f"edge_field must be finite, got {edge_field!r}")
-    if hx == hy == 0:
-        raise ValueError(
-            "edge_field cannot be zero: without it the direction of the magnetization is not defined"
-        )
+        raise ValueError(f"edge_hx and edge_hy must be finite, got {hx} and {hy}")
     if (H is None) != (tlist is None):
         raise ValueError("give both H and tlist for the evolution, or neither for the ground state")
     if H is None and not (args is None and options is None):
@@ -391,18 +419,41 @@ def _magnetization_xy(
 
     L = H0.L
     extended = _with_extra_spin(H0, H0, -(hx + 1j * hy) / 2)
+    if callable(H):
+        function = _with_args("the function H", H, args or {})
+        H = lambda t: _with_extra_spin(function(t), H0)  # noqa: E731
+    elif isinstance(H, list | tuple):
+        H = [
+            [_with_extra_spin(term[0], H0), term[1]]
+            if isinstance(term, list | tuple) and len(term) == 2
+            else _with_extra_spin(term, H0)
+            for term in H
+        ]
+    else:
+        H = _with_extra_spin(H, H0)
+
+    if hx == hy == 0:  # the parity is definite
+        shape: tuple[int, ...] = (L,)
+        if H is not None:
+            times = _check_times(tlist)
+            shape = (len(times), L)
+            state = GaussianState.ground(extended, parity=0)
+            sesolve(H, state, times[:1], args=args, options=options)  # only to check H and options
+        _warn_if_ordered(H0)
+        return np.zeros(shape)
+
     energies = extended.energies  # the first is always zero: the two directions of the extra spin
     if energies[1] == 0:
         raise ValueError(
-            "the ground state of H0 with this edge field is not unique within the rounding errors: "
-            "the field is too small, it does not act along the direction of the order, or a part of "
-            "the chain is not coupled to the last site"
+            "the ground state of H0 with this field on the last site is not unique within the rounding "
+            "errors: the field is too small, it does not act along the direction of the order, or a "
+            "part of the chain is not coupled to the last site"
         )
     # the largest error found is 0.14 eps times the ratio of the two energies: the bound is 0.5 of it
     error = np.finfo(float).eps * energies[-1] / energies[1] / 2
     if error > _INPUT_TOLERANCE:
         warnings.warn(
-            f"the edge field separates the two lowest levels only by {2 * energies[1]:.1e}, and the "
+            f"the field on the last site separates the two lowest levels only by {2 * energies[1]:.1e}, and the "
             f"rounding errors of the magnetization can be as large as {error:.0e}",
             RuntimeWarning,
             stacklevel=3,
@@ -417,27 +468,16 @@ def _magnetization_xy(
     state = GaussianState.ground(extended, parity=0)
     if H is None:
         return average(0.0, state)
-    if callable(H):
-        function = _with_args("the function H", H, args or {})
-        H = lambda t: _with_extra_spin(function(t), H0)  # noqa: E731
-    elif isinstance(H, list | tuple):
-        H = [
-            [_with_extra_spin(term[0], H0), term[1]]
-            if isinstance(term, list | tuple) and len(term) == 2
-            else _with_extra_spin(term, H0)
-            for term in H
-        ]
-    else:
-        H = _with_extra_spin(H, H0)
     return sesolve(H, state, tlist, e_ops=average, args=args, options=options).expect[0]
 
 
 def magnetization_x(
     H0: FermionicHamiltonian,
-    edge_field: float | tuple[float, float],
+    *,
     H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian] | None = None,
     tlist: Any = None,
-    *,
+    edge_hx: float = 0.0,
+    edge_hy: float = 0.0,
     args: dict[str, Any] | None = None,
     options: dict[str, Any] | None = None,
 ) -> np.ndarray:
@@ -446,15 +486,22 @@ def magnetization_x(
 
     The state is the ground state of
 
-        H0 - hx σ^x_{L-1} - hy σ^y_{L-1}
+        H0 - hx σ^x_{L-1} - hy σ^y_{L-1},    hx = edge_hx,    hy = edge_hy
 
-    where the field chooses one of the two directions of an ordered chain. With `H` and `tlist` this
-    state evolves with H, without the edge field.
+    With `H` and `tlist` this state evolves with H, without the field on the last site.
+
+    Without the field the result is zero. The ground state has a definite parity, and σ^x_i changes the
+    parity. An ordered chain has two almost degenerate lowest states, which point in the two opposite
+    directions, and the field chooses one of them. In this case, without the field, there is a warning:
+    the function tries a small field, 1 % of the largest energy, along x and along y, and looks at the
+    site in the middle. The trial does not change the result. It does not see the order of a part of
+    the chain without this site or beyond a bond that is zero, nor that of a short chain close to the
+    critical field.
 
     A Hamiltonian is needed, and not a state as in `magnetization_z`: the average of σ^x_i, a product
     of an odd number of fermions, is zero in every `GaussianState`, which has no direction.
 
-    The method is exact. The function adds a spin at the end of the chain, the site L, and the edge
+    The method is exact. The function adds a spin at the end of the chain, the site L, and the
     field becomes the coupling -hx σ^x_{L-1} σ^x_L - hy σ^y_{L-1} σ^x_L, quadratic in the fermions.
     σ^x_L commutes with this Hamiltonian and with H. Where it is 1 the chain is in the state above, and
     where it is -1 all the averages of σ^x_i and σ^y_i are the opposite: hence `<sigma^x_i>` is the
@@ -475,15 +522,15 @@ def magnetization_x(
     Parameters
     ----------
     H0 : FermionicHamiltonian
-        Hamiltonian of an open chain, without the edge field. A coupling between the first and the last
-        site raises an error, also that of an open `LongRangeKitaevChain`.
-    edge_field : float or tuple of two floats
-        The field hx along x, or the pair (hx, hy). It cannot be zero.
+        Hamiltonian of an open chain, without the field on the last site. A coupling between the first
+        and the last site raises an error, also that of an open `LongRangeKitaevChain`.
     H : FermionicHamiltonian, list or callable, optional
         Hamiltonian of the evolution, constant or not, in one of the forms that `sesolve` accepts, for
         an open chain.
     tlist : array_like, optional
         Times of the results, as in `sesolve`. The state above is that at the time `tlist[0]`.
+    edge_hx, edge_hy : float
+        The field on the last site, along x and along y.
     args : dict, optional
         Keyword arguments of the coefficients, or of `H` if it is a function.
     options : dict, optional
@@ -494,6 +541,12 @@ def magnetization_x(
     mx : np.ndarray
         The L values, or an array of shape (len(tlist), L) with those at each time.
 
+    Warns
+    -----
+    RuntimeWarning
+        Without a field, if the chain looks ordered. With a field, if the rounding errors can be
+        above 1e-8.
+
     Examples
     --------
     The spontaneous magnetization (1 - h^2)^(1/8) of an Ising chain, and its decay after a quench of
@@ -501,20 +554,22 @@ def magnetization_x(
 
     >>> from freefermions import IsingChain, correlators
     >>> H0, H1 = IsingChain(40, 1.0, 0.5), IsingChain(40, 1.0, 0.8)
-    >>> round(float(correlators.magnetization_x(H0, 0.1)[20]), 4)
+    >>> round(float(correlators.magnetization_x(H0, edge_hx=0.1)[20]), 4)
     0.9647
-    >>> correlators.magnetization_x(H0, 0.1, H1, [0.0, 2.0, 4.0])[:, 20].round(4)
+    >>> mx = correlators.magnetization_x(H0, H=H1, tlist=[0.0, 2.0, 4.0], edge_hx=0.1)
+    >>> mx[:, 20].round(4)
     array([0.9647, 0.7499, 0.6999])
     """
-    return _magnetization_xy(H0, edge_field, H, tlist, args, options, along_y=False)
+    return _magnetization_xy(H0, H, tlist, edge_hx, edge_hy, args, options, along_y=False)
 
 
 def magnetization_y(
     H0: FermionicHamiltonian,
-    edge_field: float | tuple[float, float],
+    *,
     H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian] | None = None,
     tlist: Any = None,
-    *,
+    edge_hx: float = 0.0,
+    edge_hy: float = 0.0,
     args: dict[str, Any] | None = None,
     options: dict[str, Any] | None = None,
 ) -> np.ndarray:
@@ -522,18 +577,19 @@ def magnetization_y(
     Magnetization `<sigma^y_i>` of an open chain with a field on its last site, also in time.
 
     The state, the arguments and the errors are those of `magnetization_x`, which explains why a
-    Hamiltonian is needed and how large the field must be.
+    Hamiltonian is needed and how large the field must be. Without a field the result is zero, and there
+    is a warning if the chain looks ordered.
 
     Parameters
     ----------
     H0 : FermionicHamiltonian
-        Hamiltonian of an open chain, without the edge field.
-    edge_field : float or tuple of two floats
-        The field hx along x, or the pair (hx, hy). It cannot be zero.
+        Hamiltonian of an open chain, without the field on the last site.
     H : FermionicHamiltonian, list or callable, optional
         Hamiltonian of the evolution.
     tlist : array_like, optional
         Times of the results. The ground state is the state at the time `tlist[0]`.
+    edge_hx, edge_hy : float
+        The field on the last site, along x and along y.
     args : dict, optional
         Keyword arguments of the coefficients, or of `H` if it is a function.
     options : dict, optional
@@ -550,11 +606,11 @@ def magnetization_y(
 
     >>> from freefermions import IsingChain, correlators
     >>> bonds, field = IsingChain(6, 1.0, 0.0), IsingChain(6, 0.0, 1.0)
-    >>> my = correlators.magnetization_y(bonds, 1.0, field, [0.0, 0.5])
+    >>> my = correlators.magnetization_y(bonds, H=field, tlist=[0.0, 0.5], edge_hx=1.0)
     >>> round(float(my[1, 3]), 4)  # -sin(1)
     -0.8415
     """
-    return _magnetization_xy(H0, edge_field, H, tlist, args, options, along_y=True)
+    return _magnetization_xy(H0, H, tlist, edge_hx, edge_hy, args, options, along_y=True)
 
 
 def expect(
@@ -603,7 +659,7 @@ def expect(
 
     >>> A = np.zeros((4, 4))
     >>> A[2, 2] = 0.5
-    >>> n_2 = FermionicHamiltonian(A, np.zeros((4, 4)))
+    >>> n_2 = FermionicHamiltonian(A)
     >>> bool(abs(expect(n_2, state) + 0.5 - state.G[2, 2].real) < 1e-12)
     True
     """

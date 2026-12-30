@@ -25,7 +25,7 @@ as 2^L.
   von Neumann, Rényi, relative and stabilizer entropies, entanglement Hamiltonian,
   mutual information and fidelity.
 - **Dynamics**: quenches, ramps and periodic drives, open systems with loss and
-  gain of fermions, and quantum trajectories with spin decay and dephasing.
+  gain of fermions, and quantum trajectories with spin raising and dephasing.
 - **Measurements**: of the occupation of a site, projective or weak, continuous
   monitoring, and sampling of all the sites.
 
