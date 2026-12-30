@@ -170,7 +170,7 @@ Other changes that can break a program:
 - `freefermions.measurement`: the measurement of the occupation of a site,
   projective or weak with the argument `strength`, and random configurations of all
   the sites.
-- In the documentation, a guide with a page of examples for each topic, pages on
+- In the documentation, a guide with pages of examples for each topic, pages on
   the solvers with the equations they solve, the derivation of all the formulas, a
   page with the validation against exact results, and one for the users of QuTiP.
 - Seven complete studies among the examples, each compared with a known result:

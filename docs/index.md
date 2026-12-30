@@ -11,7 +11,7 @@ The [guide](guide/index.md) begins with a table of what you can compute, and the
 - [Models and states](guide/models-and-states.md): the XY chain, your own quadratic Hamiltonian, periodic boundaries, ground states.
 - [Correlations](guide/correlations.md): XX, YY and ZZ correlations, magnetization.
 - [Thermodynamics](guide/thermodynamics.md): thermal states, also of periodic chains, free energy, specific heat.
-- [Quantum information](guide/quantum-information.md): entropies, mutual information, fidelity.
+- Quantum information: [entropies](guide/quantum-information.md) and mutual information, the [entanglement Hamiltonian](guide/entanglement-hamiltonian.md), the [distance between states](guide/distance.md), and [magic](guide/magic.md).
 - Dynamics: [quenches and ramps](guide/dynamics.md), and [periodic drives](guide/floquet.md).
 - [Open systems](guide/open-systems.md): loss and gain, spin decay, dephasing, homodyne detection, and the solver for each of them. [Measurements](guide/measurements.md) and [continuous monitoring](guide/ssesolve.md) have pages of their own.
 
