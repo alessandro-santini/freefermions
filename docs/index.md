@@ -50,7 +50,7 @@ xx_final = correlators.xx(result.final_state)
 
 More in the examples: [critical exponents](example/critical_ground_state.md), [correlations](example/quench_correlations.md) and [entropy](example/entropy_quench.md) after a quench, the [thermal state of a periodic spin chain](example/thermal_ring.md), [annealing](example/annealing.md), a [periodic drive](example/periodic_drive.md), a [kicked chain](example/kicked_ising.md), the [current in an open chain](example/open_chain_current.md), a [monitored chain](example/monitored_chain.md), and the [validation](example/validation.md) against exact results.
 
-To report a bug or to contribute, see [CONTRIBUTING.md](https://github.com/alessandro-santini/freefermions/blob/main/CONTRIBUTING.md).
+To report a bug, see [CONTRIBUTING.md](https://github.com/alessandro-santini/freefermions/blob/main/CONTRIBUTING.md).
 
 ## How to cite
 
