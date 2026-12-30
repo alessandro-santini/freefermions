@@ -26,6 +26,7 @@
         - sesolve
         - mesolve
         - mcsolve
+        - ssesolve
         - steadystate
         - fermion_loss
         - fermion_gain

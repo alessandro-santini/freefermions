@@ -6,6 +6,7 @@ Time evolution of Gaussian states in closed and open systems.
   fermions, and `steadystate` gives the state reached at long times.
 - `mcsolve` averages over quantum trajectories. It accepts also the decay of a spin on any site and
   the dephasing, for which the averaged state is not Gaussian.
+- `ssesolve` averages over the trajectories of sites whose occupations are measured continuously.
 
 The interface is that of QuTiP.
 """
@@ -17,13 +18,13 @@ import math
 import numbers
 import warnings
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
 import numpy as np
 from tqdm import tqdm
 
-from ._kernels import _measure_site
+from ._kernels import _measure_site, _monitor_sites
 from .core import FermionicHamiltonian
 from .correlators import expect
 from .states import (
@@ -71,7 +72,8 @@ class Result:
 @dataclass
 class McResult:
     """
-    Result of `mcsolve`. The names are those of QuTiP, except `standard_error`.
+    Result of `mcsolve` and `ssesolve`. The names are those of QuTiP, except `standard_error` and
+    `measurement_times`.
 
     `expect` and `e_data` are always the averages, also with `keep_runs_results`.
 
@@ -90,14 +92,20 @@ class McResult:
         divided by sqrt(n - 1). It is nan for a single trajectory, where QuTiP gives 0.
     collapse : list of list
         For each trajectory, its jumps in the order of time, as pairs (time, index of the jump
-        operator in `c_ops`).
+        operator in `c_ops`). With `ssesolve` there are no jumps, and every list is empty.
     seeds : list of np.random.SeedSequence
-        The seed of each trajectory. They can be given to `mcsolve` to repeat the same ones.
+        The seed of each trajectory. They can be given to the solver to repeat the same ones.
     runs_expect : list of np.ndarray
         For each item of `e_ops`, its values in every trajectory: the first index is the trajectory
         and the second the time. Empty without the option `keep_runs_results`.
     runs_states : list of list of GaussianState
         For each trajectory, its state at each time. Empty without the option `keep_runs_results`.
+    measurement : list of np.ndarray
+        For each trajectory of `ssesolve`, the records dY: the first index is the operator in
+        `sc_ops`, and the second the step. Empty without the option `store_measurement`.
+    measurement_times : np.ndarray
+        The ends of the steps of `ssesolve`, one more than the steps: the record k is that of the
+        time from `measurement_times[k]` to `measurement_times[k + 1]`. Empty for `mcsolve`.
     """
 
     times: np.ndarray
@@ -107,6 +115,8 @@ class McResult:
     seeds: list[np.random.SeedSequence]
     runs_expect: list[np.ndarray]
     runs_states: list[list[GaussianState]]
+    measurement: list[np.ndarray] = field(default_factory=list)
+    measurement_times: np.ndarray = field(default_factory=lambda: np.empty(0))
 
     @property
     def expect(self) -> list[np.ndarray]:
@@ -421,20 +431,7 @@ def mcsolve(
     """
     _check_type("state0", state0, GaussianState)
     times = _check_times(tlist)
-    observables = _observables(e_ops, state0)
     settings = _check_options(options, _MC_OPTIONS)
-    ntraj = _integer("ntraj", ntraj)
-    if ntraj < 1:
-        raise ValueError(f"ntraj must be at least 1, got {ntraj}")
-    keep = settings["keep_runs_results"]
-    keep_states = settings["store_states"]
-    if keep_states and not keep:
-        raise ValueError(
-            "the option store_states needs keep_runs_results: only the states of the single "
-            "trajectories can be stored, since their average is not Gaussian"
-        )
-    if keep_states is None:
-        keep_states = not observables
     evolution = _prepare_hamiltonian(H, state0, args or {})
     c_ops = _list_of_operators(c_ops)
     vectors = _jump_vectors(c_ops, state0.L)
@@ -461,53 +458,170 @@ def mcsolve(
             segments[int(np.searchsorted(times, step[1])) - 1].append(step)
         propagator = _driven_propagator(X)
 
-    if not isinstance(seeds, list):
-        if not isinstance(seeds, np.random.SeedSequence):
-            seeds = np.random.SeedSequence(seeds)
-        seeds = seeds.spawn(ntraj)
-    if len(seeds) < ntraj:
-        raise ValueError(f"the list of seeds must hold at least {ntraj}, one for each trajectory")
-    seeds = [
-        seed if isinstance(seed, np.random.SeedSequence) else np.random.SeedSequence(seed)
-        for seed in seeds[:ntraj]
-    ]
+    def trajectory(rng: np.random.Generator, collapse: list) -> Iterator[np.ndarray]:
+        M = state0.covariance
+        return _trajectory(M, segments, propagator, c_ops, vectors, rng, collapse)
 
-    mean: dict[Any, Any] = dict.fromkeys(observables, 0.0)
-    squares: dict[Any, Any] = dict.fromkeys(observables, 0.0)
-    runs: dict[Any, list] = {key: [] for key in observables}
-    result = McResult(times, {}, [], [], seeds, [], [])
-    hide_bar = not settings["progress_bar"]
-    for n, seed in enumerate(tqdm(seeds, desc="mcsolve", disable=hide_bar), start=1):
-        collapse: list[tuple[float, int]] = []
-        rng = np.random.default_rng(seed)
-        matrices = _trajectory(
-            state0.covariance, segments, propagator, c_ops, vectors, rng, collapse
-        )
-        states = itertools.chain([state0], (GaussianState._new(M) for M in matrices))
-        values: dict[Any, list] = {key: [] for key in observables}
-        kept = []
-        for t, state in zip(times.tolist(), states, strict=True):
-            for key, f in observables.items():
-                values[key].append(f(t, state))
-            if keep and keep_states:
-                kept.append(state)
-        result.collapse.append(collapse)
-        if keep and keep_states:
-            result.runs_states.append(kept)
-        for key, trajectory in values.items():
-            x = np.array(trajectory)
-            if keep:
-                runs[key].append(x)
-            # Welford's formulas for the average and for the sum of the square deviations
-            difference = x - mean[key]
-            mean[key] = mean[key] + difference / n
-            squares[key] = squares[key] + (difference.conj() * (x - mean[key])).real
-    result.e_data = mean
-    for value in squares.values():
-        variance = value / (ntraj - 1) if ntraj > 1 else np.full_like(value, np.nan)
-        result.standard_error.append(np.sqrt(variance / ntraj))
-    if keep:
-        result.runs_expect = [np.array(values) for values in runs.values()]
+    result, events = _average("mcsolve", trajectory, state0, times, e_ops, ntraj, settings, seeds)
+    result.collapse = events
+    return result
+
+
+def ssesolve(
+    H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian],
+    state0: GaussianState,
+    tlist: Any,
+    sc_ops: Any = (),
+    *,
+    e_ops: Any = None,
+    ntraj: int = 500,
+    args: dict[str, Any] | None = None,
+    options: dict[str, Any] | None = None,
+    seeds: Any = None,
+) -> McResult:
+    """
+    Stochastic Schrödinger equation of a chain whose occupations are measured continuously.
+
+    The interface is that of `qutip.ssesolve`. Each operator in `sc_ops` is `dephasing(site, rate)`,
+    that is L = sqrt(g) n with n the occupation of the site and g the rate. Its measurement gives in
+    each time dt a record
+
+        dY = sqrt(g) <σ^z> dt + dW,    σ^z = 1 - 2 n,
+
+    where dW is a Gaussian noise with variance dt. Given the records, the state stays Gaussian, and
+    for dt -> 0 a pure one obeys
+
+        dψ = -i H ψ dt - sum_j [ sqrt(g_j) (n_j - <n_j>) dW_j + (g_j / 2) (n_j - <n_j>)^2 dt ] ψ .
+
+    The initial state can also be mixed. The state averaged over the trajectories is that of
+    `mcsolve` with the same operators in `c_ops`. The averages of quantities that are not linear in
+    the state, such as an entropy, are different: they depend on how the sites are measured, here
+    continuously and there with rare jumps. See the example.
+
+    Steps: each interval of `tlist` is divided into equal steps dt, not longer than the option
+    `max_step`. In a step the state evolves with H for dt/2, then the sites are measured one after
+    the other, then it evolves with H for dt/2. The measurement for a time dt is exact for any dt,
+    and so is the result for H = 0. The only error is that of the division between H and the
+    measurements, and on the averages it is of order dt^2. It is not controlled: compare two values
+    of `max_step`. With the default it is below 0.002 on the elements of the average M, also at
+    long times, well below the statistical error of 500 trajectories.
+
+    The cost of a step is O(L^2) for each site measured, and O(L^3) for H. If H depends on time, the
+    matrices of all the steps are kept in memory, 32 L^2 bytes for each step.
+
+    The operators keep the parity. With periodic boundaries H must be the Hamiltonian of the sector
+    of the state.
+
+    Parameters
+    ----------
+    H : FermionicHamiltonian, list or callable
+        The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts.
+    state0 : GaussianState
+        State at the time `tlist[0]`, pure or mixed. If it is pure, every trajectory is pure.
+    tlist : array_like
+        Times of the results, finite and strictly increasing. Discontinuities of H(t) should be
+        points of `tlist`, as in `sesolve`.
+    sc_ops : list, optional
+        The operators `dephasing(site, rate)`. Others are not accepted. A single one can be given
+        without the list.
+    e_ops : FermionicHamiltonian, callable, or list or dict of them, optional
+        Quantities to average, as in `mcsolve`.
+    ntraj : int, optional
+        Number of trajectories. The standard errors decrease as 1 / sqrt(ntraj).
+    args : dict, optional
+        Keyword arguments of the coefficients, or of `H` if it is a function.
+    options : dict, optional
+        - `max_step`: longest step dt, by default 0.2 divided by the largest of these numbers: the
+          rates, and the energy of the fastest excitation of H, 2 max(`H.energies`). If H depends on
+          time its energy is computed at 101 equally spaced times. The rates of several operators on
+          the same site are added.
+        - `store_measurement`: whether to store the records dY in `measurement`, False by default.
+        - `keep_runs_results`, `store_states`, `progress_bar`: as in `mcsolve`.
+        - `atol`: bound on the sum of the estimated errors of the propagators of H, used only if H
+          depends on time. It does not concern the error of order dt^2.
+    seeds : int, np.random.SeedSequence or list of them, optional
+        Seeds of the trajectories, as in `mcsolve`.
+
+    Returns
+    -------
+    result : McResult
+        Object with `times`, `expect`, `e_data`, `standard_error`, `seeds`, `runs_expect`,
+        `runs_states`, `measurement` and `measurement_times`. The steps dt are the differences of
+        `measurement_times`.
+
+    Notes
+    -----
+    The `measurement` of QuTiP is the current <L + L†> + dW/dt = sqrt(g) (1 - <σ^z>) + dW/dt, with
+    the opposite sign of the noise: it corresponds to sqrt(g) - dY/dt.
+
+    Examples
+    --------
+    The average energy is that of `mcsolve`, within the statistical errors, and the average entropy
+    of half of the chain is not:
+
+    >>> import numpy as np
+    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions.dynamics import dephasing, mcsolve, ssesolve
+    >>> from freefermions.quantum_info import entropy_vn
+    >>> L = 8
+    >>> H = XYHamiltonian(L, 1.0, 1.0, 0.0, pbc=False)
+    >>> neel = GaussianState.from_correlations(np.diag([1.0, 0.0] * (L // 2)), np.zeros((L, L)))
+    >>> half = lambda t, state: entropy_vn(state.ptrace(range(L // 2)))
+    >>> ops = [dephasing(j, 2.0) for j in range(L)]
+    >>> for solver in (ssesolve, mcsolve):
+    ...     result = solver(H, neel, [0.0, 2.0], ops, e_ops=half, ntraj=200, seeds=0)
+    ...     print(f"{result.expect[0][1]:.2f} +- {result.standard_error[0][1]:.2f}")
+    0.58 +- 0.02
+    0.74 +- 0.02
+
+    The record of one site that is full and does not evolve is -sqrt(g) dt, plus the noise:
+
+    >>> options = {"store_measurement": True, "max_step": 0.1}
+    >>> full = GaussianState.from_correlations(np.eye(1), np.zeros((1, 1)))
+    >>> H = XYHamiltonian(1, 0.0, 0.0, 0.0, pbc=False)
+    >>> result = ssesolve(H, full, [0.0, 400.0], dephasing(0, 1.0), ntraj=1, seeds=0, options=options)
+    >>> dY, dt = result.measurement[0], np.diff(result.measurement_times)
+    >>> dY.shape
+    (1, 4000)
+    >>> print(f"{dY.sum() / dt.sum():.1f}")
+    -1.0
+    """
+    _check_type("state0", state0, GaussianState)
+    times = _check_times(tlist)
+    settings = _check_options(options, _SSE_OPTIONS)
+    store = settings["store_measurement"]
+    if not isinstance(store, bool):
+        raise ValueError(f"the option store_measurement must be True or False, got {store!r}")
+    evolution = _prepare_hamiltonian(H, state0, args or {})
+    generator: np.ndarray | Callable[[float], np.ndarray]
+    if isinstance(evolution, FermionicHamiltonian):
+        generator = _generator(evolution, state0)
+    else:
+        generator = evolution
+    rates = np.zeros(state0.L)
+    sc_ops = _list_of_operators(sc_ops, "sc_ops")
+    for item in sc_ops:
+        if not isinstance(item, _Dephasing):
+            raise ValueError(
+                "sc_ops accepts only the operators dephasing(site, rate), got "
+                f"{type(item).__name__.strip('_')}. For other jump operators use mcsolve"
+            )
+        rates[_site_index("site of dephasing", item.site, state0.L)] += item.rate
+    sites = np.array([item.site for item in sc_ops], dtype=np.int64)
+    roots = np.sqrt([item.rate for item in sc_ops])
+    steps = _monitoring_steps(generator, times, rates.max(), settings["max_step"], settings["atol"])
+    purify = state0.is_pure
+
+    def trajectory(rng: np.random.Generator, record: list) -> Iterator[np.ndarray]:
+        M = state0.covariance
+        return _monitored_trajectory(M, steps, sites, roots, purify, rng, record if store else None)
+
+    result, records = _average("ssesolve", trajectory, state0, times, e_ops, ntraj, settings, seeds)
+    result.collapse = [[] for _ in records]
+    if store:
+        result.measurement = [np.reshape(dY, (len(dY), len(sites))).T for dY in records]
+    starts = [t + dt * np.arange(len(Q) - 1) for t, (dt, Q) in zip(times[:-1], steps, strict=True)]
+    result.measurement_times = np.concatenate([*starts, times[-1:]])
     return result
 
 
@@ -828,6 +942,83 @@ def _solve(
     return result
 
 
+def _average(
+    name: str,
+    trajectory: Callable[[np.random.Generator, list], Iterator[np.ndarray]],
+    state0: GaussianState,
+    times: np.ndarray,
+    e_ops: Any,
+    ntraj: int,
+    settings: dict[str, Any],
+    seeds: Any,
+) -> tuple[McResult, list[list]]:
+    """
+    The averages over the trajectories, and the list of the events of each trajectory.
+
+    `trajectory(rng, events)` gives the covariance matrices at the times after the first, and adds
+    to `events` what happens.
+    """
+    observables = _observables(e_ops, state0)
+    ntraj = _integer("ntraj", ntraj)
+    if ntraj < 1:
+        raise ValueError(f"ntraj must be at least 1, got {ntraj}")
+    keep = settings["keep_runs_results"]
+    keep_states = settings["store_states"]
+    if keep_states and not keep:
+        raise ValueError(
+            "the option store_states needs keep_runs_results: only the states of the single "
+            "trajectories can be stored, since their average is not Gaussian"
+        )
+    if keep_states is None:
+        keep_states = not observables
+    if not isinstance(seeds, list):
+        if not isinstance(seeds, np.random.SeedSequence):
+            seeds = np.random.SeedSequence(seeds)
+        seeds = seeds.spawn(ntraj)
+    if len(seeds) < ntraj:
+        raise ValueError(f"the list of seeds must hold at least {ntraj}, one for each trajectory")
+    seeds = [
+        seed if isinstance(seed, np.random.SeedSequence) else np.random.SeedSequence(seed)
+        for seed in seeds[:ntraj]
+    ]
+
+    mean: dict[Any, Any] = dict.fromkeys(observables, 0.0)
+    squares: dict[Any, Any] = dict.fromkeys(observables, 0.0)
+    runs: dict[Any, list] = {key: [] for key in observables}
+    result = McResult(times, {}, [], [], seeds, [], [])
+    all_events = []
+    hide_bar = not settings["progress_bar"]
+    for n, seed in enumerate(tqdm(seeds, desc=name, disable=hide_bar), start=1):
+        events: list = []
+        matrices = trajectory(np.random.default_rng(seed), events)
+        states = itertools.chain([state0], (GaussianState._new(M) for M in matrices))
+        values: dict[Any, list] = {key: [] for key in observables}
+        kept = []
+        for t, state in zip(times.tolist(), states, strict=True):
+            for key, f in observables.items():
+                values[key].append(f(t, state))
+            if keep and keep_states:
+                kept.append(state)
+        all_events.append(events)
+        if keep and keep_states:
+            result.runs_states.append(kept)
+        for key, one_run in values.items():
+            x = np.array(one_run)
+            if keep:
+                runs[key].append(x)
+            # Welford's formulas for the average and for the sum of the square deviations
+            difference = x - mean[key]
+            mean[key] = mean[key] + difference / n
+            squares[key] = squares[key] + (difference.conj() * (x - mean[key])).real
+    result.e_data = mean
+    for value in squares.values():
+        variance = value / (ntraj - 1) if ntraj > 1 else np.full_like(value, np.nan)
+        result.standard_error.append(np.sqrt(variance / ntraj))
+    if keep:
+        result.runs_expect = [np.array(values) for values in runs.values()]
+    return result, all_events
+
+
 # ---------- Arguments of the solvers ----------
 _OPTIONS: dict[str, Any] = {
     "atol": 1e-8,
@@ -843,6 +1034,7 @@ _MC_OPTIONS: dict[str, Any] = {
     "keep_runs_results": False,
     "progress_bar": "",
 }
+_SSE_OPTIONS: dict[str, Any] = _MC_OPTIONS | {"store_measurement": False}
 
 
 def _check_options(
@@ -940,7 +1132,7 @@ def _check_rates(name: str, rates: Any, ndim: int) -> np.ndarray:
     return array.astype(float)
 
 
-def _list_of_operators(c_ops: Any) -> list:
+def _list_of_operators(c_ops: Any, name: str = "c_ops") -> list:
     """The items of c_ops, which can also be a single operator."""
 
     def is_vector(w: Any) -> bool:
@@ -951,7 +1143,7 @@ def _list_of_operators(c_ops: Any) -> list:
     if isinstance(c_ops, _OneSite):
         return [c_ops]
     if not isinstance(c_ops, list | tuple | np.ndarray):
-        raise TypeError(f"c_ops must be a list of jump operators, got {type(c_ops).__name__}")
+        raise TypeError(f"{name} must be a list of jump operators, got {type(c_ops).__name__}")
     # in a list of pairs the items hold vectors, and in a single pair (u, v) they hold numbers
     if len(c_ops) == 2 and all(is_vector(w) and not isinstance(w, _OneSite) for w in c_ops):
         return [c_ops]
@@ -1382,4 +1574,86 @@ def _trajectory(
                     if not 0 < dt < step:
                         dt = step / 2
                 M, wait, t = new, wait - loss, min(t + step, end)
+        yield M
+
+
+# ---------- Continuous monitoring ----------
+_PURIFY = 100  # steps between two corrections of the rounding errors of a pure state
+
+
+def _monitoring_steps(
+    generator: np.ndarray | Callable[[float], np.ndarray],
+    times: np.ndarray,
+    largest_rate: float,
+    max_step: float | None,
+    atol: float,
+) -> list[tuple[float, list[np.ndarray]]]:
+    """
+    For each interval of `times`, the length dt of its equal steps and the propagators of H.
+
+    The first propagator is for a time dt/2, until the first measurement, the last one too, from the
+    last measurement, and the others are for the time dt between two measurements. `generator` is
+    N, or the function N(t).
+    """
+    if max_step is None:
+        if isinstance(generator, np.ndarray):
+            samples = [generator]
+        else:
+            samples = [generator(t) for t in np.linspace(times[0], times[-1], 101).tolist()]
+        fastest = max(float(np.linalg.norm(N, 2)) for N in samples)
+        max_step = 0.2 / max(fastest, largest_rate, 1e-300)
+    # a ratio that is an integer up to the rounding errors does not need one more step
+    numbers = [max(1, math.ceil(dt / max_step * (1 - 1e-12))) for dt in np.diff(times)]
+    lengths = [dt / n for dt, n in zip(np.diff(times).tolist(), numbers, strict=True)]
+    if isinstance(generator, np.ndarray):
+        N = generator
+
+        @functools.cache
+        def propagators(dt: float) -> tuple[np.ndarray, np.ndarray]:
+            half = _expm(N * dt / 2)
+            return half, half @ half
+
+        steps = []
+        for dt, n in zip(lengths, numbers, strict=True):
+            half, whole = propagators(dt)
+            steps.append((dt, [half] + [whole] * (n - 1) + [half]))
+        return steps
+
+    nodes = [times[:1]]
+    for t, end, dt, n in zip(times[:-1], times[1:], lengths, numbers, strict=True):
+        nodes += [t + (np.arange(n) + 0.5) * dt, [end]]
+    nodes = np.concatenate(nodes)
+    pieces: list[Any] = [None] * (len(nodes) - 1)
+    for _, t, Q in _steps(generator, nodes, atol):
+        k = int(np.searchsorted(nodes, t)) - 1
+        pieces[k] = Q if pieces[k] is None else Q @ pieces[k]
+    ends = np.cumsum([0] + [n + 1 for n in numbers]).tolist()
+    return [
+        (dt, pieces[first:last])
+        for dt, (first, last) in zip(lengths, itertools.pairwise(ends), strict=True)
+    ]
+
+
+def _monitored_trajectory(
+    M: np.ndarray,
+    steps: list[tuple[float, list[np.ndarray]]],
+    sites: np.ndarray,
+    roots: np.ndarray,
+    purify: bool,
+    rng: np.random.Generator,
+    record: list[np.ndarray] | None,
+) -> Iterator[np.ndarray]:
+    """One trajectory of `ssesolve`: the covariance matrix at the end of each interval."""
+    count = 0
+    for dt, propagators in steps:
+        for Q in propagators[:-1]:
+            M = Q @ M @ Q.T
+            uniform, normal = rng.random(len(sites)), rng.standard_normal(len(sites))
+            dY = _monitor_sites(M, sites, roots, dt, uniform, normal)
+            if record is not None:
+                record.append(dY)
+            count += 1
+            if purify and count % _PURIFY == 0:
+                M = M + M @ (np.eye(len(M)) + M @ M) / 2
+        M = propagators[-1] @ M @ propagators[-1].T
         yield M
