@@ -181,8 +181,7 @@ def yy(
     YY correlations `<sigma^y_i sigma^y_j>` of a Gaussian state, pure or mixed, or of a sum.
 
     They are the XX correlations of the state with all the spins rotated by π/2 about z, which has
-    the same G and the opposite F. The formula and the cost are those of `xx`, and the rotation adds
-    O(L^2) to each call.
+    the same G and the opposite F. The formula and the cost are those of `xx`.
 
     Parameters
     ----------
@@ -209,7 +208,9 @@ def yy(
     if isinstance(state, GaussianSum):
         terms = [(a, b, _exchange_x_and_y(rho)) for a, b, rho in state._terms]
         return xx(GaussianSum._new(terms, state.L), i, j)
-    _check_type("state", state, GaussianState)
+    pair = _site_pair(state, i, j)
+    if pair is not None:  # only the sites from i to j matter
+        state, i, j = state.ptrace(range(pair[0], pair[1] + 1)), 0, pair[1] - pair[0]
     return xx(_exchange_x_and_y(state), i, j)
 
 
