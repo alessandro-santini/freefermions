@@ -13,9 +13,9 @@ The [guide](guide/index.md) begins with a table of what you can compute, and the
 - [Thermodynamics](guide/thermodynamics.md): thermal states, also of periodic chains, free energy, specific heat.
 - [Quantum information](guide/quantum-information.md): entropies, mutual information, fidelity.
 - [Dynamics](guide/dynamics.md): quenches, ramps and periodic drives.
-- [Continuous monitoring](guide/ssesolve.md): trajectories of an open system whose sites are observed.
+- [Open systems](guide/open-systems.md): loss and gain, spin decay, dephasing, homodyne detection, and the solver for each of them. [Continuous monitoring](guide/ssesolve.md) has a page of its own.
 
-For the other open systems and the measurements see the [functions](api/open-systems.md), and the theory of the [Lindblad equation](theory/open-systems.md), of the [quantum trajectories](theory/quantum-trajectories.md) and of the [measurements, also continuous](theory/measurements.md). All the formulas are derived in the [theory](theory/index.md) pages.
+All the formulas are derived in the [theory](theory/index.md) pages.
 
 When QuTiP has the same quantity, its name and the order of its arguments are the same here: see [Coming from QuTiP](example/coming_from_qutip.md).
 
