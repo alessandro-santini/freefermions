@@ -12,12 +12,18 @@ Hamiltonians of this form of a spin chain with periodic boundaries.
 
 import copy
 import dis
+import heapq
+import math
+import operator
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+
+if TYPE_CHECKING:  # that module imports this one
+    from .states import GaussianState
 
 
 def _antidiagonal_blocks(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -89,6 +95,81 @@ def _check_parity(parity: Any) -> None:
 
 def _parity_name(parity: int) -> str:
     return "odd" if parity else "even"
+
+
+def _lowest_excitations(
+    costs: list[float], number: int, parity: int | None
+) -> list[tuple[float, tuple[int, ...]]]:
+    """
+    The `number` choices of modes with the lowest total cost, in order, as pairs (cost, modes).
+
+    The costs of the single modes are ascending and not negative. With a parity, only the choices of
+    an even (0) or of an odd (1) number of modes: the mode 0 is added where the number of the others
+    is wrong.
+
+    Each choice of the others comes from one that does not cost more: the next mode is added, or
+    replaces the last one. The lowest choice left is therefore always in the queue. The sums are
+    correctly rounded, so that this holds also for them. The order of equal ones is always the same.
+    """
+
+    def entry(others: tuple[int, ...]) -> tuple[float, tuple[int, ...], tuple[int, ...]]:
+        modes = others if parity in (None, len(others) % 2) else (0, *others)
+        return math.fsum(costs[k] for k in modes), modes, others
+
+    queue = [entry(())]
+    found: list[tuple[float, tuple[int, ...]]] = []
+    while queue and len(found) < number:
+        cost, modes, others = heapq.heappop(queue)
+        found.append((cost, modes))
+        following = others[-1] + 1 if others else int(parity is not None)
+        if following < len(costs):
+            heapq.heappush(queue, entry((*others, following)))
+            if others:
+                heapq.heappush(queue, entry((*others[:-1], following)))
+    return found
+
+
+def _lowest_levels(
+    H: "FermionicHamiltonian | PeriodicSpinChain", eigvals: int, parity: int | None, longest: int
+) -> "list[tuple[float, FermionicHamiltonian, tuple[int, ...]]]":
+    """
+    The lowest levels of H, each with the Hamiltonian that has it and the excited modes.
+
+    With `eigvals` 0 they are all the levels, for at most `longest` sites.
+    """
+    from .states import _integer  # that module imports this one
+
+    _check_parity(parity)
+    number = _integer("eigvals", eigvals)
+    if parity is not None:
+        parities: tuple[int | None, ...] = (parity,)
+    else:
+        parities = (0, 1) if isinstance(H, PeriodicSpinChain) else (H.parity,)
+    total = sum(2 ** (H.L - (p is not None)) for p in parities)
+    if not 0 <= number <= total:
+        raise ValueError(
+            f"eigvals must be between 1 and {total}, the number of levels, or 0 for all of them, "
+            f"got {number}"
+        )
+    if number == 0 and longest < H.L:
+        raise ValueError(
+            f"with {H.L} sites there are too many levels, and all of them are computed only up to "
+            f"{longest} sites: give eigvals, the number of the lowest ones"
+        )
+    number = number or total
+    levels = []
+    for p in parities:
+        sector = H._sector(p)
+        vacuum = -float(sector.energies.sum())
+        excitations = None if p is None else int(p != sector.vacuum_parity())
+        levels += [
+            (vacuum + cost, sector, modes)
+            for cost, modes in _lowest_excitations(
+                sector.excitation_energies.tolist(), number, excitations
+            )
+        ]
+    levels.sort(key=operator.itemgetter(0))  # for equal levels the even ones are first
+    return levels[:number]
 
 
 def _getattr_of_removed_names(module: str, removed: dict[str, str]) -> Callable[[str], Any]:
@@ -385,6 +466,121 @@ class FermionicHamiltonian:
             U[:, k], V[:, k] = self.V[:, k].conj(), self.U[:, k].conj()
         return U, V
 
+    def excited_state(self, modes: Iterable[int]) -> "GaussianState":
+        """
+        The eigenstate with one excitation of each of these modes, on top of the Bogoliubov vacuum.
+
+        In an open chain the vacuum `H.excited_state([])` is the ground state, and each mode adds its
+        excitation energy: the energy of `H.excited_state([0, 2])` is
+        `H.ground_state_energy() + H.excitation_energies[[0, 2]].sum()`. The cost is O(L^3).
+
+        In a sector of a periodic spin chain, `H.even` or `H.odd`, the excitations are always counted
+        from its vacuum, with the energy `-H.energies.sum()`. The vacuum can have the other parity
+        (see `vacuum_parity`), and then it is not a state of the spin chain. Each excitation changes
+        the parity, and modes that give the wrong one raise an error: add or remove one. A
+        `PeriodicSpinChain` does not have this method, since its two sectors have different modes.
+
+        If some modes have the same energy, or an energy of zero, the state depends on the choice of
+        their columns in `U` and `V`.
+
+        `Floquet.eigenstate` has the same argument, for a periodic drive. For a constant H, with a
+        period so short that no energy is folded, it gives the same states if no two energies are
+        equal and none is zero.
+
+        Parameters
+        ----------
+        modes : iterable of int
+            Indices of the excited modes, in the order of `excitation_energies`. It can be empty.
+
+        Returns
+        -------
+        state : GaussianState
+            A pure state.
+
+        Examples
+        --------
+        >>> from freefermions import IsingChain, expect
+        >>> H = IsingChain(8, 1.0, 1.5, pbc=False)
+        >>> state = H.excited_state([0, 2])
+        >>> energy = H.ground_state_energy() + H.excitation_energies[[0, 2]].sum()
+        >>> bool(abs(expect(H, state) - energy) < 1e-12)
+        True
+        """
+        from .states import _majorana_components, _state_of_modes  # that module imports this one
+
+        y = _majorana_components(np.vstack([self.U, self.V]))
+        return _state_of_modes(y, modes, self.parity)
+
+    def eigenenergies(self, *, eigvals: int = 0, parity: int | None = None) -> np.ndarray:
+        """
+        The lowest many-body levels, in ascending order.
+
+            E = sum_k ε_k (2 n_k - 1),    n_k = 0, 1
+
+        A degenerate level is repeated, as in QuTiP. The lowest levels are found without the others, also
+        in a long chain: the cost is about `eigvals` log(`eigvals`) after the diagonalization.
+
+        Parameters
+        ----------
+        eigvals : int
+            Number of levels. 0, the default, gives all of them, and it needs a chain of at most 20 sites.
+        parity : int, optional
+            Only the levels of the states with this parity (0 = even, 1 = odd). If None, those of both
+            parities. A sector of a periodic spin chain has only the levels of its parity.
+
+        Returns
+        -------
+        energies : np.ndarray
+            The levels.
+
+        Examples
+        --------
+        >>> from freefermions import IsingChain
+        >>> H = IsingChain(100, 1.0, 1.5, pbc=False)
+        >>> print(H.eigenenergies(eigvals=4).round(4))
+        [-167.0086 -166.0058 -165.9975 -165.9838]
+        """
+        return np.array([energy for energy, *_ in _lowest_levels(self, eigvals, parity, 20)])
+
+    def eigenstates(
+        self, *, eigvals: int = 0, parity: int | None = None
+    ) -> "tuple[np.ndarray, list[GaussianState]]":
+        """
+        The lowest many-body levels and their states, in the order of `eigenenergies`.
+
+        Each state is the `excited_state` of some modes. A state costs O(L^3) and holds a real 2L x 2L
+        matrix: 1000 states of 200 sites take 1.3 GB.
+
+        The states of a degenerate level are not unique, and a combination of them is in general not
+        Gaussian. These are the ones where each mode of `U` and `V` is excited or not. Levels that are equal
+        up to rounding errors can be in any order.
+
+        Parameters
+        ----------
+        eigvals : int
+            Number of levels. 0, the default, gives all of them, and it needs a chain of at most 14 sites.
+        parity : int, optional
+            Only the states with this parity (0 = even, 1 = odd), as in `eigenenergies`.
+
+        Returns
+        -------
+        energies : np.ndarray
+            The levels.
+        states : list of GaussianState
+            One pure state for each level, orthogonal to the others.
+
+        Examples
+        --------
+        >>> from freefermions import IsingChain, expect
+        >>> H = IsingChain(100, 1.0, 1.5, pbc=False)
+        >>> energies, states = H.eigenstates(eigvals=4)
+        >>> bool(abs(expect(H, states[3]) - energies[3]) < 1e-10)
+        True
+        """
+        levels = _lowest_levels(self, eigvals, parity, 14)
+        states = [sector.excited_state(modes) for _, sector, modes in levels]
+        return np.array([energy for energy, *_ in levels]), states
+
 
 @dataclass(frozen=True, eq=False, repr=False)
 class PeriodicSpinChain:
@@ -504,3 +700,68 @@ class PeriodicSpinChain:
             The two energies. The smaller one is `ground_state_energy()`.
         """
         return self.even.ground_state_energy(), self.odd.ground_state_energy()
+
+    def eigenenergies(self, *, eigvals: int = 0, parity: int | None = None) -> np.ndarray:
+        """
+        The lowest levels of the spin chain, in ascending order.
+
+        They are the levels of `H.even` with an even number of fermions and those of `H.odd` with an odd
+        number, together. A degenerate level is repeated, as in QuTiP. The cost is that of
+        `FermionicHamiltonian.eigenenergies`, for the two sectors.
+
+        Parameters
+        ----------
+        eigvals : int
+            Number of levels. 0, the default, gives all of them, and it needs a chain of at most 20 sites.
+        parity : int, optional
+            Only the levels of the states with this parity (0 = even, 1 = odd). If None, those of both.
+
+        Returns
+        -------
+        energies : np.ndarray
+            The levels.
+
+        Examples
+        --------
+        >>> from freefermions import IsingChain
+        >>> H = IsingChain(8, 1.0, 0.5, pbc=True)
+        >>> print(H.eigenenergies(eigvals=4).round(4))
+        [-8.5091 -8.5076 -6.2248 -6.034 ]
+        """
+        return np.array([energy for energy, *_ in _lowest_levels(self, eigvals, parity, 20)])
+
+    def eigenstates(
+        self, *, eigvals: int = 0, parity: int | None = None
+    ) -> "tuple[np.ndarray, list[GaussianState]]":
+        """
+        The lowest levels of the spin chain and their states, in the order of `eigenenergies`.
+
+        `parity_expectation` tells the parity of each state. For the memory, and for the states of a
+        degenerate level, see `FermionicHamiltonian.eigenstates`. In a long ordered chain the two lowest
+        levels are equal up to rounding errors, and the even state can be the first or the second.
+
+        Parameters
+        ----------
+        eigvals : int
+            Number of levels. 0, the default, gives all of them, and it needs a chain of at most 14 sites.
+        parity : int, optional
+            Only the states with this parity (0 = even, 1 = odd). If None, those of both.
+
+        Returns
+        -------
+        energies : np.ndarray
+            The levels.
+        states : list of GaussianState
+            One pure state for each level, orthogonal to the others.
+
+        Examples
+        --------
+        >>> from freefermions import IsingChain
+        >>> H = IsingChain(8, 1.0, 0.5, pbc=True)
+        >>> energies, states = H.eigenstates(eigvals=4)
+        >>> [round(state.parity_expectation) for state in states]
+        [1, -1, 1, -1]
+        """
+        levels = _lowest_levels(self, eigvals, parity, 14)
+        states = [sector.excited_state(modes) for _, sector, modes in levels]
+        return np.array([energy for energy, *_ in levels]), states
