@@ -244,6 +244,96 @@ def entropy_mutual(
     return entropy_A + entropy_B - entropy_AB
 
 
+def logarithmic_negativity(
+    state: GaussianState,
+    selA: int | Iterable[int],
+    selB: int | Iterable[int],
+    base: float = np.e,
+) -> float:
+    """
+    Fermionic logarithmic negativity ln ||ρ^{R_B}||_1 of two sets of sites.
+
+        E = [S_{1/2}(ρ_x) - S_2(ρ_AB)] / 2
+
+    Here ρ_AB is the fermionic reduced state `state.ptrace(selA + selB)`, R_B is the fermionic
+    partial transpose (partial time reversal) on `selB`, which multiplies each Majorana operator of
+    `selB` by i, and ρ_x = ρ_+ ρ_- / Tr(ρ_AB^2) is the normalized product of ρ_+ = ρ_AB^{R_B} and
+    ρ_- = ρ_+†. With Γ = i M and T_B diagonal with 1 on `selA` and i on `selB`, the operators ρ_+
+    and ρ_- are Gaussian with Γ_+ = T_B Γ T_B and Γ_- = Γ_+†, and ρ_x is a Gaussian state with
+
+        Γ_x = 1 - (1 - Γ_-)(1 + Γ_+ Γ_-)^{-1}(1 - Γ_+)
+
+    S_{1/2} and S_2 are the Rényi entropies of orders 1/2 and 2. The cost is O(l^3) for l sites in
+    the two sets.
+
+    Unlike `entropy_vn`, the logarithmic negativity is a measure of entanglement also for mixed
+    states and for two blocks that do not cover the whole chain. When the state of the two sets
+    together is pure, it reduces to the Rényi entropy `entropy_renyi(state.ptrace(selA), 0.5)` of
+    order 1/2. For a product state ρ_A ⊗ ρ_B it vanishes.
+
+    This is the fermionic logarithmic negativity, and in general it is not the logarithmic
+    negativity of the spin chain, even when `selA` and `selB` are adjacent blocks of neighboring
+    sites: the standard partial transpose of a spin density matrix is a sum of two Gaussian
+    operators that do not commute, whereas R_B keeps a Gaussian state Gaussian.
+
+    As in `entropy_renyi` for alpha < 1, the modes of ρ_x with 1 - μ_q < 1e-13 are taken as pure,
+    so that pure states do not gain a contribution of order 1e-8 from rounding errors.
+
+    Parameters
+    ----------
+    state : GaussianState
+        State of the chain, pure or mixed.
+    selA, selB : int, or list or range of int
+        Sites of the two sets, without sites in common. Their order does not matter.
+    base : {e, 2}
+        Base of the logarithm, the natural one by default.
+
+    Returns
+    -------
+    negativity : float
+        The fermionic logarithmic negativity, 0 or larger.
+
+    Examples
+    --------
+    For a pure state and complementary blocks it equals the Rényi entropy of order 1/2; at finite
+    temperature it stays positive only for quantum entanglement:
+
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> H = IsingChain(8, 1.0, 1.0, pbc=False)
+    >>> ground = GaussianState.ground(H)
+    >>> round(quantum_info.logarithmic_negativity(ground, range(4), range(4, 8)), 4)
+    0.5331
+    >>> round(quantum_info.entropy_renyi(ground.ptrace(range(4)), 0.5), 4)
+    0.5331
+    >>> thermal = GaussianState.thermal(H, beta=2.0)
+    >>> round(quantum_info.logarithmic_negativity(thermal, range(4), range(4, 8)), 4)
+    0.2644
+    """
+    _check_type("state", state, GaussianState)
+    A, B = _site_list("selA", selA, state.L), _site_list("selB", selB, state.L)
+    if set(A) & set(B):
+        raise ValueError(f"selA and selB have sites in common: {sorted(set(A) & set(B))}")
+    if base not in (np.e, 2):
+        raise ValueError(f"base must be e or 2, got {base!r}")
+    ordered = sorted(A + B)
+    reduced = state.ptrace(ordered)
+    in_b = set(B)
+    phase = np.where([site in in_b for site in ordered for _ in (0, 1)], 1j, 1.0)
+    gamma = 1j * reduced.covariance
+    gamma_plus = (phase[:, None] * gamma) * phase[None, :]
+    gamma_minus = gamma_plus.conj().T
+    identity = np.eye(len(gamma), dtype=complex)
+    gamma_prod = identity - (identity - gamma_minus) @ np.linalg.solve(
+        identity + gamma_plus @ gamma_minus, identity - gamma_plus
+    )
+    cov_prod = (-1j * gamma_prod).real
+    cov_prod = (cov_prod - cov_prod.T) / 2
+    mu = np.minimum(np.linalg.svd(cov_prod, compute_uv=False)[::2], 1.0)
+    lam = np.minimum(_mode_values(reduced), 1.0)
+    negativity = 0.5 * (_entropy_of_modes(_with_pure_modes(mu), 0.5) - _entropy_of_modes(lam, 2.0))
+    return max(negativity, 0.0) / math.log(base)
+
+
 def entropy_relative(state1: GaussianState, state2: GaussianState, base: float = np.e) -> float:
     """
     Relative entropy S(ρ||σ) = Tr[ρ (ln ρ - ln σ)] of the states ρ = `state1` and σ = `state2`.

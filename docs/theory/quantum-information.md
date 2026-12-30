@@ -231,6 +231,61 @@ where each term is the von Neumann entropy of a reduced state, and follows from 
 
 The three reduced states are also those of the spins if $\mathcal{A}$, $\mathcal{B}$ and $\mathcal{A} \cup \mathcal{B}$ are blocks of neighboring sites, that is for two adjacent blocks. In the other cases the result is the mutual information of the fermions, which differs in general from that of the spins [because of the string](#other-blocks-and-the-string).
 
+## Logarithmic negativity
+
+For a mixed state or for two disjoint sets of sites $\mathcal{A}$ and $\mathcal{B}$ whose union is not the whole chain, the von Neumann entropy is no longer a measure of entanglement. For fermions the standard partial transpose of a Gaussian density matrix is a combination of two Gaussian operators that do not commute, so its trace norm has no single-particle formula. The fermionic partial transpose $R_{\mathcal{B}}$, or partial time reversal [7], transforms instead every Gaussian state into a Gaussian operator.
+
+In the expansion of the fermionic reduced state $\rho_{\mathcal{A} \cup \mathcal{B}} = 2^{-\ell} \sum_I \langle \gamma_I^\dagger \rangle \gamma_I$ over the even products of the $2\ell$ Majorana operators of $\mathcal{A} \cup \mathcal{B}$, with $\ell = |\mathcal{A}| + |\mathcal{B}|$, the map $R_{\mathcal{B}}$ multiplies each Majorana operator of $\mathcal{B}$ by $i$ while keeping the order of the factors:
+
+$$
+R_{\mathcal{B}}(\gamma_m) = \begin{cases} \gamma_m & \text{if } m \in \mathcal{A} , \\ i \, \gamma_m & \text{if } m \in \mathcal{B} . \end{cases}
+$$
+
+Let $T_{\mathcal{B}}$ be the diagonal $2\ell \times 2\ell$ matrix with $(T_{\mathcal{B}})_{mm} = 1$ on the indices of $\mathcal{A}$ and $(T_{\mathcal{B}})_{mm} = i$ on those of $\mathcal{B}$, and let $\Gamma = i M$ be the covariance matrix of $\rho_{\mathcal{A} \cup \mathcal{B}}$. Then $\rho_+ = \rho_{\mathcal{A} \cup \mathcal{B}}^{R_{\mathcal{B}}}$ and its adjoint $\rho_- = \rho_+^\dagger$ are normalized Gaussian operators with covariance matrices
+
+$$
+\Gamma_+ = T_{\mathcal{B}} \, \Gamma \, T_{\mathcal{B}} ,
+\qquad
+\Gamma_- = T_{\mathcal{B}}^* \, \Gamma \, T_{\mathcal{B}}^* = \Gamma_+^\dagger .
+$$
+
+The fermionic logarithmic negativity is $\mathcal{E} = \ln \Vert \rho_+ \Vert_1 = \ln \mathrm{Tr} \sqrt{\rho_+ \rho_-}$. Since $\rho_- = \rho_+^\dagger$, the operator $\rho_\times = \rho_+ \rho_- / \mathrm{Tr}(\rho_+ \rho_-)$ is a Hermitian, positive Gaussian density matrix with covariance matrix
+
+$$
+\Gamma_\times = 1 - (1 - \Gamma_-)(1 + \Gamma_+ \Gamma_-)^{-1}(1 - \Gamma_+) ,
+$$
+
+where $1 + \Gamma_+ \Gamma_- = 1 + \Gamma_+ \Gamma_+^\dagger \ge 1$ is always invertible. With $\mu_q$ the $\ell$ singular values of $M_\times = -i \Gamma_\times$ and $\lambda_q$ those of $M$,
+
+$$
+\mathcal{E} = \frac{S_{1/2}(\rho_\times) - S_2(\rho_{\mathcal{A} \cup \mathcal{B}})}{2}
+= \sum_{q=1}^{\ell} \left[ \ln \left( \sqrt{\frac{1 + \mu_q}{2}} + \sqrt{\frac{1 - \mu_q}{2}} \right) + \frac{1}{2} \ln \frac{1 + \lambda_q^2}{2} \right] .
+$$
+
+<details markdown="1">
+<summary markdown="span">Derivation of $\mathrm{Tr}(\rho_+ \rho_-)$ and $\Gamma_\times$</summary>
+
+Each term $2^{-\ell} \langle \gamma_I^\dagger \rangle \gamma_I$ of the Majorana expansion of $\rho_{\mathcal{A} \cup \mathcal{B}}$ is Hermitian and orthogonal in trace to the others, and $R_{\mathcal{B}}$ multiplies it by $i^{|I \cap \mathcal{B}|}$, a phase of modulus 1. The phases cancel in $\mathrm{Tr}(\rho_+ \rho_-)$:
+
+$$
+\mathrm{Tr}(\rho_+ \rho_-) = \frac{1}{2^\ell} \sum_I |i^{|I \cap \mathcal{B}|}|^2 \, (\mathrm{Pf} \, M_I)^2 = \mathrm{Tr}(\rho_{\mathcal{A} \cup \mathcal{B}}^2) = \prod_{q=1}^{\ell} \frac{1 + \lambda_q^2}{2} .
+$$
+
+For two Gaussian operators with finite matrices $W_1$ and $W_2$, the product rule $e^{W_\times} = e^{W_1} e^{W_2}$ and $e^{W_j} = (1 + \Gamma_j)(1 - \Gamma_j)^{-1}$ give
+
+$$
+e^{W_\times} + 1 = (1 - \Gamma_1)^{-1} \left[ (1 + \Gamma_1)(1 + \Gamma_2) + (1 - \Gamma_1)(1 - \Gamma_2) \right] (1 - \Gamma_2)^{-1}
+= 2 (1 - \Gamma_1)^{-1} (1 + \Gamma_1 \Gamma_2) (1 - \Gamma_2)^{-1} .
+$$
+
+Since $\Gamma_\times = (e^{W_\times} - 1)(e^{W_\times} + 1)^{-1} = 1 - 2 (e^{W_\times} + 1)^{-1}$, inverting both sides gives $\Gamma_\times = 1 - (1 - \Gamma_2)(1 + \Gamma_1 \Gamma_2)^{-1}(1 - \Gamma_1)$. Both sides are continuous in $\Gamma_1$ and $\Gamma_2$ whenever $1 + \Gamma_1 \Gamma_2$ is invertible, hence the expression holds also when some modes are pure, $\lambda_q = 1$, without dividing by $1 - \lambda_q$. Taking the trace of $\sqrt{\rho_+ \rho_-} = \sqrt{\mathrm{Tr}(\rho_{\mathcal{A} \cup \mathcal{B}}^2)} \, \sqrt{\rho_\times}$ gives the formula above.
+
+</details>
+
+When the state of $\mathcal{A} \cup \mathcal{B}$ is pure, $\Gamma^2 = 1$ and $S_2(\rho_{\mathcal{A} \cup \mathcal{B}}) = 0$. Writing $\Gamma$ in the Schmidt basis of $\mathcal{A}$ and $\mathcal{B}$ shows that the non-unit singular values of $M_\times$ coincide in pairs with those of $M_{\mathcal{A}}$, so that $S_{1/2}(\rho_\times) = 2 S_{1/2}(\rho_{\mathcal{A}})$ and $\mathcal{E} = S_{1/2}(\rho_{\mathcal{A}})$. For a product state $\rho_{\mathcal{A}} \otimes \rho_{\mathcal{B}}$ we have $\Gamma_{\mathcal{A}\mathcal{B}} = 0$, $\Gamma_+ = \Gamma_-$ and $\mu_q = 2 \lambda_q / (1 + \lambda_q^2)$, for which the two terms cancel and $\mathcal{E} = 0$. As for the Rényi entropies of order $\alpha < 1$, the modes of $\rho_\times$ with $\mu_q > 1 - 10^{-13}$ are taken as pure.
+
+Note that this is the negativity of the fermions, and in general it differs from the partial-transpose negativity of the spins even when $\mathcal{A}$ and $\mathcal{B}$ are adjacent blocks of neighboring sites.
+
 ## Relative entropy
 
 The relative entropy of two states is
@@ -514,3 +569,4 @@ For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 
 4. J. Cardy and E. Tonni, *Entanglement Hamiltonians in two-dimensional conformal field theory*, [arXiv:1608.01283](https://arxiv.org/abs/1608.01283).
 5. M. Collura, J. De Nardis, V. Alba and G. Lami, *The non-stabilizerness of fermionic Gaussian states*, [arXiv:2412.05367](https://arxiv.org/abs/2412.05367).
 6. L. Leone, S. F. E. Oliviero and A. Hamma, *Stabilizer Rényi entropy*, [arXiv:2106.12587](https://arxiv.org/abs/2106.12587).
+7. H. Shapourian, K. Shiozaki and S. Ryu, *Partial time-reversal transformation and entanglement negativity in fermionic systems*, [arXiv:1607.03896](https://arxiv.org/abs/1607.03896).

@@ -149,6 +149,9 @@ Other changes that can break a program:
   sites.
 - `quantum_info.entropy_relative(state1, state2)`, the relative entropy of two
   states, with the name and the arguments of QuTiP.
+- `quantum_info.logarithmic_negativity(state, selA, selB)`, the fermionic
+  logarithmic negativity of two sets of sites, defined from the fermionic partial
+  transpose (partial time reversal).
 - `quantum_info.entanglement_hamiltonian(state)`, the `FermionicHamiltonian` H_E of
   a reduced state exp(-H_E) / Z.
 - `quantum_info.stabilizer_entropy(state, alpha=1, *, shots=1000, rng=None)`, the
