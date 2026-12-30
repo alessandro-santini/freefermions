@@ -1,5 +1,5 @@
 """
-Entropies, entanglement spectrum, fidelity and stabilizer entropies of Gaussian states, pure and mixed.
+Entropies, entanglement spectrum and Hamiltonian, fidelity and stabilizer entropies of Gaussian states.
 
 The functions act on a GaussianState. The entropies of a part of the chain are those of its
 reduced state, `state.ptrace(sites)`. All of them, except the stabilizer entropies, which are
@@ -15,7 +15,16 @@ from collections.abc import Iterable
 import numpy as np
 
 from ._kernels import _entropy_profile, _fixed_permutation, _log_probabilities
-from .states import GaussianState, _check_same_size, _check_type, _integer, _real, _site_list
+from .core import FermionicHamiltonian, _antidiagonal_blocks, _singular_vectors
+from .states import (
+    _PURITY_TOLERANCE,
+    GaussianState,
+    _check_same_size,
+    _check_type,
+    _integer,
+    _real,
+    _site_list,
+)
 
 # A mode is taken as pure if 1 - λ_q is below this value. The pure states built by GaussianState
 # have 1 - λ_q of about 1e-14 at most, measured for L up to 900. The tolerance of
@@ -38,6 +47,17 @@ def _mode_values(state: GaussianState) -> np.ndarray:
 def _with_pure_modes(lam: np.ndarray) -> np.ndarray:
     """The same values with exactly 1 for the modes that are pure up to rounding errors."""
     return np.where(lam > 1 - _ROUNDING, 1.0, lam)
+
+
+def _normal_modes(state: GaussianState) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Real vectors x_q and y_q, as columns, and λ_q >= 0 with M = sum_q λ_q (x_q y_q^T - y_q x_q^T).
+
+    The 2L vectors are orthonormal, also where the λ_q are equal or vanish.
+    """
+    first, second, C = _antidiagonal_blocks(np.array(state.covariance))
+    f, lam, g = _singular_vectors(C)
+    return first @ f, second @ g, lam
 
 
 def _entropy_of_modes(lam: np.ndarray, alpha: float) -> float:
@@ -224,6 +244,90 @@ def entropy_mutual(
     return entropy_A + entropy_B - entropy_AB
 
 
+def entropy_relative(state1: GaussianState, state2: GaussianState, base: float = np.e) -> float:
+    """
+    Relative entropy S(ρ||σ) = Tr[ρ (ln ρ - ln σ)] of the states ρ = `state1` and σ = `state2`.
+
+        S(ρ||σ) = -S(ρ) - sum_q [(1 - n_q) ln((1 + λ_q) / 2) + n_q ln((1 - λ_q) / 2)]
+
+    where S(ρ) is the von Neumann entropy, the λ_q are the singular values of the covariance matrix of
+    σ, and n_q is the average occupation in ρ of the mode q of σ. The cost is O(L^3).
+
+    It is zero if the two states are equal and positive otherwise. It is not symmetric. For σ the
+    product of the reduced states of two parts of the chain it is their mutual information.
+
+    If σ has a mode that is empty with certainty, λ_q = 1, and this mode is occupied in ρ, the result
+    is infinite, as in QuTiP. So a pure σ gives infinity, unless ρ is the same state. Within the
+    rounding errors, a mode of σ is taken as empty if λ_q > 1 - 1e-13, and as occupied in ρ if
+    n_q > 1e-10, the tolerance of `GaussianState.is_pure`.
+
+    If σ is the reduced state of a ground state, the exact value is finite, and can be small also
+    where the result is infinite. From about 5 or 6 sites on some modes of a critical chain have
+    λ_q > 1 - 1e-13, and double precision cannot tell them from pure ones: the same holds for the
+    modes of a cold thermal state with 2 beta ε_k > 30.6. If σ has other modes that are mixed, a
+    warning gives a lower bound of the exact value. For such blocks compare the states with `fidelity`,
+    or use thermal states.
+
+    For a block of neighboring sites, anywhere in the chain, it is also the relative entropy of the
+    spins. For sites that are not neighbors it is that of the fermions of these sites, which differs in
+    general from that of the spins; there is no warning.
+
+    Parameters
+    ----------
+    state1, state2 : GaussianState
+        The states ρ and σ, pure or mixed, with the same number of sites.
+    base : {e, 2}
+        Base of the logarithm, the natural one by default.
+
+    Returns
+    -------
+    rel_ent : float
+        The relative entropy, 0 or larger, and possibly `inf`. A negative rounding error is set
+        to 0, as in QuTiP.
+
+    Warns
+    -----
+    RuntimeWarning
+        If the result is infinite and only some modes of σ are pure within the rounding errors, as in
+        the reduced state of a ground state.
+
+    Examples
+    --------
+    Two temperatures, and a pure state as second argument:
+
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> H = IsingChain(8, 1.0, 1.0, pbc=False)
+    >>> warm, cold = GaussianState.thermal(H, beta=0.5), GaussianState.thermal(H, beta=1.0)
+    >>> round(quantum_info.entropy_relative(cold, warm), 4)
+    0.4836
+    >>> quantum_info.entropy_relative(warm, GaussianState.ground(H))
+    inf
+    """
+    _check_type("state1", state1, GaussianState)
+    _check_type("state2", state2, GaussianState)
+    _check_same_size(state1, state2)
+    entropy = entropy_vn(state1, base)
+    x, y, lam = _normal_modes(state2)
+    occupations = (1 - (x * (state1.covariance @ y)).sum(axis=0)) / 2
+    mixed = lam <= 1 - _ROUNDING
+    n, p = occupations[mixed], (1 - lam[mixed]) / 2
+    cross_entropy = -float(((1 - n) * np.log1p(-p) + n * np.log(p)).sum())
+    pure = occupations[~mixed]
+    if pure.max(initial=0) <= _PURITY_TOLERANCE:
+        return max(cross_entropy / math.log(base) - entropy, 0.0)
+    if mixed.any():
+        z = math.log(2 / _ROUNDING)
+        bound = (cross_entropy + z * float(pure.sum())) / math.log(base) - entropy
+        warnings.warn(
+            f"{len(pure)} of the {state2.L} modes of state2, with energies z_q above {z:.1f}, cannot be told "
+            "from pure ones in double precision, and they are not empty in state1: the result is inf, "
+            f"but the exact value can be finite, and it is at least {bound:.4g}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    return math.inf
+
+
 def entropy_profile(state: GaussianState) -> np.ndarray:
     """
     Von Neumann entropies of the first l sites, for l from 1 to L-1.
@@ -305,6 +409,90 @@ def entanglement_spectrum(state: GaussianState) -> np.ndarray:
     """
     with np.errstate(divide="ignore"):  # arctanh(1) = inf
         return 2 * np.arctanh(_with_pure_modes(_mode_values(state)[::-1]))
+
+
+def entanglement_hamiltonian(state: GaussianState) -> FermionicHamiltonian:
+    """
+    Entanglement Hamiltonian H_E of a state, usually a reduced one: ρ = exp(-H_E) / Z.
+
+    H_E is quadratic in the fermions, and its matrices A and B hold the couplings of the sites. Its
+    energies are half of the values z_q of `entanglement_spectrum`. As every `FermionicHamiltonian` it
+    has no additive constant:
+
+        H_E = sum_q ε_q (2 η†_q η_q - 1),    ε_q = z_q / 2,    Z = prod_q 2 cosh(ε_q)
+
+    `GaussianState.thermal(H_E, 1)` is the state again, and for the thermal state of H the result is
+    beta H. The cost is O(L^3).
+
+    A pure mode has infinite energy. As in `entanglement_spectrum`, a mode is taken as pure if
+    λ_q > 1 - 1e-13, that is z_q > 30.6, the level of the rounding errors of the covariance matrix. If
+    all the modes are pure there is an error. If only some are, their z_q are set to 30.6, with a
+    warning: H_E still gives back the state within 1e-13.
+
+    Precision: the rounding errors of the state, about 1e-16, become errors of about 1e-16 exp(z_q) on
+    the couplings of the sites where the mode q is: 1e-8 for z_q = 20, and 1e-3 for z_q = 30. In a
+    block of a ground state the modes with large z_q are far from the cut, and there the couplings are
+    not reliable. In a critical chain cut in two halves, with the Hamiltonian of `IsingChain` or
+    `XYChain`, those of the first two sites from the cut are right within 1 %, and those of the third
+    within 10 %. The warning appears for blocks of 5 to 20 sites or longer. See the theory page on
+    quantum information.
+
+    A pure state with errors above 1e-13, after many calls of `GaussianState.evolve` or saved with few
+    decimals, counts as mixed, and its H_E has no meaning. `state.is_pure` is True up to 1e-10.
+
+    For a block of neighboring sites, anywhere in the chain, H_E is also the entanglement Hamiltonian
+    of the spins of the block. For sites that are not neighbors it is that of the fermions of these
+    sites, which differs in general from that of the spins; there is no warning.
+
+    Parameters
+    ----------
+    state : GaussianState
+        A mixed state, for example `state.ptrace(range(l))`.
+
+    Returns
+    -------
+    H_E : FermionicHamiltonian
+        The entanglement Hamiltonian.
+
+    Warns
+    -----
+    RuntimeWarning
+        If some modes are pure within the rounding errors, and others are not.
+
+    Examples
+    --------
+    The first 4 sites of a critical Ising chain. The field on each site, in the diagonal of A,
+    decreases towards the cut:
+
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> state = GaussianState.ground(IsingChain(8, 1.0, 1.0, pbc=False))
+    >>> H_E = quantum_info.entanglement_hamiltonian(state.ptrace(range(4)))
+    >>> H_E.A.diagonal().real.round(2)
+    array([8.51, 7.1 , 4.55, 1.56])
+    """
+    _check_type("state", state, GaussianState)
+    x, y, lam = _normal_modes(state)
+    pure = int((lam > 1 - _ROUNDING).sum())
+    if pure == state.L:
+        raise ValueError(
+            "the state is pure, and its entanglement Hamiltonian is infinite: give a mixed state, such "
+            "as the reduced state of a block, state.ptrace(sites)"
+        )
+    z = 2 * np.arctanh(np.minimum(lam, 1 - _ROUNDING))
+    if pure:
+        warnings.warn(
+            f"{pure} of the {state.L} modes cannot be told from pure ones in double precision, and their "
+            f"energies z_q are set to {z.max():.1f}. In a block of a ground state only the couplings of the first "
+            "two or three sites from the cut can be trusted: see the docstring",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    # W = i X, and the elements of A and B follow from c_j = (a_j + i b_j) / 2
+    X = (x * z) @ y.T
+    X = X - X.T
+    aa, ab, ba, bb = X[0::2, 0::2], X[0::2, 1::2], X[1::2, 0::2], X[1::2, 1::2]
+    A, B = (ab - ba + 1j * (aa + bb)) / 4, (1j * (aa - bb) - ab - ba) / 4
+    return FermionicHamiltonian(A, B)
 
 
 def _root_of_mixedness(state: GaussianState) -> tuple[np.ndarray, np.ndarray]:

@@ -147,6 +147,10 @@ Other changes that can break a program:
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
   information, entanglement spectrum, fidelity, and the entropies of the first l
   sites.
+- `quantum_info.entropy_relative(state1, state2)`, the relative entropy of two
+  states, with the name and the arguments of QuTiP.
+- `quantum_info.entanglement_hamiltonian(state)`, the `FermionicHamiltonian` H_E of
+  a reduced state exp(-H_E) / Z.
 - `quantum_info.stabilizer_entropy(state, alpha=1, *, shots=1000, rng=None)`, the
   stabilizer Rényi entropy of order 1 or 2, a measure of the magic of a pure state.
   It is computed by sampling, and returned with its statistical error. It accepts

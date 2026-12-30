@@ -2,9 +2,10 @@
 
 Symbols defined in other pages:
 
-- $c_i$ are the fermionic operators on the $L$ sites of the chain: see [Quadratic Hamiltonians](hamiltonians.md#quadratic-hamiltonians).
+- $c_i$ are the fermionic operators on the $L$ sites of the chain, and $A$ and $B$ are the matrices of a quadratic Hamiltonian $H$, with the energies $\varepsilon_k$ and the Bogoliubov-de Gennes matrix $\mathcal{H}$: see [Quadratic Hamiltonians](hamiltonians.md#quadratic-hamiltonians).
 - $\sigma^x_i$ is a Pauli matrix of the site $i$, and $K_i = \prod_{k<i} \sigma^z_k$ is the Jordan-Wigner string: see [Jordan-Wigner transformation](hamiltonians.md#jordan-wigner-transformation).
 - $\gamma_m$ are the Majorana operators $a_j$ and $b_j$ in the order $a_0, b_0, a_1, b_1, \dots$, $M$ is their covariance matrix and $\Gamma = i M$: see [Covariance matrix](gaussian-states.md#covariance-matrix).
+- $\Psi$ is the column vector of the $c_i$ and the $c^\dagger_i$, and $D$ is the matrix of the relation $\Psi = D \gamma$: see [Occupations of the quasiparticles](gaussian-states.md#occupations-of-the-quasiparticles).
 - $\gamma_I$ is the ordered product of the $\gamma_m$ with $m$ in the set $I$, and $M_I$ is the block of $M$ with these rows and columns: see [Overlap](gaussian-states.md#overlap).
 - $\rho$ is a Gaussian state, defined by the matrix $W$ and normalized by $Z(W)$, and $d_q$ are its modes, with the eigenvalues $\pm z_q$ and the eigenvectors $w_q$ of $W$: see [Gaussian states](gaussian-states.md#gaussian-states).
 
@@ -74,6 +75,111 @@ For $\lambda_q = 0$ the mode is empty or full with the same probability, and $z_
 
 For the thermal state of a Hamiltonian $z_k = 2 \beta \varepsilon_k$.
 
+### Entanglement Hamiltonian
+
+`entanglement_hamiltonian` returns the quadratic part of $-\ln \rho$ as a Hamiltonian with its matrices $A$ and $B$,
+
+$$
+\rho = \frac{e^{-H_E}}{Z} ,
+\qquad
+H_E = \frac{1}{4} \sum_{mn} \gamma_m W_{mn} \gamma_n
+= \sum_{ij} A_{ij} \left( c^\dagger_i c_j - c_j c^\dagger_i \right)
++ \sum_{ij} \left( B_{ij} c^\dagger_i c^\dagger_j + B^*_{ij} c_j c_i \right) .
+$$
+
+Since $z_q (d^\dagger_q d_q - \tfrac{1}{2}) = \tfrac{z_q}{2} (2 d^\dagger_q d_q - 1)$, its energies are $\varepsilon_q = z_q / 2$, and $Z = Z(W) = \prod_q 2 \cosh \varepsilon_q$. For the thermal state of $H$ it is $\beta H$. Peschel [1] derives this relation between the correlations of a block and the logarithm of its density matrix, without and with the pairing terms $B$.
+
+The matrix $W$ is a function of the covariance matrix, $W = 2 \, \mathrm{artanh} \, \Gamma$. In the real form $M = \sum_q \lambda_q ( x_q y_q^T - y_q x_q^T )$, where the $x_q$ and $y_q$ are $2L$ real orthonormal vectors, it is
+
+$$
+W = i X , \qquad X = \sum_q z_q \left( x_q y_q^T - y_q x_q^T \right) ,
+$$
+
+and the matrices of $H_E$ are
+
+$$
+\begin{aligned}
+A_{ij} &= \tfrac{1}{4} \left( X_{2i,2j+1} - X_{2i+1,2j} \right) + \tfrac{i}{4} \left( X_{2i,2j} + X_{2i+1,2j+1} \right) , \\
+B_{ij} &= -\tfrac{1}{4} \left( X_{2i,2j+1} + X_{2i+1,2j} \right) + \tfrac{i}{4} \left( X_{2i,2j} - X_{2i+1,2j+1} \right) .
+\end{aligned}
+$$
+
+<details markdown="1">
+<summary markdown="span">Derivation of $W = i X$ and of $A$ and $B$</summary>
+
+For each $q$ the vector $(x_q + i y_q)/\sqrt{2}$ is normalized, and $M x_q = -\lambda_q y_q$, $M y_q = \lambda_q x_q$ give
+
+$$
+\Gamma \, \frac{x_q + i y_q}{\sqrt{2}} = i \, \frac{-\lambda_q y_q + i \lambda_q x_q}{\sqrt{2}} = -\lambda_q \, \frac{x_q + i y_q}{\sqrt{2}} .
+$$
+
+These are therefore the eigenvectors $w_q$ of $\Gamma$ and of $W$, and with their complex conjugates
+
+$$
+W = \sum_q z_q \left( w^*_q w_q^T - w_q w_q^\dagger \right) = -2i \sum_q z_q \, \mathrm{Im} \, ( w_q w_q^\dagger ) = i \sum_q z_q \left( x_q y_q^T - y_q x_q^T \right) ,
+$$
+
+since $2 \, \mathrm{Im} \, (w_q w_q^\dagger) = y_q x_q^T - x_q y_q^T$.
+
+A quadratic Hamiltonian is $\Psi^\dagger \mathcal{H} \Psi$, where the first $L$ rows of $\mathcal{H}$ hold $A$ and $B$. With $\Psi = D \gamma$ it is $\sum_{mn} \gamma_m ( D^\dagger \mathcal{H} D )_{mn} \gamma_n$, where $D^\dagger \mathcal{H} D$ is antisymmetric for the matrices $\mathcal{H}$ of this form. Hence $W = 4 D^\dagger \mathcal{H} D$, and since $D D^\dagger = 1/2$
+
+$$
+\mathcal{H} = D W D^\dagger .
+$$
+
+The rows $i$ and $L + i$ of $D$ have the elements $(1, i)/2$ and $(1, -i)/2$ in the columns $2i$ and $2i+1$, and zero in the others:
+
+$$
+\begin{aligned}
+A_{ij} &= \tfrac{1}{4} \left( W_{2i,2j} - i W_{2i,2j+1} + i W_{2i+1,2j} + W_{2i+1,2j+1} \right) , \\
+B_{ij} &= \tfrac{1}{4} \left( W_{2i,2j} + i W_{2i,2j+1} + i W_{2i+1,2j} - W_{2i+1,2j+1} \right) ,
+\end{aligned}
+$$
+
+and $W = i X$ gives the formulas above.
+
+</details>
+
+### Precision of the couplings
+
+The function $\mathrm{artanh}$ is very steep near 1. To first order an error $\delta M$ of the covariance matrix changes the element of $W$ between two modes $q$ and $q'$ by the element of $\delta M$ times $(z_q - z_{q'}) / (\lambda_q - \lambda_{q'})$, which for two equal values is $2 / (1 - \lambda_q^2) \approx e^{z_q} / 2$. Thus an error of $10^{-16}$ on $M$ gives an error of about $10^{-16} \, e^{z}$ on the couplings of the sites where the modes with the energies $z$ are. The largest error of the elements of $A$ and $B$ for a thermal state, where they are $\beta H$, follows this estimate:
+
+| Largest $z_q$ | 5 | 10 | 15 | 20 | 25 | 30 |
+|---|---|---|---|---|---|---|
+| $10^{-16} \, e^{z}$ | $1 \cdot 10^{-14}$ | $2 \cdot 10^{-12}$ | $3 \cdot 10^{-10}$ | $5 \cdot 10^{-8}$ | $7 \cdot 10^{-6}$ | $1 \cdot 10^{-3}$ |
+| open critical Ising chain, $L = 100$ | $1 \cdot 10^{-14}$ | $1 \cdot 10^{-12}$ | $2 \cdot 10^{-10}$ | $2 \cdot 10^{-8}$ | $9 \cdot 10^{-6}$ | $2 \cdot 10^{-3}$ |
+| random complex $A$ and $B$, $L = 100$ | $2 \cdot 10^{-15}$ | $1 \cdot 10^{-13}$ | $5 \cdot 10^{-11}$ | $3 \cdot 10^{-9}$ | $6 \cdot 10^{-7}$ | $1 \cdot 10^{-4}$ |
+
+A mode with $\lambda_q > 1 - 10^{-13}$ is taken as pure, as for the entanglement spectrum. A pure mode has infinite energy, and the library sets $z_q$ to $\ln (2 \cdot 10^{13}) \approx 30.6$ with a warning, or raises an error if all the modes are pure. The state $e^{-H_E} / Z$ is then right within $10^{-13}$, but the couplings are not, on the sites where these modes are. This is the usual case for a block of a ground state, whose $z_q$ grow fast: the calculations of Eisler and Peschel [2] use about $3 \ell / 2$ digits for a block of $\ell$ sites. The first pure mode of a critical chain appears for these sizes of the block:
+
+| | Ising, $J = h$ | XX, $h = 0$ |
+|---|---|---|
+| half of an open chain | 5 | 9 |
+| block in the middle of an open chain of 400 sites | 10 | 20 |
+
+### A critical chain cut in two
+
+The theorem of Bisognano and Wichmann gives the entanglement Hamiltonian of half of an infinite system in the ground state of a relativistic field theory: it is the integral of the density of $H$ times $2 \pi r / v$, where $r$ is the distance from the cut and $v$ the velocity of light. Giudici, Mendes-Santos, Calabrese and Dalmonte [3] test it on lattice models, also at critical points, where $v$ is the velocity of the excitations at small energy.
+
+In the open Ising chain with $J = h = 1$ an excitation of momentum $k$ costs $2 \varepsilon(k) = 4 |\sin (k/2)|$, that is $2 |k|$ for small $k$: the velocity is $v = 2$, and the factor $2 \pi r / v$ is $\pi r$. The cut is between two sites, in the middle of a bond. The sites are then at the distances $r = \tfrac{1}{2}, \tfrac{3}{2}, \dots$ from it, and the bonds inside the block at $r = 1, 2, \dots$:
+
+$$
+H_E \simeq - \pi \sum_{j \ge 1} \left[ \left( j - \tfrac{1}{2} \right) \sigma^z_j + j \, \sigma^x_j \sigma^x_{j+1} \right] ,
+$$
+
+where the site $j = 1$ is the last one before the cut. From the matrices $A$ and $B$ the field is $A_{ii}$ and the coupling of two neighbors is $-(A_{i,i+1} + B_{i,i+1})$. For an open chain of finite length $L$ cut in the middle, field theory gives $(2 L / v) \sin (\pi r / L)$ in place of $2 \pi r / v$ [3, 4].
+
+We compared the results with a calculation with 200 digits, for the open chain of 80 sites cut in the middle. The exact couplings are below $\pi r$ by 0.005 % for $r = 1/2$, by 0.1 % for $r = 5/2$ and by 1.4 % for $r = 19/2$, where the formula with the sine is below it by 2.3 %. The formula is not exact on a lattice: the exact $H_E$ also couples sites that are not neighbors, with elements of $A$ up to 2.0 for this chain. The couplings of the library have the errors
+
+| $r$ | 1/2 | 1 | 3/2 | 2 | 5/2 | 3 | 7/2 |
+|---|---|---|---|---|---|---|---|
+| exact value | 1.5707 | 3.1411 | 4.7107 | 6.2792 | 7.8461 | 9.4112 | 10.974 |
+| error | $4 \cdot 10^{-6}$ | $2 \cdot 10^{-4}$ | $4 \cdot 10^{-3}$ | $4 \cdot 10^{-2}$ | 0.2 | 0.8 | 2 |
+
+The first two sites from the cut and the coupling to the third are right within 1 %. In a longer chain the errors are the same.
+
+At a temperature $1 / \beta$ field theory gives $\beta \, (1 - e^{-2 \pi r / (v \beta)})$ for half of an infinite chain. It is the limit of a long block of the formula of Cardy and Tonni for an interval [4]. Near the cut it is the line $2 \pi r / v$, and far from it $\beta$, where the state of the block is the thermal state of $H$. All the $z_q$ are then smaller than about $2 \beta$ times the largest $\varepsilon_k$, 20 for $\beta = 5$, and the couplings of the whole block are right within $10^{-7}$. On the lattice they are above the formula by at most 6 %, at $r \approx 3$.
+
 ### Rényi entropies
 
 The Rényi entropy of order $\alpha$ is
@@ -124,6 +230,64 @@ $$
 where each term is the von Neumann entropy of a reduced state, and follows from the singular values of the restriction of $M$ to these sites. It is the relative entropy of $\rho_{\mathcal{A} \cup \mathcal{B}}$ and $\rho_{\mathcal{A}} \rho_{\mathcal{B}}$, hence it is not negative. If the state of the two sets together is pure, $S_{\mathcal{A} \cup \mathcal{B}} = 0$ and the mutual information is twice the entanglement entropy.
 
 The three reduced states are also those of the spins if $\mathcal{A}$, $\mathcal{B}$ and $\mathcal{A} \cup \mathcal{B}$ are blocks of neighboring sites, that is for two adjacent blocks. In the other cases the result is the mutual information of the fermions, which differs in general from that of the spins [because of the string](#other-blocks-and-the-string).
+
+## Relative entropy
+
+The relative entropy of two states is
+
+$$
+S(\rho_1 \Vert \rho_2) = \mathrm{Tr} \, \rho_1 ( \ln \rho_1 - \ln \rho_2 ) .
+$$
+
+It vanishes if the two states are equal, is positive otherwise, and is not symmetric. If $\rho_1$ and $\rho_2$ are Gaussian, with the covariance matrix $\Gamma_1$ of the first and the matrix $W_2$ of the second,
+
+$$
+S(\rho_1 \Vert \rho_2) = -S(\rho_1) + \ln Z(W_2) + \frac{1}{4} \sum_{mn} (W_2)_{mn} (\Gamma_1)_{mn} ,
+$$
+
+where $S(\rho_1)$ is the von Neumann entropy. The library uses an equivalent form. Let $p_q = (1 + \lambda_q) / 2$ be the probabilities of the modes $d_q$ of $\rho_2$, and $n_q = \mathrm{Tr} \, \rho_1 d^\dagger_q d_q$ the occupations of the same modes in $\rho_1$:
+
+$$
+S(\rho_1 \Vert \rho_2) = -S(\rho_1) - \sum_q \left[ (1 - n_q) \ln p_q + n_q \ln (1 - p_q) \right] ,
+\qquad
+n_q = \frac{1 - x_q^T M_1 y_q}{2} ,
+$$
+
+with the vectors $x_q$ and $y_q$ [defined above](#entanglement-hamiltonian) for $M_2$.
+
+<details markdown="1">
+<summary>Derivation of the two forms</summary>
+
+From $-\ln \rho_2 = \frac{1}{4} \sum_{mn} \gamma_m (W_2)_{mn} \gamma_n + \ln Z(W_2)$ and $\mathrm{Tr} \, \rho_1 \gamma_m \gamma_n = \delta_{mn} + (\Gamma_1)_{mn}$ we obtain the first form, since the diagonal of $W_2$ vanishes. For $\rho_1 = \rho_2$ the last term is $-\frac{1}{4} \mathrm{Tr} \, W \Gamma = -\frac{1}{2} \sum_q z_q \tanh (z_q / 2)$, because $\Gamma$ is antisymmetric, and the sum of the last two terms is the entropy: the relative entropy vanishes.
+
+For the second form, $\rho_2 = \prod_q [ p_q \, d_q d^\dagger_q + (1 - p_q) \, d^\dagger_q d_q ]$ gives
+
+$$
+\ln \rho_2 = \sum_q \left[ \ln p_q \; d_q d^\dagger_q + \ln (1 - p_q) \; d^\dagger_q d_q \right] ,
+$$
+
+whose average in $\rho_1$ is the sum above. The occupation is $n_q = \frac{1}{2} w_q^\dagger (1 + \Gamma_1) \, w_q$ with $w_q = (x_q + i y_q) / \sqrt{2}$, and
+
+$$
+w_q^\dagger \, i M_1 \, w_q = \frac{i}{2} \left( i \, x_q^T M_1 y_q - i \, y_q^T M_1 x_q \right) = - x_q^T M_1 y_q .
+$$
+
+</details>
+
+The second form holds also if some modes of $\rho_2$ are pure, $p_q = 1$. If such a mode is empty in $\rho_1$ too, $n_q = 0$, it does not contribute. If not, the support of $\rho_1$ is not contained in that of $\rho_2$, and the relative entropy is infinite. With rounding errors the two cases need a tolerance: the library takes a mode of $\rho_2$ as pure for $\lambda_q > 1 - 10^{-13}$, and gives an infinite result if one of these modes has $n_q > 10^{-10}$. Smaller occupations are left out, and a mode with $z_q = 50$, for example, would contribute with less than $5 \cdot 10^{-9}$. A negative result, which can only come from rounding errors, is set to zero.
+
+If $\rho_2$ is the reduced state of a ground state, its $z_q$ are finite, but those above 30.6 cannot be told from infinity in double precision. If one of these modes is not empty in $\rho_1$ the result is infinite, while the exact value can be small. For the first $\ell$ sites of open Ising chains with $L = 24$, $J = 1$ and the fields $h = 1$ in $\rho_1$ and $h'$ in $\rho_2$, a calculation with 80 digits gives
+
+| $h'$, $\ell$ | largest $z_q$ of $\rho_2$ | exact value | library | lower bound |
+|---|---|---|---|---|
+| 1.01, 5 | 29.0 | 0.0010497 | 0.0010497 | |
+| 1.01, 6 | 36.5 | 0.0015709 | $\infty$ | 0.0015629 |
+| 1.1, 6 | 37.2 | 0.13371 | $\infty$ | 0.13288 |
+| 1.1, 12 | 98.6 | 0.66727 | $\infty$ | 0.60109 |
+
+The lower bound is the same sum with $z_q = 30.6$ for these modes, since each term grows with $z_q$ if $n_q > 1 / (1 + e^{z_q})$. If $\rho_2$ has both pure and mixed modes, a warning gives this value. To compare such blocks use the [fidelity](#fidelity), in which no term diverges.
+
+With $\rho_2 = \rho_{\mathcal{A}} \rho_{\mathcal{B}}$, whose covariance matrix has the blocks $M_{\mathcal{A}}$ and $M_{\mathcal{B}}$, the relative entropy of $\rho_{\mathcal{A} \cup \mathcal{B}}$ is the [mutual information](#mutual-information).
 
 ## Fidelity
 
@@ -238,7 +402,7 @@ The loss remains if a mode is pure in one state and mixed in the other. There an
 
 ## Stabilizer entropy
 
-The Clifford gates transform the products of Pauli matrices into each other, up to a phase. The stabilizer states are the pure states that these gates prepare from a product state along $z$. The stabilizer entropy tells how far a pure state is from them, a property also called magic or nonstabilizerness [1].
+The Clifford gates transform the products of Pauli matrices into each other, up to a phase. The stabilizer states are the pure states that these gates prepare from a product state along $z$. The stabilizer entropy tells how far a pure state is from them, a property also called magic or nonstabilizerness [5].
 
 The $4^L$ strings $\gamma_I$ of Majorana operators are, up to phases, the $4^L$ products of Pauli matrices of the chain, so that the quantities of this section are those of the spins. By [Wick's theorem](correlations.md#wicks-theorem) $|\langle \gamma_I \rangle|^2 = (\mathrm{Pf} \, M_I)^2 = \det M_I$, which is zero if $I$ has an odd number of indices. We give to each string the probability
 
@@ -263,11 +427,11 @@ $$
 S^{\mathrm{stab}}_\alpha = \frac{1}{1 - \alpha} \ln \sum_I p_I^\alpha - L \ln 2 ,
 $$
 
-the stabilizer Rényi entropy, defined in [2] and called $M_\alpha$ in [1] and [2]. Since $|\langle \gamma_I \rangle|^2 \le 1$ they are not negative. They are zero if and only if $|\langle \gamma_I \rangle| = 1$ for all the strings with $p_I \neq 0$, that is for a stabilizer state. That Clifford operations cannot increase them is proven only for $\alpha \ge 2$ [1].
+the stabilizer Rényi entropy, defined in [6] and called $M_\alpha$ in [5] and [6]. Since $|\langle \gamma_I \rangle|^2 \le 1$ they are not negative. They are zero if and only if $|\langle \gamma_I \rangle| = 1$ for all the strings with $p_I \neq 0$, that is for a stabilizer state. That Clifford operations cannot increase them is proven only for $\alpha \ge 2$ [5].
 
-For a mixed state the library uses the definitions with $|\langle \gamma_I \rangle|^2$ above. For the order 2 this is the entropy $\tilde{M}_2$ that [2] defines for mixed states (eq. 7), where the [Rényi entropy](#renyi-entropies) $S_2 = -\ln \mathrm{Tr} \, \rho^2$ is already subtracted. Eq. 5 of [1] for a mixed state is another quantity: it is the last formula, whose value is $S^{\mathrm{stab}}_\alpha - S_2$, and it can be negative.
+For a mixed state the library uses the definitions with $|\langle \gamma_I \rangle|^2$ above. For the order 2 this is the entropy $\tilde{M}_2$ that [6] defines for mixed states (eq. 7), where the [Rényi entropy](#renyi-entropies) $S_2 = -\ln \mathrm{Tr} \, \rho^2$ is already subtracted. Eq. 5 of [5] for a mixed state is another quantity: it is the last formula, whose value is $S^{\mathrm{stab}}_\alpha - S_2$, and it can be negative.
 
-The states without magic of [2] are $2^{-L} (1 + \sum_Q \phi_Q \, Q)$ with the sum over some of the products $Q$ of Pauli matrices, and $S^{\mathrm{stab}}_\alpha = 0$ only if all the averages $\phi_Q$ in the sum are 1 or $-1$. Other mixtures of stabilizer states have a positive $S^{\mathrm{stab}}_\alpha$, although Clifford gates and random choices can prepare them: for a mixed state it is not a measure of magic. Take one spin with $\langle \sigma^z \rangle = m$ and $\langle \sigma^x \rangle = \langle \sigma^y \rangle = 0$, which is a mixture of up and down. The strings are 1 and $\sigma^z$, with the squared averages 1 and $m^2$, and
+The states without magic of [6] are $2^{-L} (1 + \sum_Q \phi_Q \, Q)$ with the sum over some of the products $Q$ of Pauli matrices, and $S^{\mathrm{stab}}_\alpha = 0$ only if all the averages $\phi_Q$ in the sum are 1 or $-1$. Other mixtures of stabilizer states have a positive $S^{\mathrm{stab}}_\alpha$, although Clifford gates and random choices can prepare them: for a mixed state it is not a measure of magic. Take one spin with $\langle \sigma^z \rangle = m$ and $\langle \sigma^x \rangle = \langle \sigma^y \rangle = 0$, which is a mixture of up and down. The strings are 1 and $\sigma^z$, with the squared averages 1 and $m^2$, and
 
 $$
 S^{\mathrm{stab}}_1 = - \frac{m^2 \ln m^2}{1 + m^2} ,
@@ -318,13 +482,13 @@ The Gaussian elimination without exchanges of rows gives all these determinants:
 
 </details>
 
-A string costs $O(L^3)$, as one elimination; in [1] each probability is computed with a determinant. The matrix $\mathcal{K}$ is not symmetric, and its rows and columns are both needed. After $n$ strings the logarithms of the $|\langle \gamma_I \rangle|^2 = p_I \det (1 + M)$ give the estimates, with $\ln \det (1 + M) = \sum_q \ln (1 + \lambda_q^2)$.
+A string costs $O(L^3)$, as one elimination; in [5] each probability is computed with a determinant. The matrix $\mathcal{K}$ is not symmetric, and its rows and columns are both needed. After $n$ strings the logarithms of the $|\langle \gamma_I \rangle|^2 = p_I \det (1 + M)$ give the estimates, with $\ln \det (1 + M) = \sum_q \ln (1 + \lambda_q^2)$.
 
 ### Precision of the sampling
 
 - **Rounding errors.** The divisor $d$ is, up to the sign, the probability of the choice: it is small only for a choice that is rare. For $L = 400$ the difference between $\ln p_I$ and the value from the determinant of $M_I$ is about $10^{-12}$ at most, for ground states, a state after a quench, thermal states from $\beta = 10^{-4}$ to $10^3$ and random states, pure and mixed.
-- **Order 1.** The estimate is the average of $-\ln |\langle \gamma_I \rangle|^2$, and its error is the standard deviation divided by $\sqrt{n}$. The number of strings for a given error grows at most as $L^2$ [1].
-- **Order 2.** The estimate is minus the logarithm of the average of $|\langle \gamma_I \rangle|^2$, and its error is the relative error of this average. The number of strings can grow exponentially with $L$ [1], since a few rare strings dominate the average. If the sample does not contain them, the entropy is too large and the error too small.
+- **Order 1.** The estimate is the average of $-\ln |\langle \gamma_I \rangle|^2$, and its error is the standard deviation divided by $\sqrt{n}$. The number of strings for a given error grows at most as $L^2$ [5].
+- **Order 2.** The estimate is minus the logarithm of the average of $|\langle \gamma_I \rangle|^2$, and its error is the relative error of this average. The number of strings can grow exponentially with $L$ [5], since a few rare strings dominate the average. If the sample does not contain them, the entropy is too large and the error too small.
 - **Rare strings, both orders.** If almost all the strings have the same average, as close to a stabilizer state or to the maximally mixed one, the others may not be in the sample. An entropy below about $10/n$ is not resolved, and its error can be zero or much too small, without a warning. For the thermal state of 4 sites with $J = h = 1$ and $\beta = 0.01$ the entropy of order 1 is 0.0064: with 1000 strings 55 % of the samples give 0 with the error 0, and with 10000 the estimate is within two errors in 93 % of the samples.
 
 This is the relative error of order 2 with 1000 strings, the median of 20 samples, for an Ising chain with $J = 1$ and for one random pure state of each size, `GaussianState.random(L, rng=L)`. `stabilizer_entropy` gives a warning above 0.2.
@@ -338,9 +502,13 @@ This is the relative error of order 2 with 1000 strings, the median of 20 sample
 
 The random state shows that an error below 0.2 is not a guarantee: for the one of 60 sites the average of 20 estimates is 0.6 above the estimate with 100000 strings.
 
-For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 2 - 0.50 \ln L - 0.78$, a fit of the authors of [1]. It is for the entropy without the identity and $P$, whose difference is of the order of $L / 2^L$. The library gives $L \ln 2 - 2.285(4)$, $2.744(6)$ and $3.087(16)$ for $L = 20$, 50 and 100, with 300, 100 and 40 states. The fit gives 2.278, 2.736 and 3.083.
+For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 2 - 0.50 \ln L - 0.78$, a fit of the authors of [5]. It is for the entropy without the identity and $P$, whose difference is of the order of $L / 2^L$. The library gives $L \ln 2 - 2.285(4)$, $2.744(6)$ and $3.087(16)$ for $L = 20$, 50 and 100, with 300, 100 and 40 states. The fit gives 2.278, 2.736 and 3.083.
 
 ## References
 
-1. M. Collura, J. De Nardis, V. Alba and G. Lami, *The non-stabilizerness of fermionic Gaussian states*, [arXiv:2412.05367](https://arxiv.org/abs/2412.05367).
-2. L. Leone, S. F. E. Oliviero and A. Hamma, *Stabilizer Rényi entropy*, [arXiv:2106.12587](https://arxiv.org/abs/2106.12587).
+1. I. Peschel, *Calculation of reduced density matrices from correlation functions*, [arXiv:cond-mat/0212631](https://arxiv.org/abs/cond-mat/0212631).
+2. V. Eisler and I. Peschel, *Properties of the entanglement Hamiltonian for finite free-fermion chains*, [arXiv:1805.00078](https://arxiv.org/abs/1805.00078).
+3. G. Giudici, T. Mendes-Santos, P. Calabrese and M. Dalmonte, *Entanglement Hamiltonians of lattice models via the Bisognano-Wichmann theorem*, [arXiv:1807.01322](https://arxiv.org/abs/1807.01322).
+4. J. Cardy and E. Tonni, *Entanglement Hamiltonians in two-dimensional conformal field theory*, [arXiv:1608.01283](https://arxiv.org/abs/1608.01283).
+5. M. Collura, J. De Nardis, V. Alba and G. Lami, *The non-stabilizerness of fermionic Gaussian states*, [arXiv:2412.05367](https://arxiv.org/abs/2412.05367).
+6. L. Leone, S. F. E. Oliviero and A. Hamma, *Stabilizer Rényi entropy*, [arXiv:2106.12587](https://arxiv.org/abs/2106.12587).
