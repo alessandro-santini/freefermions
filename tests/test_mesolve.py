@@ -262,7 +262,7 @@ def test_a_mode_slower_than_the_rounding_errors_is_refused():
     # is unique, but what is computed is n_1 = 0.53 in place of 2/3
     H = FermionicHamiltonian(np.diag([1.0, 0.5]), np.zeros((2, 2)))
     c_ops = fermion_loss([1.0, 1e-16]) + fermion_gain([0.0, 2e-16])
-    with pytest.raises(ValueError, match="not unique"):
+    with pytest.raises(ValueError, match="the steady state cannot be computed"):
         steadystate(H, c_ops)
 
 
@@ -305,9 +305,9 @@ def test_the_steady_state_must_be_unique():
         (empty, middle),
         (zero_mode, only_a0),
     ):
-        with pytest.raises(ValueError, match="not unique"):
+        with pytest.raises(ValueError, match="the steady state cannot be computed"):
             steadystate(H, c_ops)
-    with pytest.raises(ValueError, match="not unique"):
+    with pytest.raises(ValueError, match="the steady state cannot be computed"):
         steadystate(uniform)
 
 

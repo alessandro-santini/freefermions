@@ -8,6 +8,7 @@ from test_states import close, exact_hamiltonian, random_hamiltonian
 
 from freefermions import (
     FermionicHamiltonian,
+    Floquet,
     GaussianState,
     XYHamiltonian,
     correlators,
@@ -325,8 +326,27 @@ def test_each_function_receives_only_the_arguments_in_its_signature():
     assert close(state.G, sesolve(H, state0, [0.0, 1.0]).final_state.G, 1e-8)
     state = sesolve(whole, state0, [0.0, 1.0], args=args).final_state
     assert close(state.G, state0.evolve(H0, 1.0).G)
-    with pytest.raises(TypeError, match="'w'"):
-        sesolve([[H1, f]], state0, [0.0, 1.0], args={"a": 0.3})
+
+
+def test_a_wrong_name_in_args():
+    H, state0, args = random_hamiltonian(2), GaussianState.random(2, rng=0), {"a": 0.3}
+    called = r"is called as f\(t, \*\*args\) and the names in args are \['a'\]: .*'w'"
+    with pytest.raises(TypeError, match=f"^a coefficient of H {called}"):
+        sesolve([[H, lambda t, w: w * t]], state0, [0.0, 1.0], args=args)
+    with pytest.raises(TypeError, match=f"^the function H {called}"):
+        sesolve(lambda t, w: H, state0, [0.0, 1.0], args=args)
+    with pytest.raises(TypeError, match=f"^the function H {called}"):
+        Floquet(lambda t, w: H, 1.0, args=args)
+
+
+def test_a_type_error_inside_a_coefficient_does_not_change():
+    def inner(w):
+        return w
+
+    for f, message in ((lambda t: abs("1"), "bad operand"), (lambda t: inner(), "inner")):
+        with pytest.raises(TypeError, match=message) as error:
+            sesolve([[H2, f]], STATE2, [0.0, 1.0])
+        assert "in args" not in str(error.value)
 
 
 def test_expectation_values_follow_the_form_of_e_ops():
