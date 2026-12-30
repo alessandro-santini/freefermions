@@ -98,7 +98,7 @@ plt.show()
 
 Before the measurement every occupation is 1/2. A fermion found on a site makes its neighbors emptier: they go to about 0.30 after the projective measurement, and to 0.40 after the weak one. The sites at even distances do not change, and there are still 50 fermions in all.
 
-To go on, evolve the new state, and measure it again. Pass the same generator to all the measurements, otherwise they all use the same random number:
+To go on, evolve the new state, and measure it again. Pass the same generator to all the measurements. With the same integer in `rng` they would all use the same random number:
 
 ```python
 rng = np.random.default_rng(0)
@@ -146,13 +146,13 @@ plt.show()
 
 The samples follow the exact probability within their errors. The number in half the chain has the average 24.8 and the standard deviation 1.8, while the number in the whole chain is always 50.
 
-An average over the samples has an error that decreases as $1 / \sqrt{\mathtt{shots}}$. For averages and correlations use the state itself, which gives them exactly. The samples are for what is not a simple average, as a probability distribution, and to compare with an experiment.
+An average over the samples has an error that decreases as $1 / \sqrt{\mathtt{shots}}$. For averages and correlations use the state itself, which gives them exactly. The samples are for what is not a simple average, such as a probability distribution, and to compare with an experiment.
 
 ## What to use for something else
 
-- **An outcome that cannot happen.** To choose an outcome with a probability below $10^{-12}$ is an error, because the state after it is not defined.
-- **Other directions.** Only $\sigma^z_i$ can be measured. After a measurement of $\sigma^x_i$ the state has no definite parity, and it is not a `GaussianState`.
-- **A measurement without its outcome.** The average state is not Gaussian. Choose the two outcomes in turn, and average with their probabilities the quantities that are linear in the state, as the occupations.
+- **An outcome that cannot happen.** To choose an outcome with a probability below $10^{-12}$ is an error, because the state after it is not defined. Below $10^{-6}$ there is a warning: the rounding errors of the state are divided by the probability.
+- **Other directions.** Only $\sigma^z_i$ can be measured. A measurement of $\sigma^x_i$ leaves a superposition of the two parities, which a `GaussianState` cannot describe.
+- **A measurement without its outcome.** The average state is not Gaussian. Choose the two outcomes in turn, and average with their probabilities the quantities that are linear in the state, such as the occupations. For $s = 1$ the outcome 1 has the probability `state.G[i, i].real`. Skip an outcome with probability zero.
 - **A site that is observed all the time.** Use [`ssesolve`](ssesolve.md) for a continuous signal. For the other detectors see [which solver](open-systems.md).
 
 ## More

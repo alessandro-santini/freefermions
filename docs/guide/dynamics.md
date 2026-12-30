@@ -40,7 +40,7 @@ If $H$ is constant, `sesolve` computes $Q$ from the modes of $H$, without time s
 | quantities to compute | `e_ops`: a function `f(t, state)`, a Hamiltonian, whose average is computed, or a list of these |
 | largest error of $Q$ at the last time | `options={"atol": 1e-6}`, the default |
 
-A constant $H$ is a Hamiltonian. One that depends on time is a list of terms: each term is a Hamiltonian, or a pair of a Hamiltonian and the function of time that multiplies it, as in `[bonds, [field, h]]`. `H` can also be a function that returns the Hamiltonian at the time `t`, which is slower.
+A constant $H$ is a Hamiltonian. One that depends on time is a list of terms: each term is a Hamiltonian, or a pair of a Hamiltonian and the function of time that multiplies it, for example `[bonds, [field, h]]`. `H` can also be a function that returns the Hamiltonian at the time `t`, which is slower.
 
 In the result, `expect[k]` holds the values of the item `k` of `e_ops`, one for each time. Without `e_ops` the list `states` holds the state at each time. With `e_ops` the states are not stored: `options={"store_final_state": True}` keeps the last one, `final_state`.
 
@@ -148,7 +148,7 @@ plt.show()
 
 The line is the ground state for the field at that time. The two slower anneals follow it until they are near the critical point, at $t/\tau = 1$. Then the ground state loses all its defects, while the chain keeps a part of them: 13% for $\tau = 1$, 5.4% for $\tau = 4$ and 2.4% for $\tau = 16$.
 
-In an infinite chain the final fraction is $1 / (2 \pi \sqrt{2 \tau})$ for large $\tau$. With 100 sites it is lower, by 3% for $\tau = 4$ and by 14% for $\tau = 16$. [This study](../example/annealing.md) shows it against $\tau$.
+In an infinite chain the final fraction is $1 / (2 \pi \sqrt{2 \tau})$ for large $\tau$. The fractions above are lower than this formula by 3% for $\tau = 4$, and by 14% for $\tau = 16$. [This study](../example/annealing.md) shows it against $\tau$.
 
 ## What to use for something else
 
@@ -156,8 +156,8 @@ In an infinite chain the final fraction is $1 / (2 \pi \sqrt{2 \tau})$ for large
 - **Many periods of a periodic drive.** Use [`Floquet`](floquet.md), whose cost does not depend on the number of periods.
 - **A measurement at a given time.** Evolve up to that time, use [`measure_occupation`](measurements.md), and evolve again.
 - **Loss, gain, decay, or sites that are observed.** The chain is then open: see [which solver](open-systems.md).
-- **Interactions between the fermions**, as $\sigma^z_i \sigma^z_{i+1}$, or a field along $x$ on every site. $H$ is no longer quadratic, the state does not stay Gaussian, and no function of the library has them.
-- **A periodic spin chain.** The state must have a definite parity, as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain).
+- **Interactions between the fermions**, such as $\sigma^z_i \sigma^z_{i+1}$, or a field along $x$ on every site. $H$ is no longer quadratic, the state does not stay Gaussian, and no function of the library has them.
+- **A periodic spin chain.** The state must have a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain).
 
 ## More
 

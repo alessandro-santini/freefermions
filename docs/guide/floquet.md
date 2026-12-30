@@ -1,6 +1,6 @@
 # Periodic drives: `Floquet`
 
-The field or the couplings of a chain can repeat after a period: a field that oscillates, or two Hamiltonians that act in turn. A solver that follows the state in time needs more steps for more periods. `Floquet` solves one period, finds its modes, and gives the state after any number of periods. Use it to look at the chain once in each period, at long times, or to find the energies of the excitations of the driven chain.
+The field or the couplings of a chain can repeat after a period: a field that oscillates, or two Hamiltonians that act in turn. `Floquet` solves one period, finds its modes, and gives the state after any number of periods. Use it to look at the chain once in each period, at long times, or to find the energies of the excitations of the driven chain.
 
 ## The equation for the state
 
@@ -32,7 +32,7 @@ M(t_0 + n T) = Q_T^n \, M(t_0) \, (Q_T^n)^T ,
 Q_T^n = \mathrm{Re} \sum_k e^{-i n \theta_k} \, y_k \, y_k^\dagger ,
 $$
 
-where the $y_k$ are the eigenvectors with the eigenvalues $e^{-i \theta_k}$, and $y_k^\dagger y_k = 2$ ([derivation](../theory/periodic-drives.md#many-periods)). Only the phases depend on $n$, and the cost is the same for one period and for a million.
+where the superscript $T$ is the transpose, the $y_k$ are the eigenvectors with the eigenvalues $e^{-i \theta_k}$, and $y_k^\dagger y_k = 2$ ([derivation](../theory/periodic-drives.md#many-periods)). Only the phases depend on $n$, and the cost is the same for one period and for a million.
 
 ## From the symbols to the arguments
 
@@ -42,11 +42,11 @@ where the $y_k$ are the eigenvectors with the eigenvalues $e^{-i \theta_k}$, and
 | $T$, $t_0$ | `T`, and `t0`, which is 0 by default |
 | times inside the period where $H$ jumps | `jumps`, without the two ends of the period |
 | $n$ | `floquet.evolve(state, n)` |
-| filled modes | `floquet.mode_state(filled)`, a list of indices $k$ |
+| filled modes | `floquet.mode_state(filled)`, a list of indices $k$, from 0, in the order of `quasienergies` |
 
 `floquet = Floquet(H, T)` has the attributes `quasienergies`, in ascending order, and `propagator`, the matrix $Q_T$.
 
-`mode_state` gives a state with some modes filled and the others empty, which comes back after each period. There is no default, because energies that are folded have no lowest state.
+`mode_state` gives a state with some modes filled and the others empty, which comes back, up to a phase, after each period. There is no default, because energies that are folded have no lowest state.
 
 If $H$ is constant between the jumps, the error of $M$ is about $10^{-15} \, n$. Otherwise it can reach $2 n$ times the option `atol`, which is $10^{-6}$ by default: for many periods set a smaller one.
 
@@ -75,8 +75,8 @@ def middle(t, state):
 floquet = Floquet(drive, T, options={"atol": 1e-9})
 periods = np.arange(16)
 mz = [middle(n * T, floquet.evolve(state0, n)) for n in periods]
-limit = middle(30 * T, floquet.evolve(state0, 30))
-limit  # 0.4570
+after_30 = middle(30 * T, floquet.evolve(state0, 30))
+after_30  # 0.4570
 
 # The same evolution, also inside the periods
 times = np.linspace(0, 15 * T, 241)
@@ -91,7 +91,7 @@ import matplotlib.pyplot as plt
 from freefermions.visualization import COLORS
 
 plt.plot(times / T, inside, color="black", label="sesolve")
-plt.axhline(limit, color="black", linewidth=1, linestyle=":", label="after 30 periods")
+plt.axhline(after_30, color="black", linewidth=1, linestyle=":", label="after 30 periods")
 plt.plot(periods, mz, "o", color=COLORS["olive"], label="Floquet")
 plt.xlabel("time, $t / T$")
 plt.ylabel(r"$\langle \sigma^z \rangle$ in the middle")
@@ -104,13 +104,13 @@ plt.show()
 ![Magnetization in the middle of a driven Ising chain against time. The line oscillates in every period, and the points, one for each period, approach a constant](../images/guide/floquet-1-light.svg#only-light)
 ![Magnetization in the middle of a driven Ising chain against time. The line oscillates in every period, and the points, one for each period, approach a constant](../images/guide/floquet-1-dark.svg#only-dark)
 
-In each period the magnetization oscillates with the field. The points, at the beginning of each period, tend to 0.457, the dotted line: the chain does not go to infinite temperature, where the magnetization is zero, and its evolution becomes periodic.
+In each period the magnetization oscillates with the field. The points, at the beginning of each period, approach 0.457, the value after 30 periods and the dotted line: the chain does not go to infinite temperature, where the magnetization is zero, and its evolution becomes periodic.
 
-After about 45 periods the fermions that start from the two ends arrive in the middle. From then on the value of a finite chain does not settle: here, after 1000 periods, it oscillates between 0.32 and 0.57, around 0.46.
+After about 45 periods the fermions that start from the two ends arrive in the middle. From then on the value of a finite chain does not settle, and goes on oscillating around the dotted line.
 
 ## Quasienergies against the coupling
 
-Now the bonds act for a time 1, and then the field for a time 1, with $h = 0.7$. The example uses the imports above.
+Now the bonds act for a time 1, and then the field for a time 1, with $h = 0.7$. $H$ is constant in each part, and one step for each is exact: `max_step` avoids the 100 steps of the default. The example uses the imports above.
 
 ```python
 def two_steps(J, h=0.7, L=20):
@@ -150,14 +150,15 @@ plt.show()
 ![Quasienergies of a chain of 20 sites against the coupling. They fill a band. Separate modes appear at 0 for J larger than 0.7, and at pi/T for J larger than 0.87](../images/guide/floquet-2-light.svg#only-light)
 ![Quasienergies of a chain of 20 sites against the coupling. They fill a band. Separate modes appear at 0 for J larger than 0.7, and at pi/T for J larger than 0.87](../images/guide/floquet-2-dark.svg#only-dark)
 
-The quasienergies fill the band of the infinite chain, between the two black lines. The squares are modes at the two ends of the chain. For $J > h$ there is one at 0, as in a constant ordered chain. For $J > \pi/2 - h = 0.87$ there is also one at $\pi / T$, which comes from the drive ([derivation](../theory/periodic-drives.md#modes-at-0-and-at-pit)). If it is full, the state changes its sign in every period. This mode is behind the [time crystal](../example/kicked_ising.md).
+The quasienergies fill the band of the infinite chain, between the two black lines. The squares are modes at the two ends of the chain. For $J > h$ there is one at 0, as in a constant ordered chain. For $J > \pi/2 - h = 0.87$ there is also one at $\pi / T$, which comes from the drive ([derivation](../theory/periodic-drives.md#modes-at-0-and-at-pit)). Close to these two values of $J$ the squares are not yet at 0 and at $\pi / T$: the distance decreases exponentially with $L$. Filling the mode at $\pi / T$ multiplies the phase of the state by $-1$ in every period, in comparison with the same state with this mode empty: a superposition of the two states comes back only after two periods. This mode is behind the [time crystal](../example/kicked_ising.md).
 
 ## What to use for something else
 
 - **A Hamiltonian that is not periodic.** Use [`sesolve`](dynamics.md). `Floquet` computes $H(t)$ only from $t_0$ to $t_0 + T$, and does not check that it repeats.
-- **A time inside a period.** Take the state from `evolve` at the beginning of that period, and give it to `sesolve` for the rest.
+- **A time inside a period.** Take the state from `evolve` at the beginning of that period, and give it to `sesolve` with times that start again from $t_0$. With the times $t_0 + n T$ and later, the functions in `H` must repeat by themselves: write `t % T` in the place of `t`, here `t % 2 < 1`. Otherwise the result is wrong, without a message.
+- **A periodic spin chain.** `evolve` needs a state with a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain).
 - **Loss, gain, or sites that are observed.** `Floquet` is only for closed chains: see [which solver](open-systems.md).
-- **Quasienergies of the many-body states.** They are sums of those of the modes, and the library does not compute them. Their common origin is known only up to $\pi / T$.
+- **Quasienergies of the many-body states.** The library gives only those of the modes.
 
 ## More
 
