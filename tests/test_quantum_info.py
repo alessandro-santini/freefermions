@@ -270,12 +270,27 @@ def test_profile_of_mixed_states_holds_the_entropies_of_the_blocks():
     for state in (GaussianState.thermal(H, 0.3), GaussianState.thermal(H, 0.3).evolve(H1, 0.7)):
         blocks = [qi.entropy_vn(state.ptrace(range(ell))) for ell in range(1, 7)]
         assert close(qi.entropy_profile(state), blocks, 1e-11)
-    # is_pure accepts this state, but its two parts have entropies that differ by about 1e-8
+    # is_pure accepts this state, but its two parts have entropies that differ by up to 4e-9
     state = GaussianState.from_covariance(GaussianState.ground(H).covariance * (1 - 5e-11))
     blocks = [qi.entropy_vn(state.ptrace(range(ell))) for ell in range(1, 7)]
     assert state.is_pure and qi.entropy_vn(state) > 1e-9
     assert close(qi.entropy_profile(state), blocks, 1e-11)
     assert qi.entropy_profile(GaussianState.random(1, rng=0)).shape == (0,)
+
+
+def test_profile_of_almost_pure_states_is_exact_within_1e_10():
+    def largest_error(M):
+        state = GaussianState.from_covariance(M)
+        blocks = [qi.entropy_vn(state.ptrace(range(ell))) for ell in range(1, state.L)]
+        return np.abs(qi.entropy_profile(state) - blocks).max()
+
+    # An entropy of 3e-10, all of it in the first site
+    M = GaussianState.ground(FermionicHamiltonian(np.eye(4), np.zeros((4, 4)))).covariance.copy()
+    M[:2, :2] *= 1 - 2.4e-11
+    assert largest_error(M) < 1e-10
+    # Rounded matrices, whose λ_q are also above 1
+    for seed in (23, 456, 502, 961):
+        assert largest_error(GaussianState.random(3, rng=seed).covariance.round(9)) < 1e-10
 
 
 @pytest.mark.parametrize("ell", [-1, 0, 6])

@@ -166,8 +166,8 @@ def xx(
 
     One element costs O(|i-j|^3), a row O(L^3) and the matrix O(L^4): for each i the blocks of all
     the j are nested, and one elimination gives their Pfaffians. Where its pivots are too small the
-    Pfaffians are computed one by one, up to O(L^5) for the matrix if this happens for most of the
-    pairs. The loop over i is compiled with numba and runs in parallel; without numba the same loop
+    Pfaffians are computed one by one, up to O(L^4) for a row and O(L^5) for the matrix if this
+    happens for most of the pairs. The loop over i is compiled with numba and runs in parallel; without numba the same loop
     runs on numpy.
 
     For a GaussianSum the formula holds for each term. The terms of a thermal state that contain the

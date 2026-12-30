@@ -249,8 +249,10 @@ def entropy_profile(state: GaussianState) -> np.ndarray:
     array([0.2599, 0.3142, 0.328 , 0.3142, 0.2599])
     """
     _check_type("state", state, GaussianState)
-    # The entropies of the two parts of the chain differ at most by that of the whole
-    pure = entropy_vn(state) < _SMALL_ENTROPY
+    # The entropies of the two parts of the chain differ at most by that of the whole. A λ_q above 1
+    # counts as one below by the same amount: from_covariance accepts both
+    lam = 1 - np.abs(1 - _mode_values(state))
+    pure = _entropy_of_modes(lam, 1.0) < _SMALL_ENTROPY
     return _entropy_profile(state.covariance, 1 + _fixed_permutation(state.L - 1), pure)
 
 

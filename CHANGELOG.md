@@ -181,7 +181,7 @@ Other changes that can break a program:
   place of 9 s. Where the pivots are too small the Pfaffians are computed one by
   one, as before.
 - For L = 100 and 200 the modes of the models are six or seven times faster, the
-  entropy profile of a pure state four to seven times, and the correlation of two
+  entropy profile of a pure state seven to twelve times, and the correlation of two
   distant sites about three times.
 - If A is not exactly Hermitian, or B not exactly antisymmetric, the Hermitian
   part of A and the antisymmetric part of B are used, and no longer the lower
