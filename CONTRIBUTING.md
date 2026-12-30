@@ -22,7 +22,7 @@ uv run pre-commit install   # once: lint and format on every commit
 uv run pytest
 uv run ruff check
 uv run ruff format --check
-uvx mypy src
+uvx --with numpy mypy src   # without numpy most types are not checked
 uv run pytest --doctest-modules src/freefermions   # the examples of the docstrings
 ```
 

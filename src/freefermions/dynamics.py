@@ -1452,7 +1452,8 @@ def _prepare_hamiltonian(
             fixed.append(quadratic(term))
             constant += _generator(fixed[-1], state0)
     if not driven:
-        A, B = sum(term.A for term in fixed), sum(term.B for term in fixed)
+        A = np.sum([term.A for term in fixed], axis=0)
+        B = np.sum([term.B for term in fixed], axis=0)
         return FermionicHamiltonian(A, B, auto_diagonalize=False)
     return lambda t: sum((_coefficient(f, t) * N for N, f in driven), start=constant)
 
@@ -1835,10 +1836,10 @@ def _monitoring_steps(
             steps.append((dt, [half] + [whole] * (n - 1) + [half]))
         return steps
 
-    nodes = [times[:1]]
+    points = [times[0]]
     for t, end, dt, n in zip(times[:-1], times[1:], lengths, counts, strict=True):
-        nodes += [t + (np.arange(n) + 0.5) * dt, [end]]
-    nodes = np.concatenate(nodes)
+        points += [*(t + (np.arange(n) + 0.5) * dt), end]
+    nodes = np.array(points)
     pieces: list[Any] = [None] * (len(nodes) - 1)
     for _, t, Q in _steps(generator, nodes, atol):
         k = int(np.searchsorted(nodes, t)) - 1

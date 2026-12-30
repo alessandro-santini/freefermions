@@ -4,6 +4,7 @@ import runpy
 import subprocess
 import sys
 from importlib.metadata import version
+from importlib.resources import files
 
 import numpy as np
 import pytest
@@ -14,6 +15,10 @@ from freefermions import _kernels, correlators, thermodynamics
 
 def test_version_comes_from_the_package_metadata():
     assert freefermions.__version__ == version("freefermions")
+
+
+def test_the_type_checkers_of_the_users_see_the_annotations():
+    assert files("freefermions").joinpath("py.typed").is_file()  # PEP 561
 
 
 def test_public_api():

@@ -959,7 +959,7 @@ class GaussianSum:
         sectors = H.even, H.odd
         beta = _real("beta", beta)
         beta_energies = [_thermal_modes(H_p, beta)[1] for H_p in sectors]
-        if not (math.isfinite(beta) and np.isfinite(beta_energies).all()):
+        if not (math.isfinite(beta) and np.isfinite(np.array(beta_energies)).all()):
             raise ValueError(
                 f"beta must be finite, got {beta}: the state at zero temperature is "
                 "GaussianState.ground(H)"
