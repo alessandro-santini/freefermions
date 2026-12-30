@@ -481,14 +481,14 @@ For $d^\dagger_q d^\dagger_r$ the probabilities are $p_q p_r$ and $(1 - p_q)(1 -
 Where the rank of $\rho$ does not change, the fidelity $f$ of two states at the distance $d$ is [7]
 
 $$
-f^2 = 1 - \frac{F}{4} \, d^2 + O(d^3) .
+f^2 = 1 - \frac{F_Q}{4} \, d^2 + O(d^3) .
 $$
 
 The rank changes if a mode is pure at one value of $\theta$ and mixed at the others, and there $F_Q$ is not continuous [7]. For example, let the occupation of a mode be $\theta^2$. Then $F_Q = 4 / (1 - \theta^2)$ for $\theta \neq 0$, but $F_Q = 0$ for $\theta = 0$, where $\partial \rho = 0$. The fidelity of the states at $0$ and $d$ is $f^2 = 1 - d^2$, which corresponds to the value 4 of the states around.
 
 ### Derivative at a pure state
 
-The occupation $n_q = (1 - \lambda_q) / 2$ of a mode cannot be negative. A matrix $\partial M$ can then be the derivative of a family of states only if it does not decrease the occupations of the modes with $n_q = 0$, for $\theta$ that grows, or does not increase them, for $\theta$ that decreases. These derivatives are $-1/2$ times the eigenvalues of the block of $\partial \Gamma$ on the eigenvectors with $g_a = 1$. The library computes them, and there are three cases:
+The occupation $n_q = (1 - \lambda_q) / 2$ of a mode cannot be negative. A matrix $\partial M$ can then be the derivative of a family of states only if it does not decrease the occupations of the modes with $n_q = 0$, for $\theta$ that grows, or does not increase them, for $\theta$ that decreases. The derivatives of these occupations are $-1/2$ times the eigenvalues of the block of $\partial \Gamma$ on the eigenvectors with $g_a = 1$. The library computes them, and there are three cases:
 
 - They vanish. This is necessary if $\theta$ can change in both directions, since $n_q = 0$ is a minimum. The elements with $g_a g_b = 1$ are zero, and they are left out.
 - Some of them are not zero, all with the same sign. The family begins or ends at this state, as a pure state that begins to lose fermions. The mode contributes $(\partial n_q)^2 / [n_q (1 - n_q)]$, which grows without limit for $n_q \to 0$: the result is $\infty$, with a warning.
@@ -512,11 +512,11 @@ These are the relative errors of $F_Q$. The first two rows are the ground state 
 | random, $\beta = 1$ | 60 * | $6 \cdot 10^{-3}$ * | $5 \cdot 10^{-7}$ | $8 \cdot 10^{-11}$ | $1 \cdot 10^{-9}$ |
 | random, $\beta = 3$ | $\infty$ * | $1 \cdot 10^{-3}$ * | $9 \cdot 10^{-8}$ | $1 \cdot 10^{-10}$ | $8 \cdot 10^{-11}$ |
 
-A step of $10^{-5}$ is a good choice for a parameter of order one. For blocks of 3 to 12 sites of the ground state of an open critical chain with 24 sites, some of whose modes are far above the limit $1 - 10^{-13}$, the error with this step is below $4 \cdot 10^{-9}$, from a calculation with 80 digits.
+A step of $10^{-5}$ is a good choice for a parameter of order one. For blocks of 3 to 12 sites of the ground state of an open critical chain with 24 sites, some of which have modes with $1 - \lambda_q$ far below $10^{-13}$, the error with this step is below $4 \cdot 10^{-9}$, from a calculation with 80 digits.
 
 ### Ground state of the Ising chain against the field
 
-In the periodic chain with $J = 1$ the ground state of the even sector is a product over the pairs of momenta $k$ and $-k$, with $k = (2n + 1) \pi / L$ between 0 and $\pi$. Each pair is a system with two levels, the empty and the doubly occupied one, whose ground state points in the direction with the angle $\theta_k$, where $\tan \theta_k = \sin k / (h - \cos k)$. A rotation by the angle $\theta_k$ has the generator $\sigma^y / 2$, whose variance is $1/4$: the pair contributes $(\partial \theta_k)^2$, and
+In the periodic chain with $J = 1$ and $L$ even the ground state of the even sector is a product over the pairs of momenta $k$ and $-k$, with $k = (2n + 1) \pi / L$ between 0 and $\pi$. Each pair is a system with two levels, the empty and the doubly occupied one, whose ground state points in the direction with the angle $\theta_k$, where $\tan \theta_k = \sin k / (h - \cos k)$. A rotation by the angle $\theta_k$ has the generator $\sigma^y / 2$, whose variance is $1/4$: the pair contributes $(\partial \theta_k)^2$, and
 
 $$
 F_Q = \sum_{0 < k < \pi} \left( \frac{\partial \theta_k}{\partial h} \right)^2 = \sum_{0 < k < \pi} \frac{\sin^2 k}{(1 + h^2 - 2 h \cos k)^2} .
@@ -525,9 +525,9 @@ $$
 At the critical field the terms are $\frac{1}{4} \cot^2 (k/2)$, and $F_Q = L (L - 1) / 8$. Elsewhere, for $L \to \infty$ the sum becomes an integral, and
 
 $$
-\frac{F}{L} = \frac{1}{4 (1 - h^2)} \quad \text{for } 0 \le h < 1 ,
+\frac{F_Q}{L} = \frac{1}{4 (1 - h^2)} \quad \text{for } 0 \le h < 1 ,
 \qquad
-\frac{F}{L} = \frac{1}{4 h^2 (h^2 - 1)} \quad \text{for } h > 1 .
+\frac{F_Q}{L} = \frac{1}{4 h^2 (h^2 - 1)} \quad \text{for } h > 1 .
 $$
 
 Zanardi, Giorda and Cozzini [8] find the first of these results for the XY chain, with a metric that is $F_Q / 4$. The library agrees with the sum within $10^{-6}$ for $L = 200$ and $h = 0.5$, 0.9, 1 and 1.5.
