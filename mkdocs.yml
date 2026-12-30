@@ -24,13 +24,20 @@ nav:
           - Lindblad equation: theory/open-systems.md
           - Quantum trajectories: theory/quantum-trajectories.md
           - "Monitoring: measurements": theory/measurements.md
-  - Coming from QuTiP: example/coming_from_qutip.md
   - Examples:
       - Quench: example/quench_correlations.md
       - Critical ground state: example/critical_ground_state.md
+  - Coming from QuTiP: example/coming_from_qutip.md
   - Validation: example/validation.md
   - Performance: performance.md
-  - API: api.md
+  - API:
+      - Overview: api.md
+      - Models and states: api/models-and-states.md
+      - Correlations: api/correlations.md
+      - Thermodynamics: api/thermodynamics.md
+      - Quantum information: api/quantum-information.md
+      - Dynamics: api/dynamics.md
+      - Open systems: api/open-systems.md
 
 theme:
   custom_dir: overrides

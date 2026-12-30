@@ -74,7 +74,7 @@ They are the same in the code, in the docstrings and in the
   tools. Use random complex A and B: with real uniform chains a wrong sign or a missing transpose
   can go unnoticed. If a test fails, do not change its tolerance or its expected value.
 - **A docstring** for each public function, in the numpy style: the formula, the limits of validity,
-  the cost in L and a short example. The function also goes in `docs/api.md`.
+  the cost in L and a short example. The function also goes in the page of its topic in `docs/api/`, and in the list in `docs/api.md`.
 - **The derivation** of each new formula, in the page of its subject in `docs/theory/`, in the
   notation of the other pages.
 - **An entry** in `CHANGELOG.md`, under "Unreleased".

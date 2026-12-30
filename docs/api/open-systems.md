@@ -1,0 +1,21 @@
+# Open systems
+
+The solvers and the jump operators are in `freefermions.dynamics`.
+
+::: freefermions.dynamics.mesolve
+
+::: freefermions.dynamics.steadystate
+
+::: freefermions.dynamics.mcsolve
+
+::: freefermions.dynamics.McResult
+
+::: freefermions.dynamics.fermion_loss
+
+::: freefermions.dynamics.fermion_gain
+
+::: freefermions.dynamics.spin_decay
+
+::: freefermions.dynamics.dephasing
+
+::: freefermions.measurement
