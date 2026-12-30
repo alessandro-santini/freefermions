@@ -161,6 +161,7 @@ In an infinite chain the final fraction is $1 / (2 \pi \sqrt{2 \tau})$ for large
 
 ## More
 
+- [Recipes](recipes.md): [two halves at different temperatures](recipes.md#two-halves-at-different-temperatures), joined at $t = 0$, and the [energy current](recipes.md#energy-current-through-a-bond) between them.
 - Theory: [time evolution](../theory/time-evolution.md), with the integrator and its error. [All the arguments](../api/dynamics.md#freefermions.dynamics.sesolve).
 - After a quench: the [entropy](quantum-information.md#entropy-after-a-quench) and the [correlations](correlations.md#how-correlations-spread-after-a-quench).
 - Studies: [annealing](../example/annealing.md), [entropy after a quench](../example/entropy_quench.md), [correlations after a quench](../example/quench_correlations.md).

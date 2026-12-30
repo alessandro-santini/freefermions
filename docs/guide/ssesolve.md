@@ -180,7 +180,7 @@ This average depends on how the sites are observed, unlike that of the magnetiza
 
 ## What to use for something else
 
-- **Loss, gain and `spin_raising`.** `sc_ops` accepts only `dephasing`. Use `mcsolve` for all the jump operators, or `mesolve` for loss and gain, when you need only the averages.
+- **Loss, gain and `spin_raising`.** `sc_ops` accepts only `dephasing`. Use [`mcsolve`](mcsolve.md) for all the jump operators, or [`mesolve`](mesolve.md) for loss and gain, when you need only the averages.
 - **One measurement at a given time.** Use [`measure_occupation`](measurements.md), projective or weak.
 - **The average state.** It is not Gaussian, and the result does not contain it. Ask in `e_ops` for the quantities you need.
 - **A periodic spin chain.** The measurements keep the parity, and `ssesolve` accepts a chain built with `pbc=True`. The initial state must have a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain).
