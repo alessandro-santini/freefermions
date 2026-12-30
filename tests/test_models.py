@@ -228,9 +228,9 @@ def test_the_parity_of_a_state_must_be_none_0_or_1():
 def test_the_arrays_of_the_caller_do_not_change():
     J = np.ones(4)
     XYHamiltonian(4, J, J, J, pbc=False)
-    A = np.diag(J)
-    FermionicHamiltonian(A, np.zeros((4, 4)))
-    A[0, 0] = 1.0
+    A, B = np.diag(J), np.zeros((4, 4))
+    FermionicHamiltonian(A, B)
+    A[0, 0], B[0, 0] = 1.0, 0.0  # they can still be modified
     assert np.array_equal(J, np.ones(4))
 
 

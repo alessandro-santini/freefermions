@@ -14,7 +14,7 @@ from freefermions import (
     correlators,
     expect,
 )
-from freefermions.dynamics import sesolve
+from freefermions.dynamics import mcsolve, sesolve
 
 
 def drive(t, w, a):
@@ -326,6 +326,25 @@ def test_each_function_receives_only_the_arguments_in_its_signature():
     assert close(state.G, sesolve(H, state0, [0.0, 1.0]).final_state.G, 1e-8)
     state = sesolve(whole, state0, [0.0, 1.0], args=args).final_state
     assert close(state.G, state0.evolve(H0, 1.0).G)
+
+
+def test_the_default_tolerance():
+    H, state0 = [random_hamiltonian(2), [H2, np.cos]], GaussianState.random(2, rng=0)
+
+    def final(options):
+        return sesolve(H, state0, [0.0, 1.0], options=options).final_state
+
+    def final_of_a_trajectory(options):
+        options = options | {"keep_runs_results": True}
+        return mcsolve(H, state0, [0.0, 1.0], ntraj=1, options=options).runs_states[0][-1]
+
+    for f in (final, final_of_a_trajectory):
+        # max_step: the steps depend only on the tolerance
+        default, same, other = (
+            f({"max_step": 1.0} | atol).covariance for atol in ({}, {"atol": 1e-6}, {"atol": 1e-4})
+        )
+        assert np.array_equal(default, same)
+        assert not np.array_equal(default, other)
 
 
 def test_a_wrong_name_in_args():

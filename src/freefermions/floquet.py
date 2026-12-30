@@ -164,8 +164,9 @@ class Floquet:
 
         It is computed from the eigenvectors of the propagator, in O(L^3) for any n. A pure state
         stays pure for any n. The error grows with n: it is about 1e-15 n if H is constant between
-        the `jumps`, and otherwise up to about 2 n times the option `atol`. Above n of about 1e15
-        the phases are lost, and the result is a valid state with no meaning.
+        the `jumps`, and otherwise up to about 2 n times the option `atol`: for many periods give
+        a smaller `atol`. Above n of about 1e15 the phases are lost, and the result is a valid state
+        with no meaning.
 
         Parameters
         ----------

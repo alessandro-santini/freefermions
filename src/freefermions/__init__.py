@@ -64,7 +64,7 @@ if not _typing.TYPE_CHECKING:  # a type checker would accept any name
         # Python hides an AttributeError from "from freefermions import name", which looks for the
         # name with this function of importlib; elsewhere hasattr needs an AttributeError
         if _sys._getframe(1).f_code.co_name == "_handle_fromlist":
-            raise ImportError(message)
+            raise ImportError(message, name=__name__, path=__file__)
         raise AttributeError(message)
 
 
