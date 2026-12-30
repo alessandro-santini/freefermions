@@ -441,7 +441,7 @@ def test_progress_bar(capsys):
 H2, STATE2 = random_hamiltonian(2), GaussianState.random(2, rng=0)
 H3 = random_hamiltonian(3)
 INFINITE = FermionicHamiltonian(np.eye(2), np.zeros((2, 2)))
-INFINITE.bdg_matrix = np.diag([np.inf, 1.0, -1.0, -1.0])
+INFINITE.__dict__["bdg_matrix"] = np.diag([np.inf, 1.0, -1.0, -1.0])  # no other way to get one
 
 
 @pytest.mark.parametrize(
