@@ -370,9 +370,12 @@ def test_seeds():
         assert np.array_equal(again.expect[0], first.expect[0])
         assert again.collapse == first.collapse
     assert run(8).collapse != first.collapse and run(None).collapse != run(None).collapse
-    assert run([3, 4], ntraj=2).collapse == [run([seed], ntraj=1).collapse[0] for seed in (3, 4)]
-    with pytest.raises(ValueError, match="seeds"):
-        run([1, 2, 3])
+    one_by_one = [run([seed], ntraj=1).collapse[0] for seed in (3, 4)]
+    for seeds in ([3, 4], (3, 4), np.array([3, 4]), range(3, 5)):
+        assert run(seeds, ntraj=2).collapse == one_by_one
+    for seeds in ([1, 2, 3], (1, 2, 3), np.arange(3)):
+        with pytest.raises(ValueError, match="seeds"):
+            run(seeds)
 
 
 def test_the_result():
