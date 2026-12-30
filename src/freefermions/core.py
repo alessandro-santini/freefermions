@@ -248,13 +248,14 @@ class FermionicHamiltonian:
             If True, diagonalize immediately after construction. Otherwise the
             diagonalization runs when one of its results is first needed.
         """
-        B = np.zeros_like(A) if B is None else B
+        A = np.array(A)  # a copy, also of nested lists
+        B = np.zeros_like(A) if B is None else np.array(B)
         self._validate_matrices(A, B)
 
         L = A.shape[0]
         self.L = L
-        self.A = A.copy()
-        self.B = B.copy()
+        self.A = A
+        self.B = B
 
         # Build the BdG Hamiltonian
         self.bdg_matrix = np.zeros((2 * L, 2 * L), dtype=complex)

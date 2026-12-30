@@ -286,6 +286,15 @@ def test_a_hamiltonian_without_sites_raises_an_error():
         FermionicHamiltonian(np.zeros((0, 0)), np.zeros((0, 0)))
 
 
+def test_the_matrices_can_be_lists():
+    A, B = [[1.0, 2j], [-2j, 0.5]], [[0, 1], [-1, 0]]
+    H, expected = FermionicHamiltonian(A, B), FermionicHamiltonian(np.array(A), np.array(B))
+    assert np.array_equal(H.bdg_matrix, expected.bdg_matrix)
+    assert np.array_equal(FermionicHamiltonian(A).A, expected.A)
+    with pytest.raises(ValueError, match="A must be a square matrix, got shape"):
+        FermionicHamiltonian([1.0, 2.0])
+
+
 def test_a_matrix_that_is_not_square_raises_an_error():
     for A in (np.array([1.0, 2.0, 3.0]), np.ones((2, 3)), np.array(1.0), np.ones((1, 2, 2))):
         for B in (None, np.zeros_like(A)):
