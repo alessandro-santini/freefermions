@@ -185,10 +185,10 @@ $$
 
 that is $A_{L-1,L} = B_{L-1,L} = -(h_x + i h_y)/2$, with $A_{L,L-1} = A^*_{L-1,L}$ and $B_{L,L-1} = -B_{L-1,L}$.
 
-The operator $\sigma^x_L$ commutes with $H'$. Where it is $\pm 1$, $H'$ is $H_0 \mp (h_x \sigma^x_{L-1} + h_y \sigma^y_{L-1})$. The parity $\prod_{k<L} \sigma^z_k$ of the first $L$ sites commutes with $H_0$ and changes the sign of the field, hence the two operators have the same energies, and $H'$ has the two lowest states $|\psi\rangle |{+}\rangle$ and $\prod_{k<L} \sigma^z_k |\psi\rangle |{-}\rangle$, with $\sigma^x_L |{\pm}\rangle = \pm |{\pm}\rangle$. $P$ exchanges them, and if $|\psi\rangle$ is unique the only lowest state with $P = 1$ is
+The operator $\sigma^x_L$ commutes with $H'$. Where it is $\pm 1$, $H'$ is $H_0 \mp (h_x \sigma^x_{L-1} + h_y \sigma^y_{L-1})$. The parity $\prod_{k < L} \sigma^z_k$ of the first $L$ sites commutes with $H_0$ and changes the sign of the field, hence the two operators have the same energies, and $H'$ has the two lowest states $|\psi\rangle |{+}\rangle$ and $\prod_{k < L} \sigma^z_k |\psi\rangle |{-}\rangle$, with $\sigma^x_L |{\pm}\rangle = \pm |{\pm}\rangle$. $P$ exchanges them, and if $|\psi\rangle$ is unique the only lowest state with $P = 1$ is
 
 $$
-\frac{1}{\sqrt{2}} \Big( |\psi\rangle |{+}\rangle + \prod_{k<L} \sigma^z_k |\psi\rangle |{-}\rangle \Big) .
+\frac{1}{\sqrt{2}} \Big( |\psi\rangle |{+}\rangle + \prod_{k < L} \sigma^z_k |\psi\rangle |{-}\rangle \Big) .
 $$
 
 In the second term $\sigma^x_j$ and $\sigma^y_j$, with $j < L$, have the opposite averages, and so does $\sigma^x_L$: the two terms give the same contribution to $\langle \sigma^x_j \sigma^x_L \rangle$, half of $\langle \psi | \sigma^x_j | \psi \rangle$. A quadratic Hamiltonian of the first $L$ sites commutes with $\sigma^x_L$ and with their parity: the state keeps this form, with $|\psi\rangle$ evolved in time.
