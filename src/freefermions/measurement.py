@@ -180,7 +180,7 @@ def sample_occupations(
     --------
     >>> from freefermions import GaussianState, IsingChain
     >>> from freefermions.measurement import sample_occupations
-    >>> state = GaussianState.ground(IsingChain(8, 1.0, 0.5), parity=0)
+    >>> state = GaussianState.ground(IsingChain(8, 1.0, 0.5, pbc=True), parity=0)
     >>> samples = sample_occupations(state, 100, rng=0)
     >>> samples.shape
     (100, 8)

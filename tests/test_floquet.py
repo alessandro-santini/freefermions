@@ -88,8 +88,8 @@ def test_smooth_drive_matches_qutip(L):
 def test_periodic_spin_chain_of_one_sector(parity):
     # the eigenphases of the spins in one sector are those of the states with this parity
     L, T = 4, 1.3
-    H0 = XYChain(L, 1.0, 0.3, 0.4, parity=parity)
-    H1 = XYChain(L, 0.2, 0.0, 1.1, parity=parity)
+    H0 = XYChain(L, 1.0, 0.3, 0.4, parity=parity, pbc=True)
+    H1 = XYChain(L, 0.2, 0.0, 1.1, parity=parity, pbc=True)
     floquet = Floquet(two_pieces(H0, H1, 0.5), T, jumps=[0.5])
     H0_exact = exact.xy_hamiltonian(L, 1.0, 0.3, 0.4, pbc=True)
     H1_exact = exact.xy_hamiltonian(L, 0.2, 0.0, 1.1, pbc=True)

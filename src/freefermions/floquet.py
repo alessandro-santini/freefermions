@@ -5,13 +5,15 @@ Floquet computes the propagator of one period of a Hamiltonian H(t + T) = H(t) w
 of sesolve, and diagonalizes it once.
 """
 
+import functools
 import math
+import operator
 from collections.abc import Callable, Iterable
 from typing import Any
 
 import numpy as np
 
-from .core import FermionicHamiltonian
+from .core import FermionicHamiltonian, RingHamiltonian
 from .dynamics import (
     _OPTIONS,
     _check_options,
@@ -21,7 +23,15 @@ from .dynamics import (
     _propagators,
     _with_args,
 )
-from .states import GaussianState, _check_same_size, _check_type, _integer, _read_only, _real
+from .states import (
+    GaussianState,
+    _check_same_size,
+    _check_type,
+    _definite_parity,
+    _integer,
+    _read_only,
+    _real,
+)
 
 
 class Floquet:
@@ -43,9 +53,12 @@ class Floquet:
     states is called filled is arbitrary. If two modes have equal quasienergies, as k and -k in a
     uniform ring, a state with only one of them filled depends on the choice of the modes.
 
-    Periodic boundaries: all the terms of H must be the Hamiltonians of the same parity sector. The
-    states of the spin chain are those with the parity of the sector, which is the property
-    `parity_expectation` of a `GaussianState`. Filling one more mode changes it.
+    Periodic boundaries: if all the terms of H are rings, `evolve` uses the Hamiltonian of the parity
+    of the state, which must be definite. Each of the two sectors has its own modes: for the
+    propagator, the quasienergies and `mode_state` give `ring.even` or `ring.odd`, the same for all the
+    terms, in place of the rings. The states of the spin chain are then those with the parity of the
+    sector, which is the property `parity_expectation` of a `GaussianState`. Filling one more mode
+    changes it.
 
     H(t) is computed only between t0 and t0 + T: that it is periodic is not checked. To give the same
     H to `sesolve` for several periods, write it as a function of `t % T`. The cost is O(L^3) for each
@@ -53,7 +66,7 @@ class Floquet:
 
     Parameters
     ----------
-    H : FermionicHamiltonian, list or callable
+    H : FermionicHamiltonian, RingHamiltonian, list or callable
         The Hamiltonian, in one of the forms of `sesolve`.
     T : float
         Period.
@@ -123,7 +136,10 @@ class Floquet:
 
     def __init__(
         self,
-        H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian],
+        H: FermionicHamiltonian
+        | RingHamiltonian
+        | list
+        | Callable[..., FermionicHamiltonian | RingHamiltonian],
         T: float,
         *,
         t0: float = 0.0,
@@ -148,15 +164,41 @@ class Floquet:
             term = term[0]
         self.L = int(getattr(term, "L", 1))  # if it is not a Hamiltonian there is an error below
         any_state = GaussianState._new(np.zeros((2 * self.L, 2 * self.L)))
-        evolution = _prepare_hamiltonian(H, any_state, args)
-        if isinstance(evolution, FermionicHamiltonian):
-            Q = _expm(self.T * _generator(evolution, any_state))
-        else:
-            times = np.array([self.t0, *inner, end])
-            *_, Q = _propagators(evolution, times, settings["atol"], settings["max_step"])
-        self.propagator = _read_only(Q)
-        self._angles, self._modes = _majorana_modes(Q)
-        self.quasienergies = _read_only(self._angles / self.T)
+        times = np.array([self.t0, *inner, end])
+        ring = isinstance(term, RingHamiltonian)
+        evolutions = [
+            _prepare_hamiltonian(H, any_state, args, operator.attrgetter(sector))
+            for sector in (("even", "odd") if ring else ("even",))
+        ]
+
+        def period(parity: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+            """The propagator, its angles θ_k and its modes."""
+            evolution = evolutions[parity]
+            if isinstance(evolution, FermionicHamiltonian):
+                Q = _expm(self.T * _generator(evolution, any_state))
+            else:
+                *_, Q = _propagators(evolution, times, settings["atol"], settings["max_step"])
+            return _read_only(Q), *_majorana_modes(Q)
+
+        self._period = None if ring else period(0)
+        if ring:  # computed when a state of that parity needs it
+            self._period_of_sector = functools.cache(period)
+
+    def _solution(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        if self._period is None:
+            raise ValueError(
+                "with rings each parity sector has its own propagator, quasienergies and modes: build "
+                "the Floquet of one sector, with ring.even or ring.odd in place of each ring"
+            )
+        return self._period
+
+    @property
+    def propagator(self) -> np.ndarray:
+        return self._solution()[0]
+
+    @property
+    def quasienergies(self) -> np.ndarray:
+        return _read_only(self._solution()[1] / self.T)
 
     def evolve(self, state: GaussianState, n: int) -> GaussianState:
         """
@@ -171,7 +213,8 @@ class Floquet:
         Parameters
         ----------
         state : GaussianState
-            State at the time t0, pure or mixed.
+            State at the time t0, pure or mixed. For a drive of a ring it must have a definite parity,
+            and the propagator of its sector is computed the first time.
         n : int
             Number of periods. If it is negative the evolution goes back in time.
 
@@ -182,8 +225,13 @@ class Floquet:
         """
         _check_type("state", state, GaussianState)
         _check_same_size(state, self, "the state and the drive")
-        phases = np.exp(-1j * _integer("n", n) * self._angles)
-        Q_n = ((self._modes * phases) @ self._modes.conj().T).real
+        n = _integer("n", n)
+        if self._period is None:
+            _, angles, modes = self._period_of_sector(_definite_parity(state))
+        else:
+            _, angles, modes = self._period
+        phases = np.exp(-1j * n * angles)
+        Q_n = ((modes * phases) @ modes.conj().T).real
         return GaussianState._new(Q_n @ state.covariance @ Q_n.T)
 
     def mode_state(self, filled: Iterable[int]) -> GaussianState:
@@ -207,9 +255,10 @@ class Floquet:
             raise ValueError(f"the modes must be between 0 and {self.L - 1}, got {indices}")
         if len(set(indices)) < len(indices):
             raise ValueError(f"filled holds repeated modes: {indices}")
+        _, _, modes = self._solution()
         polarization = np.ones(self.L)
         polarization[indices] = -1.0
-        return GaussianState._new(((self._modes * polarization) @ self._modes.conj().T).imag)
+        return GaussianState._new(((modes * polarization) @ modes.conj().T).imag)
 
 
 # ---------- Eigenvectors in exact particle-hole pairs ----------

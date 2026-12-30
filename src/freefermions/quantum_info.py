@@ -341,8 +341,8 @@ def fidelity(state1: GaussianState, state2: GaussianState) -> float:
     Examples
     --------
     >>> from freefermions import GaussianState, IsingChain, quantum_info
-    >>> state = GaussianState.ground(IsingChain(8, 1.0, 0.5))
-    >>> other = GaussianState.ground(IsingChain(8, 1.0, 0.8))
+    >>> state = GaussianState.ground(IsingChain(8, 1.0, 0.5, pbc=True))
+    >>> other = GaussianState.ground(IsingChain(8, 1.0, 0.8, pbc=True))
     >>> round(quantum_info.fidelity(state, other), 4)
     0.9525
     >>> round(quantum_info.fidelity(state, other) ** 2, 4), round(state.overlap(other), 4)

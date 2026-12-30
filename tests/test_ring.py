@@ -1,0 +1,419 @@
+"""Rings of spins, with the Hamiltonians of both parity sectors, against exact diagonalization."""
+
+import copy
+import pickle
+
+import exact
+import numpy as np
+import pytest
+import qutip as qt
+
+from freefermions import (
+    FermionicHamiltonian,
+    Floquet,
+    GaussianState,
+    GaussianSum,
+    IsingChain,
+    KitaevChain,
+    RingHamiltonian,
+    XYChain,
+    expect,
+    thermodynamics,
+)
+from freefermions.correlators import xx, zz
+from freefermions.dynamics import (
+    dephasing,
+    fermion_gain,
+    fermion_loss,
+    mcsolve,
+    mesolve,
+    sesolve,
+    spin_decay,
+    ssesolve,
+    steadystate,
+)
+
+# (Jx, Jy, h): Ising, XX and XY, with both signs, and without a field, where levels are degenerate
+UNIFORM = [
+    (1.0, 0.0, 0.6),
+    (-1.0, 0.0, 0.6),
+    (1.0, 0.0, 0.0),
+    (1.0, 1.0, 0.3),
+    (-1.0, -1.0, 0.3),
+    (1.0, 1.0, 0.0),
+    (1.0, 0.4, -0.8),
+    (-1.0, 0.5, 1.4),
+]
+
+
+def random_couplings(L, seed):
+    return tuple(np.random.default_rng(seed).normal(size=(3, L)))
+
+
+def ring_and_spins(L, couplings):
+    ring = XYChain(L, *couplings, pbc=True)
+    return ring, exact.xy_hamiltonian(L, *couplings, pbc=True)
+
+
+def parity_operator(L):
+    return qt.tensor([qt.sigmaz()] * L)
+
+
+def check_state(state, psi, L, atol=1e-10):
+    """The state has the averages of two and of more fermions of the exact one."""
+    XX, ZZ = exact.correlators(psi, L)
+    assert np.allclose(state.covariance, exact.covariance(psi, L), rtol=0, atol=atol)
+    assert np.allclose(xx(state), XX, rtol=0, atol=atol)
+    assert np.allclose(zz(state), ZZ, rtol=0, atol=atol)
+
+
+# ---------- The object and the models ----------
+def test_the_ring_holds_the_two_sectors_of_the_models():
+    J, Jy, h = random_couplings(5, 0)
+    for model, args in ((XYChain, (J, Jy, h)), (IsingChain, (J, h)), (KitaevChain, (h, 1.5))):
+        ring = model(5, *args, pbc=True)
+        assert isinstance(ring, RingHamiltonian) and ring.L == 5
+        for parity, H in enumerate((ring.even, ring.odd)):
+            expected = model(5, *args, pbc=True, parity=parity)
+            assert isinstance(expected, FermionicHamiltonian)
+            assert np.array_equal(H.bdg_matrix, expected.bdg_matrix)
+        opened = model(5, *args)
+        assert isinstance(opened, FermionicHamiltonian)
+        assert np.array_equal(opened.bdg_matrix, model(5, *args, pbc=False).bdg_matrix)
+        assert not np.allclose(opened.A, ring.even.A)
+
+
+def test_the_ring_is_read_only():
+    ring = XYChain(4, 1.0, 0.3, 0.5, pbc=True)
+    for name in ("even", "odd", "L"):
+        with pytest.raises(AttributeError):
+            setattr(ring, name, ring.odd)
+    for same in (copy.deepcopy(ring), pickle.loads(pickle.dumps(ring))):
+        assert np.array_equal(same.odd.A, ring.odd.A)
+
+
+def test_wrong_sectors_raise_an_error():
+    H = XYChain(4, 1.0, 0.3, 0.5)
+    with pytest.raises(TypeError, match="odd must be a FermionicHamiltonian, got ndarray"):
+        RingHamiltonian(H, H.A)
+    with pytest.raises(ValueError, match="the same number of sites, got 4 and 5"):
+        RingHamiltonian(H, XYChain(5, 1.0, 0.3, 0.5))
+
+
+def test_a_parity_without_a_ring_raises_an_error():
+    for parity in (0, 1, True):
+        for call in (
+            lambda p: XYChain(4, 1.0, 0.0, 0.5, parity=p),
+            lambda p: XYChain(4, 1.0, 0.0, 0.5, p),
+            lambda p: IsingChain(4, 1.0, 0.5, parity=p),
+            lambda p: IsingChain(4, 1.0, 0.5, False, p),
+            lambda p: KitaevChain(4, 0.5, 1.5, parity=p, pbc=False),
+        ):
+            with pytest.raises(ValueError, match=r"parity .* give also pbc=True"):
+                call(parity)
+
+
+# ---------- Ground state ----------
+@pytest.mark.parametrize("L", range(3, 9))
+def test_ground_state(L):
+    for couplings in (*UNIFORM, random_couplings(L, L)):
+        ring, spins = ring_and_spins(L, couplings)
+        levels = exact.levels_by_parity(spins, L)
+        lowest = np.array([sector[0] for sector in levels])
+        assert np.allclose(ring.sector_energies(), lowest, rtol=0, atol=1e-11)
+
+        state = GaussianState.ground(ring)
+        parity = int(lowest[1] < lowest[0] - 1e-9)  # the even one if they are equal
+        assert np.isclose(state.parity_expectation, (-1) ** parity)
+        assert np.isclose(expect(ring, state), min(lowest), rtol=0, atol=1e-11)
+        for p in (0, 1):
+            state = GaussianState.ground(ring, parity=p)
+            assert np.isclose(state.parity_expectation, (-1) ** p)
+            if levels[p][1] - levels[p][0] > 1e-6:
+                check_state(state, exact.lowest_state_by_parity(spins, L, p), L)
+            elif L < 7:  # one of the lowest states: no other has this energy
+                rho = exact.gaussian_state(state.covariance)
+                assert np.isclose(qt.expect(spins, rho), lowest[p], rtol=0, atol=1e-10)
+
+
+def test_the_ground_state_of_a_ring_can_be_odd():
+    ring = XYChain(10, 1.0, 1.0, 0.3, pbc=True)
+    even, odd = ring.sector_energies()
+    assert (round(even, 4), round(odd, 4)) == (-12.9107, -12.9443)
+    state = GaussianState.ground(ring)
+    assert round(expect(ring, state), 4) == -12.9443
+    assert np.isclose(state.parity_expectation, -1)
+
+
+def test_the_ground_state_is_even_if_the_two_sectors_have_the_same_energy():
+    for L in (7, 60, 99, 200):
+        for h in (0.0, 0.3, 0.5):
+            for sign in (1, -1) if h == 0 or L % 2 == 0 else (1,):
+                ring = IsingChain(L, 1.7 * sign, h, pbc=True)
+                even, odd = ring.sector_energies()
+                if L > 7 or h == 0:
+                    assert np.isclose(even, odd, rtol=1e-14, atol=0)
+                assert np.isclose(GaussianState.ground(ring).parity_expectation, 1)
+    # an odd state that is lower by about the rounding errors, and by more
+    H = IsingChain(8, 1.0, 0.0, pbc=True, parity=0)
+    odd = IsingChain(8, 1.0, 0.0, pbc=True, parity=1)
+    for change, parity in ((1e-15, 1), (1e-13, -1)):
+        ring = RingHamiltonian(H, FermionicHamiltonian((1 + change) * odd.A, (1 + change) * odd.B))
+        assert np.isclose(GaussianState.ground(ring).parity_expectation, parity)
+
+
+def test_the_long_range_kitaev_ring():
+    L, h, alpha = 6, 0.4, 1.3
+    ring = KitaevChain(L, h, alpha, J=-0.9, pbc=True)
+    spins = exact.kitaev_cluster_hamiltonian(L, h, alpha, -0.9, pbc=True, kac_normalize=True)
+    levels = exact.levels_by_parity(spins, L)
+    assert np.allclose(ring.sector_energies(), [sector[0] for sector in levels], atol=1e-11)
+    state = GaussianState.ground(ring)
+    assert np.allclose(state.covariance, exact.covariance(exact.ground_state(spins)[1], L))
+    energy = exact.thermodynamics(np.concatenate(levels), 0.7)[1]
+    assert np.isclose(thermodynamics.internal_energy(ring, 0.7), energy)
+
+
+# ---------- Finite temperature ----------
+@pytest.mark.parametrize("L", range(3, 9))
+def test_thermodynamics(L):
+    for couplings in (*UNIFORM, random_couplings(L, 10 + L)):
+        ring, spins = ring_and_spins(L, couplings)
+        levels = np.concatenate(exact.levels_by_parity(spins, L))
+        for beta in (0.0, 0.3, 4.0, np.inf):
+            log_z, energy, entropy, heat = exact.thermodynamics(levels, beta)
+            assert np.isclose(thermodynamics.log_partition_function(ring, beta), log_z)
+            assert np.isclose(thermodynamics.internal_energy(ring, beta), energy, atol=1e-10)
+            assert np.isclose(thermodynamics.entropy(ring, beta), entropy, atol=1e-10)
+            assert np.isclose(thermodynamics.specific_heat(ring, beta), heat, atol=1e-10)
+            free = -np.inf if beta == 0 else energy - entropy / beta
+            assert np.isclose(thermodynamics.free_energy(ring, beta), free)
+
+
+@pytest.mark.parametrize("L", [3, 6])
+def test_thermal_state_and_its_quench(L):
+    for couplings in ((-1.0, 0.0, 0.6), (1.0, 1.0, 0.0), random_couplings(L, 20 + L)):
+        ring, spins = ring_and_spins(L, couplings)
+        rho = exact.thermal_state(spins, 0.8)
+        state = GaussianSum.thermal(ring, 0.8)
+        check_state(state, rho, L)
+        assert np.array_equal(GaussianSum.thermal(ring, beta=0.8).covariance, state.covariance)
+        energy = thermodynamics.internal_energy(ring, 0.8)
+        assert np.isclose(expect(ring, state), energy, rtol=0, atol=1e-11)
+
+        after, spins = ring_and_spins(L, random_couplings(L, 30 + L))
+        U = (-1.3j * spins).expm()
+        later, rho = state.evolve(after, 1.3), U * rho * U.dag()
+        check_state(later, rho, L)
+        assert np.isclose(expect(after, later), qt.expect(spins, rho), rtol=0, atol=1e-10)
+
+
+# ---------- Dynamics ----------
+@pytest.mark.parametrize("parity", [0, 1])
+@pytest.mark.parametrize("L", range(3, 9))
+def test_quench(L, parity):
+    t = 1.7
+    for before, after in (
+        ((1.0, 0.0, 1.5), (-1.0, 0.0, 0.4)),
+        (random_couplings(L, 40 + L), (-1.0, -1.0, 0.3)),
+        (random_couplings(L, 50 + L), random_couplings(L, 60 + L)),
+    ):
+        ring0, spins0 = ring_and_spins(L, before)
+        ring1, spins1 = ring_and_spins(L, after)
+        psi = exact.evolve(spins1, exact.lowest_state_by_parity(spins0, L, parity), t)
+        state = GaussianState.ground(ring0, parity)
+        later = state.evolve(ring1, t)
+        check_state(later, psi, L)
+        for solved in (sesolve(ring1, state, [0, t]), sesolve([ring1], state, [0, t])):
+            assert np.allclose(solved.final_state.covariance, later.covariance, atol=1e-11)
+        assert np.isclose(expect(ring1, later), qt.expect(spins1, psi), rtol=0, atol=1e-10)
+
+
+@pytest.mark.parametrize("parity", [0, 1])
+def test_driven_ring(parity):
+    L, tlist = 5, [0.0, 0.8, 2.0]
+    ring0, spins0 = ring_and_spins(L, random_couplings(L, 1))
+    field, spins1 = ring_and_spins(L, (0.0, 0.0, random_couplings(L, 2)[2]))
+
+    def f(t, w):
+        return np.sin(w * t)
+
+    def H(t, w):
+        return RingHamiltonian(
+            *(
+                FermionicHamiltonian(a.A + f(t, w) * b.A, a.B + f(t, w) * b.B)
+                for a, b in ((ring0.even, field.even), (ring0.odd, field.odd))
+            )
+        )
+
+    args = {"w": 3.0}
+    psi0 = exact.lowest_state_by_parity(spins0, L, parity)
+    exactly = qt.sesolve(
+        [spins0, [spins1, f]], psi0, tlist, args=args, options={"atol": 1e-10, "rtol": 1e-10}
+    )
+    state0 = GaussianState.ground(ring0, parity)
+    e_ops = [ring0, field, lambda t, state: expect(ring0, state)]
+    for form in ([ring0, [field, f]], H):
+        result = sesolve(
+            form, state0, tlist, e_ops=e_ops, args=args, options={"store_states": True}
+        )
+        for state, psi in zip(result.states, exactly.states, strict=True):
+            check_state(state, psi, L, atol=1e-6)
+        for values, spins in zip(result.expect, (spins0, spins1, spins0), strict=True):
+            assert np.allclose(values, qt.expect(spins, exactly.states), rtol=0, atol=1e-5)
+
+
+@pytest.mark.parametrize("parity", [0, 1])
+def test_floquet(parity):
+    ring, field = XYChain(5, 1.0, 0.3, 0.4, pbc=True), XYChain(5, 0.0, 0.0, 1.0, pbc=True)
+    T, state = 1.1, GaussianState.ground(ring, parity)
+
+    def f(t):
+        return np.cos(2 * np.pi * t / T)
+
+    sector = (ring.even, ring.odd)[parity]
+    for H in (ring, [ring, [field, f]]):
+        floquet = Floquet(H, T)
+        assert floquet.L == 5
+        later = floquet.evolve(state, 3)
+        expected = sesolve(H, state, [0.0, 3 * T], options={"atol": 1e-9}).final_state
+        assert np.allclose(later.covariance, expected.covariance, rtol=0, atol=1e-5)
+        for use in (
+            lambda drive: drive.quasienergies,
+            lambda drive: drive.propagator,
+            lambda drive: drive.mode_state([0]),
+        ):
+            with pytest.raises(ValueError, match=r"ring\.even or ring\.odd"):
+                use(floquet)
+    assert np.array_equal(
+        Floquet(ring, T).evolve(state, 3).covariance, Floquet(sector, T).evolve(state, 3).covariance
+    )
+
+
+def test_floquet_computes_only_the_sector_that_is_used():
+    ring, calls = XYChain(4, 1.0, 0.3, 0.4, pbc=True), []
+
+    def H(t):
+        calls.append(t)
+        return ring
+
+    floquet = Floquet(H, 1.0)
+    before = len(calls)
+    floquet.evolve(GaussianState.ground(ring, 1), 2)
+    once = len(calls)
+    assert before < 10 < once
+    floquet.evolve(GaussianState.ground(ring, 1), 5)
+    assert len(calls) == once
+
+
+@pytest.mark.parametrize("parity", [0, 1])
+def test_dephasing_of_a_ring(parity):
+    L, tlist = 4, [0.0, 0.5, 1.5]
+    ring, spins = ring_and_spins(L, random_couplings(L, 3))
+    ring0, spins0 = ring_and_spins(L, (1.0, 0.2, 1.3))
+    rates = [0.8, 0.0, 0.3, 0.5]
+    n = [c.dag() * c for c in exact.fermion_ops(L)]
+    rho0 = qt.ket2dm(exact.lowest_state_by_parity(spins0, L, parity))
+    jumps = [np.sqrt(g) * n_j for g, n_j in zip(rates, n, strict=True)]
+    exactly = qt.mesolve(spins, rho0, tlist, jumps, e_ops=[spins, spins0]).expect
+    state0 = GaussianState.ground(ring0, parity)
+    ops = [dephasing(j, g) for j, g in enumerate(rates)]
+    for solver in (mcsolve, ssesolve):
+        result = solver(ring, state0, tlist, ops, e_ops=[ring, ring0], ntraj=300, seeds=1)
+        for values, errors, expected in zip(
+            result.expect, result.standard_error, exactly, strict=True
+        ):
+            assert np.all(np.abs(values - expected) < 4 * errors + 0.002)
+        sector = (ring.even, ring.odd)[parity]
+        same = solver(sector, state0, tlist, ops, e_ops=[ring], ntraj=300, seeds=1)
+        assert np.array_equal(same.expect[0], result.expect[0])
+        driven = solver([ring, [ring0, np.cos]], state0, [0, 0.5], ops, ntraj=2, seeds=0)
+        assert len(driven.seeds) == 2
+
+
+# ---------- Errors ----------
+RING = IsingChain(4, 1.0, 0.5, pbc=True)
+EVOLUTIONS = {
+    "evolve": lambda H, state: state.evolve(H, 1.0),
+    "expect": lambda H, state: expect(H, state),
+    "sesolve": lambda H, state: sesolve(H, state, [0, 1]),
+    "function": lambda H, state: sesolve(lambda t: H, state, [0, 1]),
+    "e_ops": lambda H, state: sesolve(H.even, state, [0, 1], e_ops=H),
+    "mcsolve": lambda H, state: mcsolve(H, state, [0, 1], dephasing(0, 1.0), ntraj=1),
+    "ssesolve": lambda H, state: ssesolve(H, state, [0, 1], dephasing(0, 1.0), ntraj=1),
+    "Floquet": lambda H, state: Floquet(H, 1.0).evolve(state, 1),
+}
+
+
+@pytest.mark.parametrize("evolution", EVOLUTIONS.values(), ids=EVOLUTIONS.keys())
+def test_a_state_without_definite_parity_raises_an_error(evolution):
+    mixed = GaussianState.thermal(RING.even, 1.0)
+    with pytest.raises(ValueError, match=r"no definite parity.*GaussianSum.*ring\.even or"):
+        evolution(RING, mixed)
+    with pytest.raises(ValueError, match="the same number of sites"):
+        evolution(RING, GaussianState.random(5, rng=0))
+
+
+def test_the_parity_of_a_state_after_many_evolutions():
+    ring = XYChain(100, 1.0, 0.3, 0.5, pbc=True)
+    state = GaussianState.ground(ring, 1)
+    for _ in range(300):
+        state = state.evolve(ring, 0.7)
+    assert np.isclose(expect(ring, state), ring.sector_energies()[1])
+    # a probability 1e-4 of the other parity is not a rounding error
+    even = np.kron(np.eye(4), [[0, 1.0], [-1.0, 0]])
+    even[:2, :2] *= 1 - 2e-4
+    with pytest.raises(ValueError, match="no definite parity"):
+        expect(RING, GaussianState.from_covariance(even))
+
+
+def test_rings_and_single_sectors_together_raise_an_error():
+    field, state = IsingChain(4, 0.0, 1.0), GaussianState.ground(RING)
+
+    def changes(t):
+        return RING if t < 0.5 else field
+
+    for H in ([RING, [field, np.cos]], [field, [RING, np.cos]], [RING, field], changes):
+        for solve in (
+            lambda H: sesolve(H, state, [0, 1]),
+            lambda H: mcsolve(H, state, [0, 1], ntraj=1),
+            lambda H: ssesolve(H, state, [0, 1], ntraj=1),
+            lambda H: Floquet(H, 1.0).evolve(state, 1),
+        ):
+            with pytest.raises(ValueError, match=r"all the terms with pbc=True"):
+                solve(H)
+    with pytest.raises(ValueError, match=r"all the terms with pbc=True"):
+        Floquet([RING, [field, np.cos]], 1.0)
+
+
+def test_a_ring_is_refused_where_the_parity_changes():
+    state, tlist = GaussianState.ground(RING), [0, 1]
+    loss, gain = fermion_loss([0.1] * 4), fermion_gain([0.1] * 4)
+    for H in (RING, [RING, [RING, np.cos]], lambda t: RING):
+        for solve in (
+            lambda H: mesolve(H, state, tlist, loss),
+            lambda H: mesolve(H, state, tlist),
+            lambda H: mcsolve(H, state, tlist, [*loss, dephasing(0, 1.0)], ntraj=1),
+            lambda H: mcsolve(H, state, tlist, gain, ntraj=1),
+            lambda H: mcsolve(H, state, tlist, spin_decay(0, 1.0), ntraj=1),
+        ):
+            with pytest.raises(ValueError, match=r"changes the parity.*ring\.even or ring\.odd"):
+                solve(H)
+    for solve in (
+        lambda: steadystate(RING, loss),
+        lambda: mesolve(RING.even, state, tlist, loss, e_ops=[RING]),
+        lambda: mcsolve(RING.even, state, tlist, loss, e_ops=[RING], ntraj=1),
+    ):
+        with pytest.raises(ValueError, match=r"changes the parity.*ring\.even or ring\.odd"):
+            solve()
+    assert mesolve(RING.odd, state, tlist, loss).final_state.L == 4  # a ring of fermions
+
+
+def test_the_thermal_state_of_a_ring_is_a_sum():
+    with pytest.raises(TypeError, match=r"use GaussianSum\.thermal\(ring, beta\)"):
+        GaussianState.thermal(RING, 1.0)
+    for args in ((RING,), (RING, 1.0, 2.0)):
+        with pytest.raises(TypeError, match=r"GaussianSum\.thermal\(ring, beta\)"):
+            GaussianSum.thermal(*args)
+    with pytest.raises(ValueError, match="one for each parity of the chain"):
+        expect(IsingChain(3, 1.0, 0.5, pbc=True), GaussianSum.thermal(RING, 1.0).ptrace([0, 1, 2]))

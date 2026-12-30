@@ -41,7 +41,7 @@ def hamiltonians(L):
     for pbc in (False, True):
         for parity in (0, 1):
             where = f"{L} {'ring' if pbc else 'open'} {parity}"
-            sector = {"parity": parity, "pbc": pbc}
+            sector = {"parity": parity, "pbc": True} if pbc else {"pbc": False}
             yield f"ordered Ising {where}", XYHamiltonian(L, 1.0, 0.0, 0.5, **sector), parity
             yield f"critical Ising {where}", XYHamiltonian(L, 1.0, 0.0, 1.0, **sector), parity
             yield f"XX {where}", XYHamiltonian(L, J, J, h, **sector), parity
@@ -55,7 +55,8 @@ def hamiltonians(L):
 
 
 def post_quench(name, H, parity):
-    return XYHamiltonian(H.L, 1.0, 0.2, 1.1, parity=parity, pbc="ring" in name)
+    sector = {"parity": parity, "pbc": True} if "ring" in name else {"pbc": False}
+    return XYHamiltonian(H.L, 1.0, 0.2, 1.1, **sector)
 
 
 def is_degenerate(H, parity):

@@ -56,12 +56,12 @@ The two lines are equal, $F = E - TS$.
 from freefermions import parity_sector_hamiltonians
 from freefermions.thermodynamics import projected_specific_heat
 
-even, odd = parity_sector_hamiltonians(IsingChain, L=100, J=1.0, h=0.5)
+even, odd = parity_sector_hamiltonians(IsingChain, L=100, J=1.0, h=0.5, pbc=True)
 projected_specific_heat(even, odd, 5.0)  # 0.5161
 specific_heat(even, 5.0)  # 2.9361
 ```
 
-On a ring the fermions have one Hamiltonian for the states of even parity and another for the odd ones. The functions with the prefix `projected_` count each state with its own Hamiltonian, and give the exact result for the spins. The second number uses one Hamiltonian for all the states.
+On a ring the fermions have one Hamiltonian for the states of even parity and another for the odd ones. The functions with the prefix `projected_` count each state with its own Hamiltonian, and give the exact result for the spins. The functions without the prefix do the same if you give them the ring, `IsingChain(L=100, J=1.0, h=0.5, pbc=True)`. The second number uses one Hamiltonian for all the states.
 
 The other functions with this prefix are `projected_free_energy`, `projected_internal_energy`, `projected_entropy` and `projected_log_partition_function`.
 
@@ -71,7 +71,7 @@ For $h < 1$ the difference is large at low temperature, where the excitations of
 
 - The results are for the whole chain. Divide by $L$ for the value per site.
 - The Boltzmann constant [is 1](conventions.md): the temperature is in the units of the couplings.
-- `GaussianState.thermal` is the thermal state of the spins only for an open chain. For a ring use `GaussianSum.thermal(even, odd, beta)`: it has the correlations and the magnetization, but the entropies and the solvers do not accept it.
+- `GaussianState.thermal` is the thermal state of the spins only for an open chain. For a ring use `GaussianSum.thermal(ring, beta)`: it has the correlations and the magnetization, but the entropies and the solvers do not accept it.
 
 ## More
 

@@ -91,7 +91,7 @@ def test_zero_modes_keep_their_entropy_at_zero_temperature(H, modes):
 
 def test_energies_at_the_rounding_error_are_zero_and_larger_ones_are_not():
     # the largest energy is 2000, and the computed value of the two zero ones can be above 1e-14
-    H = XYChain(50, 1e3, 1e3, 0.0)
+    H = XYChain(50, 1e3, 1e3, 0.0, parity=0, pbc=True)
     for beta in (1e13, 1e15, np.inf):
         assert close(th.entropy(H, beta), 2 * np.log(2))
         assert th.specific_heat(H, beta) == 0
@@ -128,7 +128,7 @@ def test_when_the_hamiltonian_vanishes_ln_z_is_finite_at_any_temperature():
     "H",
     [
         random_hamiltonian(6),
-        XYChain(6, 1.0, 1.0, 0.0),
+        XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True),
         XYChain(60, 1.0, 0.2, 0.7, pbc=False),
     ],
     ids=["random", "zero modes", "long chain"],

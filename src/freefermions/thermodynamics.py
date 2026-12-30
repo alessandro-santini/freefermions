@@ -4,8 +4,9 @@ Thermodynamics of quadratic Hamiltonians and of periodic spin chains.
 The functions of (H, beta) describe the thermal state of a quadratic Hamiltonian, the one of
 GaussianState.thermal(H, beta). With open boundaries it is also the thermal state of the spin
 chain. With periodic boundaries the spin chain has a different Hamiltonian in each parity sector:
-the functions `projected_*` of (H_even, H_odd, beta) give the same quantities for the states of
-the two sectors together, and GaussianSum.thermal(H_even, H_odd, beta) gives the thermal state.
+for a RingHamiltonian the same functions count the states of the two sectors, and give the exact
+result for the spins, that of the state GaussianSum.thermal(ring, beta). The functions `projected_*`
+of (H_even, H_odd, beta) are the same, with the two Hamiltonians given apart.
 
 All the quantities are those of the whole chain, not per site, and the Boltzmann constant is 1.
 """
@@ -14,7 +15,7 @@ import math
 
 import numpy as np
 
-from .core import FermionicHamiltonian
+from .core import FermionicHamiltonian, RingHamiltonian
 from .states import _check_same_size, _check_type, _real, _rounding, _thermal_modes
 
 # exp(-2x) is exactly zero in double precision for x above this value
@@ -25,7 +26,7 @@ _Levels = tuple[float, float, float]
 
 
 # ---------- Quadratic Hamiltonians ----------
-def log_partition_function(H: FermionicHamiltonian, beta: float) -> float:
+def log_partition_function(H: FermionicHamiltonian | RingHamiltonian, beta: float) -> float:
     """
     Logarithm of the partition function Z = Tr exp(-beta H).
 
@@ -34,13 +35,14 @@ def log_partition_function(H: FermionicHamiltonian, beta: float) -> float:
     with ε_k in `H.energies`. It is computed without overflow, and its derivative with respect to
     beta is `-internal_energy(H, beta)`. The cost is O(L) after the diagonalization of H.
 
-    With periodic boundaries H describes the spin chain only on the states of its parity sector,
-    while this trace is over all the states: for the spin chain use
-    `projected_log_partition_function`.
+    For a ring the trace is over the states of the spin chain, those of the two parity sectors, each
+    with its own Hamiltonian: the formula is that of `projected_log_partition_function`. The
+    Hamiltonian of one sector alone gives the trace over all its states, which is not the partition
+    function of the spin chain.
 
     Parameters
     ----------
-    H : FermionicHamiltonian
+    H : FermionicHamiltonian or RingHamiltonian
         Hamiltonian.
     beta : float
         Inverse temperature, from 0 to infinity (`np.inf`) included. For beta = inf the result is
@@ -58,12 +60,14 @@ def log_partition_function(H: FermionicHamiltonian, beta: float) -> float:
     >>> round(th.log_partition_function(H, 2.0), 6)
     16.148266
     """
+    if isinstance(H, RingHamiltonian):
+        return projected_log_partition_function(H.even, H.odd, beta)
     _, x = _thermal_modes(H, beta)
     with np.errstate(over="ignore"):
         return float(np.sum(x) + np.sum(np.log1p(_boltzmann_factors(x))))
 
 
-def free_energy(H: FermionicHamiltonian, beta: float) -> float:
+def free_energy(H: FermionicHamiltonian | RingHamiltonian, beta: float) -> float:
     """
     Free energy F = -ln(Z) / beta.
 
@@ -73,12 +77,12 @@ def free_energy(H: FermionicHamiltonian, beta: float) -> float:
     energy is -L ln(2) / beta, and for beta = 0 the result is minus infinity. The cost is O(L)
     after the diagonalization of H.
 
-    With periodic boundaries this is not the free energy of the spin chain, as explained in
+    For a ring it is computed from the partition function of the spin chain, as explained in
     `log_partition_function`.
 
     Parameters
     ----------
-    H : FermionicHamiltonian
+    H : FermionicHamiltonian or RingHamiltonian
         Hamiltonian.
     beta : float
         Inverse temperature, from 0 to infinity (`np.inf`) included.
@@ -98,13 +102,15 @@ def free_energy(H: FermionicHamiltonian, beta: float) -> float:
     >>> abs(th.free_energy(H, np.inf) - H.ground_state_energy()) < 1e-12
     True
     """
+    if isinstance(H, RingHamiltonian):
+        return projected_free_energy(H.even, H.odd, beta)
     energies, x = _thermal_modes(H, beta)
     if beta == 0:
         return -math.inf
     return -float(energies.sum()) - float(np.log1p(_boltzmann_factors(x)).sum()) / float(beta)
 
 
-def internal_energy(H: FermionicHamiltonian, beta: float) -> float:
+def internal_energy(H: FermionicHamiltonian | RingHamiltonian, beta: float) -> float:
     """
     Internal energy, the average of H in the thermal state.
 
@@ -113,12 +119,12 @@ def internal_energy(H: FermionicHamiltonian, beta: float) -> float:
     It is equal to `expect(H, GaussianState.thermal(H, beta))`, at a cost O(L) after the
     diagonalization of H. For beta = inf it is the ground state energy.
 
-    With periodic boundaries this is not the internal energy of the spin chain, as explained in
-    `log_partition_function`: use `projected_internal_energy`.
+    For a ring it is the average of the Hamiltonian of the spin chain over the states of the two
+    parity sectors, as explained in `log_partition_function`.
 
     Parameters
     ----------
-    H : FermionicHamiltonian
+    H : FermionicHamiltonian or RingHamiltonian
         Hamiltonian.
     beta : float
         Inverse temperature, from 0 to infinity (`np.inf`) included.
@@ -138,11 +144,13 @@ def internal_energy(H: FermionicHamiltonian, beta: float) -> float:
     >>> abs(energy - expect(H, GaussianState.thermal(H, 2.0))) < 1e-12
     True
     """
+    if isinstance(H, RingHamiltonian):
+        return projected_internal_energy(H.even, H.odd, beta)
     energies, x = _thermal_modes(H, beta)
     return -float(np.sum(energies * np.tanh(x))) + 0.0  # 0 and not -0 at beta = 0
 
 
-def entropy(H: FermionicHamiltonian, beta: float) -> float:
+def entropy(H: FermionicHamiltonian | RingHamiltonian, beta: float) -> float:
     """
     Entropy of the thermal state, with the natural logarithm.
 
@@ -155,12 +163,13 @@ def entropy(H: FermionicHamiltonian, beta: float) -> float:
     as zero are the same as in `GaussianState.thermal`: those below the rounding error of the
     diagonalization, 2L times the machine precision times the largest ε_k.
 
-    With periodic boundaries this is not the entropy of the spin chain, as explained in
-    `log_partition_function`.
+    For a ring it is the entropy of the spin chain, as explained in `log_partition_function`. For
+    beta = inf it is the logarithm of the number of lowest states: in a long ordered ring, where the
+    two lowest levels are exponentially close, they are taken as degenerate and the result is ln 2.
 
     Parameters
     ----------
-    H : FermionicHamiltonian
+    H : FermionicHamiltonian or RingHamiltonian
         Hamiltonian.
     beta : float
         Inverse temperature, from 0 to infinity (`np.inf`) included.
@@ -180,12 +189,14 @@ def entropy(H: FermionicHamiltonian, beta: float) -> float:
     >>> round(th.entropy(H, np.inf), 6)  # ln 2
     0.693147
     """
+    if isinstance(H, RingHamiltonian):
+        return projected_entropy(H.even, H.odd, beta)
     _, x = _thermal_modes(H, beta)
     y = _boltzmann_factors(x)
     return float(np.sum(np.log1p(y) + 2 * np.minimum(x, _LARGE) * y / (1 + y)))
 
 
-def specific_heat(H: FermionicHamiltonian, beta: float) -> float:
+def specific_heat(H: FermionicHamiltonian | RingHamiltonian, beta: float) -> float:
     """
     Specific heat of the whole chain, the derivative of <H> with respect to the temperature 1/beta.
 
@@ -194,12 +205,12 @@ def specific_heat(H: FermionicHamiltonian, beta: float) -> float:
     It vanishes for beta = 0 and for beta = inf, and zero modes do not contribute. The Boltzmann
     constant is 1. The cost is O(L) after the diagonalization of H.
 
-    With periodic boundaries this is not the specific heat of the spin chain, as explained in
-    `log_partition_function`: use `projected_specific_heat`.
+    For a ring it is the specific heat of the spin chain, as explained in `log_partition_function`.
+    The precision at very low temperature is in `projected_specific_heat`.
 
     Parameters
     ----------
-    H : FermionicHamiltonian
+    H : FermionicHamiltonian or RingHamiltonian
         Hamiltonian.
     beta : float
         Inverse temperature, from 0 to infinity (`np.inf`) included.
@@ -216,6 +227,8 @@ def specific_heat(H: FermionicHamiltonian, beta: float) -> float:
     >>> round(th.specific_heat(H, 2.0), 6)
     1.709739
     """
+    if isinstance(H, RingHamiltonian):
+        return projected_specific_heat(H.even, H.odd, beta)
     _, x = _thermal_modes(H, beta)
     x = np.minimum(x, _LARGE)
     return float(np.sum((x / np.cosh(x)) ** 2))
