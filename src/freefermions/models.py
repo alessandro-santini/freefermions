@@ -14,8 +14,6 @@ of the two parity sectors.
 """
 
 import contextlib
-import inspect
-from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -344,72 +342,3 @@ def KitaevChain(
                 pairing[right, left] += half
 
     return _chain(A, B, A_ring, B_ring, parity, pbc)
-
-
-def parity_sector_hamiltonians(
-    model_func: Callable[..., FermionicHamiltonian], *args: Any, **kwargs: Any
-) -> tuple[FermionicHamiltonian, FermionicHamiltonian]:
-    """
-    Hamiltonians of both parity sectors.
-
-    They are the attributes `even` and `odd` of the ring that the model returns with `pbc=True`.
-
-    Parameters
-    ----------
-    model_func : callable
-        Model function (XYChain, IsingChain or KitaevChain).
-    *args, **kwargs
-        Arguments to pass to model_func. Here the boundaries are periodic, unless `pbc=False` is
-        given: then the two Hamiltonians are the same.
-
-    Returns
-    -------
-    H_even : FermionicHamiltonian
-        Hamiltonian of the even sector.
-    H_odd : FermionicHamiltonian
-        Hamiltonian of the odd sector.
-    """
-    if model_func not in (XYChain, IsingChain, KitaevChain):  # a function of the user
-        return model_func(*args, **{**kwargs, "parity": 0}), model_func(
-            *args, **{**kwargs, "parity": 1}
-        )
-    kwargs["parity"] = None
-    if "pbc" not in inspect.signature(model_func).bind_partial(*args, **kwargs).arguments:
-        kwargs["pbc"] = True
-    H: Any = model_func(*args, **kwargs)
-    return (H.even, H.odd) if isinstance(H, RingHamiltonian) else (H, H)
-
-
-def ground_state_energy_and_parity(
-    model_func: Callable[..., FermionicHamiltonian], *args: Any, **kwargs: Any
-) -> tuple[float, float, int]:
-    """
-    Ground state energy and its parity, from the lowest energies of both sectors.
-
-    The energies are those of `RingHamiltonian.sector_energies`, and `GaussianState.ground(ring)` is
-    the ground state.
-
-    Parameters
-    ----------
-    model_func : callable
-        Model function (XYChain, IsingChain or KitaevChain).
-    *args, **kwargs
-        Arguments to pass to model_func, with periodic boundaries unless `pbc=False` is given.
-
-    Returns
-    -------
-    E0 : float
-        Ground state energy (minimum of both sectors).
-    E_other : float
-        Lowest energy of the other parity sector.
-    gs_parity : int
-        Parity of the ground state (0 or 1). It is not meaningful when the two
-        energies coincide within numerical precision.
-    """
-    sectors = parity_sector_hamiltonians(model_func, *args, **kwargs)
-    E_even, E_odd = RingHamiltonian(*sectors).sector_energies()
-
-    if E_even <= E_odd:
-        return E_even, E_odd, 0
-    else:
-        return E_odd, E_even, 1

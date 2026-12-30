@@ -53,17 +53,12 @@ The two lines are equal, $F = E - TS$.
 ## When the parity of a periodic chain matters
 
 ```python
-from freefermions import parity_sector_hamiltonians
-from freefermions.thermodynamics import projected_specific_heat
-
-even, odd = parity_sector_hamiltonians(IsingChain, L=100, J=1.0, h=0.5, pbc=True)
-projected_specific_heat(even, odd, 5.0)  # 0.5161
-specific_heat(even, 5.0)  # 2.9361
+ring = IsingChain(L=100, J=1.0, h=0.5, pbc=True)
+specific_heat(ring, 5.0)  # 0.5161
+specific_heat(ring.even, 5.0)  # 2.9361
 ```
 
-On a ring the fermions have one Hamiltonian for the states of even parity and another for the odd ones. The functions with the prefix `projected_` count each state with its own Hamiltonian, and give the exact result for the spins. The functions without the prefix do the same if you give them the ring, `IsingChain(L=100, J=1.0, h=0.5, pbc=True)`. The second number uses one Hamiltonian for all the states.
-
-The other functions with this prefix are `projected_free_energy`, `projected_internal_energy`, `projected_entropy` and `projected_log_partition_function`.
+On a ring the fermions have one Hamiltonian for the states of even parity and another for the odd ones. With a ring all the functions of this page count each state with its own Hamiltonian, and give the exact result for the spins. The second number uses one Hamiltonian for all the states.
 
 For $h < 1$ the difference is large at low temperature, where the excitations of the ring come in pairs. At `beta=2.0` it is about 1%. For $h > 1$ and a long chain the two results coincide.
 

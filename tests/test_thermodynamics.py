@@ -11,10 +11,9 @@ from freefermions import (
     FermionicHamiltonian,
     GaussianState,
     KitaevChain,
+    RingHamiltonian,
     XYChain,
     expect,
-    ground_state_energy_and_parity,
-    parity_sector_hamiltonians,
 )
 from freefermions import thermodynamics as th
 
@@ -22,7 +21,6 @@ SIZES = [2, 3, 4, 5, 6]
 BETAS = [0.0, 1e-3, 0.3, 2.0, 50.0, 1e4, 1e17, np.inf]
 NAMES = ["log_partition_function", "free_energy", "internal_energy", "entropy", "specific_heat"]
 FUNCTIONS = [getattr(th, name) for name in NAMES]
-PROJECTED = [getattr(th, f"projected_{name}") for name in NAMES]
 
 RINGS = {  # Jx, Jy, hz
     "critical Ising, zero mode in the odd sector": (1.0, 0.0, 1.0),
@@ -51,13 +49,13 @@ def matrix_hamiltonian(*energies):
     return FermionicHamiltonian(np.diag(energies), np.zeros((len(energies), len(energies))))
 
 
-def check(functions, args, levels, beta):
-    """The five functions of (*args, beta) against the exact energy levels."""
+def check(H, levels, beta):
+    """The five functions of (H, beta) against the exact energy levels."""
     log_z, energy, entropy, heat = exact.thermodynamics(levels, beta)
     size = np.abs(levels).max()
     # the rounding errors of the exact levels, multiplied by beta, until only the lowest is left
     noise = size * beta if 1 < beta <= 1e4 else size
-    values = [function(*args, beta) for function in functions]
+    values = [function(H, beta) for function in FUNCTIONS]
     assert all(type(value) is float for value in values)
     assert close(values[0], log_z, size * max(1.0, beta))
     if 0 < beta < np.inf:
@@ -75,8 +73,8 @@ def test_quadratic_hamiltonians_match_the_exact_spectrum(L):
     H, open_chain = random_hamiltonian(L), XYChain(L, 1.0, 0.3, 0.6, pbc=False)
     spins = exact.xy_hamiltonian(L, 1.0, 0.3, 0.6, pbc=False)
     for beta in BETAS:
-        check(FUNCTIONS, (H,), np.linalg.eigvalsh(exact_hamiltonian(H).full()), beta)
-        check(FUNCTIONS, (open_chain,), np.linalg.eigvalsh(spins.full()), beta)
+        check(H, np.linalg.eigvalsh(exact_hamiltonian(H).full()), beta)
+        check(open_chain, np.linalg.eigvalsh(spins.full()), beta)
 
 
 @pytest.mark.parametrize("H, modes", ZERO_MODES.values(), ids=ZERO_MODES.keys())
@@ -105,12 +103,11 @@ def test_energies_at_the_rounding_error_are_zero_and_larger_ones_are_not():
 
 def test_extreme_temperatures():
     H = random_hamiltonian(5)
-    sectors = H, random_hamiltonian(5, 1)
-    for functions, args in ((FUNCTIONS, (H,)), (PROJECTED, sectors)):
-        E0 = functions[2](*args, np.inf)
-        assert functions[1](*args, 1e-320) == -np.inf
+    for either in (H, RingHamiltonian(H, random_hamiltonian(5, 1))):
+        E0 = th.internal_energy(either, np.inf)
+        assert th.free_energy(either, 1e-320) == -np.inf
         for beta in (1e300, 1e308):
-            log_z, *energies, entropy, heat = (function(*args, beta) for function in functions)
+            log_z, *energies, entropy, heat = (function(either, beta) for function in FUNCTIONS)
             assert log_z == pytest.approx(-E0 * beta, rel=1e-14)
             assert energies == pytest.approx([E0, E0], rel=1e-14)
             assert entropy == heat == 0
@@ -118,10 +115,11 @@ def test_extreme_temperatures():
 
 def test_when_the_hamiltonian_vanishes_ln_z_is_finite_at_any_temperature():
     zero = matrix_hamiltonian(0.0, 0.0, 0.0)
+    ring = RingHamiltonian(zero, zero)
     for beta in (0, 1.0, 1e300, np.inf):
         assert close(th.log_partition_function(zero, beta), 3 * np.log(2))
-        assert close(th.projected_log_partition_function(zero, zero, beta), 3 * np.log(2))
-        assert close(th.projected_entropy(zero, zero, beta), 3 * np.log(2))
+        assert close(th.log_partition_function(ring, beta), 3 * np.log(2))
+        assert close(th.entropy(ring, beta), 3 * np.log(2))
 
 
 @pytest.mark.parametrize(
@@ -150,29 +148,25 @@ def test_small_entropy_and_specific_heat_keep_their_relative_accuracy():
     assert th.specific_heat(H, 100) == pytest.approx(1e4 * np.exp(-100.0), rel=1e-13, abs=0)
     # the same in two identical sectors, with one more mode that is always empty
     H = matrix_hamiltonian(0.5, 50.0)
-    assert th.projected_entropy(H, H, 100) == pytest.approx(101 * np.exp(-100.0), rel=1e-12, abs=0)
-    assert th.projected_specific_heat(H, H, 100) == pytest.approx(
-        1e4 * np.exp(-100.0), rel=1e-12, abs=0
-    )
+    ring = RingHamiltonian(H, H)
+    assert th.entropy(ring, 100) == pytest.approx(101 * np.exp(-100.0), rel=1e-12, abs=0)
+    assert th.specific_heat(ring, 100) == pytest.approx(1e4 * np.exp(-100.0), rel=1e-12, abs=0)
 
 
 def test_quantities_are_the_derivatives_of_the_partition_function():
     beta, step = 0.4, 1e-4
     H = XYChain(30, 1.0, 0.3, 0.6, pbc=False)
-    sectors = parity_sector_hamiltonians(XYChain, 5, 1.0, 0.3, 0.6)
-    for (log_z, free, energy, entropy, heat), args in ((FUNCTIONS, (H,)), (PROJECTED, sectors)):
+    ring = XYChain(5, 1.0, 0.3, 0.6, pbc=True)
+    log_z, free, energy, entropy, heat = FUNCTIONS
+    for either in (H, ring):
 
-        def derivative(f, x, args=args):
-            return (f(*args, x + step) - f(*args, x - step)) / (2 * step)
+        def derivative(f, x, either=either):
+            return (f(either, x + step) - f(either, x - step)) / (2 * step)
 
-        def free_of_temperature(*args_and_t, free=free):
-            *args, t = args_and_t
-            return free(*args, 1 / t)
-
-        assert energy(*args, beta) == pytest.approx(-derivative(log_z, beta), rel=1e-7)
-        assert heat(*args, beta) == pytest.approx(-(beta**2) * derivative(energy, beta), rel=1e-7)
-        slope = derivative(free_of_temperature, 1 / beta)
-        assert entropy(*args, beta) == pytest.approx(-slope, rel=1e-7)
+        assert energy(either, beta) == pytest.approx(-derivative(log_z, beta), rel=1e-7)
+        assert heat(either, beta) == pytest.approx(-(beta**2) * derivative(energy, beta), rel=1e-7)
+        slope = derivative(lambda H, t: free(H, 1 / t), 1 / beta)
+        assert entropy(either, beta) == pytest.approx(-slope, rel=1e-7)
 
 
 # ---------- Periodic spin chains ----------
@@ -183,42 +177,43 @@ def test_projection_of_random_hamiltonians_matches_the_exact_spectrum(L):
         levels = np.concatenate(
             [exact.levels_by_parity(exact_hamiltonian(H), L)[p] for p, H in enumerate(sectors)]
         )
+        ring = RingHamiltonian(*sectors)
         for beta in BETAS:
-            check(PROJECTED, sectors, levels, beta)
+            check(ring, levels, beta)
 
 
 @pytest.mark.parametrize("couplings", RINGS.values(), ids=RINGS.keys())
 @pytest.mark.parametrize("L", SIZES)
 def test_periodic_spin_chains_match_the_exact_spectrum(L, couplings):
     levels = np.linalg.eigvalsh(exact.xy_hamiltonian(L, *couplings, pbc=True).full())
-    sectors = parity_sector_hamiltonians(XYChain, L, *couplings)
+    ring = XYChain(L, *couplings, pbc=True)
     for beta in BETAS:
-        check(PROJECTED, sectors, levels, beta)
+        check(ring, levels, beta)
 
 
 def test_periodic_kitaev_chain_matches_the_exact_spectrum():
     H = exact.kitaev_cluster_hamiltonian(6, 0.4, 1.5, 1.0, pbc=True, kac_normalize=True)
-    sectors = parity_sector_hamiltonians(KitaevChain, 6, 0.4, 1.5)
+    ring = KitaevChain(6, 0.4, 1.5, pbc=True)
     for beta in BETAS:
-        check(PROJECTED, sectors, np.linalg.eigvalsh(H.full()), beta)
+        check(ring, np.linalg.eigvalsh(H.full()), beta)
 
 
 def test_the_projections_of_one_hamiltonian_add_up_to_it():
     for H in (random_hamiltonian(7), XYChain(200, 1.0, 0.0, 0.5, pbc=False)):
         for beta in (0.0, 0.3, 2.0, 50.0, 1e4):
-            for projected, function in zip(PROJECTED, FUNCTIONS, strict=True):
+            for function in FUNCTIONS:
                 scale = H.L * max(beta, 1 / beta) if beta else H.L
-                assert close(projected(H, H, beta), function(H, beta), scale, 1e-13)
+                assert close(function(RingHamiltonian(H, H), beta), function(H, beta), scale, 1e-13)
 
 
 def test_the_two_ground_states_of_a_long_ordered_ring_are_degenerate():
     # the splitting is below the rounding error of the energies, which differ by about 1e-14
-    sectors = parity_sector_hamiltonians(XYChain, 100, 1.0, 0.1, 0.3)
-    E0 = ground_state_energy_and_parity(XYChain, 100, 1.0, 0.1, 0.3)[0]
+    ring = XYChain(100, 1.0, 0.1, 0.3, pbc=True)
+    E0 = min(ring.sector_energies())
     for beta in (1e12, 1e13, 1e14, 1e15, 1e17, np.inf):
-        assert th.projected_specific_heat(*sectors, beta) == 0
-        assert close(th.projected_entropy(*sectors, beta), np.log(2))
-        assert th.projected_free_energy(*sectors, beta) == pytest.approx(E0, rel=1e-13)
+        assert th.specific_heat(ring, beta) == 0
+        assert close(th.entropy(ring, beta), np.log(2))
+        assert th.free_energy(ring, beta) == pytest.approx(E0, rel=1e-13)
 
 
 @pytest.mark.parametrize(
@@ -227,11 +222,11 @@ def test_the_two_ground_states_of_a_long_ordered_ring_are_degenerate():
 def test_a_splitting_above_the_rounding_error_is_resolved(L, distance, error):
     # distance of the two lowest levels from the energies of the momenta, with 60 digits; for L = 36
     # its rounding error is about 1 %
-    sectors = parity_sector_hamiltonians(XYChain, L, 1.0, 0.0, 0.5)
+    ring = XYChain(L, 1.0, 0.0, 0.5, pbc=True)
     beta = 2 / distance  # beta e = 1 for a single mode with 2 e = distance
-    assert th.projected_specific_heat(*sectors, beta) == pytest.approx(np.cosh(1) ** -2, rel=error)
+    assert th.specific_heat(ring, beta) == pytest.approx(np.cosh(1) ** -2, rel=error)
     entropy = np.log1p(np.exp(-2)) + 2 / (np.exp(2) + 1)
-    assert th.projected_entropy(*sectors, beta) == pytest.approx(entropy, rel=error)
+    assert th.entropy(ring, beta) == pytest.approx(entropy, rel=error)
 
 
 def one_site(a):
@@ -242,50 +237,43 @@ def one_site(a):
 def test_two_levels_are_degenerate_below_8_L_machine_precisions(distance, degenerate):
     distance *= np.finfo(float).eps
     # one site: the lowest levels of the two sectors are -1 and -1 + distance
-    even, odd = (one_site(a) for a in (1.0, distance - 1.0))
-    assert np.isclose(th.projected_entropy(even, odd, np.inf), np.log(2) if degenerate else 0)
-    C = th.projected_specific_heat(even, odd, 2 / distance)
+    ring = RingHamiltonian(one_site(1.0), one_site(distance - 1.0))
+    assert np.isclose(th.entropy(ring, np.inf), np.log(2) if degenerate else 0)
+    C = th.specific_heat(ring, 2 / distance)
     assert np.isclose(C, 0 if degenerate else 1 / np.cosh(1) ** 2)
 
 
 def test_ln_z_at_zero_temperature_has_the_sign_of_the_lowest_level():
     # one site with n = 0 in the even sector and n = 1 in the odd one: the levels are 1 and 2
     even, odd = one_site(-1.0), one_site(2.0)
-    assert th.projected_log_partition_function(even, odd, np.inf) == -np.inf
-    assert th.projected_log_partition_function(odd, even, np.inf) == np.inf
+    assert th.log_partition_function(RingHamiltonian(even, odd), np.inf) == -np.inf
+    assert th.log_partition_function(RingHamiltonian(odd, even), np.inf) == np.inf
 
 
 def test_lowest_level_zero_in_a_hamiltonian_that_does_not_vanish():
     # one site: the levels are 0 in the even sector and 0.7 in the odd one
-    sectors = matrix_hamiltonian(0.0), matrix_hamiltonian(0.7)
+    ring = RingHamiltonian(matrix_hamiltonian(0.0), matrix_hamiltonian(0.7))
     for beta in (1e3, 1e17, np.inf):
-        for function in PROJECTED:
-            assert abs(function(*sectors, beta)) < 1e-290  # exp(-700) = 1e-304
+        for function in FUNCTIONS:
+            assert abs(function(ring, beta)) < 1e-290  # exp(-700) = 1e-304
 
 
 # ---------- Errors ----------
 @pytest.mark.parametrize("beta", [-0.1, -np.inf, np.nan])
 def test_an_invalid_beta_is_rejected(beta):
     H = random_hamiltonian(2)
-    for functions, args in ((FUNCTIONS, (H,)), (PROJECTED, (H, H))):
-        for function in functions:
+    for either in (H, RingHamiltonian(H, H)):
+        for function in FUNCTIONS:
             with pytest.raises(ValueError, match="beta"):
-                function(*args, beta)
+                function(either, beta)
 
 
 def test_wrong_arguments_are_named():
     H = random_hamiltonian(2)
-    for functions, args in ((FUNCTIONS, (H,)), (PROJECTED, (H, H))):
-        for function in functions:
-            with pytest.raises(TypeError, match="beta must be a real number, got 1j"):
-                function(*args, 1j)
     for function in FUNCTIONS:
-        with pytest.raises(TypeError, match="H must be a FermionicHamiltonian"):
-            function(GaussianState.random(2, rng=0), 1.0)
-    for function in PROJECTED:
-        with pytest.raises(TypeError, match="H_even must be a FermionicHamiltonian"):
-            function((H, H), H, 1.0)
-        with pytest.raises(TypeError, match="H_odd must be a FermionicHamiltonian"):
-            function(H, 1.0, 1.0)
-        with pytest.raises(ValueError, match="same number of sites"):
-            function(H, random_hamiltonian(3), 1.0)
+        for either in (H, RingHamiltonian(H, H)):
+            with pytest.raises(TypeError, match="beta must be a real number, got 1j"):
+                function(either, 1j)
+        for wrong in (GaussianState.random(2, rng=0), (H, H)):
+            with pytest.raises(TypeError, match="H must be a FermionicHamiltonian"):
+                function(wrong, 1.0)

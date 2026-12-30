@@ -12,8 +12,8 @@ from freefermions.correlators import xx
 
 
 def ground(h, L=200):
-    H = IsingChain(L=L, J=1.0, h=h, pbc=True, parity=0)
-    return GaussianState.ground(H, parity=0)
+    ring = IsingChain(L=L, J=1.0, h=h, pbc=True)
+    return GaussianState.ground(ring)
 
 
 critical, ordered = ground(1.0), ground(0.5)
@@ -57,7 +57,7 @@ def from_the_middle(t, state):
     return connected(state)[50]
 
 
-H1 = IsingChain(L=100, J=1.0, h=1.0, pbc=True, parity=0)
+H1 = IsingChain(L=100, J=1.0, h=1.0, pbc=True)
 times = np.linspace(0, 10, 101)
 result = sesolve(H1, ground(3.0, L=100), times, e_ops=from_the_middle)
 C = result.expect[0]  # C[n, j]: sites 50 and j at times[n]

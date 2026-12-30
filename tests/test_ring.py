@@ -454,13 +454,25 @@ def test_the_solver_for_a_ring_where_the_parity_is_conserved():
 def test_the_thermal_state_of_a_ring_is_a_sum():
     with pytest.raises(TypeError, match=r"use GaussianSum\.thermal\(ring, beta\)"):
         GaussianState.thermal(RING, 1.0)
-    for args in ((RING,), (RING, 1.0, 2.0), (RING, RING.odd, 1.0)):
-        with pytest.raises(TypeError, match=r"the ring and beta, and nothing else"):
-            GaussianSum.thermal(*args)
-    for args, kwargs in (((1.0,), {}), ((), {"beta": 1.0}), ((), {})):
-        with pytest.raises(TypeError, match=r"For an open chain use GaussianState\.thermal"):
-            GaussianSum.thermal(IsingChain(4, 1.0, 0.5), *args, **kwargs)
-    with pytest.raises(TypeError, match=r"thermal\(H_even, H_odd, beta\)"):
-        GaussianSum.thermal(RING.even, RING.odd)
+    H = IsingChain(4, 1.0, 0.5)
+    for wrong in (H, (RING.even, RING.odd), 1.0):
+        with pytest.raises(TypeError, match=r"needs a RingHamiltonian.* GaussianState\.thermal"):
+            GaussianSum.thermal(wrong, 1.0)
     with pytest.raises(ValueError, match="one for each parity of the chain"):
         expect(IsingChain(3, 1.0, 0.5, pbc=True), GaussianSum.thermal(RING, 1.0).ptrace([0, 1, 2]))
+
+
+def test_the_two_hamiltonians_of_a_ring_in_a_tuple_raise_an_error():
+    pair, state = (RING.even, RING.odd), GaussianState.ground(RING)
+    for solve in (
+        lambda H: sesolve(H, state, [0, 1]),
+        lambda H: mesolve(H, state, [0, 1]),
+        lambda H: mcsolve(H, state, [0, 1], ntraj=1),
+        lambda H: ssesolve(H, state, [0, 1], ntraj=1),
+        lambda H: Floquet(H, 1.0),
+    ):
+        with pytest.raises(TypeError, match=r"RingHamiltonian\(even, odd\), .* list \[H0, H1\]"):
+            solve(pair)
+    both = FermionicHamiltonian(RING.even.A + RING.odd.A, RING.even.B + RING.odd.B)
+    summed = sesolve(list(pair), state, [0, 1]).final_state  # a list is a sum
+    assert np.allclose(summed.covariance, state.evolve(both, 1).covariance, rtol=0, atol=1e-12)

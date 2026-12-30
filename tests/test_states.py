@@ -470,7 +470,10 @@ def test_ptrace_rejects_sites_that_are_not_integers(sel):
 def test_arguments_of_the_wrong_kind_are_named():
     state, H = GaussianState.random(2, rng=0), random_hamiltonian(2)
     calls = [
-        (lambda: expect(state, H), "oper must be a FermionicHamiltonian, got GaussianState"),
+        (
+            lambda: expect(state, H),
+            "oper must be a FermionicHamiltonian or a RingHamiltonian, got GaussianState",
+        ),
         (lambda: expect(H, state.G), "state must be a GaussianState, got ndarray"),
         (lambda: state.overlap(H), "other must be a GaussianState"),
         (lambda: state.evolve(state, 1.0), "H must be a FermionicHamiltonian"),

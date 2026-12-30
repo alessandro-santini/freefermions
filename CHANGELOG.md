@@ -21,18 +21,17 @@ add `pbc=True, parity=0`, or `pbc=True` if you give `parity`:
 | `pbc=False` | open chain | the same |
 | `pbc=False, parity=p` | open chain | `ValueError`: remove `parity`, or give `pbc=True` for a ring |
 
-`ground_state_energy_and_parity` and `parity_sector_hamiltonians` are still for
-rings, also without `pbc`.
-
-`CorrelationFunctions`, `SuddenQuench` and `RampEvolution` are removed, and two
-models are renamed, without aliases. `correlators`, `quantum_info`, `expect` and
-`GaussianState` are imported from `freefermions`, and `sesolve` from
-`freefermions.dynamics`.
+`CorrelationFunctions`, `SuddenQuench`, `RampEvolution` and two functions for
+the rings are removed, and two models are renamed, without aliases.
+`correlators`, `quantum_info`, `expect` and `GaussianState` are imported from
+`freefermions`, and `sesolve` from `freefermions.dynamics`.
 
 | Removed | Use instead |
 |---|---|
 | `XYHamiltonian(L, Jx, Jy, hz, parity, pbc)` | `XYChain(L, Jx, Jy, hz, parity, pbc)` |
 | `LongRangeKitaevHamiltonian(L, hz, alpha, ...)` | `KitaevChain(L, hz, alpha, ...)` |
+| `parity_sector_hamiltonians(XYHamiltonian, L, ...)` | `ring = XYChain(L, ..., pbc=True)`, then `ring.even` and `ring.odd` |
+| `ground_state_energy_and_parity(XYHamiltonian, L, ...)` | `ring.sector_energies()`, and `GaussianState.ground(ring)` for the state |
 | `corr = CorrelationFunctions(H, parity)`, or `CorrelationFunctions.from_hamiltonian(H, parity)` | `state = GaussianState.ground(H, parity)` |
 | `CorrelationFunctions.from_bogoliubov(U, V)` | `GaussianState.from_correlations(V.conj() @ V.T, V.conj() @ U.T)` |
 | `corr.L`, `corr.G`, `corr.F` | `state.L`, `state.G`, `state.F` |
@@ -50,10 +49,9 @@ models are renamed, without aliases. `correlators`, `quantum_info`, `expect` and
 | `quench.time_series(times, observables)` | `sesolve(H1, state0, times, e_ops=e_ops)`, as below |
 | `RampEvolution(H0, H1, T, schedule, parity)`, `ramp.evolve(dt, n)` | `sesolve([[H0, f0], [H1, f1]], state0, tlist)`, as below |
 
-`FermionicHamiltonian`, `ground_state_energy_and_parity`,
-`parity_sector_hamiltonians` and `pfaffian` keep their names and arguments, and
-the two renamed models keep the order of theirs. The Hamiltonian of one sector of
-a ring and the state need the same `parity`, as before:
+`FermionicHamiltonian` and `pfaffian` keep their names and arguments, and the
+two renamed models keep the order of theirs. The Hamiltonian of one sector of a
+ring and the state need the same `parity`, as before:
 `GaussianState.ground(XYChain(L, Jx, Jy, hz, parity=p, pbc=True), parity=p)`.
 
 The five observables of `time_series`, and a ramp with the cosine schedule:
@@ -139,16 +137,13 @@ Other changes that can break a program:
   a periodic spin chain, with both parity sectors, and
   `GaussianSum.mixture(states, probabilities)` a mixture of Gaussian states. `xx`,
   `zz`, `magnetization_z` and `expect` accept it, and it has `ptrace` and `evolve`.
-  `expect` and `evolve` also take the pair of Hamiltonians of the two sectors.
 - `expect(oper, state)`, the expectation value of a quadratic observable, and the
   functions `xx`, `zz` and `magnetization_z` in `freefermions.correlators`.
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
   information, entanglement spectrum, fidelity, and the entropies of the first l
   sites.
 - `freefermions.thermodynamics`: partition function, free energy, internal
-  energy, entropy and specific heat at any temperature. The functions with the
-  prefix `projected_` are for periodic spin chains, whose Hamiltonian depends on
-  the parity.
+  energy, entropy and specific heat at any temperature, also for a ring.
 - `freefermions.dynamics`, with the interface of the solvers of QuTiP and
   Hamiltonians that can depend on time:
     - `sesolve`, the evolution of a closed system;

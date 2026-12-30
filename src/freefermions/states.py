@@ -716,23 +716,16 @@ def _sector_of_state(ring: RingHamiltonian, state: GaussianState) -> FermionicHa
 # A term of the sum: the numbers a and b and the state ρ of the operator a ρ + b P ρ, where P is the
 # parity of the whole chain. The sites of the sum come first in ρ, and those traced out after them.
 _Term = tuple[float, float, GaussianState]
-_Sectors = tuple[FermionicHamiltonian, FermionicHamiltonian]
 
 
-def _sector_pair(name: str, value: Any) -> _Sectors:
-    """The Hamiltonians of the two parities given in the argument `name`, as a ring or as a pair."""
-    if isinstance(value, RingHamiltonian):
-        return value.even, value.odd
-    if not (isinstance(value, tuple | list) and len(value) == 2):
-        raise TypeError(
-            f"{name} must be a FermionicHamiltonian, a RingHamiltonian or a pair (H_even, H_odd), "
-            f"got {value!r}"
-        )
-    H_even, H_odd = value
-    _check_type("H_even", H_even, FermionicHamiltonian)
-    _check_type("H_odd", H_odd, FermionicHamiltonian)
-    _check_same_size(H_even, H_odd)
-    return H_even, H_odd
+def _check_hamiltonian(name: str, value: object) -> None:
+    """Check that the argument `name` is a Hamiltonian or a ring."""
+    if not isinstance(value, FermionicHamiltonian | RingHamiltonian):
+        message = f"{name} must be a FermionicHamiltonian or a RingHamiltonian, got "
+        message += type(value).__name__
+        if isinstance(value, tuple | list):
+            message += ": for the two Hamiltonians of a ring give RingHamiltonian(even, odd)"
+        raise TypeError(message)
 
 
 def _odd_quasiparticles(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -789,12 +782,11 @@ class GaussianSum:
     the parity sectors:
 
     >>> from freefermions import GaussianState, GaussianSum, IsingChain, correlators
-    >>> from freefermions import parity_sector_hamiltonians
-    >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
-    >>> state = GaussianSum.thermal(*sectors, beta=1.0)
+    >>> ring = IsingChain(8, 1.0, 0.5, pbc=True)
+    >>> state = GaussianSum.thermal(ring, beta=1.0)
     >>> round(correlators.xx(state, 0, 4), 4)
     0.5125
-    >>> round(correlators.xx(GaussianState.thermal(sectors[0], beta=1.0), 0, 4), 4)
+    >>> round(correlators.xx(GaussianState.thermal(ring.even, beta=1.0), 0, 4), 4)
     0.2779
     """
 
@@ -823,17 +815,12 @@ class GaussianSum:
 
     # ---------- Constructors ----------
     @classmethod
-    def thermal(
-        cls,
-        H_even: FermionicHamiltonian | RingHamiltonian,
-        H_odd: Any = None,
-        beta: float | None = None,
-    ) -> "GaussianSum":
+    def thermal(cls, ring: RingHamiltonian, beta: float) -> "GaussianSum":
         """
-        Thermal state of a periodic spin chain: `GaussianSum.thermal(ring, beta)`.
+        Thermal state of a periodic spin chain.
 
-        The spin chain has the Hamiltonian H_0 = `H_even` on the states with parity P = 1 and
-        H_1 = `H_odd` on the states with P = -1:
+        The spin chain has the Hamiltonian H_0 = `ring.even` on the states with parity P = 1 and
+        H_1 = `ring.odd` on the states with P = -1:
 
             ρ = (1/Z) sum_p (1 + (-1)^p P) / 2 exp(-beta H_p)
 
@@ -843,19 +830,14 @@ class GaussianSum:
         completely, and the state of the sector is written with eight operators instead of two. The
         relative weights of the energy levels have an error of about beta times the rounding error
         of the energies. Levels closer to the lowest one than this rounding error are taken as
-        degenerate with it, as in the functions `projected_*` of `thermodynamics`. The cost is
-        O(L^3).
+        degenerate with it, as in the functions of `thermodynamics`. The cost is O(L^3).
 
-        With open boundaries the two Hamiltonians are the same, and the result is the state of
-        `GaussianState.thermal`.
+        For an open chain, which has one Hamiltonian for both parities, use `GaussianState.thermal`.
 
         Parameters
         ----------
-        H_even : RingHamiltonian or FermionicHamiltonian
-            The ring, followed by beta. Or the Hamiltonian of the even parity sector.
-        H_odd : FermionicHamiltonian
-            Without a ring, the Hamiltonian of the odd parity sector. The function cannot recognize
-            the two: `parity_sector_hamiltonians` returns them in the right order.
+        ring : RingHamiltonian
+            The Hamiltonian of the spin chain, as the chains return it with `pbc=True`.
         beta : float
             Inverse temperature, from 0 included. It must be finite: the state at zero temperature is
             `GaussianState.ground(ring)`.
@@ -875,23 +857,13 @@ class GaussianSum:
         """
         from .thermodynamics import _compare, _sector_levels  # that module imports this one
 
-        if isinstance(H_even, RingHamiltonian):
-            if (H_odd is None) == (beta is None):
-                raise TypeError(
-                    "with a ring give the ring and beta, and nothing else: "
-                    "GaussianSum.thermal(ring, beta)"
-                )
-            sectors = _sector_pair("H", H_even)
-            beta = H_odd if beta is None else beta
-        elif isinstance(H_even, FermionicHamiltonian) and (H_odd is None or beta is None):
-            if isinstance(H_odd, FermionicHamiltonian):
-                raise TypeError("give also beta: GaussianSum.thermal(H_even, H_odd, beta)")
+        if not isinstance(ring, RingHamiltonian):
             raise TypeError(
-                "GaussianSum.thermal(ring, beta) needs a RingHamiltonian, which the chains return "
-                "with pbc=True. For an open chain use GaussianState.thermal(H, beta)"
+                f"GaussianSum.thermal(ring, beta) needs a RingHamiltonian, got {type(ring).__name__}: "
+                "the chains return it with pbc=True, and RingHamiltonian(even, odd) builds it from the "
+                "Hamiltonians of the two parities. For an open chain use GaussianState.thermal(H, beta)"
             )
-        else:
-            sectors = _sector_pair("H", (H_even, H_odd))
+        sectors = ring.even, ring.odd
         beta = _real("beta", beta)
         beta_energies = [_thermal_modes(H, beta)[1] for H in sectors]
         if not (math.isfinite(beta) and np.isfinite(beta_energies).all()):
@@ -921,7 +893,7 @@ class GaussianSum:
             traces = [1 + sign * state.parity_expectation for state in states]
             weights = p * weights / (weights @ traces)
             terms += [(w, sign * w, rho) for w, rho in zip(weights.tolist(), states, strict=True)]
-        return cls._new(terms, sectors[0].L)
+        return cls._new(terms, ring.L)
 
     @classmethod
     def mixture(
@@ -949,9 +921,8 @@ class GaussianSum:
         ordered phase their energies are almost the same:
 
         >>> from freefermions import GaussianState, GaussianSum, IsingChain, correlators
-        >>> from freefermions import parity_sector_hamiltonians
-        >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
-        >>> ground = [GaussianState.ground(H, parity) for parity, H in enumerate(sectors)]
+        >>> ring = IsingChain(8, 1.0, 0.5, pbc=True)
+        >>> ground = [GaussianState.ground(ring, parity) for parity in (0, 1)]
         >>> state = GaussianSum.mixture(ground, [0.5, 0.5])
         >>> round(correlators.xx(state, 0, 4), 4)
         0.9306
@@ -1052,9 +1023,9 @@ class GaussianSum:
 
         Examples
         --------
-        >>> from freefermions import GaussianSum, IsingChain, parity_sector_hamiltonians
-        >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
-        >>> GaussianSum.thermal(*sectors, beta=1.0).ptrace([2, 3, 4])
+        >>> from freefermions import GaussianSum, IsingChain
+        >>> ring = IsingChain(8, 1.0, 0.5, pbc=True)
+        >>> GaussianSum.thermal(ring, beta=1.0).ptrace([2, 3, 4])
         GaussianSum(L=3)
         """
         kept = _site_list("sel", sel, self.L)
@@ -1064,9 +1035,7 @@ class GaussianSum:
             terms.append((a, b, GaussianState._new(_block_of_sites(rho.covariance, kept + traced))))
         return self._new(terms, len(kept))
 
-    def evolve(
-        self, H: FermionicHamiltonian | RingHamiltonian | _Sectors, t: float
-    ) -> "GaussianSum":
+    def evolve(self, H: FermionicHamiltonian | RingHamiltonian, t: float) -> "GaussianSum":
         """
         State after the evolution with a constant Hamiltonian for a time t.
 
@@ -1077,10 +1046,9 @@ class GaussianSum:
 
         Parameters
         ----------
-        H : FermionicHamiltonian, RingHamiltonian or tuple of two
-            Hamiltonian with the same number of sites as the state. The pair (H_even, H_odd) that
-            `parity_sector_hamiltonians` returns is the same as the ring. The state of a part of the
-            chain, after `ptrace`, takes only a `FermionicHamiltonian`.
+        H : FermionicHamiltonian or RingHamiltonian
+            Hamiltonian with the same number of sites as the state. The state of a part of the chain,
+            after `ptrace`, takes only a `FermionicHamiltonian`.
         t : float
             Time.
 
@@ -1093,20 +1061,18 @@ class GaussianSum:
         --------
         A quench of the field of a ring from 2.0 to 0.5. The energy after the quench does not change:
 
-        >>> from freefermions import GaussianSum, IsingChain, expect, parity_sector_hamiltonians
-        >>> before = parity_sector_hamiltonians(IsingChain, 8, 1.0, 2.0)
-        >>> after = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
-        >>> state = GaussianSum.thermal(*before, beta=1.0)
+        >>> from freefermions import GaussianSum, IsingChain, expect
+        >>> before = IsingChain(8, 1.0, 2.0, pbc=True)
+        >>> after = IsingChain(8, 1.0, 0.5, pbc=True)
+        >>> state = GaussianSum.thermal(before, beta=1.0)
         >>> abs(expect(after, state.evolve(after, 1.5)) - expect(after, state)) < 1e-12
         True
         """
-        if not isinstance(H, FermionicHamiltonian):
-            sectors = _sector_pair("H", H)
-            parts = [
-                part.evolve(H_p, t) for part, H_p in zip(self._by_parity(), sectors, strict=True)
-            ]
-            return self._new(parts[0]._terms + parts[1]._terms, self.L)
+        _check_hamiltonian("H", H)
         _check_same_size(self, H)
+        if isinstance(H, RingHamiltonian):
+            even, odd = self._by_parity()
+            return self._new(even.evolve(H.even, t)._terms + odd.evolve(H.odd, t)._terms, self.L)
         hamiltonians = {self.L: H}
         for _, _, rho in self._terms:
             if rho.L not in hamiltonians:  # the sites that were traced out do not evolve
