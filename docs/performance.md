@@ -32,7 +32,7 @@ compiled too. The rest is numpy.
 ## First call
 
 Each of these functions is compiled the first time it is called, which takes up
-to about three seconds. The compiled code is saved on disk, so later sessions
+to about five seconds. The compiled code is saved on disk, so later sessions
 load it in about a tenth of a second. Where no folder is writable, every new
 process compiles again: `NUMBA_CACHE_DIR` sets another folder.
 
