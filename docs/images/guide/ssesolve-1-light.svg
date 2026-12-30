@@ -730,7 +730,7 @@ L 383.9825 164.42208
 L 390.226705 164.086651 
 L 396.470909 173.285521 
 L 402.715114 163.91165 
-" clip-path="url(#pbb91acc903)" style="fill: none; stroke: #7a8b00; stroke-opacity: 0.6; stroke-width: 1.5; stroke-linecap: square"/>
+" clip-path="url(#pbb91acc903)" style="fill: none; stroke: #5b63a6; stroke-width: 1.5; stroke-linecap: square"/>
    </g>
    <g id="LineCollection_1">
     <path d="M 90.504886 48.973494 
@@ -1000,7 +1000,7 @@ z
      <path d="M 186.810625 22.678125 
 L 198.810625 22.678125 
 L 210.810625 22.678125 
-" style="fill: none; stroke: #7a8b00; stroke-opacity: 0.6; stroke-width: 1.5; stroke-linecap: square"/>
+" style="fill: none; stroke: #5b63a6; stroke-width: 1.5; stroke-linecap: square"/>
     </g>
     <g id="text_17">
      <!-- one trajectory -->

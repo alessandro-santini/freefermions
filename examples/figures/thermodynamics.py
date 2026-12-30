@@ -1,17 +1,13 @@
 """Figure of the page "Thermodynamics" of the guide, for the light and the dark theme."""
 
-from pathlib import Path
-
 import matplotlib.pyplot as plt
 import numpy as np
+from style import save, themes
 
 from freefermions import IsingChain
 from freefermions.thermodynamics import specific_heat
-from freefermions.visualization import COLORS
 
-FOLDER = Path(__file__).parents[2] / "docs" / "images" / "guide"
-
-T = np.linspace(0.05, 4, 80)
+T = np.linspace(0.02, 1.5, 38)
 
 
 def chain(h):
@@ -28,17 +24,15 @@ def infinite_chain(h):
 
 critical, gapped = chain(1.0), chain(2.0)
 
-for theme, text, olive in (("light", "black", COLORS["olive"]), ("dark", "#E0E0E0", "#B8C46A")):
-    names = ("text.color", "axes.labelcolor", "axes.edgecolor", "xtick.color", "ytick.color")
-    with plt.rc_context(dict.fromkeys(names, text) | {"svg.hashsalt": "guide", "font.size": 12}):
-        fig, ax = plt.subplots(figsize=(6.4, 3.8))
-        ax.plot(T, infinite_chain(1.0), color=text, linewidth=1.5)
-        ax.plot(T, infinite_chain(2.0), color=text, linewidth=1.5, label="infinite chain")
-        ax.plot(T[::2], critical[::2], "o", color=olive, markersize=5, label="$h = 1$")
-        ax.plot(T[::2], gapped[::2], "s", color=olive, markersize=5, mfc="none", label="$h = 2$")
-        ax.set_xlabel("temperature, $T$")
-        ax.set_ylabel("specific heat per site")
-        ax.legend(frameon=False)
-        fig.tight_layout()
-        path = FOLDER / f"thermodynamics-{theme}.svg"
-        fig.savefig(path, transparent=True, metadata={"Date": None})
+
+for theme, ink, colors in themes():
+    ax = plt.gca()
+    ax.plot(T, infinite_chain(1.0), color=ink, linewidth=1.5)
+    ax.plot(T, infinite_chain(2.0), color=ink, linewidth=1.5, label="infinite chain")
+    ax.plot(T, np.pi * T / 12, ":", color=ink, linewidth=1.5, label=r"$\pi T / 12$")
+    ax.plot(T, critical, "o", color=colors["olive"], markersize=5, label="$h = 1$")
+    ax.plot(T, gapped, "s", color=colors["purple"], markersize=5, label="$h = 2$")
+    ax.set_xlabel("temperature, $T$")
+    ax.set_ylabel("specific heat per site")
+    ax.legend(frameon=False)
+    save("thermodynamics", theme)

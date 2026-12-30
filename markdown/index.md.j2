@@ -1,0 +1,14 @@
+{# Notebooks on the website: the code of the cells with the tag "plot" goes in a closed block.
+   nbconvert finds this template by the name of its folder, when it runs in the root of the repository. #}
+{% extends "nbconvert/templates/markdown/index.md.j2" %}
+
+{% block input %}
+{%- if "plot" in cell.metadata.tags %}
+<details class="plot-code" markdown="1">
+<summary>Code of the plot</summary>
+{{ super() }}
+</details>
+{% else %}
+{{- super() }}
+{%- endif %}
+{% endblock input %}
