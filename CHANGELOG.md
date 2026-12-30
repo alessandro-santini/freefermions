@@ -41,7 +41,7 @@ models are renamed, without aliases. `correlators`, `quantum_info`, `expect` and
 | `corr.xx_correlator_matrix()`, `corr.xx_correlator(i, j)` | `correlators.xx(state)`, `correlators.xx(state, i, j)` |
 | `corr.zz_correlator_matrix()`, `corr.zz_correlator(i, j)` | `correlators.zz(state)`, `correlators.zz(state, i, j)` |
 | `corr.magnetization_z()` | `correlators.magnetization_z(state)` |
-| `corr.magnetization_x()` | none: it is zero in every state |
+| `corr.magnetization_x()` | none: it is zero in every state. For an ordered chain see `correlators.magnetization_x` |
 | `corr.entanglement_entropy(l)` | `quantum_info.entropy_vn(state.ptrace(range(l)))` |
 | `corr.entanglement_entropy_profile()` | `quantum_info.entropy_profile(state)` |
 | `quench = SuddenQuench(H0, H1, parity)`, `quench.evolve_to(t)` | `state0 = GaussianState.ground(H0, parity)`, `state0.evolve(H1, t)` |
@@ -142,6 +142,9 @@ Other changes that can break a program:
   `evolve`. `expect` and `evolve` also take the pair of Hamiltonians of the two sectors.
 - `expect(oper, state)`, the expectation value of a quadratic observable, and the
   functions `xx`, `yy`, `zz` and `magnetization_z` in `freefermions.correlators`.
+- `correlators.magnetization_x` and `magnetization_y`, the magnetization of an open
+  chain whose direction is chosen by a field on the last site, in its ground state
+  and during the evolution with any Hamiltonian that `sesolve` accepts.
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
   information, entanglement spectrum, fidelity, and the entropies of the first l
   sites.
