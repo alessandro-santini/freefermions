@@ -12,8 +12,8 @@ from test_states import close, exact_hamiltonian, random_hamiltonian
 from freefermions import FermionicHamiltonian, GaussianState, IsingChain, KitaevChain, XYChain
 from freefermions.correlators import magnetization_x, magnetization_y
 
-FIELDS = [{"hx": 0.4}, {"hx": -0.7}, {"hy": 0.6}, {"hy": -0.5}]
-FIELDS += [{"hx": hx, "hy": hy} for hx, hy in ((0.5, 0.8), (-0.3, 0.9), (-0.6, -0.4))]
+FIELDS = [{"edge_hx": 0.4}, {"edge_hx": -0.7}, {"edge_hy": 0.6}, {"edge_hy": -0.5}]
+FIELDS += [{"edge_hx": hx, "edge_hy": hy} for hx, hy in ((0.5, 0.8), (-0.3, 0.9), (-0.6, -0.4))]
 
 
 def random_chain(L, seed):
@@ -31,16 +31,16 @@ def random_open_hamiltonian(L, seed):
     return H, exact_hamiltonian(H)
 
 
-def exact_ground_state(H0, L, hx=0.0, hy=0.0):
+def exact_ground_state(H0, L, edge_hx=0.0, edge_hy=0.0):
     X, Y = exact.site_ops(qt.sigmax(), L), exact.site_ops(qt.sigmay(), L)
-    return exact.ground_state(H0 - hx * X[-1] - hy * Y[-1])[1]
+    return exact.ground_state(H0 - edge_hx * X[-1] - edge_hy * Y[-1])[1]
 
 
-def assert_magnetizations(arguments, states, L, tol=1e-12, **keywords):
+def assert_magnetizations(H0, states, L, tol=1e-12, **keywords):
     """`states` is the exact state, or the list of those at each time."""
     largest = []
     for function, sigma in ((magnetization_x, qt.sigmax()), (magnetization_y, qt.sigmay())):
-        value = function(*arguments, **keywords)
+        value = function(H0, **keywords)
         ops = exact.site_ops(sigma, L)
         expected = np.array([qt.expect(op, states) for op in ops]).T
         assert value.dtype == float and value.shape == expected.shape
@@ -56,7 +56,7 @@ def test_ground_state(L, field):
     for chain in (random_chain, random_open_hamiltonian) if L > 2 else (random_chain,):
         H0, H0_exact = chain(L, 0)
         psi = exact_ground_state(H0_exact, L, **field)
-        assert_magnetizations((H0,), psi, L, 1e-11, **field)
+        assert_magnetizations(H0, psi, L, 1e-11, **field)
 
 
 @pytest.mark.parametrize("field", FIELDS, ids=str)
@@ -67,7 +67,7 @@ def test_quench(L, field):
         (H0, H0_exact), (H, H_exact) = chain(L, 1), chain(L, 2)
         psi = exact_ground_state(H0_exact, L, **field)
         states = [exact.evolve(H_exact, psi, t - tlist[0]) for t in tlist]
-        assert_magnetizations((H0, H, tlist), states, L, 1e-11, **field)
+        assert_magnetizations(H0, states, L, 1e-11, H=H, tlist=tlist, **field)
 
 
 @pytest.mark.parametrize("L", [3, 4, 5, 6, 7])
@@ -91,14 +91,14 @@ def test_driven_hamiltonian_in_all_the_forms(L):
     for n, field in enumerate(FIELDS if L == 3 else FIELDS[L % 2 :: 2]):
         psi = exact_ground_state(H0_exact, L, **field)
         states = [U * psi for U in propagators]
-        keywords = field | {"args": ARGS, "options": {"atol": 1e-9}}
-        assert_magnetizations((H0, forms[n % 2], tlist), states, L, 1e-8, **keywords)
+        keywords = {"H": forms[n % 2], "tlist": tlist, "args": ARGS, "options": {"atol": 1e-9}}
+        assert_magnetizations(H0, states, L, 1e-8, **field, **keywords)
 
 
 def test_transverse_field_only_on_the_last_site():
     L, hz = 5, np.array([0.0, 0.0, 0.0, 0.0, 0.8])
     psi = exact_ground_state(exact.xy_hamiltonian(L, 1.0, 0.3, hz, pbc=False), L, 0.2, 0.1)
-    assert_magnetizations((XYChain(L, 1.0, 0.3, hz),), psi, L, hx=0.2, hy=0.1)
+    assert_magnetizations(XYChain(L, 1.0, 0.3, hz), psi, L, edge_hx=0.2, edge_hy=0.1)
 
 
 # ---------- Known results ----------
@@ -107,17 +107,17 @@ def test_all_the_spins_along_x_or_y(sign):
     # they stay so under an Ising chain of the same axis without field
     L, tlist = 30, [0.0, 0.7, 50.0]
     along_x, along_y = XYChain(L, 1.0, 0.0, 0.0), XYChain(L, 0.0, 1.0, 0.0)
-    assert close(magnetization_x(along_x, along_x, tlist, hx=sign), sign)
-    assert close(magnetization_y(along_x, along_x, tlist, hx=sign), 0)
-    assert close(magnetization_y(along_y, along_y, tlist, hy=sign), sign)
-    assert close(magnetization_x(along_y, along_y, tlist, hy=sign), 0)
+    assert close(magnetization_x(along_x, H=along_x, tlist=tlist, edge_hx=sign), sign)
+    assert close(magnetization_y(along_x, H=along_x, tlist=tlist, edge_hx=sign), 0)
+    assert close(magnetization_y(along_y, H=along_y, tlist=tlist, edge_hy=sign), sign)
+    assert close(magnetization_x(along_y, H=along_y, tlist=tlist, edge_hy=sign), 0)
 
 
 def test_the_opposite_field_gives_the_opposite_magnetization():
     H0, H = random_chain(12, 0)[0], random_chain(12, 1)[0]
     for function in (magnetization_x, magnetization_y):
-        first = function(H0, H, [0.0, 2.0], hx=0.3, hy=0.7)
-        assert close(first, -function(H0, H, [0.0, 2.0], hx=-0.3, hy=-0.7))
+        first = function(H0, H=H, tlist=[0.0, 2.0], edge_hx=0.3, edge_hy=0.7)
+        assert close(first, -function(H0, H=H, tlist=[0.0, 2.0], edge_hx=-0.3, edge_hy=-0.7))
 
 
 def test_spontaneous_magnetization():
@@ -125,7 +125,7 @@ def test_spontaneous_magnetization():
     for field in (1.0, 0.1, -1e-3):
         with warnings.catch_warnings():
             warnings.simplefilter("error")
-            middle = magnetization_x(IsingChain(200, 1.0, 0.5), hx=field)[100]
+            middle = magnetization_x(IsingChain(200, 1.0, 0.5), edge_hx=field)[100]
         assert close(middle, np.sign(field) * (1 - 0.5**2) ** (1 / 8))
 
 
@@ -134,7 +134,7 @@ def test_the_warning_bounds_the_rounding_errors():
     ratios = []
     for L, h in ((28, 0.5), (32, 0.5), (40, 0.5), (44, 0.5), (200, 0.87)):
         with pytest.warns(RuntimeWarning, match="two lowest levels") as record:
-            mx = magnetization_x(IsingChain(L, 1.0, h), hy=1.0)
+            mx = magnetization_x(IsingChain(L, 1.0, h), edge_hy=1.0)
         assert record[0].filename == __file__
         bound = float(str(record[0].message).split()[-1])
         assert 1e-8 <= bound < 1e-2
@@ -146,9 +146,12 @@ def test_the_warning_bounds_the_rounding_errors():
 def test_a_ground_state_that_is_not_unique_is_refused():
     ordered = IsingChain(200, 1.0, 0.5)
     for H0, field in (
-        (ordered, {"hx": 1e-14}),
-        (ordered, {"hy": 1.0}),  # a field along y does not choose between the two directions of x
-        (IsingChain(3, [0.0, 1.0, 0.0], 0.0), {"hx": 1.0}),  # the first spin is free
+        (ordered, {"edge_hx": 1e-14}),
+        (
+            ordered,
+            {"edge_hy": 1.0},
+        ),  # a field along y does not choose between the two directions of x
+        (IsingChain(3, [0.0, 1.0, 0.0], 0.0), {"edge_hx": 1.0}),  # the first spin is free
     ):
         with pytest.raises(ValueError, match="not unique"):
             magnetization_x(H0, **field)
@@ -185,24 +188,40 @@ TIMES = [0.0, 1.0]
     ],
 )
 def test_wrong_arguments(arguments, error, message):
+    evolution = dict(zip(("H", "tlist"), arguments[1:], strict=False))
     for function in (magnetization_x, magnetization_y):
         with pytest.raises(error, match=message):
-            function(*arguments, hx=1.0)
+            function(arguments[0], **evolution, edge_hx=1.0)
 
 
 @pytest.mark.parametrize(
     "arguments, field, error, message",
     [
-        ((H3,), {}, ValueError, "give hx or hy, the field on the last site"),
-        ((H3,), {"hx": 0.0, "hy": 0.0}, ValueError, "give hx or hy, the field on the last site"),
-        ((H3, H3, TIMES), {}, ValueError, "give hx or hy, the field on the last site"),
-        ((H3, 1.0), {}, ValueError, "give hx or hy, the field on the last site"),
-        ((H3, 1.0, H3, TIMES), {}, TypeError, "positional arguments"),
-        ((H3,), {"hx": np.nan}, ValueError, "hx and hy must be finite"),
-        ((H3,), {"hx": 1.0, "hy": np.inf}, ValueError, "hx and hy must be finite"),
-        ((H3,), {"hx": 1j}, TypeError, "hx must be a real number"),
-        ((H3,), {"hy": "x"}, TypeError, "hy must be a real number"),
-        ((H3,), {"hx": (1.0, 0.0)}, TypeError, "hx must be a real number"),
+        ((H3,), {}, ValueError, "give edge_hx or edge_hy, the field on the last site"),
+        (
+            (H3,),
+            {"edge_hx": 0.0, "edge_hy": 0.0},
+            ValueError,
+            "give edge_hx or edge_hy, the field on the last site",
+        ),
+        ((H3,), {"H": H3, "tlist": TIMES}, ValueError, "give edge_hx or edge_hy"),
+        # the old forms, and the two Hamiltonians by position, which could be exchanged
+        ((H3, 1.0), {}, TypeError, "takes 1 positional argument"),
+        ((H3, (0.0, 1.0)), {}, TypeError, "takes 1 positional argument"),
+        ((H3, 1.0, H3, TIMES), {}, TypeError, "takes 1 positional argument"),
+        ((H3, H3, TIMES), {"edge_hx": 1.0}, TypeError, "takes 1 positional argument"),
+        ((H3,), {"edge_field": 1.0}, TypeError, "edge_field"),
+        ((H3,), {"hx": 1.0}, TypeError, "'hx'"),
+        ((H3,), {"edge_hx": np.nan}, ValueError, "edge_hx and edge_hy must be finite"),
+        (
+            (H3,),
+            {"edge_hx": 1.0, "edge_hy": np.inf},
+            ValueError,
+            "edge_hx and edge_hy must be finite",
+        ),
+        ((H3,), {"edge_hx": 1j}, TypeError, "edge_hx must be a real number"),
+        ((H3,), {"edge_hy": "x"}, TypeError, "edge_hy must be a real number"),
+        ((H3,), {"edge_hx": (1.0, 0.0)}, TypeError, "edge_hx must be a real number"),
     ],
 )
 def test_wrong_fields(arguments, field, error, message):
@@ -213,7 +232,7 @@ def test_wrong_fields(arguments, field, error, message):
 
 def test_the_options_are_those_of_sesolve():
     with pytest.raises(ValueError, match="unknown options"):
-        magnetization_x(H3, H3, TIMES, hx=1.0, options={"tol": 1e-3})
+        magnetization_x(H3, H=H3, tlist=TIMES, edge_hx=1.0, options={"tol": 1e-3})
     for keywords in ({"options": {"atol": 1e-3}}, {"args": {"w": 1.0}}):
         with pytest.raises(ValueError, match="give also H and tlist"):
-            magnetization_x(H3, hx=1.0, **keywords)
+            magnetization_x(H3, edge_hx=1.0, **keywords)

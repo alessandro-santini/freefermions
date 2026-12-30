@@ -493,7 +493,7 @@ class GaussianState:
 
     @classmethod
     def random(
-        cls, L: int, pure: bool = True, rng: np.random.Generator | int | None = None
+        cls, L: int, *, pure: bool = True, rng: np.random.Generator | int | None = None
     ) -> "GaussianState":
         """
         Random Gaussian state.

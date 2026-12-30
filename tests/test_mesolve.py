@@ -15,7 +15,7 @@ from freefermions.dynamics import (
     mcsolve,
     mesolve,
     sesolve,
-    spin_decay,
+    spin_raising,
     steadystate,
 )
 
@@ -344,13 +344,13 @@ def test_the_steady_state_must_be_unique():
         steadystate(uniform)
 
 
-# ---------- Spin decay ----------
+# ---------- Raising of a spin ----------
 @pytest.mark.parametrize("L", [1, 2, 4])
-def test_spin_decay_at_the_ends_of_an_open_chain(L):
+def test_spin_raising_at_the_ends_of_an_open_chain(L):
     H = XYChain(L, 1.0, 0.4, 0.3, pbc=False)
     H1 = XYChain(L, 0.0, 0.0, 1.0, pbc=False)
     spin = exact.site_ops(qt.sigmap(), L)
-    c_ops = [spin_decay(0, 0.7), spin_decay(L - 1, 0.4), fermion_gain(0, 0.2)]
+    c_ops = [spin_raising(0, 0.7), spin_raising(L - 1, 0.4), fermion_gain(0, 0.2)]
     jumps = [0.7**0.5 * spin[0], 0.4**0.5 * spin[-1], 0.2**0.5 * spin[0].dag()]
     state0, tlist = GaussianState.random(L, rng=2), [0.0, 0.5, 2.0]
     rho0 = exact.gaussian_state(state0.covariance)
@@ -364,25 +364,25 @@ def test_spin_decay_at_the_ends_of_an_open_chain(L):
     assert close(steadystate(H, c_ops).covariance, exact.covariance(rho, L), 1e-11)
 
 
-def test_spin_decay_elsewhere_is_refused():
+def test_spin_raising_elsewhere_is_refused():
     H, state0 = XYChain(4, 1.0, 0.0, 0.3, pbc=False), GaussianState.random(4, rng=0)
     chain = XYChain(4, 1.0, 0.0, 0.3, parity=0, pbc=True)
     for site in (1, 2):
         with pytest.raises(ValueError, match="mcsolve"):
-            mesolve(H, state0, [0, 1], [spin_decay(site, 1.0)])
+            mesolve(H, state0, [0, 1], [spin_raising(site, 1.0)])
         with pytest.raises(ValueError, match="mcsolve"):
-            steadystate(H, [spin_decay(site, 1.0)])
+            steadystate(H, [spin_raising(site, 1.0)])
     with pytest.raises(ValueError, match="between 0 and 3"):
-        mesolve(H, state0, [0, 1], [spin_decay(4, 1.0)])
+        mesolve(H, state0, [0, 1], [spin_raising(4, 1.0)])
     for H_t in (chain, [H, [chain, np.cos]], lambda t: chain):
         with pytest.raises(ValueError, match="periodic"):
-            mesolve(H_t, state0, [0, 1], [spin_decay(0, 1.0)])
+            mesolve(H_t, state0, [0, 1], [spin_raising(0, 1.0)])
     with pytest.raises(ValueError, match="periodic"):
-        steadystate(chain, [spin_decay(0, 1.0)])
+        steadystate(chain, [spin_raising(0, 1.0)])
 
 
 # ---------- Wrong arguments ----------
-OPERATORS = [fermion_loss, fermion_gain, spin_decay, dephasing]
+OPERATORS = [fermion_loss, fermion_gain, spin_raising, dephasing]
 
 
 @pytest.mark.parametrize("c_op", OPERATORS, ids=lambda c_op: c_op.__name__)
@@ -421,11 +421,11 @@ def test_a_single_operator_does_not_need_a_list():
     for L in (1, 2, 3):
         H = XYChain(L, 1.0, 0.4, 0.3, pbc=False)
         state0, (u, v) = GaussianState.thermal(H, 0.5), random_jumps(L, number=1)[0]
-        for single in (spin_decay(0, 0.7), (u, v), [u.tolist(), v.tolist()], np.array([u, v])):
+        for single in (spin_raising(0, 0.7), (u, v), [u.tolist(), v.tolist()], np.array([u, v])):
             M = mesolve(H, state0, [0, 1], single).final_state.covariance
             expected = mesolve(H, state0, [0, 1], [single]).final_state.covariance
             assert np.array_equal(M, expected)
-        two = [spin_decay(0, 0.7), spin_decay(L - 1, 0.7)]  # two operators, not a pair (u, v)
+        two = [spin_raising(0, 0.7), spin_raising(L - 1, 0.7)]  # two operators, not a pair (u, v)
         state = mesolve(H, state0, [0, 1], two).final_state
         assert not close(state.covariance, mesolve(H, state0, [0, 1], two[:1]).states[1].covariance)
 

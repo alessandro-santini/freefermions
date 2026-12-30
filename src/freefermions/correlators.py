@@ -356,8 +356,8 @@ def _magnetization_xy(
     H0: Any,
     H: Any,
     tlist: Any,
-    hx: Any,
-    hy: Any,
+    edge_hx: Any,
+    edge_hy: Any,
     args: dict[str, Any] | None,
     options: dict[str, Any] | None,
     along_y: bool,
@@ -370,13 +370,13 @@ def _magnetization_xy(
             f"H0 must be a FermionicHamiltonian, got {type(H0).__name__}: a state with a definite "
             "parity does not know the direction of the magnetization, which is zero in it"
         )
-    hx, hy = _real("hx", hx), _real("hy", hy)
+    hx, hy = _real("edge_hx", edge_hx), _real("edge_hy", edge_hy)
     if not np.isfinite([hx, hy]).all():
-        raise ValueError(f"hx and hy must be finite, got {hx} and {hy}")
+        raise ValueError(f"edge_hx and edge_hy must be finite, got {hx} and {hy}")
     if hx == hy == 0:
         raise ValueError(
-            "give hx or hy, the field on the last site, such as hx=0.1: without it the direction of "
-            "the magnetization is not defined"
+            "give edge_hx or edge_hy, the field on the last site, such as edge_hx=0.1: without it the "
+            "direction of the magnetization is not defined"
         )
     if (H is None) != (tlist is None):
         raise ValueError("give both H and tlist for the evolution, or neither for the ground state")
@@ -429,11 +429,11 @@ def _magnetization_xy(
 
 def magnetization_x(
     H0: FermionicHamiltonian,
+    *,
     H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian] | None = None,
     tlist: Any = None,
-    *,
-    hx: float = 0.0,
-    hy: float = 0.0,
+    edge_hx: float = 0.0,
+    edge_hy: float = 0.0,
     args: dict[str, Any] | None = None,
     options: dict[str, Any] | None = None,
 ) -> np.ndarray:
@@ -442,7 +442,7 @@ def magnetization_x(
 
     The state is the ground state of
 
-        H0 - hx σ^x_{L-1} - hy σ^y_{L-1}
+        H0 - hx σ^x_{L-1} - hy σ^y_{L-1},    hx = edge_hx,    hy = edge_hy
 
     where the field chooses one of the two directions of an ordered chain. With `H` and `tlist` this
     state evolves with H, without the field on the last site.
@@ -479,7 +479,7 @@ def magnetization_x(
         an open chain.
     tlist : array_like, optional
         Times of the results, as in `sesolve`. The state above is that at the time `tlist[0]`.
-    hx, hy : float
+    edge_hx, edge_hy : float
         The field on the last site, along x and along y. They cannot both be zero.
     args : dict, optional
         Keyword arguments of the coefficients, or of `H` if it is a function.
@@ -498,21 +498,22 @@ def magnetization_x(
 
     >>> from freefermions import IsingChain, correlators
     >>> H0, H1 = IsingChain(40, 1.0, 0.5), IsingChain(40, 1.0, 0.8)
-    >>> round(float(correlators.magnetization_x(H0, hx=0.1)[20]), 4)
+    >>> round(float(correlators.magnetization_x(H0, edge_hx=0.1)[20]), 4)
     0.9647
-    >>> correlators.magnetization_x(H0, H1, [0.0, 2.0, 4.0], hx=0.1)[:, 20].round(4)
+    >>> mx = correlators.magnetization_x(H0, H=H1, tlist=[0.0, 2.0, 4.0], edge_hx=0.1)
+    >>> mx[:, 20].round(4)
     array([0.9647, 0.7499, 0.6999])
     """
-    return _magnetization_xy(H0, H, tlist, hx, hy, args, options, along_y=False)
+    return _magnetization_xy(H0, H, tlist, edge_hx, edge_hy, args, options, along_y=False)
 
 
 def magnetization_y(
     H0: FermionicHamiltonian,
+    *,
     H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian] | None = None,
     tlist: Any = None,
-    *,
-    hx: float = 0.0,
-    hy: float = 0.0,
+    edge_hx: float = 0.0,
+    edge_hy: float = 0.0,
     args: dict[str, Any] | None = None,
     options: dict[str, Any] | None = None,
 ) -> np.ndarray:
@@ -530,7 +531,7 @@ def magnetization_y(
         Hamiltonian of the evolution.
     tlist : array_like, optional
         Times of the results. The ground state is the state at the time `tlist[0]`.
-    hx, hy : float
+    edge_hx, edge_hy : float
         The field on the last site, along x and along y. They cannot both be zero.
     args : dict, optional
         Keyword arguments of the coefficients, or of `H` if it is a function.
@@ -548,11 +549,11 @@ def magnetization_y(
 
     >>> from freefermions import IsingChain, correlators
     >>> bonds, field = IsingChain(6, 1.0, 0.0), IsingChain(6, 0.0, 1.0)
-    >>> my = correlators.magnetization_y(bonds, field, [0.0, 0.5], hx=1.0)
+    >>> my = correlators.magnetization_y(bonds, H=field, tlist=[0.0, 0.5], edge_hx=1.0)
     >>> round(float(my[1, 3]), 4)  # -sin(1)
     -0.8415
     """
-    return _magnetization_xy(H0, H, tlist, hx, hy, args, options, along_y=True)
+    return _magnetization_xy(H0, H, tlist, edge_hx, edge_hy, args, options, along_y=True)
 
 
 def expect(

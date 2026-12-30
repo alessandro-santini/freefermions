@@ -20,7 +20,7 @@ from freefermions.dynamics import (
     mcsolve,
     mesolve,
     sesolve,
-    spin_decay,
+    spin_raising,
     steadystate,
 )
 
@@ -39,7 +39,7 @@ def all_kinds_of_jumps(L):
     Sp, c = exact.site_ops(qt.sigmap(), L), exact.fermion_ops(L)
     ours, theirs = [], []
     for j in range(L):
-        ours += [spin_decay(j, 0.3 + 0.1 * j), dephasing(j, 0.5 - 0.1 * j)]
+        ours += [spin_raising(j, 0.3 + 0.1 * j), dephasing(j, 0.5 - 0.1 * j)]
         theirs += [(0.3 + 0.1 * j) ** 0.5 * Sp[j], (0.5 - 0.1 * j) ** 0.5 * c[j].dag() * c[j]]
     linear = [(0.2 * u, 0.2 * v) for u, v in random_jumps(L)]
     ours += linear + on_all_sites(fermion_loss, 0.2, L) + on_all_sites(fermion_gain, 0.1, L)
@@ -110,7 +110,7 @@ def test_a_trajectory_matches_the_exact_one(case):
     H, state0, is_open = TRAJECTORIES[case]
     L, tlist = H.L, [0.3, 0.7, 2.3]
     c_ops, jumps = all_kinds_of_jumps(L)
-    if not is_open:  # without spin decay
+    if not is_open:  # without spin_raising
         c_ops, jumps = c_ops[1 : 2 * L : 2] + c_ops[2 * L :], jumps[1 : 2 * L : 2] + jumps[2 * L :]
     result = mcsolve(H, state0, tlist, c_ops, ntraj=3, seeds=5, options=KEEP)
     rho0 = exact.gaussian_state(state0.covariance)
@@ -147,7 +147,7 @@ def test_a_trajectory_with_a_time_dependent_hamiltonian(L):
 
 def test_atol_bounds_the_error_without_jumps():
     H, state0 = [[open_chain(3), np.cos]], GaussianState.random(3, rng=0)
-    c_ops = [spin_decay(1, 1e-9)]  # never jumps, but the integrator is that of an open system
+    c_ops = [spin_raising(1, 1e-9)]  # never jumps, but the integrator is that of an open system
     exact_M = sesolve(H, state0, [0, 3], options={"atol": 1e-12}).final_state.covariance
     for atol in (1e-3, 1e-6):
         options = KEEP | {"atol": atol, "max_step": 1.0}
@@ -178,7 +178,7 @@ def test_a_jump_without_probability_does_not_happen(monkeypatch):
     monkeypatch.setattr(dynamics_module.np.random, "default_rng", lambda seed: rng)
     H = FermionicHamiltonian(np.zeros((1, 1)), np.zeros((1, 1)))
     state0 = GaussianState.from_correlations(np.array([[1e-14]]), np.zeros((1, 1)))
-    assert mcsolve(H, state0, [0, 1], spin_decay(0, 1.0), ntraj=1).collapse == [[]]
+    assert mcsolve(H, state0, [0, 1], spin_raising(0, 1.0), ntraj=1).collapse == [[]]
 
 
 def test_a_search_of_the_jump_that_does_not_end_is_an_error(monkeypatch):
@@ -213,7 +213,7 @@ def test_the_averages_are_those_of_the_lindblad_equation(driven):
     H_exact = exact_hamiltonian(H)
     if driven:
         H_exact = [H_exact, [exact_hamiltonian(H1), drive]]
-    c_ops = [op for j in range(L) for op in (spin_decay(j, 0.6), dephasing(j, 0.4))]
+    c_ops = [op for j in range(L) for op in (spin_raising(j, 0.6), dephasing(j, 0.4))]
     Sp, Sz = exact.site_ops(qt.sigmap(), L), exact.site_ops(qt.sigmaz(), L)
     jumps = [op for j in range(L) for op in (0.6**0.5 * Sp[j], 0.4**0.5 * (1 - Sz[j]) / 2)]
     rho0 = exact.gaussian_state(state0.covariance)
@@ -241,14 +241,14 @@ def test_loss_and_gain_have_the_averages_of_mesolve():
     assert np.abs(z).max() < 4 and np.mean(z**2) < 1.7
 
 
-def test_the_decay_of_a_spin_is_not_the_loss_of_a_fermion():
-    # the decay in the middle of the chain changes the two-point functions across this site
+def test_the_raising_of_a_spin_is_not_the_loss_of_a_fermion():
+    # the raising of a spin in the middle of the chain changes the two-point functions across this site
     H = XYChain(4, 1.0, 0.4, 0.3, pbc=False)
     state0, tlist = GaussianState.ground(H), [0.0, 1.0]
     e_ops = OBSERVABLES[0]
     lost = mesolve(H, state0, tlist, fermion_loss(1, 1.0), e_ops=e_ops).expect
-    decay = mcsolve(H, state0, tlist, spin_decay(1, 1.0), e_ops=e_ops, ntraj=300, seeds=0)
-    assert np.nanmax(np.abs(decay.expect[0][1] - lost[0][1]) / decay.standard_error[0][1]) > 20
+    raised = mcsolve(H, state0, tlist, spin_raising(1, 1.0), e_ops=e_ops, ntraj=300, seeds=0)
+    assert np.nanmax(np.abs(raised.expect[0][1] - lost[0][1]) / raised.standard_error[0][1]) > 20
     loss = mcsolve(H, state0, tlist, fermion_loss(1, 1.0), e_ops=e_ops, ntraj=300, seeds=0)
     assert np.nanmax(np.abs(loss.expect[0][1] - lost[0][1]) / loss.standard_error[0][1]) < 4
 
@@ -259,7 +259,7 @@ def test_an_open_chain_with_coupled_ends_and_one_more_site():
     larger_state = GaussianState.from_correlations(
         np.pad(state0.G, (0, 1)), np.pad(state0.F, (0, 1))
     )
-    c_ops, tlist = [spin_decay(j, 0.9) for j in range(3)], [0.0, 0.6, 2.0]
+    c_ops, tlist = [spin_raising(j, 0.9) for j in range(3)], [0.0, 0.6, 2.0]
     with pytest.raises(ValueError, match="one more site"):
         mcsolve(H, state0, tlist, c_ops, ntraj=1)
     result = mcsolve(larger_H, larger_state, tlist, c_ops, ntraj=3, seeds=0, options=KEEP)
@@ -287,11 +287,11 @@ def test_without_jumps_it_is_sesolve():
 
 @pytest.mark.parametrize("rate", [1e-3, 1.0, 1e3])
 def test_a_chain_that_reaches_its_dark_state(rate):
-    # B = 0: every decay removes one of the fermions, and the empty chain does not change any more
+    # B = 0: every jump removes one of the fermions, and the empty chain does not change any more
     A = open_chain(5).A
     H = FermionicHamiltonian(A, np.zeros((5, 5)))
     state0 = GaussianState.from_correlations(np.diag([1.0, 0, 1, 1, 0]), np.zeros((5, 5)))
-    c_ops = [spin_decay(j, rate) for j in range(5)]
+    c_ops = [spin_raising(j, rate) for j in range(5)]
     result = mcsolve(H, state0, [0.0, 100 / rate], c_ops, ntraj=5, seeds=0, options=KEEP)
     for collapse, states in zip(result.collapse, result.runs_states, strict=True):
         assert len(collapse) == 3
@@ -337,7 +337,7 @@ def test_dephasing_on_a_periodic_chain_keeps_the_parity():
 # ---------- Interface ----------
 def test_seeds():
     H, state0, tlist = open_chain(3), GaussianState.random(3, rng=0), [0.0, 1.0, 2.0]
-    c_ops = [spin_decay(j, 1.0) for j in range(3)]
+    c_ops = [spin_raising(j, 1.0) for j in range(3)]
 
     def run(seeds, ntraj=4):
         return mcsolve(H, state0, tlist, c_ops, e_ops=H, ntraj=ntraj, seeds=seeds)
@@ -355,7 +355,7 @@ def test_seeds():
 
 def test_the_result():
     H, state0, tlist = open_chain(3), GaussianState.random(3, rng=0), [0.0, 1.0, 2.0]
-    c_ops = [spin_decay(1, 1.0), dephasing(0, 1.0)]
+    c_ops = [spin_raising(1, 1.0), dephasing(0, 1.0)]
     e_ops = {"energy": H, "G": lambda t, state: state.G}
     options = {"keep_runs_results": True}
     result = mcsolve(H, state0, tlist, c_ops, e_ops=e_ops, ntraj=5, seeds=0, options=options)
@@ -381,7 +381,7 @@ def test_the_result():
 def test_wrong_arguments():
     H, state0 = open_chain(4), GaussianState.random(4, rng=0)
     chain = XYChain(4, 1.0, 0.0, 0.3, parity=0, pbc=True)
-    c_op = spin_decay(1, 1.0)
+    c_op = spin_raising(1, 1.0)
     for ntraj in (0, -1):
         with pytest.raises(ValueError, match="ntraj must be at least 1"):
             mcsolve(H, state0, [0, 1], c_op, ntraj=ntraj)
@@ -394,7 +394,7 @@ def test_wrong_arguments():
     for H_t in (chain, [H, [chain, np.cos]], lambda t: chain):
         with pytest.raises(ValueError, match="periodic"):
             mcsolve(H_t, state0, [0, 1], c_op, ntraj=1)
-    for wrong in (spin_decay(4, 1.0), dephasing(4, 1.0)):
+    for wrong in (spin_raising(4, 1.0), dephasing(4, 1.0)):
         with pytest.raises(ValueError, match="between 0 and 3"):
             mcsolve(H, state0, [0, 1], wrong)
     with pytest.raises(TypeError, match="state0"):

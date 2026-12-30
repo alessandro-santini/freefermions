@@ -47,7 +47,7 @@ def test_measurement_matches_the_exact_projection(L):
             p = qt.expect(projector, rho)
             if p < 1e-12:
                 continue
-            result, after = measure_occupation(state, site, outcome)
+            result, after = measure_occupation(state, site, outcome=outcome)
             assert result == outcome and type(result) is int
             exact_after = projector * rho * projector / p
             assert close(after.covariance, exact.covariance(exact_after, L), 1e-14 / p)
@@ -62,7 +62,7 @@ def test_measurement_of_a_mixture_of_degenerate_states(H, modes):
     rho = exact.thermal_state(exact_hamiltonian(H), np.inf)
     for outcome in (0, 1):
         projector = projectors(1, H.L)[outcome]
-        _, after = measure_occupation(state, 1, outcome)
+        _, after = measure_occupation(state, 1, outcome=outcome)
         exact_after = projector * rho * projector / qt.expect(projector, rho)
         assert close(after.covariance, exact.covariance(exact_after, H.L))
 
@@ -74,7 +74,9 @@ def test_a_sampled_outcome_has_the_right_probability_and_state():
     outcomes = []
     for _ in range(4000):
         outcome, after = measure_occupation(state, 2, rng=rng)
-        assert np.array_equal(after.covariance, measure_occupation(state, 2, outcome)[1].covariance)
+        assert np.array_equal(
+            after.covariance, measure_occupation(state, 2, outcome=outcome)[1].covariance
+        )
         outcomes.append(outcome)
     assert 0.1 < p < 0.9
     assert abs(np.mean(outcomes) - p) < 4 * np.sqrt(p * (1 - p) / 4000)
@@ -123,11 +125,11 @@ def test_a_state_with_amplified_errors_is_accepted():
 
 def test_an_unlikely_outcome_gives_a_warning_only_if_it_is_forced():
     with pytest.warns(RuntimeWarning, match="outcome 1 of the site 0 has probability 9e-07"):
-        measure_occupation(pair_state(0.9e-6), 0, 1)
+        measure_occupation(pair_state(0.9e-6), 0, outcome=1)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        measure_occupation(pair_state(1.1e-6), 0, 1)
-        measure_occupation(pair_state(0.9e-6), 0, 0)
+        measure_occupation(pair_state(1.1e-6), 0, outcome=1)
+        measure_occupation(pair_state(0.9e-6), 0, outcome=0)
         measure_occupation(pair_state(0.9e-6), 0, rng=0)
 
 
@@ -135,10 +137,10 @@ def test_an_unlikely_outcome_gives_a_warning_only_if_it_is_forced():
 def test_an_outcome_of_almost_zero_probability_cannot_be_forced():
     for outcome in (0, 1):
         with pytest.raises(ValueError, match=f"outcome {outcome} .* site 1 .* below 1e-12"):
-            measure_occupation(product_state([0, 1 - outcome]), 1, outcome)
-    measure_occupation(pair_state(1.1e-12), 0, 1)
+            measure_occupation(product_state([0, 1 - outcome]), 1, outcome=outcome)
+    measure_occupation(pair_state(1.1e-12), 0, outcome=1)
     with pytest.raises(ValueError, match="probability below 1e-12"):
-        measure_occupation(pair_state(0.9e-12), 0, 1)
+        measure_occupation(pair_state(0.9e-12), 0, outcome=1)
 
     # a full chain stays full if H conserves the number of fermions: only rounding errors
     hopping = FermionicHamiltonian(random_hamiltonian(5).A, np.zeros((5, 5)))
@@ -147,14 +149,14 @@ def test_an_outcome_of_almost_zero_probability_cannot_be_forced():
         state = state.evolve(hopping, 0.7)
     for site in range(5):
         with pytest.raises(ValueError, match="probability below 1e-12"):
-            measure_occupation(state, site, 0)
+            measure_occupation(state, site, outcome=0)
 
     # with the strength s the outcome opposite to the state has the probability (1 - s) / 2
-    measure_occupation(product_state([0]), 0, 1, strength=1 - 4e-12)
+    measure_occupation(product_state([0]), 0, outcome=1, strength=1 - 4e-12)
     with pytest.raises(ValueError, match="probability below 1e-12"):
-        measure_occupation(product_state([0]), 0, 1, strength=1 - 1e-12)
+        measure_occupation(product_state([0]), 0, outcome=1, strength=1 - 1e-12)
     with pytest.warns(RuntimeWarning, match="has probability 5e-07"):
-        measure_occupation(product_state([0]), 0, 1, strength=1 - 1e-6)
+        measure_occupation(product_state([0]), 0, outcome=1, strength=1 - 1e-6)
 
 
 # ---------- Weak measurements ----------
@@ -174,7 +176,7 @@ def test_a_weak_measurement_matches_the_exact_one(L, strength):
             K = weak_operators(site, L, strength)[outcome]
             p = qt.expect(K * K, rho)
             exact_after = K * rho * K / p
-            result, after = measure_occupation(state, site, outcome, strength=strength)
+            result, after = measure_occupation(state, site, outcome=outcome, strength=strength)
             assert result == outcome and type(result) is int
             assert close(after.covariance, exact.covariance(exact_after, L), 1e-14 / p)
             assert np.array_equal(after.covariance, -after.covariance.T)
@@ -203,7 +205,7 @@ def test_the_average_over_the_outcomes_is_dephasing(strength):
         average = 0
         for outcome in (0, 1):
             K = weak_operators(1, 3, strength)[outcome]
-            _, after = measure_occupation(state, 1, outcome, strength=strength)
+            _, after = measure_occupation(state, 1, outcome=outcome, strength=strength)
             average += qt.expect(K * K, rho) * exact.gaussian_state(after.covariance)
         assert close(average.full(), dephased.full())
 
@@ -215,7 +217,7 @@ def test_strength_1_is_the_projective_measurement():
         for strength in (1, 1.0, np.float64(1)):
             same, again = measure_occupation(state, 3, rng=seed, strength=strength)
             assert same == outcome and np.array_equal(after.covariance, again.covariance)
-        _, close_to_1 = measure_occupation(state, 3, outcome, strength=np.nextafter(1, 0))
+        _, close_to_1 = measure_occupation(state, 3, outcome=outcome, strength=np.nextafter(1, 0))
         assert close(close_to_1.covariance, after.covariance, 1e-7)  # sqrt(1 - strength^2) = 1e-8
 
 
@@ -226,7 +228,7 @@ def test_the_error_after_an_unlikely_weak_measurement(p, rest):
     strength = 1 - rest
     full, empty = p * (1 + strength) / 2, (1 - p) * (1 - strength) / 2  # with the outcome 1
     expected = pair_state(full / (full + empty), empty / (full + empty))
-    _, after = measure_occupation(pair_state(p), 0, 1, strength=strength)
+    _, after = measure_occupation(pair_state(p), 0, outcome=1, strength=strength)
     assert close(after.covariance, expected.covariance, 1e-15 / (full + empty))
 
 
@@ -235,7 +237,7 @@ def test_an_error_of_a_pure_state_is_not_amplified_by_a_weak_measurement():
     M = pair_state(1e-5).covariance.copy()
     M[0, 1] += 5e-9
     M[1, 0] -= 5e-9
-    _, after = measure_occupation(GaussianState.from_covariance(M), 0, 1, strength=1 - 1e-9)
+    _, after = measure_occupation(GaussianState.from_covariance(M), 0, outcome=1, strength=1 - 1e-9)
     exact_after = pair_state(1 - 5e-5, 5e-5)  # (1 - 1e-5) * 5e-10 / 1e-5, to first order
     assert close(after.covariance, exact_after.covariance, 1e-6)
 
@@ -297,7 +299,7 @@ def test_measuring_all_the_sites_gives_the_exact_distribution(L):
                 p *= p_site
                 if p_site < 1e-12:
                     break
-                _, after = measure_occupation(after, site, bits[site])
+                _, after = measure_occupation(after, site, outcome=bits[site])
             assert close(p, expected)
 
 
@@ -349,17 +351,33 @@ def test_samples_of_a_long_chain(parity):
 
 
 # ---------- Inputs ----------
+def test_the_options_are_given_by_name():
+    state = GaussianState.random(3, rng=0)
+    for call in (
+        lambda: measure_occupation(state, 1, 0),
+        lambda: measure_occupation(state, 1, None, 7),
+        lambda: measure_occupation(state, i=1),
+        lambda: sample_occupations(state, 10, 7),
+        lambda: GaussianState.random(3, False),
+        lambda: GaussianState.random(3, True, 7),
+    ):
+        with pytest.raises(TypeError, match=r"positional argument|keyword argument 'i'"):
+            call()
+
+
 def test_wrong_inputs():
     state = product_state([0, 1, 0])
     for site in (-1, 3):
-        with pytest.raises(ValueError, match=f"site {site} in the argument i .* between 0 and 2"):
+        with pytest.raises(
+            ValueError, match=f"site {site} in the argument site .* between 0 and 2"
+        ):
             measure_occupation(state, site)
     for site in (1.0, None, "1", True, np.True_):
-        with pytest.raises(TypeError, match="in the argument i is not an integer"):
+        with pytest.raises(TypeError, match="in the argument site is not an integer"):
             measure_occupation(state, site)
     for outcome in (-1, 2, 0.5):
         with pytest.raises(ValueError, match="outcome must be None, 0 or 1"):
-            measure_occupation(state, 0, outcome)
+            measure_occupation(state, 0, outcome=outcome)
     for strength in (0, 0.0, -0.5, 1 + 1e-12, 2, np.inf, np.nan):
         with pytest.raises(ValueError, match="strength must be larger than 0 and at most 1, got"):
             measure_occupation(state, 0, strength=strength)

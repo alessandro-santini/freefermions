@@ -4,8 +4,8 @@ Time evolution of Gaussian states in closed and open systems.
 - `sesolve` evolves a state, pure or mixed, with a Hamiltonian that may depend on time.
 - `mesolve` adds the loss and the gain of fermions, with jump operators that are linear in the
   fermions, and `steadystate` gives the state reached at long times.
-- `mcsolve` averages over quantum trajectories. It accepts also the decay of a spin on any site and
-  the dephasing, for which the averaged state is not Gaussian.
+- `mcsolve` averages over quantum trajectories. It accepts also the raising of a spin on any site
+  and the dephasing, for which the averaged state is not Gaussian.
 - `ssesolve` averages over the trajectories of sites whose occupations are measured continuously.
 
 The interface is that of QuTiP.
@@ -269,8 +269,8 @@ def mesolve(
         L_k = sum_j (u_kj c_j + v_kj c†_j)
 
     The jump operators are linear in the fermions and constant in time, so that the state stays
-    Gaussian. The `dephasing` of a site does not keep it Gaussian, and neither does the decay of a
-    spin, except at the ends of an open chain (see `spin_decay`): for them use `mcsolve`.
+    Gaussian. The `dephasing` of a site does not keep it Gaussian, and neither does `spin_raising`,
+    except at the ends of an open chain: for them use `mcsolve`.
 
     If H is constant, every state is computed directly from the initial one, and otherwise with
     the steps of `sesolve`: the cost is O(L^3) for each time or for each step. If H depends on time
@@ -295,7 +295,7 @@ def mesolve(
         Times of the results, finite and strictly increasing. Discontinuities of H(t) should be
         points of `tlist`, as in `sesolve`.
     c_ops : list, optional
-        The jump operators: `fermion_loss`, `fermion_gain` and `spin_decay`, each for one site. The
+        The jump operators: `fermion_loss`, `fermion_gain` and `spin_raising`, each for one site. The
         general form of an item is a pair `(u, v)` of vectors of length L, real or complex,
         with the rate included as a factor sqrt(rate). A single operator can be given without the
         list. Without jump operators the evolution is that of `sesolve`.
@@ -348,8 +348,8 @@ def mcsolve(
     """
     Quantum trajectories of an open system: averages for jumps that `mesolve` does not accept.
 
-    The interface is that of `qutip.mcsolve`. The jump operators L_k can be the decay of a spin on
-    any site of an open chain (`spin_decay`), the `dephasing` of a site, and those of `mesolve`.
+    The interface is that of `qutip.mcsolve`. The jump operators L_k can be the `spin_raising` of any
+    site of an open chain, the `dephasing` of a site, and those of `mesolve`.
     The state averaged over the trajectories obeys the Lindblad equation of `mesolve`. In general it
     is not Gaussian, and it is not returned, but every trajectory is Gaussian:
 
@@ -371,7 +371,7 @@ def mcsolve(
 
     Periodic boundaries: the dephasing keeps the parity, and with it alone H can have them, as in
     `sesolve`. The other jumps change the parity, and a `PeriodicSpinChain` raises an error.
-    `spin_decay` needs an open chain. For loss and gain in a closed chain of fermions give `H.even`
+    `spin_raising` needs an open chain. For loss and gain in a closed chain of fermions give `H.even`
     or `H.odd`, as in `mesolve`.
 
     Parameters
@@ -384,7 +384,7 @@ def mcsolve(
         Times of the results, finite and strictly increasing. Discontinuities of H(t) should be
         points of `tlist`, as in `sesolve`.
     c_ops : list, optional
-        The jump operators: `spin_decay`, `dephasing` and those of `mesolve`. A single operator can
+        The jump operators: `spin_raising`, `dephasing` and those of `mesolve`. A single operator can
         be given without the list.
     e_ops : FermionicHamiltonian, callable, or list or dict of them, optional
         Quantities to average, as in `sesolve`. A function `f(t, state)` receives the state of one
@@ -416,16 +416,16 @@ def mcsolve(
 
     Examples
     --------
-    Decay of the spins of a chain, initially all down. For the total number of spins down n the
+    Every spin of a chain can jump from down to up, and initially all are down. For the total number of spins down n the
     average is n(t) = L exp(-rate t) if H conserves it, as here:
 
     >>> import numpy as np
     >>> from freefermions import GaussianState, XYChain
-    >>> from freefermions.dynamics import mcsolve, spin_decay
+    >>> from freefermions.dynamics import mcsolve, spin_raising
     >>> L = 8
     >>> H = XYChain(L, 1.0, 1.0, 0.0, pbc=False)
     >>> down = GaussianState.from_correlations(np.eye(L))
-    >>> c_ops = [spin_decay(j, 0.5) for j in range(L)]
+    >>> c_ops = [spin_raising(j, 0.5) for j in range(L)]
     >>> number = lambda t, state: np.trace(state.G).real
     >>> result = mcsolve(H, down, [0.0, 1.0], c_ops, e_ops=number, ntraj=200, seeds=0)
     >>> bool(abs(result.expect[0][1] - L * np.exp(-0.5)) < 3 * result.standard_error[0][1])
@@ -803,7 +803,7 @@ def fermion_loss(site: int, rate: float) -> Any:
     Alone, it reduces the density of the site j as d<n_j>/dt = -rate <n_j>.
 
     The operator c_j contains the Jordan-Wigner string of the sites before j: the loss of a fermion
-    is not the decay of a spin, except at the ends of an open chain (see `spin_decay`).
+    is not the raising of a spin, except at the ends of an open chain (see `spin_raising`).
 
     Parameters
     ----------
@@ -866,9 +866,13 @@ def fermion_gain(site: int, rate: float) -> Any:
 
 
 @_one_site
-def spin_decay(site: int, rate: float) -> Any:
+def spin_raising(site: int, rate: float) -> Any:
     """
-    Jump operator sqrt(rate) σ^+_site: the decay of a spin from down to up.
+    Jump operator sqrt(rate) σ^+_site, which raises a spin from down to up.
+
+    With a field h > 0 the spin up is the state of lower energy: the operator is then the decay of an
+    excited spin. The opposite jump, from up to down, is `fermion_gain` at the two ends of an open
+    chain. On the other sites it is not in the library.
 
     A spin down is a fermion, and σ^+_j = K_j c_j, where K_j is the Jordan-Wigner string. `mcsolve`
     accepts this operator on every site of an open chain. `mesolve` and `steadystate` accept it only
@@ -876,7 +880,7 @@ def spin_decay(site: int, rate: float) -> Any:
     no string, and on the last one the string is, up to a sign, the parity, which commutes with a
     Gaussian state. On the other sites the averaged state is not Gaussian.
 
-    With periodic boundaries a decay changes the parity and with it the Hamiltonian, so that a
+    With periodic boundaries the jump changes the parity and with it the Hamiltonian, so that a
     Hamiltonian that couples the two end sites is refused. This includes an open chain with a
     long-range coupling between its ends: there `fermion_loss` can be used on the end sites, where
     it is the same process. A parity sector of a periodic chain of two sites cannot be told from an
@@ -898,9 +902,9 @@ def spin_decay(site: int, rate: float) -> Any:
     Examples
     --------
     >>> from freefermions import GaussianState, IsingChain
-    >>> from freefermions.dynamics import mesolve, spin_decay
+    >>> from freefermions.dynamics import mesolve, spin_raising
     >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
-    >>> result = mesolve(H, GaussianState.ground(H), [0.0, 1.0], [spin_decay(0, 0.2)])
+    >>> result = mesolve(H, GaussianState.ground(H), [0.0, 1.0], [spin_raising(0, 0.2)])
     >>> result.final_state.is_pure
     False
     """
@@ -1176,8 +1180,8 @@ def _periodic_refusal(solver: str, c_ops: list) -> _Sector:
         reason = "with dephasing only use mcsolve, which accepts it"
     else:
         reason = (
-            "every loss, gain or decay changes the parity, and with it the Hamiltonian. Use an open "
-            "chain. Only for a closed chain of physical fermions, whose boundary condition does not "
+            "every loss, gain or raising of a spin changes the parity, and with it the Hamiltonian. "
+            "Use an open chain. Only for a closed chain of physical fermions, whose boundary condition does not "
             "change, give H.even or H.odd: for spins the result would be wrong"
         )
 
@@ -1274,7 +1278,7 @@ def _jump_vectors(c_ops: list, L: int) -> np.ndarray:
     The components l_km of the jump operators L_k = sum_m l_km γ_m, one row for each operator.
 
     From c_j = (a_j + i b_j) / 2 the operator (u, v) has the components (u_j + v_j) / 2 on a_j and
-    i (u_j - v_j) / 2 on b_j. The rows of spin_decay and dephasing are those of fermion_loss, which
+    i (u_j - v_j) / 2 on b_j. The rows of spin_raising and dephasing are those of fermion_loss, which
     gives the same product L† L.
     """
     vectors = np.zeros((len(c_ops), 2 * L), dtype=complex)
@@ -1317,9 +1321,9 @@ def _jump_matrix(c_ops: list, L: int) -> np.ndarray:
                 "with dephasing the state does not stay Gaussian. Use mcsolve, which averages over "
                 "quantum trajectories"
             )
-        if _is(item, "spin_decay") and item.site not in (0, L - 1):
+        if _is(item, "spin_raising") and item.site not in (0, L - 1):
             raise ValueError(
-                f"spin_decay is accepted only on the two end sites, 0 and {L - 1}, got {item.site}: "
+                f"spin_raising is accepted only on the two end sites, 0 and {L - 1}, got {item.site}: "
                 "on the other sites it contains the Jordan-Wigner string, and the state does not "
                 "stay Gaussian. Use mcsolve, which averages over quantum trajectories"
             )
@@ -1327,11 +1331,11 @@ def _jump_matrix(c_ops: list, L: int) -> np.ndarray:
 
 
 def _check_open_chain(c_ops: list, N: np.ndarray) -> np.ndarray:
-    """N, after checking that it does not couple the two end sites if c_ops holds a spin decay."""
-    if len(N) > 4 and N[:2, -2:].any() and any(_is(item, "spin_decay") for item in c_ops):
+    """N, after checking that it does not couple the two end sites if c_ops holds a spin_raising."""
+    if len(N) > 4 and N[:2, -2:].any() and any(_is(item, "spin_raising") for item in c_ops):
         raise ValueError(
-            "spin_decay is refused because H couples the first and the last site, as in a periodic "
-            "chain, where each decay changes the parity and with it H. If the chain is open, use "
+            "spin_raising is refused because H couples the first and the last site, as in a periodic "
+            "chain, where each jump changes the parity and with it H. If the chain is open, use "
             "fermion_loss on the two end sites, and mcsolve with one more site at the end, empty "
             "and not coupled, for the others"
         )
@@ -1663,7 +1667,7 @@ def _jump(M: np.ndarray, c_op: Any, vector: np.ndarray) -> np.ndarray:
     w = vector + 1j * (M @ vector)
     w /= max(np.vdot(vector, w).real, np.vdot(w, w).real / 2) ** 0.5
     M = M + 2 * (np.outer(w.real, w.imag) - np.outer(w.imag, w.real))
-    if _is(c_op, "spin_decay"):  # the string changes the sign of the sites before
+    if _is(c_op, "spin_raising"):  # the string changes the sign of the sites before
         M[: 2 * c_op.site] *= -1
         M[:, : 2 * c_op.site] *= -1
     return M
