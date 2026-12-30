@@ -9,8 +9,19 @@ import pytest
 import qutip as qt
 from test_states import ZERO_MODES, close, exact_hamiltonian, random_hamiltonian, some_states
 
-from freefermions import FermionicHamiltonian, GaussianState, XYChain, _kernels, correlators
-from freefermions.measurement import measure_occupation, sample_occupations
+from freefermions import (
+    FermionicHamiltonian,
+    GaussianState,
+    IsingChain,
+    XYChain,
+    _kernels,
+    correlators,
+)
+from freefermions.measurement import (
+    full_counting_statistics,
+    measure_occupation,
+    sample_occupations,
+)
 
 
 def product_state(occupations):
@@ -361,6 +372,135 @@ def test_samples_of_a_long_chain(parity):
     assert abs((Z[:, 1:] * Z[:, :-1]).mean() - correlators.zz(state, 0, 1)) < 0.03
 
 
+# ---------- Number of fermions of some sites ----------
+def counting(state, sel=None):
+    """The distribution, after the checks that hold for every state."""
+    p = full_counting_statistics(state, sel)
+    assert p.dtype == float and p.min() >= 0 and close(p.sum(), 1)
+    return p
+
+
+def independent(probabilities):
+    """Distribution of the number of successes of independent trials."""
+    p = np.ones(1)
+    for x in probabilities:
+        p = np.convolve(p, [1 - x, x])
+    return p
+
+
+@pytest.mark.parametrize("L", [1, 2, 3, 4, 5, 6])
+def test_the_counting_statistics_matches_the_exact_one(L):
+    bits = np.array(list(itertools.product((0, 1), repeat=L)))
+    for state, rho in some_states(L):
+        exact_p = bitstring_probabilities(rho)
+        for size in range(1, L + 1):
+            for sites in itertools.combinations(range(L), size):
+                expected = np.bincount(bits[:, sites].sum(axis=1), exact_p, minlength=size + 1)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error")  # also for sites that are not neighbors
+                    p = counting(state, sites[::-1])
+                assert p.shape == (size + 1,) and close(p, expected, 1e-13)
+        assert np.array_equal(p, counting(state))
+        assert np.array_equal(counting(state, 0), counting(state, [0]))
+
+
+def test_the_samples_follow_the_counting_statistics():
+    state, sites, shots = GaussianState.random(14, pure=False, rng=5), [0, 1, 4, 8, 13], 20000
+    numbers = sample_occupations(state, shots, rng=0)[:, sites].sum(axis=1)
+    p = counting(state, sites)
+    error = np.sqrt(p * (1 - p) / shots)
+    assert np.all(np.abs(np.bincount(numbers, minlength=6) / shots - p) < 4 * error)
+
+
+@pytest.mark.parametrize("L", [100, 300])
+def test_average_and_variance_of_the_number_in_long_blocks(L):
+    critical = GaussianState.ground(IsingChain(L, 1.0, 1.0))
+    for state in (
+        critical,
+        critical.evolve(IsingChain(L, 1.0, 0.3), 7.0),
+        GaussianState.thermal(XYChain(L, 1.0, 0.2, 0.7), 1.0),
+        GaussianState.random(L, rng=0),
+        GaussianState.random(L, pure=False, rng=0),
+    ):
+        mz = correlators.magnetization_z(state)
+        covariance = (correlators.zz(state) - np.outer(mz, mz)) / 4
+        for sites in (range(L), range(L // 4, 3 * L // 4), range(0, L, 3)):
+            p, n = counting(state, sites), np.arange(len(sites) + 1)
+            average = np.sum((1 - mz[sites]) / 2)
+            assert close(p @ n, average, 1e-12 * L)
+            assert close(p @ (n - average) ** 2, covariance[np.ix_(sites, sites)].sum(), 1e-12 * L)
+
+
+def test_counting_statistics_after_many_evolutions():
+    # the singular values of M grow above 1, here to about 1 + 1e-12
+    state = GaussianState.ground(IsingChain(60, 1.0, 1.0, pbc=True), parity=0)
+    H = IsingChain(60, 1.0, 0.4)
+    for _ in range(2000):
+        state = state.evolve(H, 0.7)
+    p = counting(state)
+    assert abs(p.sum() - 1) < 1e-14
+    assert close(p[1::2], 0, 1e-11)
+    # and to 1 + 1e-9, still accepted as a state
+    larger = GaussianState.from_covariance((1 + 1e-9) * GaussianState.random(40, rng=0).covariance)
+    assert abs(counting(larger).sum() - 1) < 1e-14
+
+
+def test_counting_statistics_of_a_product_state():
+    occupations = np.random.default_rng(0).integers(2, size=200)
+    p = counting(product_state(occupations), range(50, 200))
+    assert np.array_equal(p, np.arange(151) == occupations[50:].sum())
+
+
+def test_counting_statistics_of_a_state_with_all_the_pairs():
+    # each pair of momenta k, -k is full with the probability <n_k>, or empty
+    state = GaussianState.ground(IsingChain(300, 1.0, 1.1, pbc=True), parity=0)
+    p = counting(state)
+    assert close(p[::2], independent(np.linalg.eigvalsh(state.G)[::2]))
+    assert close(p[1::2], 0)
+    odd = GaussianState.ground(random_hamiltonian(100), parity=1)
+    assert close(counting(odd)[::2], 0)
+
+
+def test_counting_statistics_of_a_critical_xx_chain():
+    # infinite chain, half full: the variance is [ln(2 l) + 1 + Euler's constant] / pi^2
+    for size in (50, 100, 200):
+        d = np.subtract.outer(np.arange(size), np.arange(size))
+        state = GaussianState.from_correlations(np.sinc(d / 2) / 2)
+        p, n = counting(state), np.arange(size + 1)
+        assert close(p, independent(np.linalg.eigvalsh(state.G)))
+        variance = p @ (n - size / 2) ** 2
+        assert abs(variance - (np.log(2 * size) + 1 + np.euler_gamma) / np.pi**2) < 1 / size**2
+
+
+def state_of_contraction(R, seed=0):
+    """
+    A state whose number of fermions has the generating function det[(1 + z)/2 + (1 - z)/2 R].
+
+    R is any real matrix with singular values up to 1. The modes are random combinations of the sites.
+    """
+    rng = np.random.default_rng(seed)
+    U = np.linalg.qr([1, 1j] @ rng.normal(size=(len(R), 2, len(R))))[0]
+    G = (np.eye(len(R)) - (R + R.T) / 2) / 2
+    return GaussianState.from_correlations(U @ G @ U.conj().T, U @ (R.T - R) @ U.T / 4)
+
+
+@pytest.mark.parametrize("size", [2, 3, 10, 100])
+def test_counting_statistics_where_the_eigenvalues_are_defective(size):
+    # one Jordan block: the computed eigenvalues have errors of order eps^(1 / size)
+    state = state_of_contraction(0.2 * np.eye(size) + 0.7 * np.eye(size, k=1))
+    assert close(counting(state), independent([0.4] * size))
+    # many blocks of size 2
+    state = state_of_contraction(np.kron(np.eye(size), [[0.6, 0.4], [-0.4, -0.2]]))
+    assert close(counting(state), independent([0.4] * (2 * size)))
+
+
+def test_counting_statistics_of_a_state_close_to_a_product_state():
+    # elements whose squares underflow
+    M = np.triu(product_state([0, 1, 1, 0]).covariance + 1e-161 * np.triu(np.ones((8, 8)), 2))
+    p = counting(GaussianState.from_covariance(M - M.T))
+    assert close(p, [0, 0, 1, 0, 0])
+
+
 # ---------- Inputs ----------
 def test_the_options_are_given_by_name():
     state = GaussianState.random(3, rng=0)
@@ -398,6 +538,11 @@ def test_wrong_inputs():
     for function in (measure_occupation, sample_occupations):
         with pytest.raises(TypeError, match="state must be a GaussianState"):
             function(state.covariance, 1)
+    with pytest.raises(TypeError, match="state must be a GaussianState"):
+        full_counting_statistics(state.covariance)
+    for sel, message in (([], "at least one"), ([1, 1], "repeated"), ([0, 3], "between 0 and 2")):
+        with pytest.raises(ValueError, match=message):
+            full_counting_statistics(state, sel)
     for shots in (0, -5):
         with pytest.raises(ValueError, match="shots must be at least 1"):
             sample_occupations(state, shots)

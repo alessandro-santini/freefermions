@@ -14,7 +14,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Periodic drives](periodic-drives.md): quasienergies and modes of one period, and evolution over many periods.
 - [Lindblad equation](open-systems.md): loss and gain of fermions, the solution and the steady state, and the raising of a spin.
 - [Quantum trajectories](quantum-trajectories.md): open systems with the raising of a spin on any site, or with dephasing.
-- [Measurements](measurements.md): the state after a measurement of the occupation of a site, projective or weak, the continuous monitoring of the sites, and the sampling of all of them.
+- [Measurements](measurements.md): the state after a measurement of the occupation of a site, projective or weak, the continuous monitoring of the sites, the sampling of all of them, and the distribution of the number of fermions.
 
 ## Conventions
 
@@ -139,26 +139,29 @@ The library computes the ground states and the thermal states of spin chains tha
 | $e_m$, $P_j$, $J_j$ | unit vector, projector on the two indices of the site $j$, and the matrix of $\sigma^z_j$ | [Measurements](measurements.md#the-limit-of-short-times) |
 | $f(\rho)$, $\mathcal{L}_H$, $\mathcal{L}_g$ | function of the state, and generators of its change due to $H$ and to the measurements | [Measurements](measurements.md#steps-with-the-hamiltonian) |
 | $M_o$ | covariance matrix of the state with all the outcomes $o_0, \dots, o_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |
+| $p_n$, $J$, $\mu_j$ | probability of $n$ fermions on some sites, sum of the $J_j$ of these sites, and eigenvalues of $J^{-1} M_{\mathcal{S}}$, one for each equal pair | [Measurements](measurements.md#number-of-fermions-on-some-sites) |
+| $S$, $T$, $\mathcal{Q}$, $\mathcal{D}$ | $1 - 2 G_{\mathcal{S}}$ and $-2 F_{\mathcal{S}}$, change of basis, and the real matrix with the eigenvalues $\mu_j$ | [Measurements](measurements.md#number-of-fermions-on-some-sites) |
 
 Some letters have more than one meaning:
 
 - $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi or stabilizer entropy.
+- $\mu_k$ is half a [quasienergy](periodic-drives.md#quasienergies), and $\mu_j$ an eigenvalue in the section on the [number of fermions](measurements.md#number-of-fermions-on-some-sites).
 - $\sigma$ with an upper index is a Pauli matrix, and $\sigma_j$ is a singular value of $\mathcal{N}$.
-- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](quantum-trajectories.md#solution-without-jumps). $p_q$, with the index of a mode, and $p_I$, with a set of indices, are probabilities too.
+- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](quantum-trajectories.md#solution-without-jumps). $p_q$, with the index of a mode, $p_I$, with a set of indices, and $p_n$, with a number of fermions, are probabilities too.
 - $\xi$ is the random number that gives the time of a [jump](quantum-trajectories.md#time-of-the-jumps), and the noise in the record of a [site that is monitored](measurements.md#measurement-for-a-time-dt).
 - $s$ is the schedule of a ramp, the strength of a [weak measurement](measurements.md#weak-measurements), an index in the page on the [correlations](correlations.md), and an auxiliary variable in the section on the [product of Gaussian states](quantum-information.md#product-of-gaussian-states).
-- $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
+- $S$ is an entropy, a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors), and $1 - 2 G_{\mathcal{S}}$ in that on the [number of fermions](measurements.md#number-of-fermions-on-some-sites).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
 - $f$ is the fidelity of two states, and a mode of the environment in the page on the [Lindblad equation](open-systems.md#the-state-stays-gaussian). $f_k$ and $g_k$ are singular vectors, and $z$ is an eigenvector, in the section on [computing the modes](hamiltonians.md#computing-the-modes).
 - $g$ is a rate in the pages on the [Lindblad equation](open-systems.md) and on the [measurements](measurements.md#continuous-monitoring), and a coupling in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). In the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector) $g_k = e^{-2 \beta e_k}$, where $e_k$ can be negative. In the section on the [low temperature](gaussian-states.md#low-temperature) of a sum $g_k = e^{-2 \beta \varepsilon_k}$, and $g$ is the sum of the $g_k$. In the section on the [quantum Fisher information](quantum-information.md#quantum-fisher-information) $g_a$ is an eigenvalue of $\Gamma$.
 - $r$ is the smallest decay rate of an open system, the distance from the cut of a [critical chain](quantum-information.md#a-critical-chain-cut-in-two), the vector of a reflection in the section on [computing the modes](hamiltonians.md#computing-the-modes), the number of indices of a set $I$, and the rotation of one site in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). $r_\pm$ and $r_a$ have an index.
-- $T$ is the duration of a ramp or of an evolution, the period of a drive, a function of $\theta$ in the section on the [low temperature](gaussian-states.md#low-temperature) of a sum, and a matrix in the section on the [state after a measurement](measurements.md#state-after-a-measurement).
+- $T$ is the duration of a ramp or of an evolution, the period of a drive, a function of $\theta$ in the section on the [low temperature](gaussian-states.md#low-temperature) of a sum, and a matrix in the sections on the [state after a measurement](measurements.md#state-after-a-measurement) and on the [number of fermions](measurements.md#number-of-fermions-on-some-sites).
 - $u$ and $v$ are the halves of a vector $w$. $u_{kj}$ and $v_{kj}$ are the components of a jump operator, $u_a$ and $v_a$ the average and the variance of the energy, and in $X(u)$ they are an element and a block. In the page on the [measurements](measurements.md#precision) $v$ is also a small deviation.
 - $w$ is an eigenvector of $\mathcal{H}$, of $W$ and, in the section on the [modes that are not damped](open-systems.md#modes-that-are-not-damped), of $X$.
 - $Y$ is the matrix of the averages in [Wick's theorem](correlations.md#wicks-theorem), and $Y_n$ are the terms of the series of $M_0(t)$.
 - $O$ is an orthogonal matrix, and an operator in the page on the [Lindblad equation](open-systems.md#equation-for-the-covariance-matrix).
 - $y_k$, with the index of a mode, is a vector, and $y_m$ is an average before a [jump](quantum-trajectories.md#state-after-a-jump). $y$ is the record of a [site that is monitored](measurements.md#measurement-for-a-time-dt).
-- $P$ is the parity, $J$ a coupling and $e_k$ half an energy. $P_j$, $J_j$ and $e_m$ are matrices and vectors in the equation for the [covariance matrix of a monitored chain](measurements.md#the-limit-of-short-times).
+- $P$ is the parity, $J$ a coupling and $e_k$ half an energy. $P_j$, $J_j$ and $e_m$ are matrices and vectors in the equation for the [covariance matrix of a monitored chain](measurements.md#the-limit-of-short-times), and $J$ is the sum of some $J_j$ in the section on the [number of fermions](measurements.md#number-of-fermions-on-some-sites).
 - $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and the matrix of the averages with $P$ in a [sum](gaussian-states.md#two-operators). $N(t)$ is the generator of $Q(t)$.
 - $a_j$ and $b_j$ are Majorana operators, and the coefficients of a [sum of Gaussian operators](gaussian-states.md#sums-of-gaussian-operators).
 - $K$ is a matrix in the section on the [averages of two operators](gaussian-states.md#two-operators), and $K_i$ is the Jordan-Wigner string.

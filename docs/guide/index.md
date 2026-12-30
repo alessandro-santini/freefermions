@@ -36,5 +36,6 @@ One page for each topic or solver, with examples that run if copied. The notatio
 | Continuous monitoring: trajectories, homodyne current, averages | [`ssesolve`][freefermions.dynamics.ssesolve], with [`dephasing`][freefermions.dynamics.dephasing] | [Continuous monitoring](ssesolve.md), [homodyne detection](open-systems.md#homodyne-detection-of-a-site) |
 | Measurement of a site, projective or weak | [`measure_occupation`][freefermions.measurement.measure_occupation] | [Measurements](measurements.md#one-site-of-a-chain) |
 | Random configurations of all the sites | [`sample_occupations`][freefermions.measurement.sample_occupations] | [Measurements](measurements.md#samples-of-all-the-sites) |
+| Distribution of the number of fermions, or of the magnetization, on some sites | [`full_counting_statistics`][freefermions.measurement.full_counting_statistics] | [Measurements](measurements.md#samples-of-all-the-sites) |
 
 The XXZ chain and a field along $x$ on every site are not in the library: [they are not free fermions](models-and-states.md#good-to-know).

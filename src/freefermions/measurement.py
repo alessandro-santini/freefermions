@@ -6,11 +6,12 @@ measurements of σ^z_i, and the outcome 1 is a spin down.
 """
 
 import warnings
+from collections.abc import Iterable
 
 import numpy as np
 
 from ._kernels import _measure_site, _sample_shots
-from .states import GaussianState, _check_type, _integer, _real, _site_index
+from .states import GaussianState, _check_type, _integer, _real, _site_index, _site_list
 
 # A smaller probability is taken as zero: that of an impossible outcome is computed as about 1e-15,
 # and as 1e-13 after 100 evolutions.
@@ -205,3 +206,81 @@ def sample_occupations(
         part = samples[done : done + together]
         part[:] = _sample_shots(state.covariance, generator.random(part.shape))
     return samples
+
+
+def full_counting_statistics(
+    state: GaussianState, sel: int | Iterable[int] | None = None
+) -> np.ndarray:
+    """
+    Probabilities of the number of fermions on some sites, that is of spins down.
+
+    This is the exact distribution of `sample_occupations(state, shots)[:, sel].sum(axis=1)`. The
+    sites need not be neighbors: the result is always that of the spins too.
+
+    Let J have the blocks [[0, 1], [-1, 0]] on the diagonal, and M_S be the block of the covariance
+    matrix with the l sites. The eigenvalues of J^-1 M_S are equal two by two. With one of each two,
+    μ_1, ..., μ_l, the probabilities p_n of n fermions are given by
+
+        sum_n p_n z^n = prod_j [(1 + μ_j) / 2 + (1 - μ_j) / 2 z]
+
+    The cost is O(l^3), about 0.3 s for 400 sites. The errors are below 1e-13 for these sizes,
+    plus those of the state: after 1000 calls of `evolve` a probability that must vanish can be about
+    1e-12. A probability much smaller than the errors has no correct digits.
+
+    Parameters
+    ----------
+    state : GaussianState
+        State, pure or mixed.
+    sel : int, or list or range of int, optional
+        Sites, without repetitions, in any order. If None, all the sites.
+
+    Returns
+    -------
+    probabilities : np.ndarray
+        The l + 1 probabilities: `probabilities[n]` is that of n fermions. The magnetization, the sum
+        of the σ^z_i of the sites, is then l - 2n.
+
+    Examples
+    --------
+    The ground state of a periodic Ising chain is even, and an odd number of fermions is never found:
+
+    >>> from freefermions import GaussianState, IsingChain
+    >>> from freefermions.measurement import full_counting_statistics
+    >>> state = GaussianState.ground(IsingChain(4, 1.0, 1.0, pbc=True), parity=0)
+    >>> full_counting_statistics(state).round(4)
+    array([0.665 , 0.    , 0.3232, 0.    , 0.0117])
+
+    The first two sites:
+
+    >>> full_counting_statistics(state, [0, 1]).round(4)
+    array([0.7275, 0.1982, 0.0742])
+    """
+    _check_type("state", state, GaussianState)
+    sites = _site_list("sel", range(state.L) if sel is None else sel, state.L)
+    block = np.ix_(sites, sites)
+    # J^-1 M_S is the map v -> S v + T v* on complex vectors. A unitary change of basis Q gives Q S Q† and
+    # Q T Q^T. With one reflection 1 - w u† for each column S + T becomes real, and has each μ_j once.
+    S, T = np.eye(len(sites)) - 2 * state.G[block], -2 * state.F[block]
+    for k in range(len(sites) - 1):
+        u = S[k + 1 :, k] + T[k + 1 :, k]
+        norm = np.linalg.norm(u)
+        if norm < 1e-100:  # zero: the squares of smaller elements can underflow
+            continue
+        new = -np.copysign(norm, u[0].real)  # the only element left in the column
+        scale = new * (new - u[0])
+        u[0] -= new
+        w = u / scale
+        for X in (S, T):
+            X[k + 1 :] -= np.outer(w, u.conj() @ X[k + 1 :])
+        S[:, k + 1 :] -= np.outer(S[:, k + 1 :] @ u, w.conj())
+        T[:, k + 1 :] -= np.outer(T[:, k + 1 :] @ u.conj(), w)
+    mu = np.linalg.eigvals((S + T).real)
+    mu = mu / np.maximum(np.abs(mu), 1)  # larger than 1 only by rounding errors
+
+    p = np.ones(1)
+    for m in mu[mu.imag >= 0]:
+        factor = np.array([1 + m, 1 - m]) / 2
+        if m.imag > 0:  # together with its conjugate: the three coefficients are not negative
+            factor = np.convolve(factor, factor.conj())
+        p = np.convolve(p, np.maximum(factor.real, 0))
+    return p

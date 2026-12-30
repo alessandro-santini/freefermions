@@ -3,6 +3,7 @@
 Symbols defined in other pages:
 
 - $c_i$ are the fermionic operators on the $L$ sites of the chain: see [Quadratic Hamiltonians](hamiltonians.md#quadratic-hamiltonians).
+- $G$ and $F$ are the correlation matrices: see [Correlation matrices](gaussian-states.md#correlation-matrices).
 - $\sigma^z_i = 1 - 2 c^\dagger_i c_i$ is a Pauli matrix of the site $i$: see [Jordan-Wigner transformation](hamiltonians.md#jordan-wigner-transformation).
 - $P$ is the fermion parity: see [Periodic boundaries and parity](models.md#periodic-boundaries-and-parity).
 - $\gamma_m$ are the Majorana operators $a_j$ and $b_j$ in the order $a_0, b_0, a_1, b_1, \dots$, and $M$ is their covariance matrix: see [Covariance matrix](gaussian-states.md#covariance-matrix).
@@ -417,6 +418,101 @@ $$
 \prod_{i=0}^{L-1} \frac{1 + o_i M^{(i)}_{2i, 2i+1}}{2} = \sqrt{ \det \frac{1 - M M_o}{2} } .
 $$
 
+## Number of fermions on some sites
+
+We measure $\ell$ sites of the chain, neighbors or not, and count the fermions, that is the spins down. `full_counting_statistics` returns the probabilities $p_n$ of the results $n = 0, \dots, \ell$. Let $\mathcal{S}$ be the set of the sites, $M_{\mathcal{S}}$, $G_{\mathcal{S}}$ and $F_{\mathcal{S}}$ the blocks of $M$, $G$ and $F$ with these sites, and $J$ the $2\ell \times 2\ell$ matrix with the blocks $\begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}$ on the diagonal. The generating function of the $p_n$ is
+
+$$
+\sum_{n=0}^{\ell} p_n z^n = \mathrm{Pf} \left[ \frac{1 + z}{2} J + \frac{1 - z}{2} M_{\mathcal{S}} \right]
+= \prod_{j=1}^{\ell} \left[ \frac{1 + \mu_j}{2} + \frac{1 - \mu_j}{2} \, z \right] ,
+$$
+
+where the $\mu_j$ are the eigenvalues of $J^{-1} M_{\mathcal{S}}$. This matrix has $2\ell$ eigenvalues, which are equal two by two, and each $\mu_j$ is one of the two. They are real, or in pairs $\mu$ and $\mu^*$, and $|\mu_j| \le 1$.
+
+If $F_{\mathcal{S}} = 0$ then $\mu_j = 1 - 2 \nu_j$, where the $\nu_j$ are the eigenvalues of $G_{\mathcal{S}}$: the modes of the block are independent, and each is full with the probability $\nu_j$. In general the two factors of a pair $\mu$, $\mu^*$ are, together,
+
+$$
+\frac{|1 + \mu|^2}{4} + \frac{1 - |\mu|^2}{2} \, z + \frac{|1 - \mu|^2}{4} \, z^2 .
+$$
+
+No coefficient is negative. The number of fermions is therefore distributed as a sum of independent random numbers: one with the values 0 and 1 for each real $\mu_j$, and one with the values 0, 1 and 2 for each pair. The average of $n$ is $\sum_j (1 - \mu_j)/2$, and its variance is $\sum_j (1 - \mu_j^2)/4$. In a pure state, for all the sites of the chain, $J^{-1} M$ is orthogonal and $|\mu_j| = 1$: each pair gives 0 or 2 fermions, and never one.
+
+<details markdown="1">
+<summary>Proof of the two formulas</summary>
+
+**The Pfaffian.** The operator $z^{c^\dagger_i c_i}$ is 1 on an empty site and $z$ on a full one, that is $\frac{1 + z}{2} + \frac{1 - z}{2} \sigma^z_i$. We expand the product of these operators over the sites of $\mathcal{S}$. The term where $\sigma^z_i$ appears for the $m$ sites of a subset contains the average
+
+$$
+\Big\langle \prod_i \sigma^z_i \Big\rangle = (-i)^m \langle \gamma_I \rangle = (-i)^m \, \mathrm{Pf} (i M_I) = \mathrm{Pf} \, M_I ,
+$$
+
+where $I$ is the set of the $2m$ indices of these sites, since $\sigma^z_i = -i \gamma_{2i} \gamma_{2i+1}$. Hence
+
+$$
+\sum_n p_n z^n = \sum_I \left( \frac{1 + z}{2} \right)^{\ell - m} \left( \frac{1 - z}{2} \right)^m \mathrm{Pf} \, M_I .
+$$
+
+For any two numbers $x$ and $y$ the Pfaffian of $x J + y M_{\mathcal{S}}$ is the same sum, with $x$ and $y$ in the place of the two fractions. An element of $J$ pairs the two indices of one site, which are neighbors and can be taken out without a change of sign. The other sites form the set $I$, and their pairings give $y^m \, \mathrm{Pf} \, M_I$.
+
+**The eigenvalues.** The square of the Pfaffian is the determinant, and $\det J = 1$, so that
+
+$$
+\Big( \sum_n p_n z^n \Big)^2 = \det \left[ \frac{1 + z}{2} + \frac{1 - z}{2} J^{-1} M_{\mathcal{S}} \right] .
+$$
+
+In what follows $i$ is only the imaginary unit, and $r$ and $s$ are sites of $\mathcal{S}$. We write a real vector $f$ with $2\ell$ components as a complex one with $\ell$ components, $v_r = f_{2r} + i f_{2r+1}$. Then $J^{-1}$ is the multiplication by $i$. With the [formulas of $G$ and $F$](gaussian-states.md#covariance-matrices-of-states), the matrix $J^{-1} M_{\mathcal{S}}$ is the map
+
+$$
+v \to S v + T v^* , \qquad S = 1 - 2 G_{\mathcal{S}} , \qquad T = -2 F_{\mathcal{S}} .
+$$
+
+In the variables $\mathcal{Q} v$, with $\mathcal{Q}$ unitary, $S$ becomes $\mathcal{Q} S \mathcal{Q}^\dagger$ and $T$ becomes $\mathcal{Q} T \mathcal{Q}^T$: the first stays Hermitian and the second antisymmetric. We choose $\mathcal{Q}$ so that their sum
+
+$$
+\mathcal{D} = \mathcal{Q} S \mathcal{Q}^\dagger + \mathcal{Q} T \mathcal{Q}^T
+$$
+
+is real. This is always possible. We build $\mathcal{Q}$ as a product of unitary matrices, and call again $S$ and $T$ the two matrices after each of them:
+
+- The first element of the first column of $S + T$ is real, because $T$ has zeros on the diagonal. A unitary matrix that acts only on the other components brings the rest of the column to a vector with only its first element, and real.
+- We do the same for the second column, with a matrix that acts only on the components after the second and does not change the first column, and so on. At the end the elements of $S + T$ on the diagonal and below it are real, and vanish below the first subdiagonal.
+- If $S_{rs} + T_{rs}$ is real, the imaginary parts of $S_{rs}$ and $T_{rs}$ are opposite, and $S_{sr} + T_{sr} = S^*_{rs} - T_{rs}$ is real too.
+
+With the final $S$ and $T$, whose sum is $\mathcal{D}$, the map sends a real $v$ to the real vector $\mathcal{D} v$. It sends $v = i f$, where now $f$ is real with $\ell$ components, to $i (S - T) f$, whose imaginary part is $\mathcal{D}^T f$, because $\mathrm{Re} \, S$ is symmetric and $\mathrm{Re} \, T$ antisymmetric. On the real and on the imaginary parts of $v$ it is therefore the matrix
+
+$$
+\begin{pmatrix} \mathcal{D} & \cdots \\ 0 & \mathcal{D}^T \end{pmatrix} ,
+$$
+
+which has twice the eigenvalues $\mu_j$ of $\mathcal{D}$. The determinant above is the square of $\det [ (1 + z)/2 + (1 - z) \mathcal{D} / 2 ]$, which is the product over the $\mu_j$. Two polynomials with the same square are equal up to a sign, and both are 1 for $z = 1$.
+
+**The size of the eigenvalues.** $J^{-1}$ is orthogonal and the singular values of $M_{\mathcal{S}}$ are not larger than 1: neither are the $|\mu_j|$. They are the eigenvalues of the real matrix $\mathcal{D}$, and those that are not real are in conjugate pairs.
+
+</details>
+
+Klich [3] derives the determinant for a thermal state with pairing, in his eq. (50), and takes its square root with the sign that makes the generating function positive for $z > 0$. Up to the order of the indices $J^{-1} M_{\mathcal{S}}$ is a skew-Hamiltonian matrix. That the eigenvalues of these matrices are equal two by two, and the form with $\mathcal{D}$ and $\mathcal{D}^T$, are known: see section 2.2 of [4].
+
+### Computation and precision
+
+`full_counting_statistics` follows the proof. It computes $\mathcal{D}$ with $\ell - 1$ reflections, one for each factor of $\mathcal{Q}$, then the eigenvalues of $\mathcal{D}$, and multiplies the factors, with the two of a conjugate pair together. The rounding errors can make an $|\mu_j|$ larger than 1, by about $10^{-12}$ after 1000 evolutions: such a $\mu_j$ is divided by its modulus, so that no coefficient is negative and the sum of the $p_n$ stays 1. The cost is $O(\ell^3)$. The products contain only sums of numbers that are not negative: nothing cancels, and no probability is negative.
+
+For a mixed state, or for a part of the chain, $J^{-1} M_{\mathcal{S}}$ need not have a basis of eigenvectors: $\mathcal{D}$ can be any real matrix with singular values up to 1. The rounding errors of its eigenvalues can then be large, but not those of the probabilities. The computed eigenvalues are those of a real matrix close to $\mathcal{D}$, which describes a state close to the given one.
+
+We have compared this method with two others: the $2\ell$ eigenvalues of $J^{-1} M_{\mathcal{S}}$, joined two by two, and the Pfaffian at the $\ell + 1$ points $z = e^{2 \pi i k / (\ell + 1)}$, followed by a Fourier transform. These are the largest errors of the $p_n$, for states whose distribution is known: a block of a critical XX chain, the ground state of a critical periodic Ising chain, and a state where $\mathcal{D}$ has the elements 0.2 on the diagonal and 0.7 above it, for which the $p_n$ are those of a binomial distribution. To join the eigenvalues we round their real and imaginary parts to 9 decimals, and sort them by the real part and, where it is equal, by the imaginary part. We then take the average of the first and the second, of the third and the fourth, and so on, without the rounding.
+
+| State | $\ell$ | from $\mathcal{D}$ | eigenvalues joined | Pfaffians |
+|---|---|---|---|---|
+| XX, block | 100 | $2 \cdot 10^{-15}$ | $8 \cdot 10^{-15}$ | $4 \cdot 10^{-15}$ |
+| XX, block | 400 | $1 \cdot 10^{-14}$ | $8 \cdot 10^{-14}$ | |
+| Ising | 100 | $4 \cdot 10^{-15}$ | $1 \cdot 10^{-14}$ | $6 \cdot 10^{-16}$ |
+| Ising | 400 | $7 \cdot 10^{-15}$ | $1 \cdot 10^{-13}$ | |
+| 0.2 and 0.7 | 100 | $1 \cdot 10^{-16}$ | $6 \cdot 10^{-3}$ | $2 \cdot 10^{-16}$ |
+| 0.2 and 0.7 | 400 | $9 \cdot 10^{-17}$ | $5 \cdot 10^{-3}$ | |
+
+In the last state the $2\ell$ computed eigenvalues are far from 0.2, and cannot be joined. The Pfaffians are precise, but there are $\ell + 1$ of them, with a total cost $O(\ell^4)$, and the probabilities that vanish come out with both signs. The errors are absolute: a probability much smaller than $10^{-13}$ has no correct digits.
+
+As a check on long blocks, we have computed the variance of $n$ for $\ell$ neighboring sites of the infinite XX chain without field, where $G_{ij} = \sin[\pi (i - j)/2] / [\pi (i - j)]$. From 50 to 400 sites it differs from $[\ln (2 \ell) + 1 + 0.5772] / \pi^2$, where 0.5772 is Euler's constant, by less than $0.02 / \ell^2$.
+
 ## Precision
 
 Let $p = (1 + o_i M_{ab})/2$ be the probability of the outcome, and $\delta$ the rounding error of the elements of $M$. The elements of $M$ and $M'$ are not larger than 1, so that the second term of $M'_{mn}$ is at most 2, and its numerator, which is $2p$ times this term, at most $4p$. For small $p$ the numerator and the denominator are both of order $p$ and have an error of order $\delta$: the error of $M'$ is of the order of $\delta / p$.
@@ -453,3 +549,5 @@ An outcome of small probability is rare, unless it is forced. A forced outcome g
 
 1. S. Bravyi, *Lagrangian representation for fermionic linear optics*, [arXiv:quant-ph/0404180](https://arxiv.org/abs/quant-ph/0404180), sections II, IV and VIII.
 2. X. Cao, A. Tilloy and A. De Luca, *Entanglement in a free fermion chain under continuous monitoring*, [arXiv:1804.04638](https://arxiv.org/abs/1804.04638), sections 2 and 3.
+3. I. Klich, *A note on the Full Counting Statistics of paired fermions*, [arXiv:1403.7824](https://arxiv.org/abs/1403.7824), section VI.
+4. Z. Liu, Y. Zhang, C. Ferreira and R. Ralha, *Structure-preserving Schur methods for computing square roots of real skew-Hamiltonian matrices*, [arXiv:1201.5055](https://arxiv.org/abs/1201.5055), section 2.2.
