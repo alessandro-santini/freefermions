@@ -294,8 +294,9 @@ def test_a_sector_is_refused_where_the_parity_changes():
 def test_the_magnetization_of_an_open_chain_refuses_a_sector():
     for L in (2, 3):
         for J in (0.0, 1.0):
-            with pytest.raises(ValueError, match="H0 must be the Hamiltonian of an open chain"):
-                magnetization_x(IsingChain(L, J, 0.5, pbc=True).even, 1.0)
+            for edge_hx in (1.0, 0.0):
+                with pytest.raises(ValueError, match="H0 must be the Hamiltonian of an open chain"):
+                    magnetization_x(IsingChain(L, J, 0.5, pbc=True).even, edge_hx=edge_hx)
 
 
 # ---------- Floquet and thermodynamics ----------
