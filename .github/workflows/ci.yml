@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_call:  # publish.yml runs the same tests before a release
 
 jobs:
   test:
@@ -34,3 +35,5 @@ jobs:
         run: uv run --no-sync ruff check && uv run --no-sync ruff format --check
       - name: Test
         run: uv run --no-sync pytest
+      - name: Test the examples of the docstrings
+        run: uv run --no-sync pytest --doctest-modules src/freefermions
