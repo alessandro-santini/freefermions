@@ -19,9 +19,11 @@ from .core import FermionicHamiltonian, _antidiagonal_blocks, _singular_vectors
 from .states import (
     _PURITY_TOLERANCE,
     GaussianState,
+    _block_of_sites,
     _check_same_size,
     _check_type,
     _integer,
+    _is_block,
     _real,
     _site_list,
 )
@@ -97,7 +99,7 @@ def entropy_vn(state: GaussianState, base: float = np.e) -> float:
 
     For a block of neighboring sites, anywhere in the chain, it is also the entropy of the spins.
     For sites that are not neighbors it is the entropy of the fermions of these sites, which
-    differs in general from that of the spins; there is no warning.
+    differs in general from that of the spins, and `ptrace` gives a warning.
 
     The result is never negative, and for a pure state it vanishes within the rounding errors.
 
@@ -232,10 +234,13 @@ def entropy_mutual(
     A, B = _site_list("selA", selA, state.L), _site_list("selB", selB, state.L)
     if set(A) & set(B):
         raise ValueError(f"selA and selB have sites in common: {sorted(set(A) & set(B))}")
+    all_sites = (A, B, sorted(A + B))
+    # not with ptrace, which has its own warning
     entropy_A, entropy_B, entropy_AB = (
-        entropy_vn(state.ptrace(sites), base) for sites in (A, B, A + B)
+        entropy_vn(state._new(_block_of_sites(state.covariance, sites)), base)
+        for sites in all_sites
     )
-    if any(max(sites) - min(sites) >= len(sites) for sites in (A, B, A + B)):
+    if not all(_is_block(sites) for sites in all_sites):
         warnings.warn(
             "selA, selB or their union is not a block of neighboring sites: the result is the "
             "mutual information of the fermions, which differs in general from that of the spins",
@@ -273,7 +278,7 @@ def entropy_relative(state1: GaussianState, state2: GaussianState, base: float =
 
     For a block of neighboring sites, anywhere in the chain, it is also the relative entropy of the
     spins. For sites that are not neighbors it is that of the fermions of these sites, which differs in
-    general from that of the spins; there is no warning.
+    general from that of the spins.
 
     Parameters
     ----------
@@ -445,7 +450,7 @@ def entanglement_hamiltonian(state: GaussianState) -> FermionicHamiltonian:
 
     For a block of neighboring sites, anywhere in the chain, H_E is also the entanglement Hamiltonian
     of the spins of the block. For sites that are not neighbors it is that of the fermions of these
-    sites, which differs in general from that of the spins; there is no warning.
+    sites, which differs in general from that of the spins.
 
     Parameters
     ----------
@@ -598,7 +603,7 @@ def stabilizer_entropy(
 
     For a block of neighboring sites, anywhere in the chain, `state.ptrace(sites)` gives the stabilizer
     entropy of the spins. For sites that are not neighbors it is that of the fermions of these
-    sites, which differs in general from that of the spins; there is no warning.
+    sites, which differs in general from that of the spins.
 
     Parameters
     ----------

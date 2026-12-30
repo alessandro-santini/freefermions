@@ -12,8 +12,8 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Quantum information](quantum-information.md): entanglement entropy, spectrum and Hamiltonian, Rényi entropies, mutual information, relative entropy, fidelity and stabilizer entropy.
 - [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, and Hamiltonians that depend on time.
 - [Periodic drives](periodic-drives.md): quasienergies and modes of one period, and evolution over many periods.
-- [Lindblad equation](open-systems.md): loss and gain of fermions, the solution and the steady state, and the decay of a spin.
-- [Quantum trajectories](quantum-trajectories.md): open systems with the decay of a spin on any site, or with dephasing.
+- [Lindblad equation](open-systems.md): loss and gain of fermions, the solution and the steady state, and the raising of a spin.
+- [Quantum trajectories](quantum-trajectories.md): open systems with the raising of a spin on any site, or with dephasing.
 - [Measurements](measurements.md): the state after a measurement of the occupation of a site, projective or weak, the continuous monitoring of the sites, and the sampling of all of them.
 
 ## Conventions

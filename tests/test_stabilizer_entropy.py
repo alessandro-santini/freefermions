@@ -13,6 +13,9 @@ from freefermions import quantum_info as qi
 from freefermions._kernels import HAVE_NUMBA, _log_probabilities, pfaffian
 from freefermions.quantum_info import stabilizer_entropy
 
+# the warning of ptrace for sites that are not neighbors
+pytestmark = pytest.mark.filterwarnings("ignore:sel is not a block")
+
 
 def kernel_matrix(M):
     return np.linalg.solve(np.eye(len(M)) + M, M)

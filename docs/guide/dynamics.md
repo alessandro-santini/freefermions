@@ -155,7 +155,7 @@ In an infinite chain the final fraction is $1 / (2 \pi \sqrt{2 \tau})$ for large
 - **Jumps and pulses.** Put the times where $H$ jumps in `tlist`, and also the beginning and the end of a short pulse. Between two jumps a constant $H$ has no time-step error.
 - **Many periods of a periodic drive.** Use [`Floquet`](floquet.md), whose cost does not depend on the number of periods.
 - **A measurement at a given time.** Evolve up to that time, use [`measure_occupation`](measurements.md), and evolve again.
-- **Loss, gain, decay, or sites that are observed.** The chain is then open: see [which solver](open-systems.md).
+- **Loss, gain, spins that relax, or sites that are observed.** The chain is then open: see [which solver](open-systems.md).
 - **Interactions between the fermions**, such as $\sigma^z_i \sigma^z_{i+1}$, or a field along $x$ on every site. $H$ is no longer quadratic, the state does not stay Gaussian, and no function of the library has them.
 - **A periodic spin chain.** The state must have a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain).
 

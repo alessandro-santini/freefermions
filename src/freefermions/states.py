@@ -10,6 +10,7 @@ of a few of them, such as the thermal state of a periodic spin chain.
 import functools
 import math
 import operator
+import warnings
 from collections.abc import Callable, Iterable
 from typing import Any
 
@@ -95,6 +96,24 @@ def _site_list(name: str, sel: int | Iterable[int], L: int) -> list[int]:
         raise ValueError(f"{name} must hold at least one site")
     if len(set(sites)) < len(sites):
         raise ValueError(f"{name} holds repeated sites: {sel}")
+    return sites
+
+
+def _is_block(sites: list[int]) -> bool:
+    """Whether the sites, without repetitions, are neighbors in the chain."""
+    return max(sites) - min(sites) < len(sites)
+
+
+def _kept_sites(sel: int | Iterable[int], L: int) -> list[int]:
+    """The sites that `ptrace` keeps, in ascending order, with its warning."""
+    sites = _site_list("sel", sel, L)
+    if not _is_block(sites):
+        warnings.warn(
+            "sel is not a block of neighboring sites: the result is the state of the fermions of these "
+            "sites. The occupations and the ZZ correlations are those of the spins, but in general the "
+            "XX and YY correlations and the entropies are not",
+            stacklevel=3,
+        )
     return sites
 
 
@@ -365,7 +384,7 @@ class GaussianState:
         return cls._new(_covariance_of_modes(H.U, H.V, np.tanh(beta_energies)))
 
     @classmethod
-    def from_correlations(cls, G: np.ndarray, F: np.ndarray) -> "GaussianState":
+    def from_correlations(cls, G: np.ndarray, F: np.ndarray | None = None) -> "GaussianState":
         """
         Gaussian state with given correlation matrices.
 
@@ -380,10 +399,10 @@ class GaussianState:
         G : np.ndarray
             Normal correlation matrix, `G[i, j] = <c†_j c_i>`: L x L, Hermitian, with eigenvalues
             between 0 and 1.
-        F : np.ndarray
-            Anomalous correlation matrix, `F[i, j] = <c_j c_i>`: L x L, antisymmetric. Not every F
-            is compatible with a given G: the singular values of the covariance matrix of the two
-            cannot be larger than 1.
+        F : np.ndarray, optional
+            Anomalous correlation matrix, `F[i, j] = <c_j c_i>`: L x L, antisymmetric. None means
+            zero. Not every F is compatible with a given G: the singular values of the covariance
+            matrix of the two cannot be larger than 1.
 
         Returns
         -------
@@ -396,11 +415,12 @@ class GaussianState:
 
         >>> import numpy as np
         >>> from freefermions import GaussianState
-        >>> state = GaussianState.from_correlations(np.diag([1.0, 0.0]), np.zeros((2, 2)))
+        >>> state = GaussianState.from_correlations(np.diag([1.0, 0.0]))
         >>> state.parity_expectation
         -1.0
         """
-        G, F = np.asarray(G, dtype=complex), np.asarray(F, dtype=complex)
+        G = np.asarray(G, dtype=complex)
+        F = np.zeros_like(G) if F is None else np.asarray(F, dtype=complex)
         if G.ndim != 2 or G.shape[0] != G.shape[1] or G.shape != F.shape or G.size == 0:
             raise ValueError(f"G and F must be L x L matrices, got shapes {G.shape} and {F.shape}")
         if not (np.isfinite(G).all() and np.isfinite(F).all()):
@@ -479,7 +499,7 @@ class GaussianState:
 
     @classmethod
     def random(
-        cls, L: int, pure: bool = True, rng: np.random.Generator | int | None = None
+        cls, L: int, *, pure: bool = True, rng: np.random.Generator | int | None = None
     ) -> "GaussianState":
         """
         Random Gaussian state.
@@ -624,7 +644,10 @@ class GaussianState:
         This is the partial trace of the fermions. For a block of neighboring sites, anywhere in
         the chain, it is also the partial trace of the spins. For sites that are not neighbors it
         differs in general from that of the spins, since the spin operators that act on two
-        separate sites contain the Jordan-Wigner string of the sites in between.
+        separate sites contain the Jordan-Wigner string of the sites in between. The occupations and
+        the ZZ correlations are still those of the spins, but in general the XX and YY correlations
+        and the entropies are not, and there is a warning. For the correlation of two spins use
+        `correlators.xx(state, i, j)` with the state of the whole chain.
 
         Parameters
         ----------
@@ -636,6 +659,11 @@ class GaussianState:
         state : GaussianState
             State of the sites kept, numbered from 0.
 
+        Warns
+        -----
+        UserWarning
+            If the sites are not a block of neighboring sites.
+
         Examples
         --------
         The block of the sites 2 and 3 of a pure state is mixed, since it is entangled with the
@@ -646,7 +674,7 @@ class GaussianState:
         >>> state.ptrace([2, 3]).is_pure
         False
         """
-        return self._new(_block_of_sites(self._covariance, _site_list("sel", sel, self.L)))
+        return self._new(_block_of_sites(self._covariance, _kept_sites(sel, self.L)))
 
     def evolve(self, H: FermionicHamiltonian | PeriodicSpinChain, t: float) -> "GaussianState":
         """
@@ -1065,8 +1093,8 @@ class GaussianSum:
 
         This is the partial trace of the fermions, as in `GaussianState.ptrace`. For consecutive
         sites i, i+1, ..., j it is also that of the spins. For other sites it differs in general
-        from it, since the string of the sites in between is lost: with periodic boundaries this
-        holds also for the sites L-1 and 0.
+        from it, since the string of the sites in between is lost, and there is a warning. With
+        periodic boundaries this holds also for the sites L-1 and 0.
 
         The correlations of a reduced thermal state still need the covariance matrices of the whole
         chain, and cost as much as those of the whole state.
@@ -1081,6 +1109,11 @@ class GaussianSum:
         state : GaussianSum
             State of the sites kept, numbered again from 0 in ascending order.
 
+        Warns
+        -----
+        UserWarning
+            If the sites are not a block of neighboring sites.
+
         Examples
         --------
         >>> from freefermions import GaussianSum, IsingChain
@@ -1088,7 +1121,7 @@ class GaussianSum:
         >>> GaussianSum.thermal(H, beta=1.0).ptrace([2, 3, 4])
         GaussianSum(L=3)
         """
-        kept = _site_list("sel", sel, self.L)
+        kept = _kept_sites(sel, self.L)
         terms = []
         for a, b, rho in self._terms:
             traced = [site for site in range(rho.L) if site not in kept]

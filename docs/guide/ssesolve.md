@@ -57,7 +57,7 @@ The solver runs `ntraj` trajectories. In the result
 
 - `expect[k]` is the average of the item `k` of `e_ops`, and `standard_error[k]` its statistical error, which decreases as $1 / \sqrt{\mathtt{ntraj}}$;
 - `runs_expect[k][n]` are the values in the trajectory `n`, with the option `keep_runs_results`;
-- `measurement[n][j]` is the record $dY_j$ of the operator `j` in each step, with the option `store_measurement`. The steps end at `measurement_times`.
+- `measurement[n][j]` is the current $dY_j / dt$ of the operator `j`, averaged between two times of `tlist`, with the option `store_measurement`. In QuTiP it has the same name, shape and noise, but $\langle n_j \rangle$ is taken at one or two times of each interval.
 
 ## One trajectory and the average
 
@@ -71,7 +71,7 @@ from freefermions.dynamics import dephasing, mcsolve, sesolve, ssesolve
 
 L, gamma, dt = 100, 0.1, 0.1
 H = XYChain(L=L, Jx=0.5, Jy=0.5, h=0.0, pbc=False)
-neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2), np.zeros((L, L)))
+neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2))
 ops = [dephasing(j, gamma) for j in range(L)]
 times = np.linspace(0, 5, 51)
 
@@ -132,7 +132,7 @@ from freefermions.quantum_info import entropy_vn
 
 L = 40
 H = XYChain(L=L, Jx=0.5, Jy=0.5, h=0.0, pbc=False)
-neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2), np.zeros((L, L)))
+neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2))
 times = np.linspace(0, 10, 21)
 
 
@@ -180,7 +180,7 @@ This average depends on how the sites are observed, unlike that of the magnetiza
 
 ## What to use for something else
 
-- **Spin decay, loss and gain.** `sc_ops` accepts only `dephasing`. Use `mcsolve` for all the jump operators, or `mesolve` for loss and gain, when you need only the averages.
+- **Loss, gain and `spin_raising`.** `sc_ops` accepts only `dephasing`. Use `mcsolve` for all the jump operators, or `mesolve` for loss and gain, when you need only the averages.
 - **One measurement at a given time.** Use [`measure_occupation`](measurements.md), projective or weak.
 - **The average state.** It is not Gaussian, and the result does not contain it. Ask in `e_ops` for the quantities you need.
 - **A periodic spin chain.** The measurements keep the parity, and `ssesolve` accepts a chain built with `pbc=True`. The initial state must have a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain).

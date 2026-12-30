@@ -210,7 +210,7 @@ def test_a_sector_has_no_levels_of_the_other_parity():
 
 
 def test_all_the_levels_only_of_short_chains():
-    one = FermionicHamiltonian(np.eye(200), np.zeros((200, 200)))
+    one = FermionicHamiltonian(np.eye(200))
     for H in (one, PeriodicSpinChain(one, one)):
         for levels in (H.eigenenergies, H.eigenstates):
             for arguments in ({}, {"parity": 0}):

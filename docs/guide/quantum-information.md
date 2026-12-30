@@ -87,7 +87,7 @@ In a mixed state `entropy_vn` of a block also counts its thermal entropy. The mu
 
 - Entropies use the [natural logarithm](conventions.md). Pass `base=2` to `entropy_vn` or `entropy_mutual` for bits.
 - The entropy of a block measures entanglement only if the whole chain is in a pure state.
-- If the sites you keep are not neighbors, the result is the entropy of the fermions, which is in general different from that of the spins.
+- If the sites you keep are not neighbors, `ptrace` gives a warning: the entropy is that of the fermions, which is in general different from that of the spins.
 
 ## More
 

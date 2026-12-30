@@ -23,14 +23,14 @@ _UNLIKELY = 1e-6
 
 def measure_occupation(
     state: GaussianState,
-    i: int,
-    outcome: int | None = None,
-    rng: np.random.Generator | int | None = None,
+    site: int,
     *,
+    outcome: int | None = None,
     strength: float = 1.0,
+    rng: np.random.Generator | int | None = None,
 ) -> tuple[int, GaussianState]:
     """
-    Measurement of the occupation n_i = c†_i c_i of one site, projective or weak.
+    Measurement of the occupation n_i = c†_i c_i of one site i, projective or weak.
 
     With the default strength 1 the measurement is projective. The outcome is 1 with the probability
     <n_i>, which is `state.G[i, i].real`, and 0 otherwise, and the site is left with this occupation.
@@ -62,18 +62,18 @@ def measure_occupation(
     ----------
     state : GaussianState
         State, pure or mixed. It is not modified.
-    i : int
-        Site, from 0 to L-1.
+    site : int
+        The site i, from 0 to L-1.
     outcome : int, optional
         Outcome to force, 0 or 1. If None, the outcome is random. A forced outcome with a
         probability below 1e-12, the level of the rounding errors, is taken as impossible and raises
         a ValueError. For s < 1 no probability is smaller than (1 - s) / 2.
-    rng : np.random.Generator or int, optional
-        Random generator, or its seed. For a sequence of measurements pass the same generator to
-        all of them: with the same seed they would all use the same random number.
     strength : float, optional
         Strength s of the measurement, larger than 0 and at most 1. The default 1 is a projective
         measurement.
+    rng : np.random.Generator or int, optional
+        Random generator, or its seed. For a sequence of measurements pass the same generator to
+        all of them: with the same seed they would all use the same random number.
 
     Returns
     -------
@@ -116,7 +116,7 @@ def measure_occupation(
     0.6
     """
     _check_type("state", state, GaussianState)
-    i = _site_index("i", i, state.L)
+    site = _site_index("site", site, state.L)
     if outcome not in (None, 0, 1):
         raise ValueError(f"outcome must be None, 0 or 1, got {outcome!r}")
     if isinstance(strength, (bool, np.bool_)):
@@ -125,31 +125,31 @@ def measure_occupation(
     if not 0 < strength <= 1:
         raise ValueError(f"strength must be larger than 0 and at most 1, got {strength}")
     M = state.covariance.copy()
-    m = M[2 * i, 2 * i + 1]
+    m = M[2 * site, 2 * site + 1]
     if outcome is None:
         outcome = int(np.random.default_rng(rng).random() < (1 - strength * m) / 2)
     else:
         probability = (1 + (1 - 2 * outcome) * strength * m) / 2
         if probability < _SMALLEST_PROBABILITY:
             raise ValueError(
-                f"the outcome {outcome} of the site {i} has a probability below "
+                f"the outcome {outcome} of the site {site} has a probability below "
                 f"{_SMALLEST_PROBABILITY:.0e}, the level of the rounding errors"
             )
         if probability < _UNLIKELY:
             warnings.warn(
-                f"the outcome {outcome} of the site {i} has probability {probability:.1g}: the "
+                f"the outcome {outcome} of the site {site} has probability {probability:.1g}: the "
                 "rounding errors of the state are divided by this number",
                 RuntimeWarning,
                 stacklevel=2,
             )
     root = ((1 - strength) * (1 + strength)) ** 0.5
-    _measure_site(M, i, (1.0 - 2 * outcome) * strength, root)
+    _measure_site(M, site, (1.0 - 2 * outcome) * strength, root)
     # not from_covariance, which refuses the rounding errors of an outcome of small probability
     return int(outcome), GaussianState._new(M)
 
 
 def sample_occupations(
-    state: GaussianState, shots: int, rng: np.random.Generator | int | None = None
+    state: GaussianState, shots: int, *, rng: np.random.Generator | int | None = None
 ) -> np.ndarray:
     """
     Random configurations of all the occupations: bit strings of the spin chain in the Z basis.
