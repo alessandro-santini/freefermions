@@ -310,7 +310,7 @@ class FermionicHamiltonian:
         return FermionicHamiltonian(self.A.copy(), self.B.copy())
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(frozen=True, eq=False, repr=False)
 class RingHamiltonian:
     """
     Hamiltonian of a spin chain with periodic boundaries.
@@ -362,6 +362,18 @@ class RingHamiltonian:
                 "even and odd must have the same number of sites, "
                 f"got {self.even.L} and {self.odd.L}"
             )
+
+    def __repr__(self) -> str:
+        return f"RingHamiltonian(L={self.L})"
+
+    def __getattr__(self, name: str) -> Any:  # only for the names that do not exist
+        hint = ""
+        if name in ("A", "B", "bdg_matrix") or hasattr(FermionicHamiltonian, name):
+            hint = (
+                ": it has one for each parity, in ring.even and ring.odd. The lowest energies of the "
+                "two sectors are ring.sector_energies()"
+            )
+        raise AttributeError(f"a RingHamiltonian has no {name}{hint}")
 
     @property
     def L(self) -> int:

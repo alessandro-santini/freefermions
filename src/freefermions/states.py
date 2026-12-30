@@ -31,9 +31,10 @@ _INPUT_TOLERANCE = 1e-8
 # leaves room for some 1e4 evolutions. A mode that is mixed by less than this contributes less than
 # 2e-9 to the entropy.
 _PURITY_TOLERANCE = 1e-10
-# A state has a definite parity if its average of P is 1 or -1 within this distance. P is the product
-# of L singular values: its error is up to L times theirs, 4e-8 for a pure state of 400 sites.
-_PARITY_TOLERANCE = 1e-6
+# A state has a definite parity if its average of P is 1 or -1 within this distance. The average is
+# the product of the L singular values: the largest error found is 7e-11, after 2000 evolutions with
+# L = 100.
+_PARITY_TOLERANCE = 1e-8
 
 
 def _type_error(name: str, value: object, expected: type) -> TypeError:
@@ -645,8 +646,9 @@ class GaussianState:
         ε |h| t, where ε is the machine precision and |h| the largest energy. Q is orthogonal for
         any phases, so that a pure state stays pure also at long times.
 
-        On a ring the state evolves with the Hamiltonian of its parity, which must be definite: only
-        pure states have one. H can also be the Hamiltonian of this parity sector alone.
+        On a ring the state evolves with the Hamiltonian of its parity, which must be definite:
+        `parity_expectation` must be 1 or -1 within 1e-8, and only pure states have such a value. H can
+        also be the Hamiltonian of this parity sector alone.
 
         Parameters
         ----------
@@ -697,7 +699,7 @@ def _definite_parity(state: GaussianState) -> int:
     average = state.parity_expectation
     if abs(average) < 1 - _PARITY_TOLERANCE:
         raise ValueError(
-            f"the state has no definite parity, the average of P is {average:.6g}, and a ring has one "
+            f"the state has no definite parity, the average of P is {average:.10g}, and a ring has one "
             "Hamiltonian for each parity: use a GaussianSum, or give ring.even or ring.odd, which act "
             "on the states of both parities"
         )
@@ -875,9 +877,19 @@ class GaussianSum:
 
         if isinstance(H_even, RingHamiltonian):
             if (H_odd is None) == (beta is None):
-                raise TypeError("with a ring give also beta: GaussianSum.thermal(ring, beta)")
+                raise TypeError(
+                    "with a ring give the ring and beta, and nothing else: "
+                    "GaussianSum.thermal(ring, beta)"
+                )
             sectors = _sector_pair("H", H_even)
             beta = H_odd if beta is None else beta
+        elif isinstance(H_even, FermionicHamiltonian) and (H_odd is None or beta is None):
+            if isinstance(H_odd, FermionicHamiltonian):
+                raise TypeError("give also beta: GaussianSum.thermal(H_even, H_odd, beta)")
+            raise TypeError(
+                "GaussianSum.thermal(ring, beta) needs a RingHamiltonian, which the chains return "
+                "with pbc=True. For an open chain use GaussianState.thermal(H, beta)"
+            )
         else:
             sectors = _sector_pair("H", (H_even, H_odd))
         beta = _real("beta", beta)

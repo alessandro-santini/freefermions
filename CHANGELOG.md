@@ -15,11 +15,11 @@ add `pbc=True, parity=0`, or `pbc=True` if you give `parity`:
 | Call | 0.4.3 | Now |
 |---|---|---|
 | no `pbc`, no `parity` | even sector of the ring | open chain |
-| `parity=p` | sector p of the ring | `ValueError`: add `pbc=True` |
+| `parity=p` | sector p of the ring | `ValueError`: add `pbc=True`, or remove `parity` for an open chain |
 | `pbc=True` | even sector of the ring | the ring, a `RingHamiltonian` with both sectors |
 | `pbc=True, parity=p` | sector p of the ring | the same |
 | `pbc=False` | open chain | the same |
-| `pbc=False, parity=p` | open chain | `ValueError`: remove `parity` |
+| `pbc=False, parity=p` | open chain | `ValueError`: remove `parity`, or give `pbc=True` for a ring |
 
 `ground_state_energy_and_parity` and `parity_sector_hamiltonians` are still for
 rings, also without `pbc`.

@@ -100,7 +100,8 @@ class McResult:
         For each item of `e_ops`, its values in every trajectory: the first index is the trajectory
         and the second the time. Empty without the option `keep_runs_results`.
     runs_states : list of list of GaussianState
-        For each trajectory, its state at each time. Empty without the option `keep_runs_results`.
+        For each trajectory, its state at each time. Empty without the option `keep_runs_results`,
+        and with `e_ops` it needs also the option `store_states`.
     measurement : list of np.ndarray
         For each trajectory of `ssesolve`, the records dY: the first index is the operator in
         `sc_ops`, and the second the step. Empty without the option `store_measurement`.
@@ -283,7 +284,8 @@ def mesolve(
     chain. Here H stays the same: the result is that of a ring of fermions with a fixed boundary
     condition, periodic or antiperiodic, and not that of the ring of spins, whose state does not
     stay Gaussian. For this reason a `RingHamiltonian` raises an error. For spin chains use open
-    boundaries, and for a ring of fermions `ring.even` (antiperiodic) or `ring.odd` (periodic).
+    boundaries, and only for a ring of fermions `ring.even` (antiperiodic) or `ring.odd` (periodic).
+    Without jump operators `sesolve` accepts a ring, and with dephasing only `mcsolve` does.
 
     Parameters
     ----------
@@ -443,8 +445,8 @@ def mcsolve(
     1.36 +- 0.05
     """
     c_ops = _list_of_operators(c_ops)
-    keeps_parity = all(isinstance(item, _Dephasing) for item in c_ops)
-    sector = _sector_finder(state0) if keeps_parity else _refuse_ring
+    keeps_parity = _only_dephasing(c_ops)
+    sector = _sector_finder(state0) if keeps_parity else _ring_refusal("mcsolve", c_ops)
     times, observables, settings = _trajectory_arguments(
         state0, tlist, e_ops, ntraj, options, _MC_OPTIONS, sector
     )
@@ -711,11 +713,11 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
     >>> print(f"{current.min():.4f} {current.max():.4f}")
     0.4000 0.4000
     """
+    c_ops = _list_of_operators(c_ops)
     if isinstance(H, RingHamiltonian):
-        _refuse_ring(H)
+        _ring_refusal("steadystate", c_ops)(H)
     _check_type("H", H, FermionicHamiltonian)
     L = H.L
-    c_ops = _list_of_operators(c_ops)
     jumps = _jump_matrix(c_ops, L)
     N = _check_open_chain(c_ops, _generator(H, H))
     X = N - 2 * jumps.real
@@ -921,12 +923,12 @@ def _solve(
 ) -> Result:
     """The evolution with sesolve, and with mesolve if some jump operator is not zero."""
     _check_type("state0", state0, GaussianState)
-    sector = _refuse_ring if name == "mesolve" else _sector_finder(state0)
+    c_ops = _list_of_operators(c_ops)
+    sector = _ring_refusal(name, c_ops) if name == "mesolve" else _sector_finder(state0)
     times = _check_times(tlist)
     observables = _observables(e_ops, state0, sector)
     settings = _check_options(options)
     evolution = _prepare_hamiltonian(H, state0, args or {}, sector)
-    c_ops = _list_of_operators(c_ops)
     jumps = _jump_matrix(c_ops, state0.L)
 
     M = state0.covariance
@@ -1124,13 +1126,27 @@ def _sector_finder(state0: GaussianState) -> _Sector:
     return lambda ring: ring._sector(parity())
 
 
-def _refuse_ring(ring: RingHamiltonian) -> FermionicHamiltonian:
-    raise ValueError(
-        "a ring is accepted only where the parity of the state is conserved. Every loss, gain or decay "
-        "changes the parity, and with it the Hamiltonian of a ring of spins: one sector alone would "
-        "be wrong. For a ring of fermions, whose boundary condition does not change, give ring.even "
-        "or ring.odd"
-    )
+def _only_dephasing(c_ops: list) -> bool:
+    return all(isinstance(item, _Dephasing) for item in c_ops)
+
+
+def _ring_refusal(solver: str, c_ops: list) -> _Sector:
+    """The function that raises the error of a solver that cannot use a ring with these operators."""
+    if not c_ops:
+        reason = "without jump operators the evolution is that of sesolve, which accepts it"
+    elif _only_dephasing(c_ops):
+        reason = "with dephasing only use mcsolve, which accepts it"
+    else:
+        reason = (
+            "every loss, gain or decay changes the parity, and with it the Hamiltonian of a ring of "
+            "spins. Use an open chain. Only for a ring of physical fermions, whose boundary condition "
+            "does not change, give ring.even or ring.odd: for spins the result would be wrong"
+        )
+
+    def refuse(ring: RingHamiltonian) -> FermionicHamiltonian:
+        raise ValueError(f"{solver} does not accept a ring here: {reason}")
+
+    return refuse
 
 
 def _observables(e_ops: Any, state0: GaussianState, sector: _Sector) -> dict[Any, Callable]:
@@ -1324,9 +1340,9 @@ def _prepare_hamiltonian(
             ring_or_not.add(isinstance(term, RingHamiltonian))
             if len(ring_or_not) > 1:
                 raise ValueError(
-                    "H holds rings and Hamiltonians that are not rings: build all the terms with "
-                    "pbc=True and without parity, also the field, or give the same sector, ring.even "
-                    "or ring.odd, for all of them"
+                    "H holds rings together with open chains or single sectors (ring.even, ring.odd): "
+                    "build all the terms with pbc=True and without parity, also the field, or give "
+                    "the same sector of all of them"
                 )
         if isinstance(term, RingHamiltonian):
             _check_same_size(state0, term, "state0 and all the terms of H")

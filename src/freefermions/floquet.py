@@ -180,17 +180,22 @@ class Floquet:
                 *_, Q = _propagators(evolution, times, settings["atol"], settings["max_step"])
             return _read_only(Q), *_majorana_modes(Q)
 
-        self._period = None if ring else period(0)
-        if ring:  # computed when a state of that parity needs it
-            self._period_of_sector = functools.cache(period)
+        self._ring = ring
+        self._period = functools.cache(period)  # with rings, when a state of that parity needs it
+        if not ring:
+            self._period(0)
+
+    def __getstate__(self) -> dict[str, Any]:  # H can hold functions that cannot be pickled
+        periods = [self._period(parity) for parity in ((0, 1) if self._ring else (0,))]
+        return self.__dict__ | {"_period": periods.__getitem__}
 
     def _solution(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        if self._period is None:
+        if self._ring:
             raise ValueError(
                 "with rings each parity sector has its own propagator, quasienergies and modes: build "
                 "the Floquet of one sector, with ring.even or ring.odd in place of each ring"
             )
-        return self._period
+        return self._period(0)
 
     @property
     def propagator(self) -> np.ndarray:
@@ -226,10 +231,7 @@ class Floquet:
         _check_type("state", state, GaussianState)
         _check_same_size(state, self, "the state and the drive")
         n = _integer("n", n)
-        if self._period is None:
-            _, angles, modes = self._period_of_sector(_definite_parity(state))
-        else:
-            _, angles, modes = self._period
+        _, angles, modes = self._period(_definite_parity(state) if self._ring else 0)
         phases = np.exp(-1j * n * angles)
         Q_n = ((modes * phases) @ modes.conj().T).real
         return GaussianState._new(Q_n @ state.covariance @ Q_n.T)

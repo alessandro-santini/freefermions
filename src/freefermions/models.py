@@ -39,12 +39,17 @@ def _site_values(name: str, value: float | np.ndarray, L: int) -> np.ndarray:
     return np.full(L, values, dtype=float)
 
 
-def _check_sector(parity: Any, pbc: Any) -> None:
+def _check_boundaries(parity: Any, pbc: Any) -> None:
+    if not isinstance(pbc, (bool, np.bool_)):  # such as the parity, if the order is confused
+        raise TypeError(
+            f"pbc must be True or False, got {pbc!r}: in IsingChain it comes before parity, and in "
+            "the other chains after it"
+        )
     _check_parity(parity)
     if parity is not None and not pbc:
         raise ValueError(
-            f"parity = {parity!r} selects a sector of a ring: give also pbc=True. An open chain, the "
-            "default, has the same Hamiltonian for both parities"
+            f"parity = {parity!r} selects a sector of a ring: for a ring give also pbc=True, and for "
+            "an open chain, whose Hamiltonian is the same for both parities, leave parity out"
         )
 
 
@@ -122,13 +127,16 @@ def XYChain(
     form, where `P = prod_i Z_i` is the fermion parity. The fermions are
     antiperiodic in the even sector and periodic in the odd one.
 
+    A ring has L bonds: with two sites the same pair is coupled twice, and with one
+    site the bond joins the site with itself.
+
     Special cases:
 
     - `Jx = J, Jy = 0`: Transverse-field Ising model, also given by `IsingChain`
     - `Jx = Jy = J`: XX model (free fermion hopping)
     """
     L = _number_of_sites(L)
-    _check_sector(parity, pbc)
+    _check_boundaries(parity, pbc)
     Jx = _site_values("Jx", Jx, L)
     Jy = _site_values("Jy", Jy, L)
     hz = _site_values("hz", hz, L)
@@ -184,7 +192,8 @@ def IsingChain(
     h : float or np.ndarray
         Transverse field strength(s).
     pbc : bool
-        If True, use periodic boundaries. The default is an open chain.
+        If True, use periodic boundaries, with L bonds also for one and two sites, as in `XYChain`.
+        The default is an open chain.
     parity : int, optional
         Only with pbc=True: the Hamiltonian of one parity sector alone (0 = even, 1 = odd), as in
         `XYChain`.
@@ -206,8 +215,7 @@ def IsingChain(
     -10.2517
     """
     L = _number_of_sites(L)
-    if not isinstance(pbc, (bool, np.bool_)):  # such as the parity, in the order of XYChain
-        raise TypeError(f"pbc must be True or False, got {pbc!r}: it comes before parity")
+    _check_boundaries(parity, pbc)
     J, h = _site_values("J", J, L), _site_values("h", h, L)
     return XYChain(L, J, 0.0, h, parity=parity, pbc=pbc)
 
@@ -274,7 +282,7 @@ def KitaevChain(
     even sector (parity=0) and periodic in the odd one, as in XYChain.
     """
     L = _number_of_sites(L)
-    _check_sector(parity, pbc)
+    _check_boundaries(parity, pbc)
     hz = _site_values("hz", hz, L)
 
     # Build the coupling matrix J_{ij}
