@@ -370,7 +370,7 @@ where the $\rho_j$ are Gaussian states and $a_j$, $b_j$ are real numbers. In a m
 
 ### Thermal state of a periodic chain
 
-Let $\rho_p = e^{-\beta H^{(p)}} / \mathrm{Tr} \, e^{-\beta H^{(p)}}$ be the Gaussian thermal state of the Hamiltonian of the sector $p$, on the states of both parities, and let $\varepsilon_k$ and $p_0$ be the energies and the parity of the vacuum of this Hamiltonian. The trace in the denominator is $\prod_k 2 \cosh \beta \varepsilon_k$, so that the state of the section on the [periodic boundaries](#periodic-boundaries) is
+Let $\rho_p = e^{-\beta H^{(p)}} / \mathrm{Tr} \, e^{-\beta H^{(p)}}$ be the Gaussian thermal state of the Hamiltonian of the sector $p$, on the states of both parities, and let $\varepsilon_k$ and $p_0$ be the energies and the parity of the vacuum of this Hamiltonian. The trace in the denominator is $\prod_k 2 \cosh \beta \varepsilon_k$, so that the thermal state of the spin chain, written in the section on the [periodic boundaries](#periodic-boundaries), is
 
 $$
 \rho = \sum_{p = 0, 1} a_p \left[ \rho_p + (-1)^p P \rho_p \right] ,
@@ -380,7 +380,7 @@ a_p = \frac{1}{2 Z} \prod_k 2 \cosh \beta \varepsilon_k ,
 b_p = (-1)^p a_p .
 $$
 
-It has four terms, two for each sector. From $\langle P \rangle = (-1)^{p_0} \prod_k \tanh \beta \varepsilon_k$ in the state $\rho_p$, their traces are
+It has four terms, two for each sector. Since $P = (-1)^{p_0} \prod_k (-1)^{n_k}$ and $\langle (-1)^{n_k} \rangle = \tanh \beta \varepsilon_k$ in the state $\rho_p$, we have $\langle P \rangle = (-1)^{p_0} \prod_k \tanh \beta \varepsilon_k$, and their traces are
 
 | Operator | Trace |
 |---|---|
@@ -389,7 +389,7 @@ It has four terms, two for each sector. From $\langle P \rangle = (-1)^{p_0} \pr
 
 and their sum over the two sectors is $Z$, as in the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector).
 
-The operator $P \rho_p$ is the exponential of a quadratic form too: since $P = (-1)^{p_0} \prod_k (-1)^{n_k}$, it has $(-1)^{n_k} e^{-2 \beta \varepsilon_k n_k}$ in the place of $e^{-2 \beta \varepsilon_k n_k}$. This changes $\tanh \beta \varepsilon_k$ into $\coth \beta \varepsilon_k$ in the covariance matrix, which then diverges if a mode has zero energy, and for all the modes at $\beta = 0$, while the trace of $P \rho_p$ vanishes. The averages are finite. The next section gives them in terms of the matrix $M$ of $\rho_p$, which has no divergence.
+The operator $P \rho_p$ is the exponential of a quadratic form too: it has $(-1)^{n_k} e^{-2 \beta \varepsilon_k n_k}$ in the place of $e^{-2 \beta \varepsilon_k n_k}$. This changes $\tanh \beta \varepsilon_k$ into $\coth \beta \varepsilon_k$ in the covariance matrix, which then diverges if a mode has zero energy, and for all the modes at $\beta = 0$, while the trace of $P \rho_p$ vanishes. The averages are finite. The next section gives them in terms of the matrix $M$ of $\rho_p$, which has no divergence.
 
 ### Averages with the parity
 
@@ -446,13 +446,13 @@ M = O K O^T ,
 K = \begin{pmatrix} 0 & \lambda \\ -\lambda & 0 \end{pmatrix} ,
 $$
 
-where $\lambda$ is the diagonal matrix of the singular values $\lambda_q$, with $q = 0, \dots, L-1$. The Pfaffian of $K$ has one pairing, that of each $q$ with $L + q$. To bring the index $L + q$ next to $q$, starting from $q = 0$, we exchange it with the $L - 1 - q$ indices of the first half larger than $q$. In all these are $L(L-1)/2$ exchanges, and
+where $\lambda$ is the diagonal matrix of the singular values $\lambda_q$, with $q = 0, \dots, L-1$. The Pfaffian of $K$ has one pairing, that of each $q$ with $L + q$. To bring the index $L + q$ next to $q$, starting from $q = 0$, we exchange it with the $L - 1 - q$ indices of the first half larger than $q$. These are $L(L-1)/2$ exchanges in all, and
 
 $$
 \mathrm{Pf} \, K = (-1)^{L(L-1)/2} \prod_q \lambda_q .
 $$
 
-Its derivative with respect to $K_{q, L+q}$ is the same expression without the factor $\lambda_q$. The derivatives with respect to the other elements vanish: without the rows and the columns of two indices that are not a pair, the partner of one of them has a row of zeros. For any orthogonal $O$ we have $\mathrm{Pf} (O K O^T) = \det O \; \mathrm{Pf} \, K$. A small change $dM$ changes $K$ by $O^T dM \, O$, and with the matrix $N_K$ of the derivatives of $\mathrm{Pf} \, K$
+Its derivative with respect to $K_{q, L+q}$ is the same expression without the factor $\lambda_q$. The derivatives with respect to the other elements vanish: without the rows and the columns of two indices that are not a pair, the partner of one of them has a row of zeros. For any orthogonal $O$ we have $\mathrm{Pf} (O K O^T) = \det O \; \mathrm{Pf} \, K$. A small change $dM$ changes $K$ by $O^T dM \, O$. The change of $\mathrm{Pf} \, M = \det O \; \mathrm{Pf} \, K$ is then, with the matrix $N_K$ of the derivatives of $\mathrm{Pf} \, K$,
 
 $$
 \frac{1}{2} \sum_{mn} N_{mn} \, dM_{mn}
@@ -479,7 +479,7 @@ $$
 T(\theta) = \mathrm{Tr} \left[ e^{-\beta (H^{(p)} - E_0)} \, \theta^{\sum_k n_k} \, \gamma_I \right] = \sum_{r=0}^{L} T_r \, \theta^r ,
 $$
 
-where $T_r$ comes from the eigenstates with $r$ quasiparticles. An eigenstate has the factor $\prod_k (\theta g_k)^{n_k}$. For $\theta > 0$ the operator in the trace is therefore, up to its trace $\prod_k (1 + \theta g_k)$, a Gaussian state $\rho_\theta$ with the modes of $H^{(p)}$ and
+where $E_0 = -\sum_k \varepsilon_k$ is the energy of the vacuum and $T_r$ comes from the eigenstates with $r$ quasiparticles. An eigenstate has the factor $\prod_k (\theta g_k)^{n_k}$. For $\theta > 0$ the operator in the trace is therefore, up to its trace $\prod_k (1 + \theta g_k)$, a Gaussian state $\rho_\theta$ with the modes of $H^{(p)}$ and
 
 $$
 1 - 2 \langle n_k \rangle = \frac{1 - \theta g_k}{1 + \theta g_k} ,
@@ -493,7 +493,7 @@ $$
 = T_1 + T_3 \, \theta^2 + T_5 \, \theta^4 + \dots
 $$
 
-We need its value $T_1 + T_3 + T_5 + \dots$ at $\theta = 1$, where $T(\theta)$ and $T(-\theta)$ are close to each other because $T_0$ is much larger than the other terms. For $\theta$ of the order of $1/g$ they are not. The function on the right is a polynomial in $\theta^2$ with small coefficients of high order: $T_r$ is a sum over the products of $r$ different $g_k$, each multiplied by an average of $\gamma_I$, whose absolute value is at most 1. In the expansion of $g^r$ each of these products appears $r!$ times, hence $|T_r| \le g^r / r!$. We compute the function at the four points
+We need its value $T_1 + T_3 + T_5 + \dots$ at $\theta = 1$, where $T(\theta)$ and $T(-\theta)$ are close to each other because $T_0$ is much larger than the other terms. For $\theta$ of the order of $1/g$ they are not. The function on the right is a polynomial in $\theta^2$ with small coefficients of high order: $T_r$ is a sum over the products of $r$ different $g_k$, each multiplied by an average of $\gamma_I$, whose absolute value is at most 1. In the expansion of $g^r$ each of these products appears $r!$ times, hence $|T_r| \le g^r / r!$. We compute the function at four points, the Chebyshev points of $\theta^2$ between 0 and $1/(8g)^2$,
 
 $$
 \theta_j = \frac{1}{8 g} \, \sin \frac{(2j+1) \pi}{16} ,
@@ -507,7 +507,7 @@ $$
 T_1 + T_3 + \dots \simeq \sum_j \frac{T(\theta_j) - T(-\theta_j)}{2 \theta_j} \prod_{i \neq j} \frac{1 - \theta_i^2}{\theta_j^2 - \theta_i^2} .
 $$
 
-The terms up to $T_7$ are exact. A term $\theta^8$ is replaced by a polynomial of degree 3 that is equal to it at the four points: the difference is $\prod_j (\theta^2 - \theta_j^2)$, which at $\theta = 1$ is at most $\prod_j \theta_j^2$ for $\theta_j > 1$. The product of the four $\sin^2$ is $2^{-7}$, so that the term $T_9$ gives an error of at most
+The terms up to $T_7$ are exact. A term $\theta^8$ is replaced by a polynomial of degree 3 that is equal to it at the four points: the difference is a polynomial of degree 4 in $\theta^2$ with leading coefficient 1 that vanishes at the four points, $\prod_j (\theta^2 - \theta_j^2)$, which at $\theta = 1$ is at most $\prod_j \theta_j^2$ for $\theta_j > 1$. The product of the four $\sin^2$ is $2^{-7}$, so that the term $T_9$ gives an error of at most
 
 $$
 \frac{g^9}{9!} \cdot \frac{2^{-7}}{(8 g)^8} = 1.3 \cdot 10^{-15} \, g ,
@@ -534,7 +534,7 @@ and the trace of the sector, its probability in the thermal state, is computed [
 | 25 | $1.3 \cdot 10^{-15}$ | 0.4 | $1 \cdot 10^{-14}$ |
 | 100 | $3.2 \cdot 10^{-61}$ | | $1 \cdot 10^{-14}$ |
 
-The last column does not grow with $\beta$. In periodic chains of 2 to 8 sites with random or uniform couplings, also at the critical field and close to it, the correlations and the magnetization agree with exact diagonalization within $3 \cdot 10^{-13}$ for all $\beta$ between 0 and 1000. The limit at very large $\beta$ is that of the [thermodynamics](thermodynamics.md#degenerate-levels): the relative weights of two levels have an error of about $\beta$ times the rounding error of the energies.
+The last column does not grow with $\beta$. At very large $\beta$ the relative weights of two levels have an error of about $\beta$ times the rounding error of the energies. This error would also decide which of the lowest states of a sector is occupied when their energies are equal, as those of the quasiparticles with the momenta $k$ and $-k$. The $\varepsilon_k$ that differ from the lowest one by less than $4L$ times the machine precision times the largest $\varepsilon_k$ are therefore taken as equal to it. If $q$ is the lowest mode, the distance of the two levels is $2 (\varepsilon_k - \varepsilon_q)$, so that this is the rule of the [thermodynamics](thermodynamics.md#degenerate-levels).
 
 ### Evolution and partial trace
 
@@ -545,7 +545,7 @@ e^{-iHt} \left( a_j \rho_j + b_j P \rho_j \right) e^{iHt}
 = \left( a_j + b_j P \right) e^{-iHt} \rho_j \, e^{iHt} ,
 $$
 
-and $\rho_j$ evolves as any Gaussian state, with $M_j \to Q M_j Q^T$. In a periodic chain the states with $P = 1$ and with $P = -1$ evolve with two different Hamiltonians. From $P^2 = 1$,
+and $\rho_j$ evolves as any Gaussian state, with [$M_j \to Q M_j Q^T$](time-evolution.md#evolution-of-the-covariance-matrix). In a periodic chain the states with $P = 1$ and with $P = -1$ evolve with two different Hamiltonians. From $P^2 = 1$,
 
 $$
 \frac{1 + s P}{2} \left( a_j \rho_j + b_j P \rho_j \right) = \frac{a_j + s \, b_j}{2} \left( \rho_j + s P \rho_j \right) ,
@@ -555,7 +555,7 @@ $$
 
 so that the part of each term with a given parity is again of the same form, and it evolves with the Hamiltonian of this parity. In a thermal state $b_j = \pm a_j$, and each term has only one part.
 
-The [reduced state](#partial-trace) of a set of sites $\mathcal{S}$ gives the averages of the $\gamma_I$ with all the indices in $\mathcal{S}$. In the terms without $P$ they follow from the block $M_{\mathcal{S}}$. In those with $P$ the set $\bar{I}$ contains the Majorana operators of the other sites: the library keeps the matrix $M_j$ of the whole chain, and the list of the sites that are left.
+The [reduced state](#partial-trace) of a set of sites $\mathcal{S}$ gives the averages of the $\gamma_I$ with all the indices in $\mathcal{S}$. In the terms without $P$ they follow from the block $M_{\mathcal{S}}$. In those with $P$ the set $\bar{I}$ contains the Majorana operators of the other sites: the whole matrix $M_j$ is still needed, and the correlations of a reduced state cost as much as those of the whole chain.
 
 ## References
 

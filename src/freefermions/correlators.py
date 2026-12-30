@@ -1,8 +1,8 @@
 """
 Spin correlations and magnetization of Gaussian states, pure and mixed, and of their sums.
 
-The functions act on a GaussianState. The XX correlations are Pfaffians of blocks of its covariance
-matrix, which include the Jordan-Wigner string.
+The functions act on a GaussianState or on a GaussianSum. The XX correlations are Pfaffians of blocks
+of the covariance matrix, which include the Jordan-Wigner string.
 """
 
 from collections.abc import Callable, Iterable
@@ -255,7 +255,8 @@ def expect(
         Observable, with the same number of sites as the state. For a GaussianSum it can also be the
         pair (H_even, H_odd) of `parity_sector_hamiltonians`: the result is then the average of the
         Hamiltonian of the periodic spin chain, which is H_even on the states with parity P = 1 and
-        H_odd on the others.
+        H_odd on the others. One Hamiltonian of the pair alone gives its average over the states of
+        both parities, which is not the energy of the ring.
     state : GaussianState or GaussianSum
         State of the chain.
 
