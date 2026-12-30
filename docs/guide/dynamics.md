@@ -4,7 +4,7 @@ You can follow a state after a sudden change of the Hamiltonian, during a slow r
 
 ## Sudden quench
 
-`sesolve` evolves a state and computes the functions in `e_ops` at each time:
+`sesolve` evolves a state and computes `e_ops` at each time. It is a function of the time and the state, a Hamiltonian for its average, or a list of them:
 
 ```python
 import numpy as np
@@ -26,7 +26,9 @@ mz = result.expect[0]
 
 The field jumps from 2 to 0.5 at $t = 0$. The magnetization in the middle oscillates and tends to 0.517, twice its value in the ground state of $H_1$. The line is the infinite chain.
 
-For a single time, `state0.evolve(H1, t)` returns the state. The examples below use the imports and `state0`.
+For a single time, `state0.evolve(H1, t)` returns the state. The energy of a state is `expect(H1, state)`, with `expect` from `freefermions`.
+
+The examples below use the imports and `state0`.
 
 ## Anneal across the critical point
 
@@ -37,13 +39,13 @@ tau = 5
 ramp = [bonds, [field, lambda t: 2 - t / tau]]
 
 result = sesolve(ramp, state0, [0, 2 * tau], e_ops=bonds)
-defects = (1 + result.expect[0][-1] / 99) / 2
+defects = (1 + result.expect[0][-1] / 99) / 2  # 99 bonds
 defects  # 0.0472
 ```
 
 A Hamiltonian that depends on time is a list: a constant term, or a pair of a term and its coefficient. Here the field goes from 2 to 0, and `defects` is the fraction of bonds with opposite spins along $x$.
 
-A slower ramp leaves fewer defects. In an infinite chain their density is $1 / (2 \pi \sqrt{2 \tau})$ for large $\tau$.
+What counts is the slope of the field at the critical point, here $1/\tau$: a smaller slope leaves fewer defects. In an infinite chain their density is $1 / (2 \pi \sqrt{2 \tau})$ for large $\tau$.
 
 ## Periodic drive
 
@@ -60,8 +62,8 @@ magnetization_z(later)[50]  # 0.5205
 
 ## Good to know
 
-- $\hbar = 1$.
-- If the Hamiltonian jumps at some time, put this time in the list of times of `sesolve`, or in the argument `jumps` of `Floquet`.
+- $\hbar = 1$: the time is in units of the inverse of the couplings.
+- If the Hamiltonian jumps at some time, put this time in the list of times of `sesolve`, or in the argument `jumps` of `Floquet`. `jumps` holds only times inside the period, without its two ends.
 - With `e_ops` the states are not stored. Pass `options={"store_final_state": True}` for `result.final_state`.
 
 ## More

@@ -24,7 +24,7 @@ xx_ordered = [xx(ordered, 0, d) for d in range(1, 31)]
 ![XX correlations of an Ising ring against the distance, at the critical field and in the ordered phase](../images/guide/correlations-light.svg#only-light)
 ![XX correlations of an Ising ring against the distance, at the critical field and in the ordered phase](../images/guide/correlations-dark.svg#only-dark)
 
-For $h < 1$ the correlation tends to the constant $(1 - h^2)^{1/4}$: the chain is ordered. At the critical field it decays as $0.645 \, d^{-1/4}$. The lines are these two results for an infinite chain.
+For $h < 1$ the correlation tends to the constant $(1 - h^2)^{1/4}$: the chain is ordered, and its spontaneous magnetization is the square root, $(1 - h^2)^{1/8}$. At the critical field it decays as $0.645 \, d^{-1/4}$. The lines are these two results for an infinite chain.
 
 The examples below use the function `ground` and the imports above.
 
@@ -67,7 +67,7 @@ The field jumps from 3 to 1. The correlation of two sites at distance $d$ stays 
 
 ```python
 H = XYHamiltonian(L=200, Jx=1.0, Jy=0.0, hz=1.0, pbc=False)
-thermal = GaussianState.thermal(H, beta=5.0)
+thermal = GaussianState.thermal(H, beta=5.0)  # beta = 1/T
 xx(thermal, 80, 120)  # 0.0246
 ```
 

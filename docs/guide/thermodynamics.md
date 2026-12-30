@@ -4,7 +4,7 @@ You can compute the free energy, the energy, the entropy and the specific heat o
 
 ## Specific heat against temperature
 
-The functions take the Hamiltonian and the inverse temperature `beta`:
+The functions take the Hamiltonian and `beta`, which is $1/T$:
 
 ```python
 import numpy as np
@@ -35,6 +35,8 @@ thermal = GaussianState.thermal(critical, beta=2.0)
 magnetization_z(thermal)[100]  # 0.6191
 ```
 
+`magnetization_z` is $\langle \sigma^z_i \rangle$, without a factor 1/2.
+
 A thermal state is a `GaussianState`: you can pass it to the correlations, to the entropies and to the solvers. `beta=np.inf` is zero temperature.
 
 ## Free energy, energy and entropy
@@ -61,12 +63,14 @@ specific_heat(even, 5.0)  # 2.9361
 
 On a ring the fermions have one Hamiltonian for the states of even parity and another for the odd ones. The functions with the prefix `projected_` count each state with its own Hamiltonian, and give the exact result for the spins. The second number uses one Hamiltonian for all the states.
 
+The other functions with this prefix are `projected_free_energy`, `projected_internal_energy`, `projected_entropy` and `projected_log_partition_function`.
+
 The difference is large when the chain holds few excitations. At `beta=2.0` it is about 1%.
 
 ## Good to know
 
 - The results are for the whole chain. Divide by $L$ for the value per site.
-- The Boltzmann constant is 1.
+- The Boltzmann constant is 1: the temperature is in the units of the couplings.
 - `GaussianState.thermal` contains both parities. It is the thermal state of the spins only for an open chain.
 
 ## More

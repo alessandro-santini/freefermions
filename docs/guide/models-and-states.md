@@ -34,6 +34,7 @@ from freefermions import expect
 H = ising(1.0)
 state = GaussianState.ground(H)
 expect(H, state)  # -126.9619
+np.diag(state.G).real  # density of fermions on each site
 ```
 
 `expect` gives the average of any quadratic Hamiltonian, here the energy.
@@ -48,7 +49,7 @@ E0, E1, parity = ground_state_energy_and_parity(XYHamiltonian, **chain)
 state = GaussianState.ground(XYHamiltonian(**chain, parity=parity), parity=parity)
 ```
 
-On a ring the Hamiltonian of the fermions depends on their parity, 0 for an even number and 1 for an odd one. `E0` and `E1` are the lowest energies of the two sectors. Here the ground state is odd.
+On a ring the Hamiltonian of the fermions depends on their parity, 0 for an even number and 1 for an odd one. `E0` is the energy of the ground state and `parity` its sector, here 1. `E1` is the lowest energy of the other sector.
 
 ## Write your own Hamiltonian
 
@@ -77,7 +78,7 @@ The spins are up and down in turn along $z$. The first matrix is $G_{ij} = \lang
 ## Good to know
 
 - A spin down along $z$ is a fermion: $\sigma^z_i = 1 - 2 c^\dagger_i c_i$.
-- `Jx`, `Jy` and `hz` can be arrays of `L` values. `Jx[i]` couples the sites `i` and `i+1`.
+- Sites are numbered from 0. `Jx`, `Jy` and `hz` can be arrays of `L` values. `Jx[i]` couples the sites `i` and `i+1`.
 - `XYHamiltonian` is periodic unless you pass `pbc=False`.
 
 ## More

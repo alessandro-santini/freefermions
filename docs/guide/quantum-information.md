@@ -74,7 +74,7 @@ Two ground states of opposite parity are always orthogonal. This is why `ground`
 from freefermions.quantum_info import entropy_mutual
 
 H = XYHamiltonian(L=200, Jx=1.0, Jy=0.0, hz=1.0, pbc=False)
-thermal = GaussianState.thermal(H, beta=5.0)
+thermal = GaussianState.thermal(H, beta=5.0)  # beta = 1/T
 entropy_mutual(thermal, range(100), range(100, 200))  # 0.5543
 ```
 
