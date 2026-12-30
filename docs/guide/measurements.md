@@ -49,7 +49,7 @@ The first line changes also the sites far from $i$, if they are correlated with 
 
 It returns the outcome, 0 or 1, and then the new state.
 
-`sample_occupations(state, shots, rng)` returns an array of integers with the shape `(shots, L)`, where $L$ is the number of sites. Each row is an independent measurement of the same state.
+`sample_occupations(state, shots, rng=...)` returns an array of integers with the shape `(shots, L)`, where $L$ is the number of sites. Each row is an independent measurement of the same state.
 
 ## One site of a chain
 
@@ -112,7 +112,7 @@ for site in (50, 20, 70):
 At the beginning the sites are empty and full in turn. After a time 10 we measure all the sites, 2000 times, and count the fermions in the first half of the chain.
 
 ```python
-neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2), np.zeros((L, L)))
+neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2))
 state = neel.evolve(H, 10.0)
 samples = sample_occupations(state, shots=2000, rng=0)
 number = samples[:, :50].sum(axis=1)  # one for each shot

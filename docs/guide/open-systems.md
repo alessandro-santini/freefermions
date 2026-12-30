@@ -14,16 +14,18 @@ $H$ is the Hamiltonian, with $\hbar = 1$, and each $L_k$ is a jump operator, whi
 
 If every $L_k$ is a sum of operators $c_j$ and $c_j^\dagger$, a Gaussian state stays Gaussian. `mesolve` then computes $\rho(t)$, and `steadystate` its limit at long times.
 
-With $n_j$, or with a spin that decays in the bulk of the chain, $\rho$ does not stay Gaussian. It is still the average of random states that are Gaussian, the quantum trajectories. `mcsolve` and `ssesolve` compute them, and return averages with their statistical errors.
+With $n_j$, or with a spin that is raised in the bulk of the chain, $\rho$ does not stay Gaussian. It is still the average of random states that are Gaussian, the quantum trajectories. `mcsolve` and `ssesolve` compute them, and return averages with their statistical errors.
 
 ## Which operator and which solver
 
 | What happens | Operator | Averages | Trajectories |
 |---|---|---|---|
 | Fermions leave or enter | `fermion_loss`, `fermion_gain` | `mesolve` | `mcsolve` |
-| A spin decays at one end of an open chain | `spin_decay` | `mesolve` | `mcsolve` |
-| A spin decays at another site | `spin_decay` | `mcsolve` | `mcsolve` |
+| A spin jumps from down to up at one end of an open chain | `spin_raising` | `mesolve` | `mcsolve` |
+| The same at another site | `spin_raising` | `mcsolve` | `mcsolve` |
 | A site loses its phase, or is observed | `dephasing` | `mcsolve`, `ssesolve` | clicks: `mcsolve`, homodyne: `ssesolve` |
+
+A spin down is a fermion. With a field $h > 0$ the spin up has the lower energy, so that `spin_raising` is the decay of an excited spin.
 
 For the limit at long times use `steadystate`, with the operators that `mesolve` accepts. For one measurement at a given time use [`measure_occupation`](measurements.md).
 
@@ -43,9 +45,8 @@ def density(t, state):
 
 L = 20
 H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
-empty = GaussianState.from_correlations(np.zeros((L, L)), np.zeros((L, L)))
-ends = np.eye(L)[[0, -1]]
-c_ops = fermion_gain(ends[0]) + fermion_loss(ends[1])  # both with rate 1
+empty = GaussianState.from_correlations(np.zeros((L, L)))
+c_ops = [fermion_gain(0, 1.0), fermion_loss(L - 1, 1.0)]  # site and rate
 
 result = mesolve(H, empty, [0, 5, 40, 300], c_ops, e_ops=density)
 steady = steadystate(H, c_ops)
@@ -86,7 +87,7 @@ J(t) = \frac{dY}{dt} = 2 \sqrt{\gamma} \, \langle n_j \rangle + \xi(t) ,
 \qquad \gamma = \theta^2 \dot{N} ,
 $$
 
-where $\xi$ is white noise. This is the record of `ssesolve` with the operator `dephasing(j, gamma)`.
+where $\xi$ is white noise. `ssesolve` with the operator `dephasing(j, gamma)` returns this current in `measurement`, averaged between two times of `tlist`, as QuTiP does.
 
 Another detector can count the photons that an occupied site scatters. It clicks at random times, at the rate $\gamma \langle n_j \rangle$. This is `mcsolve` with the same operator.
 
@@ -100,24 +101,17 @@ def n0(t, state):
     return state.G[0, 0].real
 
 
-def average_current(result, gamma, window):
-    """Average of each current in windows of time, divided by 2 sqrt(gamma)."""
-    dY, dt = result.measurement[0], result.measurement_times[1]
-    steps = round(window / dt)
-    return dY.reshape(len(dY), -1, steps).mean(axis=2) / (2 * np.sqrt(gamma) * dt)
-
-
 gamma = 10.0
 H = XYChain(L=2, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
-left = GaussianState.from_correlations(np.diag([1.0, 0.0]), np.zeros((2, 2)))
+left = GaussianState.from_correlations(np.diag([1.0, 0.0]))
 site = dephasing(0, gamma)
-times = np.linspace(0, 20, 501)
+times = np.linspace(0, 20, 201)  # the current is averaged over 0.1
 
 keep = {"keep_runs_results": True}
 clicks = mcsolve(H, left, times, site, e_ops=n0, ntraj=1, seeds=3, options=keep)
 store = keep | {"store_measurement": True}
 homodyne = ssesolve(H, left, times, site, e_ops=n0, ntraj=1, seeds=3, options=store)
-current = average_current(homodyne, gamma, window=0.2)
+current = homodyne.measurement[0] / (2 * np.sqrt(gamma))
 ```
 
 <details class="plot-code" markdown="1">
@@ -162,7 +156,7 @@ plt.show()
 
 In both cases the site is almost always full or empty, and the fermion comes and goes at random times. The strip below each occupation is what the detector gives. The clicks come close together when the site is full, and stop when it is empty.
 
-The strip of the homodyne detection shows the average of the current over windows of 0.2, divided by $2 \sqrt{\gamma}$ so that it follows the occupation: a stronger color is a larger current, and an average below zero has no color, as zero. The number of steps of the run must be a multiple of that of a window. The noise of this average has the variance $1 / (4 \gamma \times \text{window}) = 0.125$. A shorter window gives more noise, and a longer one hides the short visits.
+The strip of the homodyne detection shows the average of the current between two times of `tlist`, that is over 0.1, divided by $2 \sqrt{\gamma}$ so that it follows the occupation: a stronger color is a larger current, and an average below zero has no color, as zero. The noise of this average has the variance $1 / (4 \gamma \times 0.1) = 0.25$. With shorter intervals there is more noise, and longer ones hide the short visits.
 
 Over many trajectories the two detectors give the same average occupation. Quantities that are not linear in the state, as the entropy of a block, have [different averages](../theory/measurements.md#the-entropy-depends-on-the-measurement).
 
@@ -173,14 +167,14 @@ Now one fermion moves along a chain of 12 sites, and there is a detector on each
 ```python
 L, gamma = 12, 6.0
 H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
-middle = GaussianState.from_correlations(np.diag(np.eye(L)[6]), np.zeros((L, L)))
+middle = GaussianState.from_correlations(np.diag(np.eye(L)[6]))
 sites = [dephasing(j, gamma) for j in range(L)]
-times = np.linspace(0, 60, 151)
+times = np.linspace(0, 60, 61)
 
 run = {"e_ops": density, "ntraj": 1, "seeds": 4}
 clicks = mcsolve(H, middle, times, sites, **run, options=keep)
 homodyne = ssesolve(H, middle, times, sites, **run, options=store)
-current = average_current(homodyne, gamma, window=2)  # current[j]: site j
+current = homodyne.measurement[0] / (2 * np.sqrt(gamma))  # current[j]: site j
 ```
 
 <details class="plot-code" markdown="1">
@@ -208,16 +202,16 @@ plt.show()
 ![Path of one fermion on a chain of 12 sites against time, in two trajectories, homodyne detection on the left and clicks on the right. The detectors, above, show the same path as the occupations of the sites, below](../images/guide/open-systems-3-light.svg#only-light)
 ![Path of one fermion on a chain of 12 sites against time, in two trajectories, homodyne detection on the left and clicks on the right. The detectors, above, show the same path as the occupations of the sites, below](../images/guide/open-systems-3-dark.svg#only-dark)
 
-The fermion stays on a site for a while, and then moves to a neighbor at a random time. The detectors alone, above, are enough to see its path. Each click gives one site. The currents are noisy, also on the empty sites, and must be averaged, here over windows of 2: in a single step of the solver the noise is as large as the signal.
+The fermion stays on a site for a while, and then moves to a neighbor at a random time. The detectors alone, above, are enough to see its path. Each click gives one site. The currents are noisy, also on the empty sites, and must be averaged, here over a time 1.
 
 The two paths are different because they are two random trajectories, and not two views of the same one.
 
 ## What is not possible
 
-- **Homodyne detection of the light emitted when a spin decays.** The current would contain $\langle \sigma^x_j \rangle$ in the place of $\langle n_j \rangle$. The state loses its definite parity, which `GaussianState` needs, and for a site in the bulk it does not stay Gaussian. The clicks of the same light are possible: `mcsolve` with `spin_decay`.
+- **Homodyne detection of the light that a spin emits when it jumps to the state of lower energy.** The current would contain $\langle \sigma^x_j \rangle$ in the place of $\langle n_j \rangle$. The state loses its definite parity, which `GaussianState` needs, and for a site in the bulk it does not stay Gaussian. The clicks of the same light are possible: `mcsolve` with `spin_raising`.
 - **Heterodyne detection.** No solver has it.
-- **The state seen by a detector that loses light.** With the efficiency $\eta$, the state that follows from the current is not Gaussian. The current itself is possible: give `ssesolve` two operators on the site, with the rates $\eta \gamma$ and $(1 - \eta) \gamma$, and read only the first record.
-- **A periodic spin chain with loss, gain or decay.** Every jump changes the parity, and with it the Hamiltonian of the fermions: a chain built with `pbc=True` raises an error. Use an open chain. With dephasing only, `mcsolve` and `ssesolve` accept it.
+- **The state seen by a detector that loses light.** With the efficiency $\eta$, the state that follows from the current is not Gaussian. The current itself is possible: give `ssesolve` two operators on the site, with the rates $\eta \gamma$ and $(1 - \eta) \gamma$, and read only the first current.
+- **A periodic spin chain with loss, gain or `spin_raising`.** Every jump changes the parity, and with it the Hamiltonian of the fermions: a chain built with `pbc=True` raises an error. Use an open chain. With dephasing only, `mcsolve` and `ssesolve` accept it.
 
 ## More
 

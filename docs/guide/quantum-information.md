@@ -134,7 +134,7 @@ The stabilizer entropy is zero for the states that Clifford gates can prepare, a
 - Entropies use the [natural logarithm](conventions.md). Pass `base=2` to `entropy_vn` or `entropy_mutual` for bits.
 - The entropy of a block measures entanglement only if the whole chain is in a pure state.
 - `stabilizer_entropy` with `alpha=2` needs many more samples than `alpha=1` for long chains, and warns if they are not enough. For a mixed state it is not a measure of magic.
-- If the sites you keep are not neighbors, the result is the entropy of the fermions, which is in general different from that of the spins.
+- If the sites you keep are not neighbors, `ptrace` gives a warning: the entropy is that of the fermions, which is in general different from that of the spins.
 
 ## More
 

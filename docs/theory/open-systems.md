@@ -24,7 +24,7 @@ l_{k,2j} = \frac{u_{kj} + v_{kj}}{2} , \quad
 l_{k,2j+1} = \frac{i \, (u_{kj} - v_{kj})}{2} ,
 $$
 
-where the numbers $l_{km}$ follow from $c_j = (a_j + i b_j)/2$. The rate of the process is included in $u$ and $v$: the loss of fermions from the site $j$ with the rate $g$ is $L = \sqrt{g} \, c_j$, and the gain is $L = \sqrt{g} \, c^\dagger_j$. `mesolve` computes the evolution of any Gaussian state, and `steadystate` its limit at long times. The decay of a spin and the dephasing of a site are not of this form: for them `mcsolve` computes an average over [quantum trajectories](quantum-trajectories.md). The results for linear jump operators are those of Bravyi and König [1] and of Barthel and Zhang [2], derived here in our conventions.
+where the numbers $l_{km}$ follow from $c_j = (a_j + i b_j)/2$. The rate of the process is included in $u$ and $v$: the loss of fermions from the site $j$ with the rate $g$ is $L = \sqrt{g} \, c_j$, and the gain is $L = \sqrt{g} \, c^\dagger_j$. `mesolve` computes the evolution of any Gaussian state, and `steadystate` its limit at long times. The raising of a spin and the dephasing of a site are not of this form: for them `mcsolve` computes an average over [quantum trajectories](quantum-trajectories.md). The results for linear jump operators are those of Bravyi and König [1] and of Barthel and Zhang [2], derived here in our conventions.
 
 ## The state stays Gaussian
 
@@ -252,9 +252,9 @@ $$
 
 Since $Q(s)$ decreases as $e^{-r s}$ and the singular values of $M_\infty$ are at most 1, $\delta M$ is of the order of $\|\delta X\| / r$. The rounding errors of $X$ are of the order of the machine precision, $2.2 \cdot 10^{-16}$, times $\|X\|$, so that the error of the steady state is of the order of $2.2 \cdot 10^{-16} \, \|X\| / r$, or smaller. The function gives a warning when this number is larger than $10^{-8}$.
 
-## Loss of a fermion and decay of a spin
+## Loss of a fermion and raising of a spin
 
-A spin down is a fermion, and the operator that turns it up is $\sigma^+_j = K_j \, c_j$. It is not linear in the fermions, because of the string $K_j = \prod_{k<j} \sigma^z_k$.
+A spin down is a fermion, and the operator that turns it up is $\sigma^+_j = K_j \, c_j$. With a field $h > 0$ the spin up has the lower energy, and this is the decay of an excited spin. It is not linear in the fermions, because of the string $K_j = \prod_{k<j} \sigma^z_k$.
 
 <details markdown="1">
 <summary>Proof for the first site, the last one and the others</summary>
@@ -265,13 +265,13 @@ A spin down is a fermion, and the operator that turns it up is $\sigma^+_j = K_j
 
 </details>
 
-In an open chain the decay of a spin on one of the two end sites is therefore the same process as the loss of a fermion, for all the observables. `mesolve` accepts `spin_decay` there, and refuses it on the other sites, where the state does not stay Gaussian and the [quantum trajectories](quantum-trajectories.md) are needed. For example, take the ground state of an XY chain with $L = 4$, $J^x = 1$, $J^y = 0.4$ and $h = 0.3$. After a time 2 with one spin on a middle site that decays with the rate 1, the density matrix has elements that differ by 0.05 from those of the Gaussian state with the same $M$.
+In an open chain the raising of a spin on one of the two end sites is therefore the same process as the loss of a fermion, for all the observables. `mesolve` accepts `spin_raising` there, and refuses it on the other sites, where the state does not stay Gaussian and the [quantum trajectories](quantum-trajectories.md) are needed. For example, take the ground state of an XY chain with $L = 4$, $J^x = 1$, $J^y = 0.4$ and $h = 0.3$. After a time 2 with $\sigma^+_j$ on one middle site, at the rate 1, the density matrix has elements that differ by 0.05 from those of the Gaussian state with the same $M$.
 
 ## Periodic boundaries
 
 Every jump operator that is linear in the fermions changes the parity. The Hamiltonian of a periodic spin chain is $H^{(0)}$ on the even states and $H^{(1)}$ on the odd ones, so that after a jump the state evolves with the other Hamiltonian. The averaged state is the sum of an even and an odd part, which evolve in different ways, and in general it does not stay Gaussian.
 
-With the Hamiltonian $H^{(p)}$ of one sector, `mesolve` and `steadystate` keep it also after the jumps. The result is exact for fermions on a closed chain with a fixed boundary condition, antiperiodic for $p = 0$ and periodic for $p = 1$, which is a model of its own. It is not the evolution of the periodic spin chain. For this reason `spin_decay` is refused if $H$ couples the first and the last site.
+With the Hamiltonian $H^{(p)}$ of one sector, `mesolve` and `steadystate` keep it also after the jumps. The result is exact for fermions on a closed chain with a fixed boundary condition, antiperiodic for $p = 0$ and periodic for $p = 1$, which is a model of its own. It is not the evolution of the periodic spin chain. For this reason `spin_raising` is refused if $H$ couples the first and the last site.
 
 ## References
 

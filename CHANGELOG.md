@@ -131,7 +131,10 @@ Other changes that can break a program:
   covariance matrix of its Majorana operators. The constructors are `ground`,
   `thermal`, `from_correlations`, `from_covariance` and `random`. The state has
   its purity, parity and `overlap` with another state, the partial trace `ptrace`
-  and the evolution `evolve`. It cannot be modified.
+  and the evolution `evolve`. It cannot be modified. `ptrace` gives a warning for
+  sites that are not neighbors: the result is the state of the fermions, and not in
+  general that of the spins.
+- `FermionicHamiltonian(A)`, without B, is a Hamiltonian without pairing terms.
 - `GaussianSum`, a weighted sum of a few Gaussian operators, for states that are
   not Gaussian. `GaussianSum.thermal(H, beta)` is the thermal state of
   a periodic spin chain, with both parity sectors, and
@@ -142,8 +145,9 @@ Other changes that can break a program:
   functions `xx`, `yy`, `zz` and `magnetization_z` in `freefermions.correlators`.
   `xx(state, i)` and `yy(state, i)` give the correlations of one site with all the others.
 - `correlators.magnetization_x` and `magnetization_y`, the magnetization of an open
-  chain whose direction is chosen by a field on the last site, in its ground state
-  and during the evolution with any Hamiltonian that `sesolve` accepts.
+  chain whose direction is chosen by a field on the last site, `edge_hx` and `edge_hy`,
+  in its ground state and during the evolution with any Hamiltonian that `sesolve`
+  accepts. Without the field they are zero, with a warning if the chain is ordered.
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
   information, entanglement spectrum, fidelity, and the entropies of the first l
   sites.
@@ -162,10 +166,12 @@ Other changes that can break a program:
   Hamiltonians that can depend on time:
     - `sesolve`, the evolution of a closed system;
     - `mesolve` and `steadystate`, open systems with loss and gain of fermions;
-    - `mcsolve`, quantum trajectories, also with the decay of a spin on any site
-      and with dephasing;
+    - `mcsolve`, quantum trajectories, also with a spin on any site that jumps from
+      down to up and with dephasing;
     - `ssesolve`, trajectories of a chain whose occupations are measured
-      continuously.
+      continuously, with the measured currents;
+    - `fermion_loss`, `fermion_gain`, `spin_raising` and `dephasing`, the jump
+      operators of one site, all with the arguments `(site, rate)`.
 - `Floquet(H, T)`: propagator, quasienergies and modes of a periodic drive.
 - `freefermions.measurement`: the measurement of the occupation of a site,
   projective or weak with the argument `strength`, and random configurations of all

@@ -5,6 +5,6 @@
 - [Thermodynamics](api/thermodynamics.md): `log_partition_function`, `free_energy`, `internal_energy`, `entropy`, `specific_heat`.
 - [Quantum information](api/quantum-information.md): `entropy_vn`, `entropy_renyi`, `entropy_mutual`, `entropy_relative`, `entropy_profile`, `entanglement_spectrum`, `entanglement_hamiltonian`, `fidelity`, `stabilizer_entropy`.
 - [Dynamics](api/dynamics.md): `sesolve`, `Result`, `Floquet`.
-- [Open systems](api/open-systems.md): `mesolve`, `steadystate`, `mcsolve`, `ssesolve`, `McResult`, `fermion_loss`, `fermion_gain`, `spin_decay`, `dephasing`, `measure_occupation`, `sample_occupations`.
+- [Open systems](api/open-systems.md): `mesolve`, `steadystate`, `mcsolve`, `ssesolve`, `McResult`, `fermion_loss`, `fermion_gain`, `spin_raising`, `dephasing`, `measure_occupation`, `sample_occupations`.
 
 ::: freefermions.visualization

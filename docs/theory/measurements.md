@@ -304,7 +304,7 @@ $$
 d\psi = \left[ \frac{\sqrt{g}}{2} \left( \sigma^z_i - \langle \sigma^z_i \rangle \right) dW^z - \frac{g}{8} \left( \sigma^z_i - \langle \sigma^z_i \rangle \right)^2 dt \right] \psi .
 $$
 
-**The records of the occupations.** `ssesolve` returns, as QuTiP, the record of the operator $L = \sqrt{g} \, n_i$, with $n_i = c^\dagger_i c_i = (1 - \sigma^z_i)/2$. Since $L + L^\dagger = \sqrt{g} \, (1 - \sigma^z_i)$, it is
+**The records of the occupations.** `ssesolve` uses, as QuTiP, the record of the operator $L = \sqrt{g} \, n_i$, with $n_i = c^\dagger_i c_i = (1 - \sigma^z_i)/2$, and returns the current $dY/dt$ averaged between two times of `tlist`. Since $L + L^\dagger = \sqrt{g} \, (1 - \sigma^z_i)$, it is
 
 $$
 dY = \sqrt{g} \, dt - y = 2 \sqrt{g} \, \langle n_i \rangle \, dt + dW ,

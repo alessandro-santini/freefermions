@@ -51,15 +51,21 @@ connected(critical)[0, 1]  # 0.1351
 from freefermions.correlators import magnetization_x
 
 H0 = IsingChain(L=200, J=1.0, h=0.5)
-mx = magnetization_x(H0, 0.1)  # ground state, with a field 0.1 along x on the last site
+magnetization_x(H0)[100]  # 0.0
+```
+
+The chain is ordered, and still the result is zero. An ordered chain can point in two opposite directions, and its ground state does not know which one: it has a definite parity, and the average of $\sigma^x_i$ or $\sigma^y_i$ is zero in it. A `RuntimeWarning` says that a small field on the last site would change this value a lot. Give this field, which chooses the direction:
+
+```python
+mx = magnetization_x(H0, edge_hx=0.1)  # ground state, with a field 0.1 along x on the last site
 mx[100]  # 0.9647
 
 H1 = IsingChain(L=200, J=1.0, h=0.8)
-later = magnetization_x(H0, 0.1, H1, [0, 2, 4])  # evolution with H1, without that field
+later = magnetization_x(H0, H=H1, tlist=[0, 2, 4], edge_hx=0.1)  # H1 has no such field
 later[2, 100]  # 0.6999
 ```
 
-An ordered chain can point in two opposite directions, and a state of the library does not know which one: it has a definite parity, or it is a mixture of the two parities, and the average of $\sigma^x_i$ or $\sigma^y_i$ is zero in it. That of $\sigma^z_i$ is not, and `magnetization_z` needs only the state. Here you give the Hamiltonian of an open chain, and a small field on its last site chooses the direction. In a short chain the field cannot be too small: with 16 sites a field of $10^{-5}$ gives 0.58 in the middle, and one of $10^{-2}$ gives 0.965. For a field $h_y$ along $y$ give the pair $(h_x, h_y)$. `magnetization_y` has the same arguments.
+In a short chain the field cannot be too small: with 16 sites a field of $10^{-5}$ gives 0.58 in the middle, and one of $10^{-2}$ gives 0.965. A field along $y$ is `edge_hy`. `magnetization_y` has the same arguments. Both need the Hamiltonian of an open chain, while `magnetization_z` needs only the state, because the average of $\sigma^z_i$ is not zero.
 
 The value in the middle is $(1 - h^2)^{1/8}$, the spontaneous magnetization of the infinite chain. The [kicked chain](../example/kicked_ising.md) is an example with a periodic drive.
 
