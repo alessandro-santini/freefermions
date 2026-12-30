@@ -483,7 +483,7 @@ def test_the_results_are_the_same_without_numba(monkeypatch):
 
 def test_wrong_arguments():
     H, state0 = random_hamiltonian(3), GaussianState.random(3, rng=0)
-    for wrong in (spin_decay(1, 0.5), [spin_decay(1, 0.5)], fermion_loss([0.1] * 3), [1.0], [H]):
+    for wrong in (spin_decay(1, 0.5), [spin_decay(1, 0.5)], fermion_loss(1, 0.1), [1.0], [H]):
         with pytest.raises(ValueError, match=r"sc_ops accepts only the operators dephasing"):
             ssesolve(H, state0, [0, 1], wrong, ntraj=1)
     with pytest.raises(TypeError, match="sc_ops must be a list"):

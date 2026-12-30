@@ -432,7 +432,7 @@ def test_periodic_chains_and_single_sectors_together_raise_an_error():
 
 def test_a_periodic_chain_is_refused_where_the_parity_changes():
     state, tlist = GaussianState.ground(PERIODIC), [0, 1]
-    loss, gain = fermion_loss([0.1] * 4), fermion_gain([0.1] * 4)
+    loss, gain = [fermion_loss(j, 0.1) for j in range(4)], fermion_gain(0, 0.1)
     message = r"changes the parity.*physical fermions.*H\.even or H\.odd"
     for H in (PERIODIC, [PERIODIC, [PERIODIC, np.cos]], lambda t: PERIODIC):
         for solve in (

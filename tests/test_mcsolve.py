@@ -6,7 +6,7 @@ import exact
 import numpy as np
 import pytest
 import qutip as qt
-from test_mesolve import PRECISE, exact_jumps, random_jumps
+from test_mesolve import KEEP, PRECISE, exact_jumps, on_all_sites, random_jumps
 from test_sesolve import ARGS, drive, pulse
 from test_states import close, exact_hamiltonian, random_hamiltonian
 
@@ -23,8 +23,6 @@ from freefermions.dynamics import (
     spin_decay,
     steadystate,
 )
-
-KEEP = {"keep_runs_results": True, "store_states": True}
 
 
 def open_chain(L, seed=0):
@@ -44,8 +42,9 @@ def all_kinds_of_jumps(L):
         ours += [spin_decay(j, 0.3 + 0.1 * j), dephasing(j, 0.5 - 0.1 * j)]
         theirs += [(0.3 + 0.1 * j) ** 0.5 * Sp[j], (0.5 - 0.1 * j) ** 0.5 * c[j].dag() * c[j]]
     linear = [(0.2 * u, 0.2 * v) for u, v in random_jumps(L)]
-    linear += fermion_loss([0.2] * L) + fermion_gain([0.1] * L)
-    return ours + linear, theirs + exact_jumps(linear, L)
+    ours += linear + on_all_sites(fermion_loss, 0.2, L) + on_all_sites(fermion_gain, 0.1, L)
+    theirs += exact_jumps(linear, L) + [0.2**0.5 * op for op in c]
+    return ours, theirs + [0.1**0.5 * op.dag() for op in c]
 
 
 def exact_trajectory(H, jumps, rho, tlist, collapse, seed):
@@ -233,7 +232,8 @@ def test_loss_and_gain_have_the_averages_of_mesolve():
     # with periodic boundaries too: the Hamiltonian is that of a sector also after the jumps
     L, tlist = 4, [0.0, 0.5, 2.0]
     H, state0 = XYChain(L, 1.0, 0.4, 0.3, parity=0, pbc=True), GaussianState.random(L, rng=1)
-    c_ops = [(0.4 * u, 0.4 * v) for u, v in random_jumps(L)] + fermion_loss([0.3] * L)
+    c_ops = [(0.4 * u, 0.4 * v) for u, v in random_jumps(L)]
+    c_ops += on_all_sites(fermion_loss, 0.3, L)
     observables = OBSERVABLES[:1]
     expected = mesolve(H, state0, tlist, c_ops, e_ops=observables).expect
     result = mcsolve(H, state0, tlist, c_ops, e_ops=observables, ntraj=2000, seeds=0)
@@ -246,10 +246,10 @@ def test_the_decay_of_a_spin_is_not_the_loss_of_a_fermion():
     H = XYChain(4, 1.0, 0.4, 0.3, pbc=False)
     state0, tlist = GaussianState.ground(H), [0.0, 1.0]
     e_ops = OBSERVABLES[0]
-    lost = mesolve(H, state0, tlist, fermion_loss([0, 1.0, 0, 0]), e_ops=e_ops).expect
+    lost = mesolve(H, state0, tlist, fermion_loss(1, 1.0), e_ops=e_ops).expect
     decay = mcsolve(H, state0, tlist, spin_decay(1, 1.0), e_ops=e_ops, ntraj=300, seeds=0)
     assert np.nanmax(np.abs(decay.expect[0][1] - lost[0][1]) / decay.standard_error[0][1]) > 20
-    loss = mcsolve(H, state0, tlist, fermion_loss([0, 1.0, 0, 0]), e_ops=e_ops, ntraj=300, seeds=0)
+    loss = mcsolve(H, state0, tlist, fermion_loss(1, 1.0), e_ops=e_ops, ntraj=300, seeds=0)
     assert np.nanmax(np.abs(loss.expect[0][1] - lost[0][1]) / loss.standard_error[0][1]) < 4
 
 
@@ -315,7 +315,7 @@ def test_the_states_stay_valid_after_many_jumps(driven):
     L = 12
     H = XYChain(L, 1.0, 0.4, 0.3, parity=0, pbc=True)
     H_t = [[H, lambda t: 1.0]] if driven else H
-    c_ops = [dephasing(j, 2.0) for j in range(L)] + fermion_loss([0.5] * L)
+    c_ops = on_all_sites(dephasing, 2.0, L) + on_all_sites(fermion_loss, 0.5, L)
     for state0 in (GaussianState.ground(H), GaussianState.thermal(H, 0.2)):
         result = mcsolve(H_t, state0, [0.0, 20.0], c_ops, ntraj=1, seeds=0, options=KEEP)
         assert len(result.collapse[0]) > 100
@@ -401,19 +401,9 @@ def test_wrong_arguments():
         mcsolve(H, H, [0, 1], c_op)
 
 
-def test_wrong_dephasing():
-    for rate in (-1.0, np.nan, [1.0], 1j):
-        with pytest.raises(ValueError, match="rate"):
-            dephasing(0, rate)
-    with pytest.raises(ValueError, match="site"):
-        dephasing(-1, 1.0)
-    with pytest.raises(TypeError, match="site"):
-        dephasing(0.5, 1.0)
-
-
 def test_mesolve_refuses_dephasing():
     H, state0 = open_chain(4), GaussianState.random(4, rng=0)
-    for c_ops in (dephasing(0, 1.0), [*fermion_loss([1.0] * 4), dephasing(3, 1.0)]):
+    for c_ops in (dephasing(0, 1.0), [fermion_loss(0, 1.0), dephasing(3, 1.0)]):
         with pytest.raises(ValueError, match="mcsolve"):
             mesolve(H, state0, [0, 1], c_ops)
         with pytest.raises(ValueError, match="mcsolve"):
