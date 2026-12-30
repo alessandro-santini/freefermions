@@ -8,7 +8,7 @@
 
 ::: freefermions.KitaevChain
 
-::: freefermions.RingHamiltonian
+::: freefermions.PeriodicSpinChain
 
 ::: freefermions.GaussianState
 

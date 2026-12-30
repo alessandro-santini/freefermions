@@ -155,7 +155,7 @@ The two detectors give the same average over many trajectories, the black line, 
 - **Homodyne detection of the light emitted when a spin decays.** The current would contain $\langle \sigma^x_j \rangle$ in the place of $\langle n_j \rangle$. The state loses its definite parity, which `GaussianState` needs, and for a site in the bulk it does not stay Gaussian. The clicks of the same light are possible: `mcsolve` with `spin_decay`.
 - **Heterodyne detection.** No solver has it.
 - **The state seen by a detector that loses light.** With the efficiency $\eta$, the state that follows from the current is not Gaussian. The current itself is possible: give `ssesolve` two operators on the site, with the rates $\eta \gamma$ and $(1 - \eta) \gamma$, and read only the first record.
-- **A ring of spins with loss, gain or decay.** Every jump changes the parity, and with it the Hamiltonian of the fermions: a chain built with `pbc=True` raises an error. Use an open chain. With dephasing only, `mcsolve` and `ssesolve` accept a ring.
+- **A periodic spin chain with loss, gain or decay.** Every jump changes the parity, and with it the Hamiltonian of the fermions: a chain built with `pbc=True` raises an error. Use an open chain. With dephasing only, `mcsolve` and `ssesolve` accept it.
 
 ## More
 

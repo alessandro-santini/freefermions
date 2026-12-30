@@ -6,7 +6,8 @@ The states are Gaussian, or sums of a few Gaussian operators: every quantity fol
 size L or 2L, where L is the number of sites.
 
 Modules:
-- core: FermionicHamiltonian, a general quadratic Hamiltonian, and RingHamiltonian, the two of a ring
+- core: FermionicHamiltonian, a general quadratic Hamiltonian, and PeriodicSpinChain, with the two of a
+  spin chain with periodic boundaries
 - models: XY, Ising and long-range Kitaev chains
 - states: GaussianState, a Gaussian state, pure or mixed, and GaussianSum, a weighted sum of them
 - correlators: XX, YY and ZZ correlations, magnetization, expectation values
@@ -31,7 +32,7 @@ import typing as _typing
 from importlib.metadata import version as _version
 
 from . import correlators, dynamics, measurement, quantum_info, thermodynamics
-from .core import FermionicHamiltonian, RingHamiltonian, _getattr_of_removed_names
+from .core import FermionicHamiltonian, PeriodicSpinChain, _getattr_of_removed_names
 from .correlators import expect
 from .floquet import Floquet
 from .models import (
@@ -50,10 +51,10 @@ _REMOVED = {
     "RampEvolution": "removed: use dynamics.sesolve",
     "XYHamiltonian": "renamed: use XYChain",
     "LongRangeKitaevHamiltonian": "renamed: use KitaevChain",
-    "ground_state_energy_and_parity": "removed: use GaussianState.ground(ring), and the method "
-    "sector_energies of the ring, that is a chain with pbc=True",
-    "parity_sector_hamiltonians": "removed: a chain with pbc=True is a ring, and holds the two "
-    "Hamiltonians in ring.even and ring.odd",
+    "ground_state_energy_and_parity": "removed: build the chain H with pbc=True, and use "
+    "GaussianState.ground(H) and H.sector_energies()",
+    "parity_sector_hamiltonians": "removed: a chain H with pbc=True holds the two Hamiltonians, "
+    "in H.even and H.odd",
 }
 
 if not _typing.TYPE_CHECKING:  # a type checker would accept any name
@@ -66,7 +67,7 @@ __all__ = [
     "GaussianSum",
     "IsingChain",
     "KitaevChain",
-    "RingHamiltonian",
+    "PeriodicSpinChain",
     "XYChain",
     "correlators",
     "dynamics",

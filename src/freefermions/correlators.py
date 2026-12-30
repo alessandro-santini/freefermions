@@ -18,7 +18,7 @@ from ._kernels import (
     _xx_matrix_with_parity,
     pfaffian,
 )
-from .core import FermionicHamiltonian, RingHamiltonian
+from .core import FermionicHamiltonian, PeriodicSpinChain
 from .states import (
     _INPUT_TOLERANCE,
     GaussianState,
@@ -295,23 +295,23 @@ def magnetization_z(state: GaussianState | GaussianSum) -> np.ndarray:
     return state.covariance[0::2, 1::2].diagonal().copy()
 
 
-def _with_extra_spin(H: Any, H0: FermionicHamiltonian | RingHamiltonian, v: complex = 0.0) -> Any:
+def _with_extra_spin(H: Any, H0: FermionicHamiltonian | PeriodicSpinChain, v: complex = 0.0) -> Any:
     """
     The Hamiltonian H, with one more spin at the end, coupled to the last one if v is not zero.
 
     With v = -(hx + i hy) / 2 the coupling is -hx σ^x_{L-1} σ^x_L - hy σ^y_{L-1} σ^x_L. What is not a
     Hamiltonian is returned as it is: `sesolve` gives the error.
     """
-    if not isinstance(H, FermionicHamiltonian | RingHamiltonian):
+    if not isinstance(H, FermionicHamiltonian | PeriodicSpinChain):
         return H
     _check_same_size(H0, H, "H0 and all the terms of H")
     name = "H0" if H is H0 else "H"
-    if isinstance(H, RingHamiltonian):
-        raise ValueError(f"{name} must be the Hamiltonian of an open chain, and it holds a ring")
+    if isinstance(H, PeriodicSpinChain):
+        raise ValueError(f"{name} must be the Hamiltonian of an open chain, not of a periodic one")
     if H.L > 2 and (H.A[0, -1] or H.B[0, -1]):
         raise ValueError(
             f"{name} must be the Hamiltonian of an open chain, and it couples the first and the last "
-            "site, as a ring does"
+            "site, as a periodic one does"
         )
     A, B = (np.pad(matrix.astype(complex), (0, 1)) for matrix in (H.A, H.B))
     A[-2, -1], A[-1, -2] = v, np.conj(v)
@@ -331,7 +331,7 @@ def _magnetization_xy(
     """`magnetization_x`, or `magnetization_y` if `along_y` is True."""
     from .dynamics import _with_args, sesolve  # that module imports this one
 
-    if not isinstance(H0, FermionicHamiltonian | RingHamiltonian):
+    if not isinstance(H0, FermionicHamiltonian | PeriodicSpinChain):
         raise TypeError(
             f"H0 must be a FermionicHamiltonian, got {type(H0).__name__}: a state with a definite "
             "parity does not know the direction of the magnetization, which is zero in it"
@@ -451,7 +451,7 @@ def magnetization_x(
     H0 : FermionicHamiltonian
         Hamiltonian of an open chain, without the edge field. A coupling between the first and the last
         site raises an error, also that of an open `KitaevChain`. With two sites a parity sector of a
-        ring cannot be recognized, and its result is not that of a spin chain.
+        periodic chain cannot be recognized, and its result is not that of a spin chain.
     edge_field : float or tuple of two floats
         The field hx along x, or the pair (hx, hy). It cannot be zero.
     H : FermionicHamiltonian, list or callable, optional
@@ -532,7 +532,7 @@ def magnetization_y(
 
 
 def expect(
-    oper: FermionicHamiltonian | RingHamiltonian,
+    oper: FermionicHamiltonian | PeriodicSpinChain,
     state: GaussianState | GaussianSum,
 ) -> float:
     """
@@ -548,12 +548,11 @@ def expect(
 
     Parameters
     ----------
-    oper : FermionicHamiltonian or RingHamiltonian
-        Observable, with the same number of sites as the state. For a ring the result is the average
-        of the Hamiltonian of the periodic spin chain, which is `ring.even` on the states with parity
-        P = 1 and `ring.odd` on the others: a GaussianState must have a definite parity. One of the
-        two alone gives its average over the states of both parities, which is not the energy of the
-        ring.
+    oper : FermionicHamiltonian or PeriodicSpinChain
+        Observable, with the same number of sites as the state. A `PeriodicSpinChain` is `oper.even`
+        on the states with parity P = 1 and `oper.odd` on the others: a GaussianState must have a
+        definite parity. One of the two alone gives its average over the states of both parities,
+        which is not the energy of the spin chain.
     state : GaussianState or GaussianSum
         State of the chain.
 
@@ -585,7 +584,7 @@ def expect(
     _check_hamiltonian("oper", oper)
     _check_state(state)
     _check_same_size(state, oper)
-    if isinstance(oper, RingHamiltonian):
+    if isinstance(oper, PeriodicSpinChain):
         if isinstance(state, GaussianSum):
             even, odd = state._by_parity()
             return expect(oper.even, even) + expect(oper.odd, odd)

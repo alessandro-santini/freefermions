@@ -53,20 +53,20 @@ The two lines are equal, $F = E - TS$.
 ## When the parity of a periodic chain matters
 
 ```python
-ring = IsingChain(L=100, J=1.0, h=0.5, pbc=True)
-specific_heat(ring, 5.0)  # 0.5161
-specific_heat(ring.even, 5.0)  # 2.9361
+H = IsingChain(L=100, J=1.0, h=0.5, pbc=True)
+specific_heat(H, 5.0)  # 0.5161
+specific_heat(H.even, 5.0)  # 2.9361
 ```
 
-On a ring the fermions have one Hamiltonian for the states of even parity and another for the odd ones. With a ring all the functions of this page count each state with its own Hamiltonian, and give the exact result for the spins. The second number uses one Hamiltonian for all the states.
+With `pbc=True` the fermions have one Hamiltonian for the states of even parity and another for the odd ones. All the functions of this page count each state with its own Hamiltonian, and give the exact result for the spins. The second number uses one Hamiltonian for all the states.
 
-For $h < 1$ the difference is large at low temperature, where the excitations of the ring come in pairs. At `beta=2.0` it is about 1%: [this study](../example/thermal_ring.md#specific-heat) shows it against `beta`. For $h > 1$ and a long chain the two results coincide.
+For $h < 1$ the difference is large at low temperature, where the excitations of the periodic chain come in pairs. At `beta=2.0` it is about 1%: [this study](../example/thermal_ring.md#specific-heat) shows it against `beta`. For $h > 1$ and a long chain the two results coincide.
 
 ## Good to know
 
 - The results are for the whole chain. Divide by $L$ for the value per site.
 - The Boltzmann constant [is 1](conventions.md): the temperature is in the units of the couplings.
-- `GaussianState.thermal` is the thermal state of the spins only for an open chain. For a ring use `GaussianSum.thermal(ring, beta)`: it has the correlations and the magnetization, but the entropies and the solvers do not accept it.
+- **Which thermal state.** `GaussianState.thermal(H, beta)` is exact for any `FermionicHamiltonian`: an open chain, or your own A and B, also if they connect the first and the last site. Only a periodic spin chain needs `GaussianSum.thermal(H, beta)`, because its fermions have a different Hamiltonian for each parity. `GaussianSum` has the correlations and the magnetization, but the entropies and the solvers do not accept it.
 
 ## More
 

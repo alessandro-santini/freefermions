@@ -44,15 +44,17 @@ np.diag(state.G).real  # density of fermions on each site
 ```python
 from freefermions import XYChain
 
-ring = XYChain(L=100, Jx=1.0, Jy=1.0, hz=0.3, pbc=True)
-state = GaussianState.ground(ring)
-expect(ring, state)  # -128.7771
-E_even, E_odd = ring.sector_energies()
+H = XYChain(L=100, Jx=1.0, Jy=1.0, hz=0.3, pbc=True)
+state = GaussianState.ground(H)
+expect(H, state)  # -128.7771
+E_even, E_odd = H.sector_energies()
 ```
 
-On a ring the Hamiltonian of the fermions depends on their parity. With `pbc=True` the chains return a `RingHamiltonian`, which holds the two: `ring.even` and `ring.odd`, for an even and for an odd number of fermions. `sector_energies` gives the lowest energy of each. The ground state is the lower of the two, here with an odd number, and `state.parity_expectation` is $-1$.
+With `pbc=True` the last site is connected to the first. The chain returns a `PeriodicSpinChain`, which holds the Hamiltonians of the two parities. Fermions that hop on a closed chain have only one Hamiltonian: write its A and B and use `FermionicHamiltonian`.
 
-You can pass a ring also to the functions of the [thermodynamics](thermodynamics.md), to `GaussianSum.thermal(ring, beta)`, to `state.evolve`, `sesolve` and `Floquet`: a state evolves with the Hamiltonian of its parity. If the Hamiltonian depends on time build all its terms with `pbc=True`, also the field. With loss or gain of fermions the parity changes, and a ring raises an error.
+`H.even` and `H.odd` are the Hamiltonians for an even and for an odd number of fermions, and `sector_energies` gives the lowest energy of each. The ground state is the lower of the two, here with an odd number, and `state.parity_expectation` is $-1$.
+
+You can pass `H` also to the functions of the [thermodynamics](thermodynamics.md), to `GaussianSum.thermal(H, beta)`, to `state.evolve`, `sesolve` and `Floquet`: a state evolves with the Hamiltonian of its parity. If the Hamiltonian depends on time build all its terms with `pbc=True`, also the field. With loss or gain of fermions the parity changes, and there is an error.
 
 ## Write your own Hamiltonian
 

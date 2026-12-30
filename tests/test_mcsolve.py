@@ -86,7 +86,7 @@ def exact_trajectory(H, jumps, rho, tlist, collapse, seed):
 
 # ---------- One trajectory, without statistical error ----------
 ISING = XYChain(6, 1.0, 0.0, 0.0, pbc=False)  # one zero mode
-XX_RING = XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True)  # two zero modes
+XX_CHAIN = XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True)  # two zero modes
 TRAJECTORIES = {  # Hamiltonian, initial state, whether the chain is open
     **{
         f"L={L}, {'pure' if pure else 'mixed'}": (
@@ -102,7 +102,7 @@ TRAJECTORIES = {  # Hamiltonian, initial state, whether the chain is open
     "zero mode, even": (ISING, GaussianState.ground(ISING, parity=0), True),
     "zero mode, odd": (ISING, GaussianState.ground(ISING, parity=1), True),
     "zero mode, beta=inf": (ISING, GaussianState.thermal(ISING, np.inf), True),
-    "two zero modes, ring": (XX_RING, GaussianState.thermal(XX_RING, np.inf), False),
+    "two zero modes, periodic chain": (XX_CHAIN, GaussianState.thermal(XX_CHAIN, np.inf), False),
 }
 
 
@@ -230,7 +230,7 @@ def test_the_averages_are_those_of_the_lindblad_equation(driven):
 
 
 def test_loss_and_gain_have_the_averages_of_mesolve():
-    # on a ring too: the Hamiltonian is that of a sector also after the jumps
+    # with periodic boundaries too: the Hamiltonian is that of a sector also after the jumps
     L, tlist = 4, [0.0, 0.5, 2.0]
     H, state0 = XYChain(L, 1.0, 0.4, 0.3, parity=0, pbc=True), GaussianState.random(L, rng=1)
     c_ops = [(0.4 * u, 0.4 * v) for u, v in random_jumps(L)] + fermion_loss([0.3] * L)
@@ -325,7 +325,7 @@ def test_the_states_stay_valid_after_many_jumps(driven):
             assert singular_values.min() > 1 - 1e-12
 
 
-def test_dephasing_on_a_ring_keeps_the_parity():
+def test_dephasing_on_a_periodic_chain_keeps_the_parity():
     H = XYChain(6, 1.0, 0.4, 0.3, parity=1, pbc=True)
     state0 = GaussianState.ground(H, parity=1)
     c_ops = [dephasing(j, 1.0) for j in range(6)]
@@ -380,7 +380,7 @@ def test_the_result():
 
 def test_wrong_arguments():
     H, state0 = open_chain(4), GaussianState.random(4, rng=0)
-    ring = XYChain(4, 1.0, 0.0, 0.3, parity=0, pbc=True)
+    chain = XYChain(4, 1.0, 0.0, 0.3, parity=0, pbc=True)
     c_op = spin_decay(1, 1.0)
     for ntraj in (0, -1):
         with pytest.raises(ValueError, match="ntraj must be at least 1"):
@@ -391,7 +391,7 @@ def test_wrong_arguments():
         mcsolve(H, state0, [0, 1], c_op, ntraj=1, options={"store_states": True})
     with pytest.raises(ValueError, match="unknown options"):
         mcsolve(H, state0, [0, 1], c_op, ntraj=1, options={"improved_sampling": True})
-    for H_t in (ring, [H, [ring, np.cos]], lambda t: ring):
+    for H_t in (chain, [H, [chain, np.cos]], lambda t: chain):
         with pytest.raises(ValueError, match="periodic"):
             mcsolve(H_t, state0, [0, 1], c_op, ntraj=1)
     for wrong in (spin_decay(4, 1.0), dephasing(4, 1.0)):
