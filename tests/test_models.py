@@ -137,7 +137,9 @@ def test_long_range_kitaev_matches_the_equivalent_spin_chain(L, alpha, pbc, kac_
 @pytest.mark.parametrize("parity", [0, 1])
 def test_kitaev_and_xy_label_the_parity_sectors_in_the_same_way(parity):
     L, h = 10, 0.7
-    kitaev = LongRangeKitaevChain(L, J=1.0, h=h, alpha=60.0, pbc=True)._sector(parity)
+    kitaev = LongRangeKitaevChain(L, J=1.0, h=h, alpha=60.0, pbc=True, kac_normalize=False)._sector(
+        parity
+    )
     xy = XYChain(L, 1.0, 0.0, h, pbc=True)._sector(parity)
     assert np.allclose(kitaev.A, xy.A, atol=1e-12)
     assert np.allclose(kitaev.B, xy.B, atol=1e-12)
@@ -147,7 +149,9 @@ def test_kitaev_with_periodic_boundaries_matches_exact_diagonalization_at_large_
     # For a very large exponent only nearest neighbours couple and the model
     # is the transverse-field Ising chain, where the free-fermion map is exact.
     L, h = 8, 0.6
-    energies = LongRangeKitaevChain(L, J=1.0, h=h, alpha=60.0, pbc=True).sector_energies()
+    energies = LongRangeKitaevChain(
+        L, J=1.0, h=h, alpha=60.0, pbc=True, kac_normalize=False
+    ).sector_energies()
     E0, parity = min(energies), np.argmin(energies)
     E0_exact, psi = exact.ground_state(exact.xy_hamiltonian(L, 1.0, 0.0, h, pbc=True))
     assert np.isclose(E0, E0_exact, rtol=1e-10)

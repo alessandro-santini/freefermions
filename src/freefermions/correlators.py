@@ -344,8 +344,9 @@ def _with_extra_spin(H: Any, H0: FermionicHamiltonian | PeriodicSpinChain, v: co
         raise ValueError(f"{name} must be the Hamiltonian of an open chain, not of a periodic one")
     if H.L > 2 and (H.A[0, -1] or H.B[0, -1]):
         raise ValueError(
-            f"{name} must be the Hamiltonian of an open chain, and it couples the first and the last "
-            "site, as a periodic one does"
+            f"{name} couples the first and the last site, and it cannot be told from a periodic chain. If "
+            "the chain is open, as a long-range one, add one more site before its first one, in H0 with "
+            "a field, in H0 and H without couplings, and leave it out of the result"
         )
     A, B = (np.pad(matrix.astype(complex), (0, 1)) for matrix in (H.A, H.B))
     A[-2, -1], A[-1, -2] = v, np.conj(v)
@@ -353,7 +354,7 @@ def _with_extra_spin(H: Any, H0: FermionicHamiltonian | PeriodicSpinChain, v: co
     return FermionicHamiltonian(A, B, auto_diagonalize=False)
 
 
-def _warn_if_ordered(H0: Any) -> None:
+def _warn_if_ordered(H0: Any, along_y: bool, evolves: bool) -> None:
     """
     A warning if a small field on the last site gives a large magnetization to the site in the middle.
 
@@ -379,13 +380,20 @@ def _warn_if_ordered(H0: Any) -> None:
                 )
         except (ValueError, RuntimeWarning):  # the two lowest levels cannot be told apart
             continue
-        trials.append((math.hypot(mx, my), axis))
-    m, axis = max(trials, default=(0.0, ""))
+        trials.append((math.hypot(mx, my), axis, abs(my if along_y else mx)))
+    m, axis, component = max(trials, default=(0.0, "", 0.0))
     if m > 0.55:
+        # if the order is along the other axis, this function gives zero also with the field, unless an
+        # evolution turns the magnetization
+        other = (
+            f". magnetization_{axis} gives the one along {axis}"
+            if component < 0.1 and not evolves
+            else ""
+        )
         warnings.warn(
             f"the chain looks ordered: a field of {field:g} along {axis} on the last site changes the "
             f"magnetization in the middle from 0 to {m:.2f}. Give edge_h{axis}, for example "
-            f"{10 * field:g}, to choose one of the two directions",
+            f"{10 * field:g}, to choose one of the two directions{other}",
             RuntimeWarning,
             stacklevel=4,
         )
@@ -405,10 +413,13 @@ def _magnetization_xy(
     from .dynamics import _check_times, _with_args, sesolve  # that module imports this one
 
     if not isinstance(H0, FermionicHamiltonian | PeriodicSpinChain):
-        raise TypeError(
-            f"H0 must be a FermionicHamiltonian, got {type(H0).__name__}: a state with a definite "
-            "parity does not know the direction of the magnetization, which is zero in it"
+        reason = (
+            ". The state of an ordered chain does not know in which of the two directions it points, "
+            "and this magnetization is zero in it: give the Hamiltonian"
+            if isinstance(H0, GaussianState | GaussianSum)
+            else ""
         )
+        raise TypeError(f"H0 must be a FermionicHamiltonian, got {type(H0).__name__}{reason}")
     hx, hy = _real("edge_hx", edge_hx), _real("edge_hy", edge_hy)
     if not np.isfinite([hx, hy]).all():
         raise ValueError(f"edge_hx and edge_hy must be finite, got {hx} and {hy}")
@@ -439,7 +450,7 @@ def _magnetization_xy(
             shape = (len(times), L)
             state = GaussianState.ground(extended, parity=0)
             sesolve(H, state, times[:1], args=args, options=options)  # only to check H and options
-        _warn_if_ordered(H0)
+        _warn_if_ordered(H0, along_y, H is not None)
         return np.zeros(shape)
 
     energies = extended.energies  # the first is always zero: the two directions of the extra spin
