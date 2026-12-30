@@ -451,7 +451,13 @@ class PeriodicSpinChain:
 
     def __getattr__(self, name: str) -> Any:  # only for the names that do not exist
         hint = ""
-        if name in ("A", "B", "bdg_matrix") or hasattr(FermionicHamiltonian, name):
+        if name in ("parity", "vacuum_parity"):
+            hint = (
+                " of its own: it holds the two sectors, H.even with parity 0 and H.odd with parity 1, and "
+                "each has its vacuum, as in H.even.vacuum_parity(). The parity of the ground state is "
+                "GaussianState.ground(H).parity_expectation, 1 if even and -1 if odd"
+            )
+        elif name in ("A", "B", "bdg_matrix") or hasattr(FermionicHamiltonian, name):
             hint = (
                 ": it has one for each parity, in H.even and H.odd. The lowest energies of the two "
                 "sectors are H.sector_energies()"

@@ -59,9 +59,11 @@ def log_partition_function(H: FermionicHamiltonian | PeriodicSpinChain, beta: fl
     where ε_k are the energies of H_p and p_0 is the parity of its vacuum. The products are not
     computed: the modes are added one at a time, without overflow and without the cancellation
     between the two products. The cost is O(L) after the diagonalizations, plus O(L^3) for the
-    parity of the vacua, and it is the same for all the functions of this module. The Hamiltonian of
-    one sector alone gives the trace over all its states, which is not the partition function of the
-    spin chain.
+    parity of the vacua, and it is the same for all the functions of this module. For one
+    sector alone, `H.even` or `H.odd`, all these functions take the trace over the states of both
+    parities. At low temperature its state is then the Bogoliubov vacuum, which can have the other
+    parity, and its energy can be below `ground_state_energy()` of the sector. For the spin chain give
+    the `PeriodicSpinChain`.
 
     Parameters
     ----------
@@ -105,12 +107,14 @@ def free_energy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> flo
 
         F = -sum_k ε_k - (1 / beta) sum_k ln(1 + exp(-2 beta ε_k))
 
-    The first term is the ground state energy, the value for beta = inf. For beta -> 0 the free
+    The first term is the energy of the Bogoliubov vacuum, the value for beta = inf. For beta -> 0 the free
     energy is -L ln(2) / beta, and for beta = 0 the result is minus infinity. The cost is O(L)
     after the diagonalization of H.
 
     For a periodic spin chain Z is the partition function of the spins, as explained in
     `log_partition_function`, and the value for beta = inf is the energy of its ground state.
+    For a single sector, `H.even` or `H.odd`, the trace is over the states of both parities, as explained
+    there too.
 
     Parameters
     ----------
@@ -156,11 +160,13 @@ def internal_energy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) ->
         <H> = -sum_k ε_k tanh(beta ε_k)
 
     It is equal to `expect(H, GaussianState.thermal(H, beta))`, at a cost O(L) after the
-    diagonalization of H. For beta = inf it is the ground state energy.
+    diagonalization of H. For beta = inf it is the energy of the Bogoliubov vacuum.
 
     For a periodic spin chain it is `-d ln(Z) / d beta`, with the partition function of the spins,
     as explained in `log_partition_function`: the average over the states of the two parity sectors,
     each with its own Hamiltonian. It is equal to `expect(H, GaussianSum.thermal(H, beta))`.
+    For a single sector, `H.even` or `H.odd`, the average is over the states of both parities, as
+    explained there too, and `expect` refuses this state.
 
     Parameters
     ----------
@@ -214,7 +220,8 @@ def entropy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     ln(Z) + beta <H>. For beta = inf it is the logarithm of the number of lowest states. Two levels whose
     distance is close to the rounding error are taken as degenerate, as explained in
     `specific_heat`: in a long ordered chain, where the two lowest levels are exponentially close,
-    the result is ln 2 and not 0.
+    the result is ln 2 and not 0. For a single sector, `H.even` or `H.odd`, the states are those of both
+    parities.
 
     Parameters
     ----------
@@ -268,7 +275,8 @@ def specific_heat(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> f
     rounding error of the energies. Two levels closer than 8L times the machine precision times the
     largest ε_k are taken as degenerate and give no specific heat, and the peak due to two levels
     just above this distance is not accurate. This is the case of the two ground states of a long
-    ordered chain: see the theory page on the thermodynamics.
+    ordered chain: see the theory page on the thermodynamics. For a single sector, `H.even` or `H.odd`,
+    the states are those of both parities, as explained in `log_partition_function`.
 
     Parameters
     ----------

@@ -363,7 +363,8 @@ def test_a_state_without_definite_parity_raises_an_error(evolution):
     for beta in (1.0, 12.0):  # the second one is not pure by 7e-7
         mixed = GaussianState.thermal(PERIODIC.even, beta)
         with pytest.raises(
-            ValueError, match=r"no definite parity.*GaussianSum.*FermionicHamiltonian\(A, B\)"
+            ValueError,
+            match=r"no definite parity.*GaussianSum\.thermal\(H, beta\).*FermionicHamiltonian\(H\.even\.A, ",
         ):
             evolution(PERIODIC, mixed)
     with pytest.raises(ValueError, match="the same number of sites"):
@@ -411,7 +412,9 @@ def test_periodic_chains_and_single_sectors_together_raise_an_error():
 def test_a_periodic_chain_is_refused_where_the_parity_changes():
     state, tlist = GaussianState.ground(PERIODIC), [0, 1]
     loss, gain = fermion_loss([0.1] * 4), fermion_gain([0.1] * 4)
-    message = r"changes the parity.*physical fermions.*FermionicHamiltonian\(A, B\)"
+    message = (
+        r"changes the parity.*physical fermions.*FermionicHamiltonian\(H\.even\.A, H\.even\.B\)"
+    )
     for H in (PERIODIC, [PERIODIC, [PERIODIC, np.cos]], lambda t: PERIODIC):
         for solve in (
             lambda H: mesolve(H, state, tlist, loss),

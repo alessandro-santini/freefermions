@@ -85,8 +85,8 @@ The spins are up and down in turn along $z$. The first matrix is $G_{ij} = \lang
 
 - A spin down along $z$ is a fermion: $\sigma^z_i = 1 - 2 c^\dagger_i c_i$.
 - Sites are numbered from 0. The couplings and the field can be arrays of `L` values: `J[i]` and `Jx[i]` couple the sites `i` and `i+1`.
-- The chains are open unless you pass `pbc=True`.
-- `LongRangeKitaevChain` has couplings that fall as a power of the distance. For a large exponent `alpha` it is the Ising chain. All its arguments after `L` are given by name.
+- The chains are open unless you pass `pbc=True`. Do not forget it in the second chain of a quench: a state of a periodic chain can also evolve with an open one, and there is no error.
+- `LongRangeKitaevChain` has couplings that fall as a power of the distance. For a large exponent `alpha` it is the Ising chain, with `pbc=True` from three sites on. All its arguments after `L` are given by name.
 
 ## More
 

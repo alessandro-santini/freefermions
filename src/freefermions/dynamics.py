@@ -1148,7 +1148,8 @@ def _periodic_refusal(solver: str, c_ops: list) -> _Sector:
         reason = (
             "every loss, gain or decay changes the parity, and with it the Hamiltonian. Use an open "
             "chain. Only for a closed chain of physical fermions, whose boundary condition does not "
-            "change, give FermionicHamiltonian(A, B): for spins the result would be wrong"
+            "change, give FermionicHamiltonian(H.even.A, H.even.B), or the same with H.odd: for spins the "
+            "result would be wrong"
         )
 
     def refuse(H: FermionicHamiltonian | PeriodicSpinChain) -> FermionicHamiltonian:

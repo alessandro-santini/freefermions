@@ -53,9 +53,9 @@ def _chain(
     )
 
 
-def _check_pbc(pbc: Any) -> None:
-    if not isinstance(pbc, (bool, np.bool_)):
-        raise TypeError(f"pbc must be True or False, got {pbc!r}")
+def _check_boolean(name: str, value: Any) -> None:
+    if not isinstance(value, (bool, np.bool_)):
+        raise TypeError(f"{name} must be True or False, got {value!r}")
 
 
 def XYChain(
@@ -114,7 +114,7 @@ def XYChain(
     - `Jx = Jy = J`: XX model (free fermion hopping)
     """
     L = _number_of_sites(L)
-    _check_pbc(pbc)
+    _check_boolean("pbc", pbc)
     Jx = _site_values("Jx", Jx, L)
     Jy = _site_values("Jy", Jy, L)
     h = _site_values("h", h, L)
@@ -213,8 +213,9 @@ def LongRangeKitaevChain(
     and the results are exact for this spin chain. It is the long-range Ising chain
     `-sum J_ij X_i X_j` with the Jordan-Wigner string between the two sites, and the two are
     different models. For large alpha only the couplings of neighbors are left: the model is then the
-    usual Kitaev chain of the fermions, and for the spins the Ising chain, `IsingChain(L, J, h)`. See
-    the theory page on the models.
+    usual Kitaev chain of the fermions, and for the spins the Ising chain, `IsingChain(L, J, h)`. With
+    `pbc=True` this holds from three sites on: for two sites `IsingChain` counts two bonds, and here
+    their coupling counts once. See the theory page on the models.
 
     All the arguments after L are given by name.
 
@@ -267,7 +268,8 @@ def LongRangeKitaevChain(
     -7.6406
     """
     L = _number_of_sites(L)
-    _check_pbc(pbc)
+    _check_boolean("pbc", pbc)
+    _check_boolean("kac_normalize", kac_normalize)
     h = _site_values("h", h, L)
     for name, value in (("J", J), ("alpha", alpha)):
         if np.ndim(value):

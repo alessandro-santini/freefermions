@@ -118,8 +118,9 @@ def test_the_parity_is_an_attribute_of_the_sectors():
                 assert np.isclose(GaussianState.ground(same).parity_expectation, (-1) ** parity)
     with pytest.raises(AttributeError):
         chain.even.parity = 1
-    with pytest.raises(AttributeError, match=r"no parity: .*H\.even and H\.odd"):
-        chain.parity  # noqa: B018
+    for name in ("parity", "vacuum_parity"):
+        with pytest.raises(AttributeError, match=rf"no {name} of its own.*parity_expectation"):
+            getattr(chain, name)
     # the sectors of two chains together, but not one in the place of the other
     assert PeriodicSpinChain(chain.even, late.odd).odd.parity == 1
     with pytest.raises(ValueError, match="even is the odd sector of a periodic spin chain"):
@@ -185,7 +186,9 @@ def test_a_sector_refuses_the_states_of_the_other_parity(use, parity):
     with pytest.raises(ValueError, match=message):
         use(H, wrong)
     for mixed in (GaussianState.thermal(H, 1.0), GaussianState.random(4, pure=False, rng=0)):
-        with pytest.raises(ValueError, match=r"no definite parity.*FermionicHamiltonian\(A, B\)"):
+        with pytest.raises(
+            ValueError, match=r"no definite parity.*FermionicHamiltonian\(H\.even\.A, "
+        ):
             use(H, mixed)
 
 
@@ -262,7 +265,9 @@ def test_the_message_for_different_kinds_says_what_to_do():
 # ---------- Jumps ----------
 def test_a_sector_is_refused_where_the_parity_changes():
     state, tlist = GaussianState.ground(CHAIN), [0, 1]
-    message = r"changes the parity.*physical fermions.*FermionicHamiltonian\(A, B\)"
+    message = (
+        r"changes the parity.*physical fermions.*FermionicHamiltonian\(H\.even\.A, H\.even\.B\)"
+    )
     small = IsingChain(2, 1.0, 0.5, pbc=True).even
     for H in sectors(CHAIN):
         for form in (H, [H, [H, np.cos]], lambda t, H=H: H):
@@ -317,6 +322,18 @@ def test_the_thermal_state_of_a_sector_has_both_parities():
     assert np.isclose(expect(H, state), thermodynamics.internal_energy(CHAIN.even, 0.7))
 
 
+def test_at_zero_temperature_the_functions_of_a_sector_are_those_of_its_vacuum():
+    chain = IsingChain(6, 1.0, 1.5, pbc=True)
+    H = chain.odd  # its vacuum is even
+    vacuum = -H.energies.sum()
+    assert H.vacuum_parity() == 0 and vacuum < H.ground_state_energy() - 0.1
+    assert np.isclose(thermodynamics.internal_energy(H, np.inf), vacuum)
+    assert np.isclose(thermodynamics.free_energy(H, np.inf), vacuum)
+    assert np.isclose(GaussianState.thermal(H, np.inf).parity_expectation, 1)
+    whole = thermodynamics.internal_energy(chain, np.inf)
+    assert np.isclose(whole, chain.ground_state_energy())
+
+
 # ---------- The long-range chain ----------
 def test_the_coupling_of_the_neighbors_is_J_for_both_boundaries():
     for pbc in (False, True):
@@ -326,6 +343,13 @@ def test_the_coupling_of_the_neighbors_is_J_for_both_boundaries():
         )
         for a, b in zip(sectors(H), sectors(ising), strict=True) if pbc else ((H, ising),):
             assert np.allclose(a.bdg_matrix, b.bdg_matrix, rtol=0, atol=1e-12)
+
+
+def test_the_ising_limit_with_periodic_boundaries_begins_at_three_sites():
+    for L in (2, 3):
+        chain = LongRangeKitaevChain(L, J=0.7, h=0.6, alpha=60.0, pbc=True)
+        ising = IsingChain(L, J=0.35 if L == 2 else 0.7, h=0.6, pbc=True)  # with two sites, 2 bonds
+        assert np.allclose(chain.sector_energies(), ising.sector_energies(), rtol=0, atol=1e-12)
 
 
 def test_the_couplings_of_the_long_range_chain_cannot_be_arrays():
@@ -418,3 +442,5 @@ def test_the_boundaries_of_the_chains_must_be_a_boolean():
         ):
             with pytest.raises(TypeError, match=r"^pbc must be True or False, got"):
                 call(wrong)
+        with pytest.raises(TypeError, match=r"^kac_normalize must be True or False, got"):
+            LongRangeKitaevChain(4, J=1.0, h=0.5, alpha=1.5, kac_normalize=wrong)

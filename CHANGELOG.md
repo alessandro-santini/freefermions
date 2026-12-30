@@ -120,8 +120,7 @@ Other changes that can break a program:
 - The models and `FermionicHamiltonian` check their arguments. A coupling of the
   wrong length raises a `ValueError` and not an `AssertionError`. An array of
   complex couplings, which lost its imaginary part, raises a `TypeError`.
-  Infinite elements, and matrices without sites, raise a `ValueError`, and so does
-  a `parity` different from 0 and 1.
+  Infinite elements, and matrices without sites, raise a `ValueError`.
   `bogoliubov_matrices` accepts only `None`, 0 and 1, as `GaussianState.ground`.
 - The arrays of a `FermionicHamiltonian` are read-only. After a change of `H.A` the
   energies and the modes were still those of the old matrix: change a copy, and

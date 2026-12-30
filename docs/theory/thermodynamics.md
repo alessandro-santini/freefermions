@@ -6,7 +6,7 @@ Symbols defined in other pages:
 - $P$ is the fermion parity, $H^{(p)}$ is the quadratic Hamiltonian of the sector $p$ of a periodic chain, with $p = 0$ for $P = 1$ and $p = 1$ for $P = -1$, and $p_0$ is the parity of its vacuum: see [Periodic boundaries and parity](models.md#periodic-boundaries-and-parity).
 - $\beta$ is the inverse temperature, and the thermal state is Gaussian: see [Thermal states](gaussian-states.md#thermal-states).
 
-The Boltzmann constant is 1, so that the temperature is $1/\beta$, and all the quantities are those of the whole chain, not per site. The functions are in `freefermions.thermodynamics`.
+The Boltzmann constant is 1, so that the temperature is $1/\beta$, and the quantities are those of the whole chain, not per site: only the function `specific_heat` divides by $L$. The functions are in `freefermions.thermodynamics`.
 
 ## Quadratic Hamiltonians
 

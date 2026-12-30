@@ -315,7 +315,7 @@ class GaussianState:
 
         Zero modes: for beta = inf the state is the equal mixture of all the lowest states of H.
         If some ε_k vanish it is mixed, with `<n_k> = 1/2` in these modes, and it differs from
-        `ground(H)`, which is one of these states. An ε_k below the rounding error of the
+        `ground(H)`, which is one of these states if H is not a sector of a periodic chain. An ε_k below the rounding error of the
         diagonalization, 2L times the machine precision times the largest ε_k, is taken as zero.
         A larger one is not, however small: its mode is mixed for beta ε_k << 1 and empty for
         beta ε_k >> 1.
@@ -325,8 +325,9 @@ class GaussianState:
         state of the periodic spin chain is instead a sum of two terms, one for each parity, each
         projected on its sector: for beta > 0 it is in general not Gaussian, and it is not what
         this method returns. `GaussianSum.thermal` gives it. A `PeriodicSpinChain` raises an error.
-        One of its sectors, `H.even` or `H.odd`, is accepted as an approximation, the state of the
-        fermions with this Hamiltonian on all the states. In this state `expect` and the evolutions
+        One of its sectors, `H.even` or `H.odd`, is accepted as an approximation, with the trace over
+        the states of both parities: at low temperature it is the Bogoliubov vacuum, which can have the
+        other parity. In this state `expect` and the evolutions
         need `FermionicHamiltonian(H.even.A, H.even.B)`, which has no parity.
 
         Parameters
@@ -716,9 +717,10 @@ def _definite_parity(state: GaussianState) -> int:
     if abs(average) < 1 - _PARITY_TOLERANCE:
         raise ValueError(
             f"the state has no definite parity, the average of P is {average:.10g}, and a "
-            "periodic spin chain has one Hamiltonian for each parity: use a GaussianSum. For fermions "
-            "on a closed chain, and not for spins, give FermionicHamiltonian(A, B), which acts on "
-            "the states of both parities"
+            "periodic spin chain has one Hamiltonian for each parity: the thermal state of "
+            "the spin chain is GaussianSum.thermal(H, beta), with H the PeriodicSpinChain. For fermions "
+            "on a closed chain, and not for spins, give FermionicHamiltonian(H.even.A, H.even.B), or the "
+            "same with H.odd, which acts on the states of both parities"
         )
     return int(average < 0)
 
