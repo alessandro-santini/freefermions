@@ -90,8 +90,8 @@ def entropy_vn(state: GaussianState, base: float = np.e) -> float:
     --------
     The entanglement entropy of the first 4 sites, and that of the sites 2 and 3, in bits:
 
-    >>> from freefermions import GaussianState, XYHamiltonian, quantum_info
-    >>> state = GaussianState.ground(XYHamiltonian(8, 1.0, 0.0, 1.0, pbc=False))
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> state = GaussianState.ground(IsingChain(8, 1.0, 1.0, pbc=False))
     >>> round(quantum_info.entropy_vn(state.ptrace(range(4))), 4)
     0.3572
     >>> round(quantum_info.entropy_vn(state.ptrace([2, 3]), base=2), 4)
@@ -144,8 +144,8 @@ def entropy_renyi(state: GaussianState, alpha: float) -> float:
     The entropy with alpha = 2 is minus the logarithm of the purity:
 
     >>> import math
-    >>> from freefermions import GaussianState, XYHamiltonian, quantum_info
-    >>> state = GaussianState.thermal(XYHamiltonian(8, 1.0, 0.0, 1.0, pbc=False), beta=1.0)
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> state = GaussianState.thermal(IsingChain(8, 1.0, 1.0, pbc=False), beta=1.0)
     >>> round(quantum_info.entropy_renyi(state, 2), 4), round(-math.log(state.purity()), 4)
     (1.827, 1.827)
     """
@@ -196,8 +196,8 @@ def entropy_mutual(
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian, quantum_info
-    >>> state = GaussianState.thermal(XYHamiltonian(8, 1.0, 0.0, 1.0, pbc=False), beta=1.0)
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> state = GaussianState.thermal(IsingChain(8, 1.0, 1.0, pbc=False), beta=1.0)
     >>> round(quantum_info.entropy_mutual(state, range(4), range(4, 8)), 4)
     0.2374
     """
@@ -240,8 +240,8 @@ def entropy_profile(state: GaussianState) -> np.ndarray:
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian, quantum_info
-    >>> state = GaussianState.ground(XYHamiltonian(6, 1.0, 0.0, 1.0, pbc=False))
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> state = GaussianState.ground(IsingChain(6, 1.0, 1.0, pbc=False))
     >>> quantum_info.entropy_profile(state).round(4)
     array([0.2599, 0.3142, 0.328 , 0.3142, 0.2599])
     """
@@ -286,8 +286,8 @@ def entanglement_spectrum(state: GaussianState) -> np.ndarray:
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian, quantum_info
-    >>> state = GaussianState.ground(XYHamiltonian(8, 1.0, 0.0, 1.0, pbc=False))
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> state = GaussianState.ground(IsingChain(8, 1.0, 1.0, pbc=False))
     >>> quantum_info.entanglement_spectrum(state.ptrace(range(3))).round(3)
     array([ 2.091,  7.909, 16.355])
     """
@@ -340,9 +340,9 @@ def fidelity(state1: GaussianState, state2: GaussianState) -> float:
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian, quantum_info
-    >>> state = GaussianState.ground(XYHamiltonian(8, 1.0, 0.0, 0.5))
-    >>> other = GaussianState.ground(XYHamiltonian(8, 1.0, 0.0, 0.8))
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> state = GaussianState.ground(IsingChain(8, 1.0, 0.5))
+    >>> other = GaussianState.ground(IsingChain(8, 1.0, 0.8))
     >>> round(quantum_info.fidelity(state, other), 4)
     0.9525
     >>> round(quantum_info.fidelity(state, other) ** 2, 4), round(state.overlap(other), 4)

@@ -10,7 +10,7 @@ from test_mesolve import PRECISE, exact_jumps, random_jumps
 from test_sesolve import ARGS, drive, pulse
 from test_states import close, exact_hamiltonian, random_hamiltonian
 
-from freefermions import FermionicHamiltonian, GaussianState, XYHamiltonian
+from freefermions import FermionicHamiltonian, GaussianState, XYChain
 from freefermions import dynamics as dynamics_module
 from freefermions.correlators import zz
 from freefermions.dynamics import (
@@ -85,8 +85,8 @@ def exact_trajectory(H, jumps, rho, tlist, collapse, seed):
 
 
 # ---------- One trajectory, without statistical error ----------
-ISING = XYHamiltonian(6, 1.0, 0.0, 0.0, pbc=False)  # one zero mode
-XX_RING = XYHamiltonian(6, 1.0, 1.0, 0.0)  # two zero modes
+ISING = XYChain(6, 1.0, 0.0, 0.0, pbc=False)  # one zero mode
+XX_RING = XYChain(6, 1.0, 1.0, 0.0)  # two zero modes
 TRAJECTORIES = {  # Hamiltonian, initial state, whether the chain is open
     **{
         f"L={L}, {'pure' if pure else 'mixed'}": (
@@ -232,7 +232,7 @@ def test_the_averages_are_those_of_the_lindblad_equation(driven):
 def test_loss_and_gain_have_the_averages_of_mesolve():
     # on a ring too: the Hamiltonian is that of a sector also after the jumps
     L, tlist = 4, [0.0, 0.5, 2.0]
-    H, state0 = XYHamiltonian(L, 1.0, 0.4, 0.3), GaussianState.random(L, rng=1)
+    H, state0 = XYChain(L, 1.0, 0.4, 0.3), GaussianState.random(L, rng=1)
     c_ops = [(0.4 * u, 0.4 * v) for u, v in random_jumps(L)] + fermion_loss([0.3] * L)
     observables = OBSERVABLES[:1]
     expected = mesolve(H, state0, tlist, c_ops, e_ops=observables).expect
@@ -243,7 +243,7 @@ def test_loss_and_gain_have_the_averages_of_mesolve():
 
 def test_the_decay_of_a_spin_is_not_the_loss_of_a_fermion():
     # the decay in the middle of the chain changes the two-point functions across this site
-    H = XYHamiltonian(4, 1.0, 0.4, 0.3, pbc=False)
+    H = XYChain(4, 1.0, 0.4, 0.3, pbc=False)
     state0, tlist = GaussianState.ground(H), [0.0, 1.0]
     e_ops = OBSERVABLES[0]
     lost = mesolve(H, state0, tlist, fermion_loss([0, 1.0, 0, 0]), e_ops=e_ops).expect
@@ -313,7 +313,7 @@ def test_very_strong_and_very_weak_rates():
 @pytest.mark.parametrize("driven", [False, True])
 def test_the_states_stay_valid_after_many_jumps(driven):
     L = 12
-    H = XYHamiltonian(L, 1.0, 0.4, 0.3)
+    H = XYChain(L, 1.0, 0.4, 0.3)
     H_t = [[H, lambda t: 1.0]] if driven else H
     c_ops = [dephasing(j, 2.0) for j in range(L)] + fermion_loss([0.5] * L)
     for state0 in (GaussianState.ground(H), GaussianState.thermal(H, 0.2)):
@@ -326,7 +326,7 @@ def test_the_states_stay_valid_after_many_jumps(driven):
 
 
 def test_dephasing_on_a_ring_keeps_the_parity():
-    H = XYHamiltonian(6, 1.0, 0.4, 0.3, parity=1)
+    H = XYChain(6, 1.0, 0.4, 0.3, parity=1)
     state0 = GaussianState.ground(H, parity=1)
     c_ops = [dephasing(j, 1.0) for j in range(6)]
     result = mcsolve(H, state0, [0.0, 3.0], c_ops, ntraj=2, seeds=0, options=KEEP)
@@ -380,7 +380,7 @@ def test_the_result():
 
 def test_wrong_arguments():
     H, state0 = open_chain(4), GaussianState.random(4, rng=0)
-    ring = XYHamiltonian(4, 1.0, 0.0, 0.3)
+    ring = XYChain(4, 1.0, 0.0, 0.3)
     c_op = spin_decay(1, 1.0)
     for ntraj in (0, -1):
         with pytest.raises(ValueError, match="ntraj must be at least 1"):

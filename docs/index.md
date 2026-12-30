@@ -30,17 +30,17 @@ Python 3.12 or newer. The XX correlations and the entropy profiles are compiled 
 
 ```python
 import numpy as np
-from freefermions import GaussianState, XYHamiltonian, correlators, quantum_info
+from freefermions import GaussianState, IsingChain, correlators, quantum_info
 from freefermions.dynamics import sesolve
 
 # Ground state of an open Ising chain, its XX correlations and entropies
-H = XYHamiltonian(L=32, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
+H = IsingChain(L=32, J=1.0, h=0.5, pbc=False)
 state = GaussianState.ground(H)
 xx = correlators.xx(state)
 entropy = quantum_info.entropy_profile(state)
 
 # The state evolves after a quench of the field from 0.5 to 2
-H1 = XYHamiltonian(L=32, Jx=1.0, Jy=0.0, hz=2.0, pbc=False)
+H1 = IsingChain(L=32, J=1.0, h=2.0, pbc=False)
 result = sesolve(H1, state, np.linspace(0, 5, 51))
 xx_final = correlators.xx(result.final_state)
 ```

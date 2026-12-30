@@ -8,12 +8,12 @@ You can follow a state after a sudden change of the Hamiltonian, during a slow r
 
 ```python
 import numpy as np
-from freefermions import GaussianState, XYHamiltonian
+from freefermions import GaussianState, IsingChain
 from freefermions.correlators import magnetization_z
 from freefermions.dynamics import sesolve
 
-H0 = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=2.0, pbc=False)
-H1 = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
+H0 = IsingChain(L=100, J=1.0, h=2.0, pbc=False)
+H1 = IsingChain(L=100, J=1.0, h=0.5, pbc=False)
 state0 = GaussianState.ground(H0)
 
 times = np.linspace(0, 10, 101)
@@ -33,8 +33,8 @@ The examples below use the imports and `state0`.
 ## Anneal across the critical point
 
 ```python
-bonds = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=0.0, pbc=False)
-field = XYHamiltonian(L=100, Jx=0.0, Jy=0.0, hz=1.0, pbc=False)
+bonds = IsingChain(L=100, J=1.0, h=0.0, pbc=False)
+field = IsingChain(L=100, J=0.0, h=1.0, pbc=False)
 tau = 5
 ramp = [bonds, [field, lambda t: 2 - t / tau]]
 

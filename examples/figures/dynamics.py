@@ -5,15 +5,15 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from freefermions import GaussianState, XYHamiltonian
+from freefermions import GaussianState, IsingChain
 from freefermions.correlators import magnetization_z
 from freefermions.dynamics import sesolve
 from freefermions.visualization import COLORS
 
 FOLDER = Path(__file__).parents[2] / "docs" / "images" / "guide"
 
-H0 = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=2.0, pbc=False)
-H1 = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
+H0 = IsingChain(L=100, J=1.0, h=2.0, pbc=False)
+H1 = IsingChain(L=100, J=1.0, h=0.5, pbc=False)
 times = np.linspace(0, 10, 101)
 result = sesolve(
     H1, GaussianState.ground(H0), times, e_ops=lambda t, state: magnetization_z(state)[50]

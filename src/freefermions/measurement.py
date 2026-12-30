@@ -92,9 +92,9 @@ def measure_occupation(
     Monitored dynamics, one measurement after each step of the evolution:
 
     >>> import numpy as np
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, IsingChain
     >>> from freefermions.measurement import measure_occupation
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> state = GaussianState.ground(H)
     >>> rng = np.random.default_rng(0)
     >>> for site in (3, 6, 1):
@@ -177,9 +177,9 @@ def sample_occupations(
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, IsingChain
     >>> from freefermions.measurement import sample_occupations
-    >>> state = GaussianState.ground(XYHamiltonian(8, 1.0, 0.0, 0.5), parity=0)
+    >>> state = GaussianState.ground(IsingChain(8, 1.0, 0.5), parity=0)
     >>> samples = sample_occupations(state, 100, rng=0)
     >>> samples.shape
     (100, 8)
