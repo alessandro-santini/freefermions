@@ -49,7 +49,7 @@ The eigenstates of $\rho_\ell$ are the states with definite occupations of the m
 
 For a block of $\ell$ neighboring sites that starts at the site $i_0 > 0$, the spin operators of the block are not functions of the fermions of the block: $\sigma^x_i = a_i K_i$ contains the string $K_{i_0}$ of the sites on the left. They are functions of the operators $\tilde{c}_i = K_{i_0} c_i$, which are the Jordan-Wigner fermions of the block alone. Since $K_{i_0}^2 = 1$ and $K_{i_0}$ commutes with the $c_i$ of the block, a product of an even number of $\tilde{c}_i$ and $\tilde{c}^\dagger_i$ is equal to the same product of the $c_i$ and $c^\dagger_i$. A product of an odd number of them is $K_{i_0}$ times the product of the $c_i$ and $c^\dagger_i$. Its average vanishes, because $K_{i_0}$ is a product of the $2 i_0$ Majorana operators of the sites on the left, and so does the average of the product without $K_{i_0}$. All the averages of the spin operators of the block are therefore those of a Gaussian state of the fermions $\tilde{c}_i$, whose covariance matrix is $M$ restricted to the Majorana operators of the block: the entropy is given by the same formula with this restriction. `entropy_vn(state.ptrace(sites))` computes it for any block, and `entropy_profile` for all the blocks with $i_0 = 0$.
 
-The argument needs a block of neighboring sites. For two blocks separated by other sites, the spin operators that act on both blocks, such as $\sigma^x_i \sigma^x_j$, contain the string of the sites in between, which is not a function of the fermions of the two blocks. The formula with $M$ restricted to the two blocks gives then the entropy of these fermionic modes, which differs in general from the entropy of the spins.
+The argument needs a block of neighboring sites. For two blocks separated by other sites, the spin operators that act on both blocks, such as $\sigma^x_i \sigma^x_j$, contain the string of the sites in between, which is not a function of the fermions of the two blocks. The formula with $M$ restricted to the two blocks gives then the entropy of these fermionic modes, which differs in general from the entropy of the spins. For the order 2 the entropy of the spins [has a formula too](#renyi-entropy-of-separate-blocks-of-spins).
 
 ## Entanglement spectrum and Rényi entropies
 
@@ -219,6 +219,42 @@ $$
 Both terms are non-negative for every $\alpha$, since $\ln x_q \le 0$ and the sign of the logarithm is that of $1 - \alpha$: there is no cancellation. The library uses this form, with `expm1` and `log1p`, which are precise also when their results are small.
 
 For $\alpha < 1$ the entropy is not a smooth function of $M$ at the pure modes: a mode with $1 - \lambda_q = \delta$ contributes about $(\delta / 2)^\alpha / (1 - \alpha)$, which for $\delta = 10^{-15}$ and $\alpha = 1/2$ is $4 \cdot 10^{-8}$, while the von Neumann entropy has the error $2 \cdot 10^{-14}$. For this reason the library takes $p_q = 1$ for $\alpha < 1$ if $\lambda_q > 1 - 10^{-13}$, as for the entanglement spectrum. Larger rounding errors, as those of a pure state after many calls of `evolve`, are not removed and give a small positive entropy; `sesolve` keeps a pure state pure.
+
+### Rényi entropy of separate blocks of spins
+
+Let the sites $\mathcal{S}$ be $n$ blocks of neighboring sites, numbered from left to right and separated by other sites. The reduced state $\rho_{\mathcal{S}}$ of their spins is not Gaussian [because of the string](#other-blocks-and-the-string), but it is a sum of a few Gaussian operators, and the traces of its integer powers can be computed [5]. For the order 2 there is a short derivation.
+
+The $4^\ell$ products $Q$ of Pauli matrices of the $\ell$ sites of $\mathcal{S}$ are a basis of the operators, with $\mathrm{Tr} \, Q Q' = 2^\ell \delta_{QQ'}$. Therefore $\rho_{\mathcal{S}} = 2^{-\ell} \sum_Q \langle Q \rangle Q$ and
+
+$$
+\mathrm{Tr} \, \rho_{\mathcal{S}}^2 = \frac{1}{2^\ell} \sum_Q \langle Q \rangle^2 .
+$$
+
+Each $\sigma^x_i$ and $\sigma^y_i$ is, up to a phase, a Majorana operator of the site $i$ times the string $K_i$, and $\sigma^z_i = -i a_i b_i$ has no string. In the product $Q$ the matrix $\sigma^z_k$ of a site $k$ between two blocks appears once for each $\sigma^x_i$ or $\sigma^y_i$ with $i > k$. Hence, up to a phase, $Q$ is a string $\gamma_I$ of Majorana operators of $\mathcal{S}$, times $\sigma^z_k$ on all the sites between the blocks $j$ and $j + 1$ if $\gamma_I$ has an odd number of operators on their right. The average is zero if the total number is odd. If it is even, the matrices $\sigma^z_k$ on the left of the first block cancel, and between two blocks the number on the right is odd when the one on the left is. Let $o_j$ be 1 if the number of operators in the block $j$ is odd, and 0 if it is even. The sites between the blocks $j$ and $j + 1$ are then in the string if $o_1 + \dots + o_j$ is odd. We call $\mathcal{B}_o$ the set of all these sites, which depends only on $o = (o_1, \dots, o_{n-1})$. By [Wick's theorem](correlations.md#wicks-theorem)
+
+$$
+\langle Q \rangle^2 = \det M_{I \cup \mathcal{B}_o} ,
+$$
+
+where $\mathcal{B}_o$ stands for the two Majorana operators of each of its sites. For one block $\mathcal{B}_o$ is empty, and the sum of all the $\det M_I$ is $\det (1 + M)$, as for the [stabilizer entropy](#stabilizer-entropy).
+
+For more blocks we need the sum over the sets $I$ with given $o$. Let $M_o$ be the restriction of $M$ to the sites of $\mathcal{S}$ and $\mathcal{B}_o$, let $D_o$ be the diagonal matrix with 1 on the operators of $\mathcal{S}$ and 0 on those of $\mathcal{B}_o$, and let $X$ be the diagonal matrix with $x_j = \pm 1$ on the operators of the block $j < n$, and 1 on the others. The determinant of a sum with a diagonal matrix is the sum over the sets of rows taken from the other matrix, and here the rows of $\mathcal{B}_o$ are always taken from it:
+
+$$
+\det (D_o + X M_o) = \sum_I \Big( \prod_{j < n} x_j^{|I_j|} \Big) \det M_{I \cup \mathcal{B}_o} ,
+$$
+
+where $|I_j|$ is the number of operators of $I$ in the block $j$. The sum over the signs $x_j$ with the weight $\prod_j x_j^{o_j}$ keeps only the sets with the parities $o$, and multiplies them by $2^{n-1}$. The result is
+
+$$
+\mathrm{Tr} \, \rho_{\mathcal{S}}^2 = \frac{1}{2^{\ell + n - 1}} \sum_{o} \sum_{x} \Big( \prod_{j < n} x_j^{o_j} \Big) \det (D_o + X M_o) ,
+$$
+
+with $4^{n-1}$ determinants: 4 for two blocks. The one with all $o_j = 0$ and $x_j = 1$ is the purity of the fermions, up to the factor in front.
+
+The terms have different signs, but the sum is not small compared with them. The determinant with the signs $x$ is $2^\ell \, \mathrm{Tr} \, R \, U_x R \, U_x^\dagger$, where $U_x$ is the product of the parity operators of the blocks with $x_j = -1$, and $R$ is the partial trace of $\rho$ times the string of $\mathcal{B}_o$. This string acts only on the sites that are traced out and has the eigenvalues $\pm 1$, so that $R = R_+ - R_-$ and the partial trace of $\rho$ is $R_+ + R_-$, with $R_\pm$ positive. Hence no determinant is larger in absolute value than the first one. The sum over $x$ for $o = 0$ has only non-negative terms and contains the first one, and the sum over $x$ for any other $o$ is a sum of squares. The total is at least the first determinant: there is no cancellation between large terms.
+
+`entropy_renyi_spin(state, sites)` computes this formula from the state of the whole chain.
 
 ## Mutual information
 
@@ -419,7 +455,7 @@ F_Q = \frac{1}{2} \sum_{ab} \frac{\left| \langle a | \, \partial \Gamma \, | b \
 \Gamma \, | a \rangle = g_a \, | a \rangle ,
 $$
 
-where the sum is over the pairs of the $2L$ eigenvectors of $\Gamma = i M$ with $g_a g_b \neq 1$. Banchi, Giorda and Zanardi [6] give this formula for the distance of two close Gaussian states, with a metric that is $2F_Q$ in their eq. 2. Carollo, Spagnolo and Valenti [5] derive the operator $\mathcal{L}$ with $\partial \rho = (\rho \mathcal{L} + \mathcal{L} \rho) / 2$, for which $F_Q = \mathrm{Tr} \, \rho \mathcal{L}^2$. The derivation below starts from the definition instead, and uses only the modes of $\rho$, so that it holds also for pure states.
+where the sum is over the pairs of the $2L$ eigenvectors of $\Gamma = i M$ with $g_a g_b \neq 1$. Banchi, Giorda and Zanardi [7] give this formula for the distance of two close Gaussian states, with a metric that is $2F_Q$ in their eq. 2. Carollo, Spagnolo and Valenti [6] derive the operator $\mathcal{L}$ with $\partial \rho = (\rho \mathcal{L} + \mathcal{L} \rho) / 2$, for which $F_Q = \mathrm{Tr} \, \rho \mathcal{L}^2$. The derivation below starts from the definition instead, and uses only the modes of $\rho$, so that it holds also for pure states.
 
 `quantum_fisher_information` computes $F_Q$ at $\theta = 0$ for three families, defined by a quadratic Hamiltonian $H_1$ that multiplies $\theta$. The derivative of $\Gamma$ is known exactly, and it is not computed from the difference of two states.
 
@@ -545,13 +581,13 @@ To see if the value is the same for all the states, a few of them are enough, if
 
 An energy is taken as zero below $2L$ times the machine precision times the largest one, as for the [zero modes](gaussian-states.md#thermal-occupations-and-zero-temperature) An energy is taken as zero below $2L$ times the machine precision times the largest one, as for the [zero modes](gaussian-states.md#thermal-occupations-and-zero-temperature) of a thermal state. In a long chain with modes at the edges the result can jump at the length where their energies fall below this value: the terms between these modes are then no longer in the sum.### Fidelity of close states
 
-In the three families the rank of $\rho$ does not change, and the fidelity $f$ of two states at the distance $d$ is [7]
+In the three families the rank of $\rho$ does not change, and the fidelity $f$ of two states at the distance $d$ is [8]
 
 $$
 f^2 = 1 - \frac{F_Q}{4} \, d^2 + O(d^3) .
 $$
 
-Where the rank changes, as when a pure state begins to lose fermions, $F_Q$ is not continuous and the two quantities can differ [7].
+Where the rank changes, as when a pure state begins to lose fermions, $F_Q$ is not continuous and the two quantities can differ [8].
 
 ### Ground state of the Ising chain against the field
 
@@ -569,7 +605,7 @@ $$
 \frac{F_Q}{L} = \frac{1}{4 h^2 (h^2 - 1)} \quad \text{for } h > 1 .
 $$
 
-Zanardi, Giorda and Cozzini [8] find the first of these results for the XY chain, with a metric that is $F_Q / 4$. At the critical field the relative error of the library is below $10^{-14}$ for $L = 50$, 200, 400 and 800.
+Zanardi, Giorda and Cozzini [9] find the first of these results for the XY chain, with a metric that is $F_Q / 4$. At the critical field the relative error of the library is below $10^{-14}$ for $L = 50$, 200, 400 and 800.
 
 ### Rotation of the spins around x
 
@@ -579,11 +615,11 @@ $$
 F_Q = \sum_{ij} \langle \sigma^x_i \sigma^x_j \rangle ,
 $$
 
-which is `correlators.xx(state).sum()`. If the state is a product of groups of at most $m$ spins, or a mixture of such states, $F_Q \le m L$ for this generator [9]. A larger value then proves that at least $m + 1$ spins are entangled. In the ground state of the open critical Ising chain $F_Q / L$ is 13.2, 22.1 and 37.1 for $L = 50$, 100 and 200.
+which is `correlators.xx(state).sum()`. If the state is a product of groups of at most $m$ spins, or a mixture of such states, $F_Q \le m L$ for this generator [10]. A larger value then proves that at least $m + 1$ spins are entangled. In the ground state of the open critical Ising chain $F_Q / L$ is 13.2, 22.1 and 37.1 for $L = 50$, 100 and 200.
 
 ## Stabilizer entropy
 
-The Clifford gates transform the products of Pauli matrices into each other, up to a phase. The stabilizer states are the pure states that these gates prepare from a product state along $z$. The stabilizer entropy tells how far a pure state is from them, a property also called magic or nonstabilizerness [10].
+The Clifford gates transform the products of Pauli matrices into each other, up to a phase. The stabilizer states are the pure states that these gates prepare from a product state along $z$. The stabilizer entropy tells how far a pure state is from them, a property also called magic or nonstabilizerness [11].
 
 The $4^L$ strings $\gamma_I$ of Majorana operators are, up to phases, the $4^L$ products of Pauli matrices of the chain, so that the quantities of this section are those of the spins. By [Wick's theorem](correlations.md#wicks-theorem) $|\langle \gamma_I \rangle|^2 = (\mathrm{Pf} \, M_I)^2 = \det M_I$, which is zero if $I$ has an odd number of indices. We give to each string the probability
 
@@ -608,11 +644,11 @@ $$
 S^{\mathrm{stab}}_\alpha = \frac{1}{1 - \alpha} \ln \sum_I p_I^\alpha - L \ln 2 ,
 $$
 
-the stabilizer Rényi entropy, defined in [11] and called $M_\alpha$ in [10] and [11]. Since $|\langle \gamma_I \rangle|^2 \le 1$ they are not negative. They are zero if and only if $|\langle \gamma_I \rangle| = 1$ for all the strings with $p_I \neq 0$, that is for a stabilizer state. That Clifford operations cannot increase them is proven only for $\alpha \ge 2$ [10].
+the stabilizer Rényi entropy, defined in [12] and called $M_\alpha$ in [11] and [12]. Since $|\langle \gamma_I \rangle|^2 \le 1$ they are not negative. They are zero if and only if $|\langle \gamma_I \rangle| = 1$ for all the strings with $p_I \neq 0$, that is for a stabilizer state. That Clifford operations cannot increase them is proven only for $\alpha \ge 2$ [11].
 
-For a mixed state the library uses the definitions with $|\langle \gamma_I \rangle|^2$ above. For the order 2 this is the entropy $\tilde{M}_2$ that [11] defines for mixed states (eq. 7), where the [Rényi entropy](#renyi-entropies) $S_2 = -\ln \mathrm{Tr} \, \rho^2$ is already subtracted. Eq. 5 of [10] for a mixed state is another quantity: it is the last formula, whose value is $S^{\mathrm{stab}}_\alpha - S_2$, and it can be negative.
+For a mixed state the library uses the definitions with $|\langle \gamma_I \rangle|^2$ above. For the order 2 this is the entropy $\tilde{M}_2$ that [12] defines for mixed states (eq. 7), where the [Rényi entropy](#renyi-entropies) $S_2 = -\ln \mathrm{Tr} \, \rho^2$ is already subtracted. Eq. 5 of [11] for a mixed state is another quantity: it is the last formula, whose value is $S^{\mathrm{stab}}_\alpha - S_2$, and it can be negative.
 
-The states without magic of [11] are $2^{-L} (1 + \sum_Q \phi_Q \, Q)$ with the sum over some of the products $Q$ of Pauli matrices, and $S^{\mathrm{stab}}_\alpha = 0$ only if all the averages $\phi_Q$ in the sum are 1 or $-1$. Other mixtures of stabilizer states have a positive $S^{\mathrm{stab}}_\alpha$, although Clifford gates and random choices can prepare them: for a mixed state it is not a measure of magic. Take one spin with $\langle \sigma^z \rangle = m$ and $\langle \sigma^x \rangle = \langle \sigma^y \rangle = 0$, which is a mixture of up and down. The strings are 1 and $\sigma^z$, with the squared averages 1 and $m^2$, and
+The states without magic of [12] are $2^{-L} (1 + \sum_Q \phi_Q \, Q)$ with the sum over some of the products $Q$ of Pauli matrices, and $S^{\mathrm{stab}}_\alpha = 0$ only if all the averages $\phi_Q$ in the sum are 1 or $-1$. Other mixtures of stabilizer states have a positive $S^{\mathrm{stab}}_\alpha$, although Clifford gates and random choices can prepare them: for a mixed state it is not a measure of magic. Take one spin with $\langle \sigma^z \rangle = m$ and $\langle \sigma^x \rangle = \langle \sigma^y \rangle = 0$, which is a mixture of up and down. The strings are 1 and $\sigma^z$, with the squared averages 1 and $m^2$, and
 
 $$
 S^{\mathrm{stab}}_1 = - \frac{m^2 \ln m^2}{1 + m^2} ,
@@ -663,13 +699,13 @@ The Gaussian elimination without exchanges of rows gives all these determinants:
 
 </details>
 
-A string costs $O(L^3)$, as one elimination; in [10] each probability is computed with a determinant. The matrix $\mathcal{K}$ is not symmetric, and its rows and columns are both needed. After $n$ strings the logarithms of the $|\langle \gamma_I \rangle|^2 = p_I \det (1 + M)$ give the estimates, with $\ln \det (1 + M) = \sum_q \ln (1 + \lambda_q^2)$.
+A string costs $O(L^3)$, as one elimination; in [11] each probability is computed with a determinant. The matrix $\mathcal{K}$ is not symmetric, and its rows and columns are both needed. After $n$ strings the logarithms of the $|\langle \gamma_I \rangle|^2 = p_I \det (1 + M)$ give the estimates, with $\ln \det (1 + M) = \sum_q \ln (1 + \lambda_q^2)$.
 
 ### Precision of the sampling
 
 - **Rounding errors.** The divisor $d$ is, up to the sign, the probability of the choice: it is small only for a choice that is rare. For $L = 400$ the difference between $\ln p_I$ and the value from the determinant of $M_I$ is about $10^{-12}$ at most, for ground states, a state after a quench, thermal states from $\beta = 10^{-4}$ to $10^3$ and random states, pure and mixed.
-- **Order 1.** The estimate is the average of $-\ln |\langle \gamma_I \rangle|^2$, and its error is the standard deviation divided by $\sqrt{n}$. The number of strings for a given error grows at most as $L^2$ [10].
-- **Order 2.** The estimate is minus the logarithm of the average of $|\langle \gamma_I \rangle|^2$, and its error is the relative error of this average. The number of strings can grow exponentially with $L$ [10], since a few rare strings dominate the average. If the sample does not contain them, the entropy is too large and the error too small.
+- **Order 1.** The estimate is the average of $-\ln |\langle \gamma_I \rangle|^2$, and its error is the standard deviation divided by $\sqrt{n}$. The number of strings for a given error grows at most as $L^2$ [11].
+- **Order 2.** The estimate is minus the logarithm of the average of $|\langle \gamma_I \rangle|^2$, and its error is the relative error of this average. The number of strings can grow exponentially with $L$ [11], since a few rare strings dominate the average. If the sample does not contain them, the entropy is too large and the error too small.
 - **Rare strings, both orders.** If almost all the strings have the same average, as close to a stabilizer state or to the maximally mixed one, the others may not be in the sample. An entropy below about $10/n$ is not resolved, and its error can be zero or much too small, without a warning. For the thermal state of 4 sites with $J = h = 1$ and $\beta = 0.01$ the entropy of order 1 is 0.0064: with 1000 strings 55 % of the samples give 0 with the error 0, and with 10000 the estimate is within two errors in 93 % of the samples.
 
 This is the relative error of order 2 with 1000 strings, the median of 20 samples, for an Ising chain with $J = 1$ and for one random pure state of each size, `GaussianState.random(L, rng=L)`. `stabilizer_entropy` gives a warning above 0.2.
@@ -683,7 +719,7 @@ This is the relative error of order 2 with 1000 strings, the median of 20 sample
 
 The random state shows that an error below 0.2 is not a guarantee: for the one of 60 sites the average of 20 estimates is 0.6 above the estimate with 100000 strings.
 
-For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 2 - 0.50 \ln L - 0.78$, a fit of the authors of [10]. It is for the entropy without the identity and $P$, whose difference is of the order of $L / 2^L$. The library gives $L \ln 2 - 2.285(4)$, $2.744(6)$ and $3.087(16)$ for $L = 20$, 50 and 100, with 300, 100 and 40 states. The fit gives 2.278, 2.736 and 3.083.
+For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 2 - 0.50 \ln L - 0.78$, a fit of the authors of [11]. It is for the entropy without the identity and $P$, whose difference is of the order of $L / 2^L$. The library gives $L \ln 2 - 2.285(4)$, $2.744(6)$ and $3.087(16)$ for $L = 20$, 50 and 100, with 300, 100 and 40 states. The fit gives 2.278, 2.736 and 3.083.
 
 ## References
 
@@ -691,10 +727,11 @@ For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 
 2. V. Eisler and I. Peschel, *Properties of the entanglement Hamiltonian for finite free-fermion chains*, [arXiv:1805.00078](https://arxiv.org/abs/1805.00078).
 3. G. Giudici, T. Mendes-Santos, P. Calabrese and M. Dalmonte, *Entanglement Hamiltonians of lattice models via the Bisognano-Wichmann theorem*, [arXiv:1807.01322](https://arxiv.org/abs/1807.01322).
 4. J. Cardy and E. Tonni, *Entanglement Hamiltonians in two-dimensional conformal field theory*, [arXiv:1608.01283](https://arxiv.org/abs/1608.01283).
-5. A. Carollo, B. Spagnolo and D. Valenti, *Symmetric logarithmic derivative of fermionic Gaussian states*, [arXiv:1912.12313](https://arxiv.org/abs/1912.12313).
-6. L. Banchi, P. Giorda and P. Zanardi, *Quantum information-geometry of dissipative quantum phase transitions*, [arXiv:1305.4527](https://arxiv.org/abs/1305.4527).
-7. D. Šafránek, *Discontinuities of the quantum Fisher information and the Bures metric*, [arXiv:1612.04581](https://arxiv.org/abs/1612.04581).
-8. P. Zanardi, P. Giorda and M. Cozzini, *The differential information-geometry of quantum phase transitions*, [arXiv:quant-ph/0701061](https://arxiv.org/abs/quant-ph/0701061).
-9. P. Hyllus et al., *Fisher information and multiparticle entanglement*, [arXiv:1006.4366](https://arxiv.org/abs/1006.4366).
-10. M. Collura, J. De Nardis, V. Alba and G. Lami, *The non-stabilizerness of fermionic Gaussian states*, [arXiv:2412.05367](https://arxiv.org/abs/2412.05367).
-11. L. Leone, S. F. E. Oliviero and A. Hamma, *Stabilizer Rényi entropy*, [arXiv:2106.12587](https://arxiv.org/abs/2106.12587).
+5. M. Fagotti and P. Calabrese, *Entanglement entropy of two disjoint blocks in XY chains*, [arXiv:1003.1110](https://arxiv.org/abs/1003.1110).
+6. A. Carollo, B. Spagnolo and D. Valenti, *Symmetric logarithmic derivative of fermionic Gaussian states*, [arXiv:1912.12313](https://arxiv.org/abs/1912.12313).
+7. L. Banchi, P. Giorda and P. Zanardi, *Quantum information-geometry of dissipative quantum phase transitions*, [arXiv:1305.4527](https://arxiv.org/abs/1305.4527).
+8. D. Šafránek, *Discontinuities of the quantum Fisher information and the Bures metric*, [arXiv:1612.04581](https://arxiv.org/abs/1612.04581).
+9. P. Zanardi, P. Giorda and M. Cozzini, *The differential information-geometry of quantum phase transitions*, [arXiv:quant-ph/0701061](https://arxiv.org/abs/quant-ph/0701061).
+10. P. Hyllus et al., *Fisher information and multiparticle entanglement*, [arXiv:1006.4366](https://arxiv.org/abs/1006.4366).
+11. M. Collura, J. De Nardis, V. Alba and G. Lami, *The non-stabilizerness of fermionic Gaussian states*, [arXiv:2412.05367](https://arxiv.org/abs/2412.05367).
+12. L. Leone, S. F. E. Oliviero and A. Hamma, *Stabilizer Rényi entropy*, [arXiv:2106.12587](https://arxiv.org/abs/2106.12587).
