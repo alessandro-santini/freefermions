@@ -4,10 +4,10 @@ title: Home
 
 # ![freefermions](images/logo-light.svg#only-light){ width="480" }![freefermions](images/logo-dark.svg#only-dark){ width="480" }
 
-Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions. The states are Gaussian, and every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites.
+Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions. The states are Gaussian, or sums of a few Gaussian operators, and every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites.
 
 - [Models](theory/models.md): the XY chain, the long-range Kitaev chain, and any [quadratic Hamiltonian](theory/hamiltonians.md).
-- [Gaussian states](theory/gaussian-states.md), pure and mixed, and their [thermodynamics](theory/thermodynamics.md).
+- [Gaussian states](theory/gaussian-states.md), pure and mixed, and their [thermodynamics](theory/thermodynamics.md). `GaussianSum` is a [sum of a few of them](theory/gaussian-states.md#sums-of-gaussian-operators), for the thermal states of periodic chains and for mixtures.
 - [Correlations and entanglement](theory/correlations.md): spin correlations, entropies, mutual information and fidelity.
 - [Time evolution](theory/time-evolution.md): quenches, ramps and periodic drives.
 - [Open systems](theory/open-systems.md): loss and gain of fermions, and quantum trajectories with spin decay and dephasing.
