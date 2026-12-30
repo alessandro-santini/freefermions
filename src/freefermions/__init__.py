@@ -12,7 +12,7 @@ Modules:
 - states: GaussianState, a Gaussian state, pure or mixed, and GaussianSum, a weighted sum of them
 - correlators: XX, YY and ZZ correlations, magnetization, expectation values
 - quantum_info: entropies, entanglement spectrum and fidelity
-- thermodynamics: partition function, energy, entropy and heat capacity
+- thermodynamics: partition function, energy, entropy and specific heat
 - dynamics: time evolution of closed, driven and open systems
 - floquet: propagator of one period and quasienergies of a periodic drive
 - measurement: measurements of the occupations, and sampling of all the sites

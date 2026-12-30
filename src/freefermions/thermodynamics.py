@@ -7,7 +7,8 @@ chain. With periodic boundaries the spin chain has a different Hamiltonian in ea
 for a PeriodicSpinChain the same functions count the states of the two sectors, and give the exact
 result for the spins, that of the state GaussianSum.thermal(H, beta).
 
-All the quantities are those of the whole chain, not per site, and the Boltzmann constant is 1.
+The quantities are those of the whole chain, except the specific heat, which is per site. The Boltzmann
+constant is 1.
 """
 
 import math
@@ -25,10 +26,8 @@ _REMOVED = {
         "free_energy",
         "internal_energy",
         "entropy",
+        "specific_heat",
     )
-} | {
-    "projected_specific_heat": "removed: use heat_capacity(H, beta), with a chain H built with pbc=True",
-    "specific_heat": "renamed: use heat_capacity(H, beta), with the same result",
 }
 if not TYPE_CHECKING:  # a type checker would accept any name
     __getattr__ = _getattr_of_removed_names(__name__, _REMOVED)
@@ -43,7 +42,7 @@ _Levels = tuple[float, float, float]
 # ---------- Quadratic Hamiltonians ----------
 def log_partition_function(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Logarithm of the partition function Z = Tr exp(-beta H).
+    Logarithm of the partition function of the whole chain, Z = Tr exp(-beta H).
 
         ln Z = sum_k ln(2 cosh(beta ε_k))
 
@@ -102,7 +101,7 @@ def log_partition_function(H: FermionicHamiltonian | PeriodicSpinChain, beta: fl
 
 def free_energy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Free energy F = -ln(Z) / beta.
+    Free energy of the whole chain, F = -ln(Z) / beta.
 
         F = -sum_k ε_k - (1 / beta) sum_k ln(1 + exp(-2 beta ε_k))
 
@@ -152,7 +151,7 @@ def free_energy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> flo
 
 def internal_energy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Internal energy, the average of H in the thermal state.
+    Internal energy of the whole chain, the average of H in the thermal state.
 
         <H> = -sum_k ε_k tanh(beta ε_k)
 
@@ -199,7 +198,7 @@ def internal_energy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) ->
 
 def entropy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Entropy of the thermal state, with the natural logarithm.
+    Entropy of the whole chain in the thermal state, with the natural logarithm.
 
         S = beta (<H> - F) = sum_k [ln(1 + exp(-2 beta ε_k)) + 2 beta ε_k / (exp(2 beta ε_k) + 1)]
 
@@ -214,7 +213,7 @@ def entropy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     `log_partition_function`. It is computed without the difference of the two large terms of
     ln(Z) + beta <H>. For beta = inf it is the logarithm of the number of lowest states. Two levels whose
     distance is close to the rounding error are taken as degenerate, as explained in
-    `heat_capacity`: in a long ordered chain, where the two lowest levels are exponentially close,
+    `specific_heat`: in a long ordered chain, where the two lowest levels are exponentially close,
     the result is ln 2 and not 0.
 
     Parameters
@@ -252,20 +251,22 @@ def entropy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     return float(np.sum(np.log1p(y) + 2 * np.minimum(x, _LARGE) * y / (1 + y)))
 
 
-def heat_capacity(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
+def specific_heat(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Heat capacity of the whole chain, the derivative of <H> with respect to the temperature 1/beta.
+    Specific heat per site, the derivative of <H> / L with respect to the temperature 1/beta.
 
-        C_V = beta^2 (<H^2> - <H>^2) = sum_k [beta ε_k / cosh(beta ε_k)]^2
+        C_V / L = beta^2 (<H^2> - <H>^2) / L = (1/L) sum_k [beta ε_k / cosh(beta ε_k)]^2
+
+    where C_V is the heat capacity of the whole chain, of L sites.
 
     It vanishes for beta = 0 and for beta = inf, and zero modes do not contribute. The Boltzmann
     constant is 1. The cost is O(L) after the diagonalization of H.
 
-    For a periodic spin chain it is beta^2 times the variance of the energy over the states of the
+    For a periodic spin chain it is beta^2 / L times the variance of the energy over the states of the
     two parity sectors, each with its own Hamiltonian, as in `log_partition_function`. At very low
     temperature the result depends on distances between levels that are known only up to the
     rounding error of the energies. Two levels closer than 8L times the machine precision times the
-    largest ε_k are taken as degenerate and do not contribute, and the peak due to two levels
+    largest ε_k are taken as degenerate and give no specific heat, and the peak due to two levels
     just above this distance is not accurate. This is the case of the two ground states of a long
     ordered chain: see the theory page on the thermodynamics.
 
@@ -278,28 +279,28 @@ def heat_capacity(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> f
 
     Returns
     -------
-    heat_capacity : float
-        The heat capacity. Divided by L it is the specific heat, the value per site.
+    specific_heat : float
+        The specific heat per site.
 
     Examples
     --------
     >>> from freefermions import IsingChain, thermodynamics as th
     >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
-    >>> round(th.heat_capacity(H, 2.0), 6)
-    1.709739
+    >>> round(th.specific_heat(H, 2.0), 6)
+    0.213717
 
     A periodic spin chain:
 
     >>> H = IsingChain(8, 1.0, 0.5, pbc=True)
-    >>> round(th.heat_capacity(H, 2.0), 6)
-    0.858515
+    >>> round(th.specific_heat(H, 2.0), 6)
+    0.107314
     """
     if isinstance(H, PeriodicSpinChain):
         variance = _periodic_levels(H, beta)[2]
-        return (float(beta) * math.sqrt(variance)) ** 2 if variance else 0.0
+        return (float(beta) * math.sqrt(variance)) ** 2 / H.L if variance else 0.0
     _, x = _thermal_modes(H, beta)
     x = np.minimum(x, _LARGE)
-    return float(np.sum((x / np.cosh(x)) ** 2))
+    return float(np.sum((x / np.cosh(x)) ** 2)) / H.L
 
 
 def _boltzmann_factors(x: np.ndarray) -> np.ndarray:
@@ -350,7 +351,7 @@ def _compare(first: _Levels, second: _Levels, beta: float, rounding: float) -> t
     Distance of the mean energies of two sets of levels, and logarithm of the ratio of their weights.
 
     Mean energies that differ by less than their error are taken as equal: at very large beta the
-    difference would decide which set is occupied, and would give a heat capacity. They are sums of
+    difference would decide which set is occupied, and would give a specific heat. They are sums of
     many ε_k: in long ordered chains an error of 0.65 times `rounding`, that of one ε_k, was found.
     """
     distance = second[1] - first[1]

@@ -374,10 +374,6 @@ def test_other_old_calls_raise_an_error():
         IsingChain(4, 1.0, 0.5).copy()
     with pytest.raises(AttributeError, match="copy"):
         CHAIN.copy()
-    with pytest.raises(AttributeError, match=r"renamed: use heat_capacity\(H, beta\)"):
-        thermodynamics.specific_heat(CHAIN, 1.0)
-    with pytest.raises(ImportError, match=r"renamed: use heat_capacity\(H, beta\)"):
-        exec("from freefermions.thermodynamics import specific_heat")
 
 
 @pytest.mark.parametrize(

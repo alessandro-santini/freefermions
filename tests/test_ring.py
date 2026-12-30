@@ -188,7 +188,7 @@ def test_thermodynamics(L):
             assert np.isclose(thermodynamics.log_partition_function(chain, beta), log_z)
             assert np.isclose(thermodynamics.internal_energy(chain, beta), energy, atol=1e-10)
             assert np.isclose(thermodynamics.entropy(chain, beta), entropy, atol=1e-10)
-            assert np.isclose(thermodynamics.heat_capacity(chain, beta), heat, atol=1e-10)
+            assert np.isclose(thermodynamics.specific_heat(chain, beta), heat / L, atol=1e-10)
             free = -np.inf if beta == 0 else energy - entropy / beta
             assert np.isclose(thermodynamics.free_energy(chain, beta), free)
 
