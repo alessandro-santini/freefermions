@@ -1,6 +1,6 @@
 # Guide
 
-One page for each topic, with examples that run if copied. The notation and the signs are in the [conventions](conventions.md).
+One page for each topic or solver, with examples that run if copied. The notation and the signs are in the [conventions](conventions.md).
 
 | What you want to compute | Function | Page |
 |---|---|---|
@@ -23,5 +23,6 @@ One page for each topic, with examples that run if copied. The notation and the 
 | Quasienergies, and evolution over many periods of a drive | [`Floquet`][freefermions.Floquet] | [Dynamics](dynamics.md#periodic-drive) |
 | Loss and gain of fermions, steady state | [`mesolve`][freefermions.dynamics.mesolve], [`steadystate`][freefermions.dynamics.steadystate], with [`fermion_loss`][freefermions.dynamics.fermion_loss] and [`fermion_gain`][freefermions.dynamics.fermion_gain] | [Example](../example/open_chain_current.md), [theory](../theory/open-systems.md) |
 | Decay of the spins, dephasing | [`mcsolve`][freefermions.dynamics.mcsolve], with [`spin_decay`][freefermions.dynamics.spin_decay] or [`dephasing`][freefermions.dynamics.dephasing] | [Theory](../theory/quantum-trajectories.md) |
+| Trajectories of a chain that is monitored continuously, and their averages | [`ssesolve`][freefermions.dynamics.ssesolve], with [`dephasing`][freefermions.dynamics.dephasing] | [Continuous monitoring](ssesolve.md) |
 | Measurement of a site, projective or weak | [`measure_occupation`][freefermions.measurement.measure_occupation] | [Example](../example/monitored_chain.md), [theory](../theory/measurements.md) |
 | Random configurations of all the sites | [`sample_occupations`][freefermions.measurement.sample_occupations] | [Theory](../theory/measurements.md#sampling-of-all-the-sites) |
