@@ -1,6 +1,6 @@
 # Distance between states
 
-You can compare two states, pure or mixed, with their fidelity or with their relative entropy.
+You can compare two states, pure or mixed, with their fidelity or with their relative entropy. The quantum Fisher information does it for two states that are very close.
 
 ## Fidelity of two ground states
 
@@ -50,6 +50,53 @@ The ground state changes most quickly near the critical field, the dashed line. 
 
 Two ground states of opposite parity are always orthogonal. For $h < 1$ the chain has two ground states of nearly the same energy, one for each parity. This is why `ground` asks for the same `parity` at every field.
 
+## Quantum Fisher information
+
+The quantum Fisher information $F_Q$ measures how quickly a state changes with a parameter $\theta$. Two states at a small distance $d$ have the fidelity $f^2 = 1 - F_Q d^2 / 4$. In an experiment, the variance of an estimate of the parameter from $n$ measurements is at least $1 / (n F_Q)$. The function needs the derivative of the covariance matrix, here with respect to the field:
+
+```python
+from freefermions.quantum_info import quantum_fisher_information
+
+
+def fisher(h, L, d=1e-5):
+    difference = ground(h + d, L).covariance - ground(h - d, L).covariance
+    return quantum_fisher_information(ground(h, L), derivative=difference / (2 * d))
+
+
+near = np.linspace(0.85, 1.15, 31)
+FQ = {L: np.array([fisher(h, L) for h in near]) for L in (50, 100, 200)}
+```
+
+<details class="plot-code" markdown="1">
+<summary>Code of the plot</summary>
+
+```python
+h = np.linspace(0.85, 1.15, 600)
+exact = np.where(h < 1, 1, 1 / h**2) / (4 * np.abs(1 - h**2))  # infinite chain
+plt.plot(h, exact, color="black", linewidth=1, label=r"$L = \infty$")
+for L, color, marker in ((50, "olive", "o"), (100, "purple", "s"), (200, "rust", "^")):
+    plt.plot(near, FQ[L] / L, marker, color=COLORS[color], label=f"$L = {L}$")
+plt.xlabel("field, $h$")
+plt.ylabel("quantum Fisher information, $F_Q / L$")
+plt.ylim(0, 22)
+plt.legend(frameon=False)
+plt.show()
+```
+
+</details>
+
+![Quantum Fisher information per site of the ground state against the field, for three lengths and for the infinite chain. Each length has a maximum near the critical field, higher and closer to it for a longer chain. The line diverges there, and the points approach it on both sides](../images/guide/distance-2-light.svg#only-light)
+![Quantum Fisher information per site of the ground state against the field, for three lengths and for the infinite chain. Each length has a maximum near the critical field, higher and closer to it for a longer chain. The line diverges there, and the points approach it on both sides](../images/guide/distance-2-dark.svg#only-dark)
+
+Far from the critical field $F_Q$ is proportional to $L$. The maximum near it is about $0.1 \, L^2$: a long critical chain is very sensitive to the field.
+
+If a Hamiltonian $\mathcal{G}$ generates the change, $\rho \to e^{-i \mathcal{G} \theta} \rho \, e^{i \mathcal{G} \theta}$, give $\mathcal{G}$ in place of the derivative. For a rotation of all the spins around $z$ it is $\sum_i \sigma^z_i / 2$:
+
+```python
+G = IsingChain(L=200, J=0.0, h=-0.5, pbc=False)
+quantum_fisher_information(ground(2.0), G)  # 49.7314
+```
+
 ## Two temperatures
 
 ```python
@@ -77,7 +124,8 @@ For blocks of a ground state use the fidelity. The relative entropy is infinite 
 
 - Some authors call fidelity the square of this quantity. The convention here is that of QuTiP.
 - For two pure states the square is also `state1.overlap(state2)`.
+- For the derivative use a central difference, as above, with a small step. A result `inf` means that a pure mode starts to be occupied, or that the step is too large.
 
 ## More
 
-Derivation of the [fidelity](../theory/quantum-information.md#fidelity) and of the [relative entropy](../theory/quantum-information.md#relative-entropy), and [all the functions](../api/quantum-information.md).
+Derivation of the [fidelity](../theory/quantum-information.md#fidelity), of the [quantum Fisher information](../theory/quantum-information.md#quantum-fisher-information) and of the [relative entropy](../theory/quantum-information.md#relative-entropy), and [all the functions](../api/quantum-information.md).
