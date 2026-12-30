@@ -20,7 +20,7 @@ Each term of the spin chain gives these elements of A and B, to multiply by its 
 | $\sigma^y_i \sigma^y_{i+1}$ | `1/2` | `-1/2` |
 | $\sigma^x_i \sigma^y_{i+1}$ | `-1j/2` | `1j/2` |
 | $\sigma^y_i \sigma^x_{i+1}$ | `1j/2` | `1j/2` |
-| $\sigma^z_i$ | `-1`, on the diagonal | `0` |
+| $\sigma^z_i$ | `-1`, in `A[i, i]` | `0` |
 
 The other half of a coupling is in `A[i+1, i]`, the complex conjugate, and in `B[i+1, i]`, with the opposite sign. For example, B is zero in $H = D \sum_i ( \sigma^x_i \sigma^y_{i+1} - \sigma^y_i \sigma^x_{i+1} ) - h \sum_i \sigma^z_i$:
 
@@ -39,7 +39,7 @@ H = PeriodicSpinChain(even=sector(-1), odd=sector(1))
 H.ground_state_energy()  # -6.4541
 ```
 
-The bond that closes the chain has the elements of the table, in `A[-1, 0]` and `B[-1, 0]`, times $-1$ for an even number of fermions and $+1$ for an odd one ([proof](../theory/models.md#boundary-bond)).
+The bond that closes the chain has the elements of the table, in `A[-1, 0]` and `B[-1, 0]`, times $-1$ for an even number of fermions and $+1$ for an odd one ([proof](../theory/models.md#boundary-bond)). If you exchange `even` and `odd` the energy is wrong, and there is no error.
 
 ## Fill chosen momenta
 
@@ -58,13 +58,13 @@ The left half of an Ising chain has the temperature 2 and the right half 0.5, an
 
 ```python
 L = 100
-h = 1.0
+J, h = 1.0, 1.0
 T = np.where(np.arange(L) < L // 2, 2.0, 0.5)  # the temperature of each site
-J = 1 / T
-J[L // 2 - 1] = 0  # no bond between the halves
-state0 = GaussianState.thermal(IsingChain(L, J=J, h=h / T), beta=1.0)
+J_over_T = J / T
+J_over_T[L // 2 - 1] = 0  # no bond between the halves
+state0 = GaussianState.thermal(IsingChain(L, J=J_over_T, h=h / T), beta=1.0)
 
-H = IsingChain(L, J=1.0, h=h)  # with all the bonds
+H = IsingChain(L, J=J, h=h)  # with all the bonds
 later = state0.evolve(H, 10.0)
 ```
 
@@ -73,7 +73,7 @@ Without the bond the Hamiltonians $H_l$ and $H_r$ of the two halves commute, and
 For any other two states, such as two ground states, join the covariance matrices. The other blocks are zero, because the average of a single fermion is zero in each half:
 
 ```python
-half = IsingChain(L // 2, J=1.0, h=h)
+half = IsingChain(L // 2, J=J, h=h)
 left, right = (GaussianState.thermal(half, beta) for beta in (1 / 2.0, 1 / 0.5))
 zero = np.zeros((L, L))
 joined = np.block([[left.covariance, zero], [zero, right.covariance]])
@@ -86,22 +86,23 @@ The current between two halves that start at the temperatures 2 and 0.5, as in t
 
 ```python
 L = 100
-h = 1.0
+J, h = 1.0, 1.0
 T = np.where(np.arange(L) < L // 2, 2.0, 0.5)
-J = 1 / T
-J[L // 2 - 1] = 0
-state0 = GaussianState.thermal(IsingChain(L, J=J, h=h / T), beta=1.0)
+J_over_T = J / T
+J_over_T[L // 2 - 1] = 0
+state0 = GaussianState.thermal(IsingChain(L, J=J_over_T, h=h / T), beta=1.0)
 
 i = L // 2 - 1  # the bond between i and i+1
 A, B = np.zeros((2, L, L), dtype=complex)
-A[i, i + 1], A[i + 1, i] = -1j * h, 1j * h
-B[i, i + 1], B[i + 1, i] = 1j * h, -1j * h
+g = 2 * J * h  # the coupling of the term xy
+A[i, i + 1], A[i + 1, i] = -1j / 2 * g, 1j / 2 * g
+B[i, i + 1], B[i + 1, i] = 1j / 2 * g, -1j / 2 * g
 current = FermionicHamiltonian(A, B)
 
-H = IsingChain(L, J=1.0, h=h)
+H = IsingChain(L, J=J, h=h)
 times = np.linspace(0, 15, 76)
 result = sesolve(H, state0, times, e_ops=current)
 result.expect[0][-1]  # 0.2460
 ```
 
-The energy $H_>$ of the sites after $i$, without the bond itself, changes as $dH_> / dt = i \, [H, H_>] = 2 J h \, \sigma^x_i \sigma^y_{i+1}$, here with $J = 1$. This is the current to the right, and [the table above](#periodic-spin-chain-with-your-own-couplings) gives its matrices. The current starts from zero and settles at a constant. The ends of the chain change it only from about $t = L/2$, when the signals that they reflect arrive.
+The energy $H_>$ of the sites after $i$, without the bond itself, changes as $dH_> / dt = i \, [H, H_>] = 2 J h \, \sigma^x_i \sigma^y_{i+1}$. This is the current to the right, and [the table above](#periodic-spin-chain-with-your-own-couplings) gives its matrices. The current starts from zero, has a peak of 0.75 at $t = 0.4$, and settles at a constant. The signals reflected by the ends arrive at about $t = L/2$, because for $J = h = 1$ the largest speed is 2.

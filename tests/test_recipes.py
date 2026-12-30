@@ -17,12 +17,17 @@ X, Y, Z = (exact.site_ops(op, L) for op in (qt.sigmax(), qt.sigmay(), qt.sigmaz(
 
 
 def recipe(title, page="recipes", names=None):
-    """The names defined by a section of a page with L sites, after `names` or the first block."""
+    """
+    The names defined by a section of a page, after `names` or the first block.
+
+    The chain has L sites, and J and h are different where the page gives both.
+    """
     text = (GUIDE / f"{page}.md").read_text(encoding="utf-8")
     section = re.search(rf"^## {title}\n(.*?)(?=^## |\Z)", text, re.M | re.S).group(1)
     if names is None:
         section, names = text.split("\n## ")[0] + section, {}
     for block in re.findall(r"^```python\n(.*?)^```", section, re.M | re.S):
+        block = block.replace("J, h = 1.0, 1.0", "J, h = 1.3, 0.7")
         exec(re.sub(r"^L = \d+$", f"L = {L}", block, flags=re.M), names)
     assert names["L"] == L
     return names
@@ -36,8 +41,8 @@ def exact_halves(J, h):
 
 def test_two_halves_at_different_temperatures():
     names = recipe("Two halves at different temperatures")
-    rho = exact_halves(1.0, names["h"])
-    H = exact.xy_hamiltonian(L, 1.0, 0, names["h"], pbc=False)
+    rho = exact_halves(1.3, 0.7)
+    H = exact.xy_hamiltonian(L, 1.3, 0, 0.7, pbc=False)
     assert close(names["state0"].covariance, exact.covariance(rho, L))
     assert close(names["blocks"].covariance, exact.covariance(rho, L))
     U = (-10j * H).expm()
@@ -46,12 +51,12 @@ def test_two_halves_at_different_temperatures():
 
 def test_energy_current():
     names = recipe("Energy current through a bond")
-    h, i = names["h"], L // 2 - 1
-    H = exact.xy_hamiltonian(L, 1.0, 0, h, pbc=False)
-    right = -h * Z[L - 1] - sum(X[j] * X[j + 1] + h * Z[j] for j in range(i + 1, L - 1))
+    J, h, i = 1.3, 0.7, L // 2 - 1
+    H = exact.xy_hamiltonian(L, J, 0, h, pbc=False)
+    right = -h * Z[L - 1] - sum(J * X[j] * X[j + 1] + h * Z[j] for j in range(i + 1, L - 1))
     current = 1j * (H * right - right * H)
-    assert close(current.full(), (2 * h * X[i] * Y[i + 1]).full())
-    rho = exact_halves(1.0, h)
+    assert close(current.full(), (2 * J * h * X[i] * Y[i + 1]).full())
+    rho = exact_halves(J, h)
     for t, value in list(zip(names["times"], names["result"].expect[0], strict=True))[::5]:
         U = (-1j * t * H).expm()
         assert close(value, qt.expect(current, U * rho * U.dag()))
@@ -82,7 +87,7 @@ def test_table_of_the_products_of_pauli_matrices(term):
     second = rf" \sigma^{term[1]}_{{i+1}}" if len(term) == 2 else ""
     row = rf"| $\sigma^{term[0]}_i{second}$ | "
     entries = text.split(row)[1].split("\n")[0]
-    a, b = (complex(eval(entry)) for entry in re.findall(r"`(.*?)`", entries))
+    a, b = (complex(eval(cell.split("`")[1])) for cell in entries.split("|")[:2])
     g = np.random.default_rng(0).normal(size=L)
     paulis = {"x": X, "y": Y, "z": Z}
     H, sectors = 0, []
