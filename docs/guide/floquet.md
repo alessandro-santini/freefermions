@@ -20,7 +20,7 @@ $$
 
 In each period a filled mode multiplies the state by the phase $e^{-i \theta_k}$, as an excitation with the energy $\theta_k / T$. This is a quasienergy. A phase does not change if we add $2\pi$ to the angle, so that a quasienergy is defined up to multiples of $2\pi / T$. If we exchange the names of the filled and of the empty state of a mode, its angle changes sign. The library chooses the names that give $0 \le \theta_k \le \pi$, and `quasienergies` are between 0 and $\pi / T$.
 
-They are energies of excitations: compare them with `2 * H.energies`, and not with `H.energies`. For a constant $H$ they are the distances of these numbers from the nearest multiple of $2\pi / T$.
+They are energies of excitations: compare them with `H.excitation_energies`, and not with `H.energies`. For a constant $H$ they are the distances of these numbers from the nearest multiple of $2\pi / T$.
 
 ## The equation for the covariance matrix
 
@@ -156,7 +156,7 @@ The quasienergies fill the band of the infinite chain, between the two black lin
 
 - **A Hamiltonian that is not periodic.** Use [`sesolve`](dynamics.md). `Floquet` computes $H(t)$ only from $t_0$ to $t_0 + T$, and does not check that it repeats.
 - **A time inside a period.** Take the state from `evolve` at the beginning of that period, and give it to `sesolve` with times that start again from $t_0$. With the times $t_0 + n T$ and later, the functions in `H` must repeat by themselves: write `t % T` in the place of `t`, here `t % 2 < 1`. Otherwise the result is wrong, without a message.
-- **A periodic spin chain.** `evolve` needs a state with a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain).
+- **A periodic spin chain.** `evolve` needs a state with a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain). The modes of the two parities are different: for `quasienergies` and `mode_state` give `H.even` or `H.odd` in the place of each term `H`. `mode_state` raises an error if the state with these filled modes has the other parity.
 - **Loss, gain, or sites that are observed.** `Floquet` is only for closed chains: see [which solver](open-systems.md).
 - **Quasienergies of the many-body states.** The library gives only those of the modes.
 

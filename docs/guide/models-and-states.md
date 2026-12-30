@@ -4,7 +4,7 @@ You can build a spin chain that maps to free fermions, get the energies of its e
 
 ## Excitation energies against the field
 
-`IsingChain` is the chain $H = -J \sum_i \sigma^x_i \sigma^x_{i+1} - h \sum_i \sigma^z_i$. `XYChain` has two couplings, $H = -\sum_i \left( J_x \, \sigma^x_i \sigma^x_{i+1} + J_y \, \sigma^y_i \sigma^y_{i+1} \right) - h_z \sum_i \sigma^z_i$. We take the first:
+`IsingChain` is the chain $H = -J \sum_i \sigma^x_i \sigma^x_{i+1} - h \sum_i \sigma^z_i$. `XYChain` has two couplings, $H = -\sum_i \left( J_x \, \sigma^x_i \sigma^x_{i+1} + J_y \, \sigma^y_i \sigma^y_{i+1} \right) - h \sum_i \sigma^z_i$. We take the first:
 
 ```python
 import numpy as np
@@ -16,13 +16,13 @@ def ising(h, L=100):
 
 
 fields = np.linspace(0, 2, 41)
-lowest = np.array([2 * ising(h).energies[:2] for h in fields])
+lowest = np.array([ising(h).excitation_energies[:2] for h in fields])
 ```
 
 ![The two lowest excitation energies of an open Ising chain against the field](../images/guide/models-and-states-light.svg#only-light)
 ![The two lowest excitation energies of an open Ising chain against the field](../images/guide/models-and-states-dark.svg#only-dark)
 
-One excitation costs twice its value in `energies`. The line is the gap of a long chain, $2 |1 - h|$. For $h < 1$ an open chain also has an excitation at its two ends that costs almost nothing.
+`excitation_energies` holds the energy of one excitation of each mode, in ascending order. The line is the gap of a long chain, $2 |1 - h|$. For $h < 1$ an open chain also has an excitation at its two ends that costs almost nothing.
 
 The examples below use the function `ising` and the imports above.
 
@@ -44,17 +44,18 @@ np.diag(state.G).real  # density of fermions on each site
 ```python
 from freefermions import XYChain
 
-H = XYChain(L=100, Jx=1.0, Jy=1.0, hz=0.3, pbc=True)
+H = XYChain(L=100, Jx=1.0, Jy=1.0, h=0.3, pbc=True)
 state = GaussianState.ground(H)
 expect(H, state)  # -128.7771
+H.ground_state_energy()  # -128.7771
 E_even, E_odd = H.sector_energies()
 ```
 
 With `pbc=True` the last site is connected to the first. The chain returns a `PeriodicSpinChain`, which holds the Hamiltonians of the two parities. Fermions that hop on a closed chain have only one Hamiltonian: write its A and B and use `FermionicHamiltonian`.
 
-`H.even` and `H.odd` are the Hamiltonians for an even and for an odd number of fermions, and `sector_energies` gives the lowest energy of each. The ground state is the lower of the two, here with an odd number, and `state.parity_expectation` is $-1$.
+`H.even` and `H.odd` are the Hamiltonians for an even and for an odd number of fermions, and `sector_energies` gives the lowest energy of each. A sector, one of these two, acts only on the states of its parity: `GaussianState.ground(H.odd)` is the lowest state with an odd number of fermions, and `state.evolve(H.odd, t)` raises an error if the number is even. You rarely need them, because `H` takes the right one by itself. The ground state is the lower of the two, here with an odd number, and `state.parity_expectation` is $-1$.
 
-You can pass `H` also to the functions of the [thermodynamics](thermodynamics.md), to `GaussianSum.thermal(H, beta)`, to `state.evolve`, `sesolve` and `Floquet`: a state evolves with the Hamiltonian of its parity. If the Hamiltonian depends on time build all its terms with `pbc=True`, also the field. With loss or gain of fermions the parity changes, and there is an error.
+You can pass `H` also to the functions of the [thermodynamics](thermodynamics.md), to `GaussianSum.thermal(H, beta)`, to `state.evolve`, `sesolve` and `Floquet`: a state evolves with the Hamiltonian of its parity. If the Hamiltonian depends on time build all its terms with `pbc=True`, also the field: periodic chains, sectors and open chains together raise an error. With loss or gain of fermions the parity changes, and there is an error.
 
 ## Write your own Hamiltonian
 
@@ -85,6 +86,7 @@ The spins are up and down in turn along $z$. The first matrix is $G_{ij} = \lang
 - A spin down along $z$ is a fermion: $\sigma^z_i = 1 - 2 c^\dagger_i c_i$.
 - Sites are numbered from 0. The couplings and the field can be arrays of `L` values: `J[i]` and `Jx[i]` couple the sites `i` and `i+1`.
 - The chains are open unless you pass `pbc=True`.
+- `LongRangeKitaevChain` has couplings that fall as a power of the distance. For a large exponent `alpha` it is the Ising chain. All its arguments after `L` are given by name.
 
 ## More
 

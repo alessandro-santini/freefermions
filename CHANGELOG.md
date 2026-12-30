@@ -8,18 +8,37 @@ rounding errors.
 
 ### Breaking changes
 
-The models are open chains by default, `pbc=False`, and not periodic. **A call without
-`pbc` gives now the open chain, without an error.** For the same results as before
-add `pbc=True, parity=0`, or `pbc=True` if you give `parity`:
+The models have new names and new arguments. The old names, and the old arguments in a
+new name, raise an error. The arguments after the field, `pbc` and `kac_normalize`, are
+given by name, and `parity` is removed. **The defaults are different: the chains are open,
+`pbc=False`, and the couplings of the long-range chain are not normalized,
+`kac_normalize=False`. A call that you rename and that relied on the old defaults gives
+another Hamiltonian, without an error.** The old default was the even sector of the
+periodic chain, with the Kac normalization in the long-range one:
 
-| Call | 0.4.3 | Now |
-|---|---|---|
-| no `pbc`, no `parity` | even sector of the periodic chain | open chain |
-| `parity=p` | sector p of the periodic chain | `ValueError`: add `pbc=True`, or remove `parity` for an open chain |
-| `pbc=True` | even sector of the periodic chain | a `PeriodicSpinChain`, with both sectors |
-| `pbc=True, parity=p` | sector p of the periodic chain | the same |
-| `pbc=False` | open chain | the same |
-| `pbc=False, parity=p` | open chain | `ValueError`: remove `parity`, or give `pbc=True` for a periodic chain |
+| 0.4.3 | Now |
+|---|---|
+| `XYHamiltonian(L, Jx, Jy, hz)` | `XYChain(L, Jx, Jy, h, pbc=True).even` |
+| `XYHamiltonian(L, Jx, Jy, hz, parity=1)` | `XYChain(L, Jx, Jy, h, pbc=True).odd` |
+| `XYHamiltonian(L, Jx, Jy, hz, pbc=False)` | `XYChain(L, Jx, Jy, h)` |
+| `LongRangeKitaevHamiltonian(L, hz, alpha, J)` | `LongRangeKitaevChain(L, J=J, h=h, alpha=alpha, pbc=True, kac_normalize=True).even` |
+| the same with `pbc=False` | `LongRangeKitaevChain(L, J=J, h=h, alpha=alpha, kac_normalize=True)` |
+| the same with `kac_normalize=False` | without `kac_normalize=True` |
+
+- The field is `h` in all the chains, in place of `hz`. In `LongRangeKitaevChain` all the
+  arguments after `L` are given by name, and `J` has no default. `J` and `alpha` must be one
+  number: an array for `J` gave wrong couplings, and it raises an error.
+- With `pbc=True` a chain is always a `PeriodicSpinChain` H, with both sectors. In most cases
+  you can use H itself: it takes the Hamiltonian of the parity of the state.
+- `H.even` and `H.odd` act only on the states of their parity, 0 or 1, which is their
+  attribute `parity`. `GaussianState.ground(H.odd)` is the lowest odd state, also without the
+  argument `parity`: in 0.4.3 it could be the even vacuum. `ground_state_energy()` and
+  `bogoliubov_matrices()` follow the same rule. A state of the other parity, or one without a
+  definite parity, raises an error in `expect`, `evolve` and the solvers. So do jump operators
+  that change the parity, and terms of different kinds in the same list. For fermions on a
+  closed chain give `FermionicHamiltonian(A, B)`, which acts on all the states.
+- `FermionicHamiltonian.copy()` is removed: a Hamiltonian cannot be modified. `copy.copy(H)`
+  and `copy.deepcopy(H)` work.
 
 `CorrelationFunctions`, `SuddenQuench`, `RampEvolution` and two functions for
 the periodic chains are removed, and two models are renamed, without aliases.
@@ -28,10 +47,9 @@ the periodic chains are removed, and two models are renamed, without aliases.
 
 | Removed | Use instead |
 |---|---|
-| `XYHamiltonian(L, Jx, Jy, hz, parity, pbc)` | `XYChain(L, Jx, Jy, hz, parity, pbc)` |
-| `LongRangeKitaevHamiltonian(L, hz, alpha, ...)` | `KitaevChain(L, hz, alpha, ...)` |
+| `XYHamiltonian`, `LongRangeKitaevHamiltonian` | `XYChain`, `LongRangeKitaevChain`, as in the table above |
 | `parity_sector_hamiltonians(XYHamiltonian, L, ...)` | `H = XYChain(L, ..., pbc=True)`, then `H.even` and `H.odd` |
-| `ground_state_energy_and_parity(XYHamiltonian, L, ...)` | `E_even, E_odd = H.sector_energies()`: here the parity gives the order, and the energy of the ground state is the smaller one. `GaussianState.ground(H)` is the state, and its `parity_expectation` is 1 (even) or -1 (odd) |
+| `ground_state_energy_and_parity(XYHamiltonian, L, ...)` | `H.ground_state_energy()` for the ground state, and `E_even, E_odd = H.sector_energies()` for the two parities. `GaussianState.ground(H)` is the state, and its `parity_expectation` is 1 (even) or -1 (odd) |
 | `corr = CorrelationFunctions(H, parity)`, or `CorrelationFunctions.from_hamiltonian(H, parity)` | `state = GaussianState.ground(H, parity)` |
 | `CorrelationFunctions.from_bogoliubov(U, V)` | `GaussianState.from_correlations(V.conj() @ V.T, V.conj() @ U.T)` |
 | `corr.L`, `corr.G`, `corr.F` | `state.L`, `state.G`, `state.F` |
@@ -49,10 +67,7 @@ the periodic chains are removed, and two models are renamed, without aliases.
 | `quench.time_series(times, observables)` | `sesolve(H1, state0, times, e_ops=e_ops)`, as below |
 | `RampEvolution(H0, H1, T, schedule, parity)`, `ramp.evolve(dt, n)` | `sesolve([[H0, f0], [H1, f1]], state0, tlist)`, as below |
 
-`FermionicHamiltonian` and `pfaffian` keep their names and arguments, and the
-two renamed models keep the order of theirs. The Hamiltonian of one sector of a
-periodic chain and the state need the same `parity`, as before:
-`GaussianState.ground(XYChain(L, Jx, Jy, hz, parity=p, pbc=True), parity=p)`.
+`FermionicHamiltonian` and `pfaffian` keep their names and arguments.
 
 The five observables of `time_series`, and a ramp with the cosine schedule:
 
@@ -106,7 +121,7 @@ Other changes that can break a program:
   wrong length raises a `ValueError` and not an `AssertionError`. An array of
   complex couplings, which lost its imaginary part, raises a `TypeError`.
   Infinite elements, and matrices without sites, raise a `ValueError`, and so does
-  a `parity` different from 0 and 1, which the models took modulo 2.
+  a `parity` different from 0 and 1.
   `bogoliubov_matrices` accepts only `None`, 0 and 1, as `GaussianState.ground`.
 - The arrays of a `FermionicHamiltonian` are read-only. After a change of `H.A` the
   energies and the modes were still those of the old matrix: change a copy, and
@@ -117,11 +132,13 @@ Other changes that can break a program:
 
 ### Added
 
-- `IsingChain(L, J, h, pbc, parity)`, the transverse-field Ising chain. Here
-  `pbc` comes before `parity`: give the two by name.
+- `IsingChain(L, J, h, *, pbc=False)`, the transverse-field Ising chain.
+- `FermionicHamiltonian.excitation_energies`, the energy of one excitation of each mode, twice
+  the value in `energies`.
 - `PeriodicSpinChain`, the Hamiltonian of a spin chain with periodic boundaries, which
   the models return with `pbc=True`. It holds the Hamiltonians of the two parity
-  sectors, `even` and `odd`, and `sector_energies()` gives their lowest energies.
+  sectors, `even` and `odd`. `sector_energies()` gives their lowest energies, and
+  `ground_state_energy()` the smaller one.
   `GaussianState.ground`, `GaussianSum.thermal` and the functions of `thermodynamics`
   give with it the exact results of the spins. `expect`, `evolve`, `sesolve` and
   `Floquet` use the Hamiltonian of the parity of the state, and so do `mcsolve` and
@@ -156,8 +173,8 @@ Other changes that can break a program:
   It is computed by sampling, and returned with its statistical error. It accepts
   mixed states and blocks of sites too.
 - `freefermions.thermodynamics`: partition function, free energy, internal
-  energy, entropy and specific heat at any temperature, also for a periodic
-  spin chain.
+  energy and entropy of the whole chain, and specific heat per site, at any
+  temperature, also for a periodic spin chain.
 - `freefermions.dynamics`, with the interface of the solvers of QuTiP and
   Hamiltonians that can depend on time:
     - `sesolve`, the evolution of a closed system;
@@ -204,7 +221,7 @@ Other changes that can break a program:
   smallest ones could be wrong, by up to 4e-13 of the largest energy.
 - On macOS the diagonalization failed for chains of about 1500 sites or more,
   and for some smaller ones where all the energies are equal, such as
-  `XYChain(640, 1.0, 0.0, 0.0, parity=0, pbc=True)`.
+  `XYChain(640, 1.0, 0.0, 0.0, pbc=True).even`.
 - The check that A is Hermitian and B antisymmetric accepted any matrix with
   elements of about 1e-9. The tolerance is now relative to the largest element.
 - `import freefermions` failed when numba was installed but did not load, and

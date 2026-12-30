@@ -21,8 +21,8 @@ from freefermions.correlators import magnetization_z
 from freefermions.dynamics import sesolve
 from freefermions.quantum_info import entropy_vn
 
-H0 = XYChain(64, Jx=1.0, Jy=0.0, hz=2.0, pbc=False)
-H1 = XYChain(64, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
+H0 = XYChain(64, Jx=1.0, Jy=0.0, h=2.0, pbc=False)
+H1 = XYChain(64, Jx=1.0, Jy=0.0, h=0.5, pbc=False)
 state0 = GaussianState.ground(H0)
 
 tlist = np.linspace(0, 10, 101)
@@ -46,7 +46,7 @@ $$
 where $s$ goes from 0 to 1. It is given to `sesolve` as a list of pairs, a Hamiltonian and its coefficient. With $H_0$ and the initial state of the quench above, we take $s = t/T$ and a final field of 1.5, and compute how far the final energy is from that of the ground state of $H_1$:
 
 ```python
-H1 = XYChain(64, Jx=1.0, Jy=0.0, hz=1.5, pbc=False)
+H1 = XYChain(64, Jx=1.0, Jy=0.0, h=1.5, pbc=False)
 
 
 def excess_energy(T):

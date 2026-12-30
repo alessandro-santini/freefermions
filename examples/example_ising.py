@@ -22,7 +22,7 @@ h = 0.5
 
 H = IsingChain(L, J, h, pbc=True)
 state = GaussianState.ground(H)
-E0 = min(H.sector_energies())
+E0 = H.ground_state_energy()
 mz = correlators.magnetization_z(state)
 zz = correlators.zz(state)
 entropy = quantum_info.entropy_profile(state)
@@ -40,7 +40,7 @@ times = np.linspace(0, 10, 101)
 e_ops = [H1, lambda t, state: correlators.magnetization_z(state)[0]]
 energy, mz_t = sesolve(H1, GaussianState.ground(H0), times, e_ops=e_ops).expect
 print(f"quench to h = 1: energy {energy[0]:.6f} at t = 0 and {energy[-1]:.6f} at t = 10,")
-print(f"                 ground state energy {min(H1.sector_energies()):.6f}")
+print(f"                 ground state energy {H1.ground_state_energy():.6f}")
 
 fig, axes = plt.subplots(1, 3, figsize=(13, 4))
 distances = np.arange(1, 17)

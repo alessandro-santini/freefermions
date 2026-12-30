@@ -70,7 +70,7 @@ from freefermions.correlators import magnetization_z
 from freefermions.dynamics import dephasing, mcsolve, sesolve, ssesolve
 
 L, gamma, dt = 100, 0.1, 0.1
-H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
+H = XYChain(L=L, Jx=0.5, Jy=0.5, h=0.0, pbc=False)
 neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2), np.zeros((L, L)))
 ops = [dephasing(j, gamma) for j in range(L)]
 times = np.linspace(0, 5, 51)
@@ -131,7 +131,7 @@ The entropy of half the chain, averaged over the trajectories, for three rates, 
 from freefermions.quantum_info import entropy_vn
 
 L = 40
-H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
+H = XYChain(L=L, Jx=0.5, Jy=0.5, h=0.0, pbc=False)
 neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2), np.zeros((L, L)))
 times = np.linspace(0, 10, 21)
 

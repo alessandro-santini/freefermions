@@ -15,8 +15,8 @@ critical = IsingChain(L=200, J=1.0, h=1.0, pbc=False)
 gapped = IsingChain(L=200, J=1.0, h=2.0, pbc=False)
 
 T = np.linspace(0.02, 1.5, 38)
-C_critical = [specific_heat(critical, beta) / 200 for beta in 1 / T]
-C_gapped = [specific_heat(gapped, beta) / 200 for beta in 1 / T]
+C_critical = [specific_heat(critical, beta) for beta in 1 / T]
+C_gapped = [specific_heat(gapped, beta) for beta in 1 / T]
 ```
 
 ![Specific heat per site of an Ising chain against temperature, at the critical field and in the gapped phase](../images/guide/thermodynamics-light.svg#only-light)
@@ -54,8 +54,8 @@ The two lines are equal, $F = E - TS$.
 
 ```python
 H = IsingChain(L=100, J=1.0, h=0.5, pbc=True)
-specific_heat(H, 5.0)  # 0.5161
-specific_heat(H.even, 5.0)  # 2.9361
+specific_heat(H, 5.0)  # 0.005161
+specific_heat(H.even, 5.0)  # 0.029361
 ```
 
 With `pbc=True` the fermions have one Hamiltonian for the states of even parity and another for the odd ones. All the functions of this page count each state with its own Hamiltonian, and give the exact result for the spins. The second number uses one Hamiltonian for all the states.
@@ -64,9 +64,9 @@ For $h < 1$ the difference is large at low temperature, where the excitations of
 
 ## Good to know
 
-- The results are for the whole chain. Divide by $L$ for the value per site.
+- `specific_heat` is per site. The free energy, the energy and the entropy are those of the whole chain.
 - The Boltzmann constant [is 1](conventions.md): the temperature is in the units of the couplings.
-- **Which thermal state.** `GaussianState.thermal(H, beta)` is exact for any `FermionicHamiltonian`: an open chain, or your own A and B, also if they connect the first and the last site. Only a periodic spin chain needs `GaussianSum.thermal(H, beta)`, because its fermions have a different Hamiltonian for each parity. `GaussianSum` has the correlations and the magnetization, but the entropies and the solvers do not accept it.
+- **Which thermal state.** `GaussianState.thermal(H, beta)` is exact for any `FermionicHamiltonian`: an open chain, or your own A and B, also if they connect the first and the last site. A periodic spin chain needs `GaussianSum.thermal(H, beta)`, because its fermions have a different Hamiltonian for each parity. `GaussianState.thermal(H.even, beta)` is an approximation, which uses one of the two for all the states. `GaussianSum` has the correlations and the magnetization, but the entropies and the solvers do not accept it.
 
 ## More
 

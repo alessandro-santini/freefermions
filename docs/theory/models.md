@@ -51,7 +51,7 @@ H_{\text{Kitaev}} = -\sum_{i<j} J_{ij} \, \sigma^x_i \Big( \prod_{i<k<j} \sigma^
 J_{ij} = \frac{J}{d_{ij}^{\alpha}} ,
 $$
 
-where $d_{ij} = |i-j|$ with open boundaries and $d_{ij} = \min(|i-j|, L-|i-j|)$ with periodic boundaries. With `kac_normalize=True`, the default, the couplings are divided by $\sum_{j \neq 0} d_{0j}^{-\alpha}$.
+where $d_{ij} = |i-j|$ with open boundaries and $d_{ij} = \min(|i-j|, L-|i-j|)$ with periodic boundaries. $J$ is the coupling of two neighbors. For $\alpha \to \infty$ only these couplings are left: the model is then the usual Kitaev chain of the fermions, with a hopping and a pairing of the same strength, and the Ising chain of the spins. With `kac_normalize=True` the couplings are divided by $\sum_{j \neq 0} d_{0j}^{-\alpha}$, so that the energy per site stays finite in a long chain also for $\alpha \le 1$.
 
 By the [Jordan-Wigner transformation](hamiltonians.md#jordan-wigner-transformation) the product $\sigma^x_i \sigma^x_j$ contains the same string $\prod_{i<k<j} \sigma^z_k$, which commutes with the operators of the sites $i$ and $j$ and has square one. Each coupling is therefore quadratic in the fermions, $\sigma^x_i ( \prod_{i<k<j} \sigma^z_k ) \sigma^x_j = (c^\dagger_i - c_i)(c^\dagger_j + c_j)$. All the results of the library, including the [spin correlations](correlations.md#spin-correlations), are exact for this chain. This holds for open boundaries; the periodic chain is treated [in the next section](#periodic-boundaries-and-parity).
 
@@ -90,13 +90,13 @@ $$
 \sigma^x_{L-1} \sigma^x_0 = -P \, (c^\dagger_{L-1} - c_{L-1})(c^\dagger_0 + c_0).
 $$
 
-Hence the fermions are antiperiodic in the even sector, $P = 1$, and periodic in the odd sector, $P = -1$. With `pbc=True` the models return a `PeriodicSpinChain`, which holds the quadratic Hamiltonians of both sectors, and the argument `parity` selects one of them: `parity=0` is even and `parity=1` is odd.
+Hence the fermions are antiperiodic in the even sector, $P = 1$, and periodic in the odd sector, $P = -1$. With `pbc=True` the models return a `PeriodicSpinChain`, which holds the quadratic Hamiltonians of both sectors, `even` and `odd`. Their attribute `parity` is 0 and 1.
 
 In the long-range Kitaev chain every coupling whose shorter path crosses the boundary takes the same factor: for $i < j$ the library uses $-P \, (c^\dagger_j - c_j)(c^\dagger_i + c_i)$. For even $L$ the coupling at distance $L/2$ is divided equally between the two paths.
 
 !!! warning "Parity sector"
 
-    The Hamiltonian built with a given `parity` coincides with the spin Hamiltonian only on the states of that parity. When its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the quasiparticle of lowest energy. `GaussianState.ground` and `sector_energies` of a `PeriodicSpinChain` take this into account. If you use the Hamiltonian of one sector alone, pass `parity` also to `GaussianState.ground` to obtain that state: without it the result is the vacuum, as for `ground_state_energy`.
+    The Hamiltonian of a sector coincides with the spin Hamiltonian only on the states of its parity. With a state of the other parity `expect`, `evolve` and the solvers raise an error. When its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the quasiparticle of lowest energy: `GaussianState.ground` and `ground_state_energy` take this into account, for a sector and for the whole `PeriodicSpinChain`. Thermal states are different: `GaussianState.thermal(H.even, beta)` contains the states of both parities, and it is only an approximation of the thermal state [of the spins](gaussian-states.md#sums-of-gaussian-operators).
 
 ### Boundary bond
 

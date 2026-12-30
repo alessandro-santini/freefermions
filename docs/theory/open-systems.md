@@ -271,7 +271,7 @@ In an open chain the decay of a spin on one of the two end sites is therefore th
 
 Every jump operator that is linear in the fermions changes the parity. The Hamiltonian of a periodic spin chain is $H^{(0)}$ on the even states and $H^{(1)}$ on the odd ones, so that after a jump the state evolves with the other Hamiltonian. The averaged state is the sum of an even and an odd part, which evolve in different ways, and in general it does not stay Gaussian.
 
-With the Hamiltonian $H^{(p)}$ of one sector, `mesolve` and `steadystate` keep it also after the jumps. The result is exact for fermions on a closed chain with a fixed boundary condition, antiperiodic for $p = 0$ and periodic for $p = 1$, which is a model of its own. It is not the evolution of the periodic spin chain. For this reason `spin_decay` is refused if $H$ couples the first and the last site.
+`mesolve` and `steadystate` keep the same Hamiltonian after the jumps, and for this reason they refuse a `PeriodicSpinChain` and its two sectors. With the matrices $A$ and $B$ of $H^{(p)}$, given as `FermionicHamiltonian(A, B)`, the result is exact for fermions on a closed chain with a fixed boundary condition, antiperiodic for $p = 0$ and periodic for $p = 1$, which is a model of its own. It is not the evolution of the periodic spin chain: `spin_decay` is refused if $H$ couples the first and the last site.
 
 ## References
 
