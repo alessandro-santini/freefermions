@@ -1,15 +1,30 @@
 # Performance
 
-The most expensive quantities are the XX correlation matrix, which needs one
-Pfaffian per pair of sites, and the entropy profile, which needs the eigenvalues
-of one matrix per block. Both loops are compiled with
+Times with numba for an open Ising chain, on an Apple M3 with 8 cores:
+
+| | L = 100 | L = 200 |
+|---|---|---|
+| Ground state | 1.4 ms | 6.6 ms |
+| Ground state, complex A and B | 6.8 ms | 32 ms |
+| Entropy profile | 16 ms | 0.17 s |
+| XX matrix | 0.09 s | 2.8 s |
+| Quench, 100 points of `tlist` | 0.04 s | 0.19 s |
+| Ramp, T = 10 | 2.8 s | 15 s |
+
+The field goes from 2 to 0.5 in the quench and in the ramp. The times include the
+energy, and in the quench the magnetization. In a ramp `sesolve` spends most of
+the time on the steps, whose number depends on the option `atol`: with 1e-4 in
+place of the default 1e-8 this ramp takes 0.4 s and 2.2 s.
+
+The XX matrix needs one Pfaffian per pair of sites, and the entropy profile the
+eigenvalues of one matrix per block. The two loops are compiled with
 [numba](https://numba.pydata.org) and run in parallel. The correlation of a
 single pair, the parity and the measurements are compiled too. The rest is numpy.
 
-| XX matrix | numpy | numba (8 cores) |
+| XX matrix | numpy | numba |
 |---|---|---|
-| L = 64 | 0.6 s | 0.03 s |
-| L = 128 | 11.6 s | 0.8 s |
+| L = 64 | 0.32 s | 0.01 s |
+| L = 128 | 5.4 s | 0.29 s |
 
 ## First call
 

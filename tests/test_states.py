@@ -9,10 +9,8 @@ import pytest
 import qutip as qt
 
 from freefermions import (
-    CorrelationFunctions,
     FermionicHamiltonian,
     GaussianState,
-    SuddenQuench,
     XYHamiltonian,
     correlators,
     expect,
@@ -328,30 +326,16 @@ def test_expect_gives_an_occupation_up_to_one_half():
 @pytest.mark.parametrize("L", [2, 5, 6, 21])
 def test_ground_states_and_quenches_agree_with_the_bogoliubov_matrices(L, parity):
     H, H1 = random_hamiltonian(L), random_hamiltonian(L, seed=1)
-    quench = SuddenQuench(H, H1, parity)
-    ground = GaussianState.ground(H, parity)
-    for state, corr in (
-        (ground, CorrelationFunctions(H, parity)),
-        (ground.evolve(H1, 0.7), quench.evolve_to(0.7)),
+    ground, UV = GaussianState.ground(H, parity), np.vstack(H.bogoliubov_matrices(parity))
+    R, phases = H1.bdg_eigenvectors, np.exp(-1.4j * H1.bdg_eigenvalues)
+    for state, (U, V) in (
+        (ground, np.split(UV, 2)),
+        (ground.evolve(H1, 0.7), np.split((R * phases) @ R.conj().T @ UV, 2)),
     ):
-        assert close(state.G, corr.G, 1e-11)
-        assert close(state.F, corr.F, 1e-11)
-        assert close(correlators.xx(state), corr.xx_correlator_matrix(), 1e-11)
-        assert close(correlators.zz(state), corr.zz_correlator_matrix(), 1e-11)
-        assert close(correlators.magnetization_z(state), corr.magnetization_z(), 1e-11)
-        assert close(expect(H, state), corr.energy(H), 1e-10)
-
-
-def test_single_pair_methods_of_correlation_functions_match_exact_diagonalization():
-    L = 5
-    H, H1 = random_hamiltonian(L), random_hamiltonian(L, seed=1)
-    psi = exact.lowest_state_by_parity(exact_hamiltonian(H), L, 1)
-    XX, ZZ = exact.correlators(exact.evolve(exact_hamiltonian(H1), psi, 0.7), L)
-    corr = SuddenQuench(H, H1, parity=1).evolve_to(0.7)
-    for i in range(L):
-        for j in range(L):
-            assert close(corr.xx_correlator(i, j), XX[i, j])
-            assert close(corr.zz_correlator(i, j), ZZ[i, j])
+        G, F = V.conj() @ V.T, V.conj() @ U.T
+        assert close(state.G, G, 1e-11)
+        assert close(state.F, F, 1e-11)
+        assert close(GaussianState.from_correlations(G, F).covariance, state.covariance, 1e-11)
 
 
 # ---------- Immutability ----------
@@ -485,10 +469,9 @@ def test_ptrace_rejects_sites_that_are_not_integers(sel):
 
 def test_arguments_of_the_wrong_kind_are_named():
     state, H = GaussianState.random(2, rng=0), random_hamiltonian(2)
-    corr = CorrelationFunctions(H)
     calls = [
         (lambda: expect(state, H), "oper must be a FermionicHamiltonian, got GaussianState"),
-        (lambda: expect(H, corr), "state must be a GaussianState, got CorrelationFunctions"),
+        (lambda: expect(H, state.G), "state must be a GaussianState, got ndarray"),
         (lambda: state.overlap(H), "other must be a GaussianState"),
         (lambda: state.evolve(state, 1.0), "H must be a FermionicHamiltonian"),
         (lambda: state.evolve(H, 1j), "t must be a real number, got 1j"),
@@ -497,9 +480,9 @@ def test_arguments_of_the_wrong_kind_are_named():
         (lambda: GaussianState.random(2.0), "L must be an integer, got 2.0"),
         (lambda: GaussianState.thermal(state, 1.0), "H must be a FermionicHamiltonian"),
         (lambda: GaussianState.ground(state), "H must be a FermionicHamiltonian"),
-        (lambda: correlators.xx(corr), "state must be a GaussianState"),
-        (lambda: correlators.zz(corr, 0, 1), "state must be a GaussianState"),
-        (lambda: correlators.magnetization_z(corr), "state must be a GaussianState"),
+        (lambda: correlators.xx(H), "state must be a GaussianState"),
+        (lambda: correlators.zz(H, 0, 1), "state must be a GaussianState"),
+        (lambda: correlators.magnetization_z(H), "state must be a GaussianState"),
     ]
     for call, message in calls:
         with pytest.raises(TypeError, match=message):

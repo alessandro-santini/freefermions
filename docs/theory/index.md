@@ -91,17 +91,15 @@ The library computes the ground states and the thermal states of spin chains tha
 | $\mathcal{A}$, $\mathcal{B}$ | two sets of sites | [Correlations](correlations.md#mutual-information) |
 | $f$, $\mathcal{N}$, $\sigma_j$ | fidelity of two states, the matrix that gives it, and its singular values | [Correlations](correlations.md#fidelity) |
 | $H_0$, $H_1$ | Hamiltonians before and after a quench, or at the ends of a ramp | [Time evolution](time-evolution.md) |
-| $\mathcal{H}_1$ | Bogoliubov-de Gennes matrix of $H_1$ | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
-| $\lvert \psi(t) \rangle$ | state at the time $t$ | [Time evolution](time-evolution.md) |
-| $T$, $s$, $dt$ | duration, schedule and time step of a ramp | [Time evolution](time-evolution.md) |
-| $\eta_k(t)$, $U(t)$, $V(t)$ | quasiparticles whose vacuum is $\lvert \psi(t) \rangle$, and their matrices | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
+| $T$, $s(t)$ | duration and schedule of a ramp | [Time evolution](time-evolution.md#ramp) |
 | $\mathcal{U}(t)$ | propagator | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $Q(t)$ | propagator on the Majorana operators, real and orthogonal | [Time evolution](time-evolution.md#evolution-of-the-covariance-matrix) |
 | $N(t)$ | generator of $Q(t)$, real and antisymmetric | [Time evolution](time-evolution.md#equation-for-the-majorana-operators) |
-| $N_1$, $N_2$, $\Omega_1$, $\Omega_2$, $r_\pm$ | values of $N(t)$ in a step, exponents of the step, and their coefficients | [Time evolution](time-evolution.md#one-step) |
+| $dt$, $N_1$, $N_2$, $\Omega_1$, $\Omega_2$, $r_\pm$ | length of a step, values of $N(t)$ in it, exponents of the step, and their coefficients | [Time evolution](time-evolution.md#one-step) |
 | $T$, $\mathcal{U}_T$, $Q_T$ | period of a drive, and the propagators $\mathcal{U}$ and $Q$ of one period | [Time evolution](time-evolution.md#periodic-drives) |
 | $\mu_k$, $\theta_k$ | half the quasienergy of an excitation, and its phase $2 \mu_k T$ in one period | [Time evolution](time-evolution.md#quasienergies) |
-| $\mathcal{V}$, $H_F$ | propagator of the many-body states over one period, and constant Hamiltonian with the same modes | [Time evolution](time-evolution.md#phase-of-the-many-body-states) |
+| $\mathcal{V}(t)$, $\mathcal{V}$ | propagator of the many-body states, and its value after one period | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
+| $H_F$ | constant Hamiltonian with the modes of a periodic drive | [Time evolution](time-evolution.md#phase-of-the-many-body-states) |
 | $\theta_h$ | angle $2 h t_2$ of the field in an Ising chain driven in two steps | [Time evolution](time-evolution.md#modes-at-0-and-at-pit) |
 | $X_0$, $X_\pi$ | Cayley transforms of $Q_T$ | [Time evolution](time-evolution.md#computing-the-modes) |
 | $L_k$, $u_{kj}$, $v_{kj}$, $l_{km}$ | jump operators, and their components on the $c_j$, on the $c^\dagger_j$ and on the $\gamma_m$ | [Open systems](open-systems.md) |

@@ -305,8 +305,8 @@ def ground_state_energy_and_parity(
     The Hamiltonian of a sector describes the spin chain only on the states of
     that parity. When its Bogoliubov vacuum has the other parity, the lowest
     state of the sector holds the quasiparticle of lowest energy.
-    `CorrelationFunctions(H, parity=gs_parity)` describes that state;
-    `CorrelationFunctions(H)` describes the vacuum.
+    `GaussianState.ground(H, parity=gs_parity)` is that state, and
+    `GaussianState.ground(H)` is the vacuum.
 
     Parameters
     ----------

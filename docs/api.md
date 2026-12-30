@@ -42,10 +42,4 @@
 
 ::: freefermions.measurement
 
-::: freefermions.CorrelationFunctions
-
-::: freefermions.SuddenQuench
-
-::: freefermions.RampEvolution
-
 ::: freefermions.visualization

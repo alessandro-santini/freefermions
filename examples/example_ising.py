@@ -1,6 +1,5 @@
-#!/usr/bin/env python
 """
-Example: Transverse-Field Ising Model
+Ground state of a ring of Ising spins in the ordered phase, and a quench to the critical point.
 
 Run with: uv run --group examples python examples/example_ising.py
 """
@@ -9,123 +8,55 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from freefermions import (
-    CorrelationFunctions,
-    SuddenQuench,
+    GaussianState,
     XYHamiltonian,
+    correlators,
     ground_state_energy_and_parity,
+    quantum_info,
 )
+from freefermions.dynamics import sesolve
 from freefermions.visualization import COLORS
 
+L = 64
+J = 1.0
+h = 0.5
 
-def main():
-    print("Transverse-Field Ising Model")
-    print("H = -J Σ σ^x_i σ^x_{i+1} - h Σ σ^z_i")
+# With periodic boundaries the Hamiltonian depends on the fermion parity.
+E0, _, parity = ground_state_energy_and_parity(XYHamiltonian, L, J, 0, h, pbc=True)
+state = GaussianState.ground(XYHamiltonian(L, J, 0, h, parity=parity, pbc=True), parity=parity)
+mz = correlators.magnetization_z(state)
+zz = correlators.zz(state)
+entropy = quantum_info.entropy_profile(state)
+print(f"H = -J sum_i X_i X_i+1 - h sum_i Z_i, L = {L}, J = {J}, h = {h}")
+print(f"energy per site   {E0 / L:.6f}, parity {parity}")
+print(f"<Z_i>             {mz[0]:.6f}")
+print(f"<Z_0 Z_1>         {zz[0, 1]:.6f}")
+print(f"<X_0 X_1>         {correlators.xx(state, 0, 1):.6f}")
+print(f"entropy of {L // 2} sites {entropy[L // 2 - 1]:.6f}")
 
-    # System parameters
-    L = 64  # Chain length
-    J = 1.0  # XX coupling
-    h = 0.5  # Transverse field
+# Quench of the field from 10 to 1
+H0 = XYHamiltonian(L, J, 0, 10.0, parity=0, pbc=True)
+H1 = XYHamiltonian(L, J, 0, 1.0, parity=0, pbc=True)
+times = np.linspace(0, 10, 101)
+e_ops = [H1, lambda t, state: correlators.magnetization_z(state)[0]]
+energy, mz_t = sesolve(H1, GaussianState.ground(H0, parity=0), times, e_ops=e_ops).expect
+print(f"quench to h = 1: energy {energy[0]:.6f} at t = 0 and {energy[-1]:.6f} at t = 10,")
+print(f"                 ground state energy {H1.ground_state_energy():.6f}")
 
-    print(f"\nSystem size: L = {L}")
-    print(f"Coupling: J = {J}")
-    print(f"Field: h = {h}")
-    print(f"Phase: {'Ferromagnetic (h < J)' if h < J else 'Paramagnetic (h > J)'}")
-
-    # Get ground state energy from both parity sectors
-    E0, _, gs_parity = ground_state_energy_and_parity(XYHamiltonian, L, J, 0, h, pbc=True)
-    print(f"\nGround state energy: E_0 = {E0:.6f}")
-    print(f"Energy per site: E_0/L = {E0 / L:.6f}")
-    print(f"Ground state parity sector: {gs_parity}")
-
-    # Create Hamiltonian in ground state sector
-    H = XYHamiltonian(L, Jx=J, Jy=0, hz=h, parity=gs_parity, pbc=True)
-
-    # Compute correlations
-    corr = CorrelationFunctions(H, parity=gs_parity)
-
-    # Local magnetization
-    mz = corr.magnetization_z()
-    print(f"\nAverage magnetization <σ^z> = {np.mean(mz):.6f}")
-
-    # ZZ correlation function
-    ZZ = corr.zz_correlator_matrix()
-    print(f"ZZ correlation <σ^z_0 σ^z_1> = {ZZ[0, 1]:.6f}")
-
-    # XX correlation (nearest-neighbor)
-    XX_nn = corr.xx_correlator(0, 1)
-    print(f"XX correlation <σ^x_0 σ^x_1> = {XX_nn.real:.6f}")
-
-    # Entanglement entropy
-    entropy = corr.entanglement_entropy_profile()
-    S_half = corr.entanglement_entropy(L // 2)
-    print(f"Half-chain entanglement entropy: S(L/2) = {S_half:.6f}")
-
-    # Quench dynamics
-    print("\nQuench Dynamics: h = 10 → h = 1 (paramagnetic → critical)")
-
-    # Initial state: ground state of paramagnetic Hamiltonian
-    H0 = XYHamiltonian(L, Jx=J, Jy=0, hz=10.0, parity=0, pbc=True)
-    # Final Hamiltonian: critical point
-    H1 = XYHamiltonian(L, Jx=J, Jy=0, hz=1.0, parity=0, pbc=True)
-
-    quench = SuddenQuench(H0, H1)
-
-    # Time evolution
-    times = np.linspace(0, 10, 50)
-    results = quench.time_series(times, observables=["energy", "mz"])
-
-    print(f"Initial energy: {results['energy'][0]:.6f}")
-    print(f"Final energy (t=10): {results['energy'][-1]:.6f}")
-    print(f"Ground state energy of H1: {H1.ground_state_energy():.6f}")
-
-    # Plots
-    _, axes = plt.subplots(2, 2, figsize=(12, 10))
-
-    # Plot 1: ZZ correlation vs distance
-    ax = axes[0, 0]
-    distances = np.arange(1, L // 2)
-    zz_vs_dist = [ZZ[0, d] for d in distances]
-    ax.plot(distances, zz_vs_dist, ".-", color=COLORS["olive"])
-    ax.set_xlabel("Distance r")
-    ax.set_ylabel(r"$\langle\sigma^z_0 \sigma^z_r\rangle$")
-    ax.set_title("ZZ Correlation Function")
-    ax.grid(True, alpha=0.3)
-
-    # Plot 2: Entanglement entropy profile
-    ax = axes[0, 1]
-    subsystem_sizes = np.arange(1, L)
-    ax.plot(subsystem_sizes, entropy, ".-", color=COLORS["olive"])
-    ax.set_xlabel("Subsystem size l")
-    ax.set_ylabel("Entanglement entropy S(l)")
-    ax.set_title("Entanglement Entropy Profile")
-    ax.grid(True, alpha=0.3)
-
-    # Plot 3: Energy after quench
-    ax = axes[1, 0]
-    ax.plot(times, results["energy"], color=COLORS["olive"], linewidth=2)
-    ax.axhline(
-        y=H1.ground_state_energy(), color="black", linestyle="--", label="Ground state energy of H₁"
-    )
-    ax.set_xlabel("Time t")
-    ax.set_ylabel("Energy ⟨H₁⟩")
-    ax.set_title("Energy After Quench")
-    ax.legend()
-    ax.grid(True, alpha=0.3)
-
-    # Plot 4: Magnetization after quench
-    ax = axes[1, 1]
-    avg_mz = np.mean(results["mz"], axis=1)
-    ax.plot(times, avg_mz, color=COLORS["olive"], linewidth=2)
-    ax.set_xlabel("Time t")
-    ax.set_ylabel(r"$\langle\sigma^z\rangle$")
-    ax.set_title("Average Magnetization After Quench")
-    ax.grid(True, alpha=0.3)
-
-    plt.tight_layout()
-    plt.savefig("ising_example.png", dpi=150)
-    print("\nPlot saved to 'ising_example.png'")
-    plt.show()
-
-
-if __name__ == "__main__":
-    main()
+fig, axes = plt.subplots(1, 3, figsize=(13, 4))
+distances = np.arange(1, 17)
+axes[0].semilogy(distances, zz[0, distances] - mz[0] ** 2, "o", color=COLORS["olive"], markersize=4)
+axes[0].set_xlabel("Distance $j$")
+axes[0].set_ylabel(
+    r"$\langle\sigma^z_0 \sigma^z_j\rangle - \langle\sigma^z_0\rangle \langle\sigma^z_j\rangle$"
+)
+axes[1].plot(np.arange(1, L), entropy, "o", color=COLORS["olive"], markersize=4)
+axes[1].set_xlabel(r"Block size $\ell$")
+axes[1].set_ylabel(r"$S_\ell$")
+axes[2].plot(times, mz_t, color=COLORS["olive"])
+axes[2].set_xlabel("Time $t$")
+axes[2].set_ylabel(r"$\langle\sigma^z_i\rangle$")
+for ax in axes:
+    ax.grid(True)
+fig.tight_layout()
+plt.show()

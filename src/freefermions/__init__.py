@@ -1,37 +1,37 @@
 """
-freefermions - a library for free fermion quantum systems.
+Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of
+spin chains that map to free fermions.
 
-Tools for quadratic fermionic Hamiltonians: ground state properties,
-correlation functions, entanglement, and time evolution after quenches.
+The states are Gaussian: every quantity follows from matrices of size L or 2L, where L is the number
+of sites.
 
 Modules:
 - core: FermionicHamiltonian, a general quadratic Hamiltonian
 - models: XY (Ising) and long-range Kitaev chains
 - states: GaussianState, a Gaussian state, pure or mixed
+- correlators: XX and ZZ correlations, magnetization, expectation values
+- quantum_info: entropies, entanglement spectrum and fidelity
 - thermodynamics: partition function, energy, entropy and specific heat
-- correlators: XX and ZZ correlations, entanglement entropy, energy
-- quantum_info: entropies, entanglement spectrum and fidelity of a GaussianState
-- dynamics: time evolution with sesolve, open systems with mesolve, sudden quenches and ramps
+- dynamics: time evolution of closed, driven and open systems
 - floquet: propagator of one period and quasienergies of a periodic drive
 - measurement: measurements of the occupations, and sampling of all the sites
 - visualization: colors for the plots
 
 Example:
-    from freefermions import XYHamiltonian, CorrelationFunctions
+    from freefermions import GaussianState, XYHamiltonian, correlators, expect, quantum_info
 
-    H = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=0.5)
-    corr = CorrelationFunctions(H)
-    xx = corr.xx_correlator_matrix()
-    zz = corr.zz_correlator_matrix()
-    entropy = corr.entanglement_entropy_profile()
+    H = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
+    state = GaussianState.ground(H)
+    energy = expect(H, state)
+    xx = correlators.xx(state)
+    entropy = quantum_info.entropy_profile(state)
 """
 
 from importlib.metadata import version as _version
 
 from . import correlators, dynamics, measurement, quantum_info, thermodynamics
 from .core import FermionicHamiltonian
-from .correlators import CorrelationFunctions, expect
-from .dynamics import RampEvolution, SuddenQuench
+from .correlators import expect
 from .floquet import Floquet
 from .models import (
     LongRangeKitaevHamiltonian,
@@ -44,14 +44,11 @@ from .states import GaussianState, GaussianSum
 __version__ = _version("freefermions")
 
 __all__ = [
-    "CorrelationFunctions",
     "FermionicHamiltonian",
     "Floquet",
     "GaussianState",
     "GaussianSum",
     "LongRangeKitaevHamiltonian",
-    "RampEvolution",
-    "SuddenQuench",
     "XYHamiltonian",
     "correlators",
     "dynamics",

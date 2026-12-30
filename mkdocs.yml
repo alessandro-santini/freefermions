@@ -1,11 +1,13 @@
 site_name: freefermions
 site_url: https://alessandrosantini.dev/freefermions/
-site_description: Ground states, correlations, entanglement entropy and quench dynamics of spin chains that map to free fermions.
+site_description: Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions.
 repo_url: https://github.com/alessandro-santini/freefermions
 copyright: <a href="https://alessandrosantini.dev">Alessandro Santini</a>. <a href="https://github.com/alessandro-santini/freefermions/blob/main/LICENSE">MIT License</a>.
 
 nav:
   - Home: index.md
+  - Guide:
+      - Quantum information: guide/quantum-information.md
   - Theory:
       - Overview: theory/index.md
       - Hamiltonians: theory/hamiltonians.md

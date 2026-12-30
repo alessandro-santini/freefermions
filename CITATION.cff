@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: If you use this software, please cite it as below.
 type: software
 title: freefermions
-abstract: Ground states, correlations and quench dynamics of free-fermion spin chains
+abstract: Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions
 authors:
   - family-names: Santini
     given-names: Alessandro
@@ -11,7 +11,9 @@ url: https://alessandrosantini.dev/freefermions/
 license: MIT
 keywords:
   - free fermions
+  - Gaussian states
   - spin chains
   - Jordan-Wigner
   - entanglement entropy
   - quench dynamics
+  - open quantum systems

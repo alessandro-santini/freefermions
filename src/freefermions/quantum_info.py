@@ -246,8 +246,7 @@ def entropy_profile(state: GaussianState) -> np.ndarray:
     array([0.2599, 0.3142, 0.328 , 0.3142, 0.2599])
     """
     _check_type("state", state, GaussianState)
-    # copies: the arrays of a state are read-only, and numba would compile the loop once more
-    return _entropy_profile(state.G.copy(), state.F.copy(), 1 + _fixed_permutation(state.L - 1))
+    return _entropy_profile(state.covariance, 1 + _fixed_permutation(state.L - 1))
 
 
 def entanglement_spectrum(state: GaussianState) -> np.ndarray:
