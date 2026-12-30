@@ -206,6 +206,9 @@ class GaussianState:
     `from_covariance` and `random`. Every operation returns a new state, and the arrays of a state
     are read-only. The memory is O(L^2).
 
+    `measurement.sample_occupations` draws random configurations of all the sites, and
+    `measurement.measure_occupation` measures one site.
+
     Attributes
     ----------
     L : int

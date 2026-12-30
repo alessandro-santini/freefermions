@@ -6,7 +6,8 @@ that can be mapped to free fermions via Jordan-Wigner transformation:
 
 - XY chain: H = -Jx XX - Jy YY - h Z
 - Transverse-field Ising chain: H = -J XX - h Z
-- Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i (prod_{i<k<j} Z_k) X_j - h Z
+- Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i (prod_{i<k<j} Z_k) X_j - h Z,
+  with the couplings divided by the sum of |i-j|^-α (Kac normalization), unless this is switched off
 
 With periodic boundaries the Jordan-Wigner transformation introduces a sign in the boundary term
 that depends on the fermion parity: the models return a PeriodicSpinChain, which holds the
@@ -197,25 +198,28 @@ def LongRangeKitaevChain(
     h: float | np.ndarray,
     alpha: float,
     pbc: bool = False,
-    kac_normalize: bool = False,
+    kac_normalize: bool = True,
 ) -> FermionicHamiltonian | PeriodicSpinChain:
     """
     Kitaev chain with couplings that fall as a power of the distance.
 
-        H = -sum_{i<j} J_ij X_i (prod_k Z_k) X_j - sum_i h_i Z_i,    J_ij = J / d_ij^α
+        H = -sum_{i<j} J_ij X_i (prod_k Z_k) X_j - sum_i h_i Z_i,    J_ij = J / (N d_ij^α)
 
     where d_ij is the distance of the two sites and the product is over the sites between i and
-    j, along the shorter path with periodic boundaries. In terms of the fermions each coupling is
-    quadratic, a hopping and a pairing of the same strength,
+    j, along the shorter path with periodic boundaries, and half along each path if the two are equal.
+    N is the sum of d_0j^-α over the sites j > 0 (Kac normalization), or 1 with
+    `kac_normalize=False`. In terms of the fermions each coupling is quadratic, a hopping and a pairing
+    of the same strength,
 
         X_i (prod_k Z_k) X_j = (c†_i - c_i)(c†_j + c_j)    (i < j, not across the boundary)
 
     and the results are exact for this spin chain. It is the long-range Ising chain
     `-sum J_ij X_i X_j` with the Jordan-Wigner string between the two sites, and the two are
     different models. For large alpha only the couplings of neighbors are left: the model is then the
-    usual Kitaev chain of the fermions, and for the spins the Ising chain, `IsingChain(L, J, h)`. With
-    `pbc=True` this holds from three sites on: for two sites `IsingChain` counts two bonds, and here
-    their coupling counts once. See the theory page on the models.
+    usual Kitaev chain of the fermions, and for the spins the Ising chain. In an open chain this is
+    `IsingChain(L, J, h)`. With `pbc=True`, from three sites on, it is `IsingChain(L, J / 2, h, pbc=True)`,
+    because each site has two neighbors and N = 2: to have J there, give `kac_normalize=False`. See the
+    theory page on the models.
 
     All the arguments after L are given by name.
 
@@ -224,7 +228,8 @@ def LongRangeKitaevChain(
     L : int
         Number of sites.
     J : float
-        Coupling of two neighbors, one number.
+        Strength of the couplings, one number. Without the normalization it is the coupling of two
+        neighbors.
     h : float or np.ndarray
         Transverse field strength(s).
     alpha : float
@@ -235,10 +240,9 @@ def LongRangeKitaevChain(
         If True, use periodic boundaries. The distance is then the minimum of
         `|i-j|` and `L-|i-j|`. The default is an open chain.
     kac_normalize : bool
-        If True, divide the couplings by the sum of `d_0j^-α` over the sites j > 0
-        (Kac normalization), so that the energy per site is finite in a long chain also for
-        alpha <= 1. J is then not the coupling of two neighbors. For large alpha the coupling is J
-        with open boundaries, and J/2 with periodic ones, where each site has two neighbors.
+        If True, the default, divide the couplings by the sum N, so that the energy per site is
+        finite in a long chain also for alpha <= 1. If False, J is the coupling of two neighbors for
+        both boundaries.
 
     Returns
     -------
@@ -261,8 +265,8 @@ def LongRangeKitaevChain(
     >>> for alpha in (1.5, 3.0, 30.0):
     ...     H = LongRangeKitaevChain(8, J=1.0, h=0.5, alpha=alpha)
     ...     print(round(H.ground_state_energy(), 4))
-    -8.3706
-    -7.834
+    -5.4348
+    -6.8184
     -7.6406
     >>> round(IsingChain(8, J=1.0, h=0.5).ground_state_energy(), 4)
     -7.6406

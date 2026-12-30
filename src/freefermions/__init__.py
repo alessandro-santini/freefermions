@@ -53,9 +53,9 @@ _REMOVED = {
     "open chain, or a periodic one with pbc=True. XYHamiltonian(L, Jx, Jy, hz), which was the even "
     "sector of the periodic chain, is XYChain(L, Jx, Jy, hz, pbc=True).even",
     "LongRangeKitaevHamiltonian": "renamed, and its arguments changed: use LongRangeKitaevChain(L, J=J, "
-    "h=h, alpha=alpha), an open chain without the Kac normalization, which was the default. "
+    "h=h, alpha=alpha), an open chain, or a periodic one with pbc=True. "
     "LongRangeKitaevHamiltonian(L, hz, alpha, J) is "
-    "LongRangeKitaevChain(L, J=J, h=hz, alpha=alpha, pbc=True, kac_normalize=True).even",
+    "LongRangeKitaevChain(L, J=J, h=hz, alpha=alpha, pbc=True).even",
     "ground_state_energy_and_parity": "removed: build the chain H with pbc=True, and use "
     "GaussianState.ground(H), H.ground_state_energy() and H.sector_energies()",
     "parity_sector_hamiltonians": "removed: a chain H with pbc=True holds the two Hamiltonians, "

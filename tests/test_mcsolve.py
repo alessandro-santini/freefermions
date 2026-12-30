@@ -10,7 +10,7 @@ from test_mesolve import KEEP, PRECISE, exact_jumps, on_all_sites, random_jumps
 from test_sesolve import ARGS, drive, pulse
 from test_states import close, exact_hamiltonian, random_hamiltonian
 
-from freefermions import FermionicHamiltonian, GaussianState, XYChain
+from freefermions import FermionicHamiltonian, GaussianState, LongRangeKitaevChain, XYChain
 from freefermions import dynamics as dynamics_module
 from freefermions.correlators import zz
 from freefermions.dynamics import (
@@ -103,6 +103,27 @@ TRAJECTORIES = {  # Hamiltonian, initial state, whether the chain is open
     "zero mode, beta=inf": (ISING, GaussianState.thermal(ISING, np.inf), True),
     "two zero modes, periodic chain": (XX_CHAIN, GaussianState.thermal(XX_CHAIN, np.inf), False),
 }
+
+
+def test_the_advice_for_spin_raising_in_an_open_chain_that_couples_its_ends():
+    L, tlist = 4, [0.0, 1.0, 3.0]
+    H, state0 = LongRangeKitaevChain(L, J=1.0, h=0.3, alpha=1.5), GaussianState.random(L, rng=1)
+    c_ops = [spin_raising(j, 2.0) for j in range(L)]
+    with pytest.raises(ValueError, match="use mcsolve, with one more site at the end of the chain"):
+        mcsolve(H, state0, tlist, c_ops, ntraj=1)
+    longer = FermionicHamiltonian(np.pad(H.A, (0, 1)), np.pad(H.B, (0, 1)))
+    start = GaussianState.from_correlations(np.pad(state0.G, (0, 1)), np.pad(state0.F, (0, 1)))
+    options = {"keep_runs_results": True}
+    result = mcsolve(longer, start, tlist, c_ops, ntraj=1, seeds=[5], options=options)
+    jumps = [2.0**0.5 * op for op in exact.site_ops(qt.sigmap(), L)]
+    rho0 = exact.gaussian_state(state0.covariance)
+    exact_states = exact_trajectory(
+        exact_hamiltonian(H), jumps, rho0, tlist, result.collapse[0], result.seeds[0]
+    )
+    assert len(result.collapse[0]) > 1
+    for state, rho in zip(result.runs_states[0], exact_states, strict=True):
+        reduced = state.ptrace(range(L))
+        assert close(exact.gaussian_state(reduced.covariance).full(), rho.full(), 1e-9)
 
 
 @pytest.mark.parametrize("case", TRAJECTORIES)

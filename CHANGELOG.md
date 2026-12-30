@@ -10,20 +10,17 @@ rounding errors.
 
 The models have new names and new arguments. The old names, and the old arguments in a
 new name, raise an error. The arguments after the field, `pbc` and `kac_normalize`, are
-given by name, and `parity` is removed. **The defaults are different: the chains are open,
-`pbc=False`, and the couplings of the long-range chain are not normalized,
-`kac_normalize=False`. A call that you rename and that relied on the old defaults gives
-another Hamiltonian, without an error.** The old default was the even sector of the
-periodic chain, with the Kac normalization in the long-range one:
+given by name, and `parity` is removed. **The chains are open by default, `pbc=False`. A
+call that you rename and that relied on the old default gives another Hamiltonian,
+without an error.** The old default was the even sector of the periodic chain:
 
 | 0.4.3 | Now |
 |---|---|
 | `XYHamiltonian(L, Jx, Jy, hz)` | `XYChain(L, Jx, Jy, h, pbc=True).even` |
 | `XYHamiltonian(L, Jx, Jy, hz, parity=1)` | `XYChain(L, Jx, Jy, h, pbc=True).odd` |
 | `XYHamiltonian(L, Jx, Jy, hz, pbc=False)` | `XYChain(L, Jx, Jy, h)` |
-| `LongRangeKitaevHamiltonian(L, hz, alpha, J)` | `LongRangeKitaevChain(L, J=J, h=h, alpha=alpha, pbc=True, kac_normalize=True).even` |
-| the same with `pbc=False` | `LongRangeKitaevChain(L, J=J, h=h, alpha=alpha, kac_normalize=True)` |
-| the same with `kac_normalize=False` | without `kac_normalize=True` |
+| `LongRangeKitaevHamiltonian(L, hz, alpha, J)` | `LongRangeKitaevChain(L, J=J, h=h, alpha=alpha, pbc=True).even` |
+| the same with `pbc=False` | `LongRangeKitaevChain(L, J=J, h=h, alpha=alpha)` |
 
 - The field is `h` in all the chains, in place of `hz`. In `LongRangeKitaevChain` all the
   arguments after `L` are given by name, and `J` has no default. `J` and `alpha` must be one
@@ -53,7 +50,7 @@ the periodic chains are removed, and two models are renamed, without aliases.
 | `corr = CorrelationFunctions(H, parity)`, or `CorrelationFunctions.from_hamiltonian(H, parity)` | `state = GaussianState.ground(H, parity)` |
 | `CorrelationFunctions.from_bogoliubov(U, V)` | `GaussianState.from_correlations(V.conj() @ V.T, V.conj() @ U.T)` |
 | `corr.L`, `corr.G`, `corr.F` | `state.L`, `state.G`, `state.F` |
-| `corr.U`, `corr.V` | `H.bogoliubov_matrices(parity)`, only for a ground state |
+| `corr.U`, `corr.V` | `H.bogoliubov_matrices(parity)`, only for a ground state. For a periodic chain `H.even.bogoliubov_matrices()`, or the same with `H.odd` |
 | `corr.energy(H)` | `expect(H, state)` |
 | `corr.xx_correlator_matrix()`, `corr.xx_correlator(i, j)` | `correlators.xx(state)`, `correlators.xx(state, i, j)` |
 | `corr.zz_correlator_matrix()`, `corr.zz_correlator(i, j)` | `correlators.zz(state)`, `correlators.zz(state, i, j)` |
@@ -96,7 +93,8 @@ What is different in the new functions:
   times must increase. `state0.evolve(H1, t)` accepts any time.
 - A ramp has no `dt`: `sesolve` chooses the steps from the option `atol`, 1e-6 by
   default, which bounds the error at the last time. Its integrator is of fourth
-  order instead of second.
+  order instead of second. The results of a ramp change by the error of the old
+  steps: with `dt = 0.05` this is typically between 1e-6 and 1e-4.
 - With `e_ops` the states are not stored, as in QuTiP, and `final_state` is `None`:
   `options={"store_final_state": True}` keeps the last one. The times are in
   `result.times`.
@@ -123,8 +121,8 @@ Other changes that can break a program:
   Infinite elements, and matrices without sites, raise a `ValueError`.
   `bogoliubov_matrices` accepts only `None`, 0 and 1, as `GaussianState.ground`.
 - The arrays of a `FermionicHamiltonian` are read-only. After a change of `H.A` the
-  energies and the modes were still those of the old matrix: change a copy, and
-  build a new Hamiltonian.
+  energies and the modes were still those of the old matrix: change a copy of `A`
+  or `B`, and build a new Hamiltonian.
 - `use_style()` and the constants `PAPER`, `INK`, `GREY` and `RULE` of
   `freefermions.visualization` are removed. The colors of the curves are in the
   dictionary `COLORS`, and the look of the plots is that of matplotlib.
@@ -184,7 +182,7 @@ Other changes that can break a program:
   stabilizer Rényi entropy of order 1 or 2, a measure of the magic of a pure state.
   It is computed by sampling, and returned with its statistical error. It accepts
   mixed states and blocks of sites too.
-- `freefermions.thermodynamics`: partition function, free energy, internal
+- `freefermions.thermodynamics`: `log_partition_function`, free energy, internal
   energy and entropy of the whole chain, and specific heat per site, at any
   temperature, also for a periodic spin chain.
 - `freefermions.dynamics`, with the interface of the solvers of QuTiP and
@@ -205,9 +203,9 @@ Other changes that can break a program:
 - In the documentation, a guide with pages of examples for each topic, pages on
   the solvers with the equations they solve, the derivation of all the formulas, a
   page with the validation against exact results, and one for the users of QuTiP.
-- Seven complete studies among the examples, each compared with a known result:
+- Eight complete studies among the examples, each compared with a known result:
   annealing, critical exponents, entropy after a quench, current in an open chain,
-  kicked chain, periodic drive and monitored chain.
+  kicked chain, periodic drive, quasiperiodic chain and monitored chain.
 
 ### Changed
 

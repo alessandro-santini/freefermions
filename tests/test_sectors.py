@@ -339,16 +339,24 @@ def test_at_zero_temperature_the_functions_of_a_sector_are_those_of_its_vacuum()
 def test_the_coupling_of_the_neighbors_is_J_for_both_boundaries():
     for pbc in (False, True):
         H, ising = (
-            LongRangeKitaevChain(6, J=0.7, h=0.6, alpha=60.0, pbc=pbc),
+            LongRangeKitaevChain(6, J=0.7, h=0.6, alpha=60.0, pbc=pbc, kac_normalize=False),
             IsingChain(6, J=0.7, h=0.6, pbc=pbc),
         )
         for a, b in zip(sectors(H), sectors(ising), strict=True) if pbc else ((H, ising),):
             assert np.allclose(a.bdg_matrix, b.bdg_matrix, rtol=0, atol=1e-12)
 
 
+def test_the_default_kac_normalization_is_that_of_version_0_4_3():
+    """The coupling of a large exponent is J in an open chain, and J / 2 in a periodic one."""
+    for pbc, J in ((False, 0.7), (True, 0.35)):
+        chain = LongRangeKitaevChain(6, J=0.7, h=0.6, alpha=60.0, pbc=pbc)
+        ising = IsingChain(6, J, 0.6, pbc=pbc)
+        assert np.isclose(chain.ground_state_energy(), ising.ground_state_energy(), rtol=1e-12)
+
+
 def test_the_ising_limit_with_periodic_boundaries_begins_at_three_sites():
     for L in (2, 3):
-        chain = LongRangeKitaevChain(L, J=0.7, h=0.6, alpha=60.0, pbc=True)
+        chain = LongRangeKitaevChain(L, J=0.7, h=0.6, alpha=60.0, pbc=True, kac_normalize=False)
         ising = IsingChain(L, J=0.35 if L == 2 else 0.7, h=0.6, pbc=True)  # with two sites, 2 bonds
         assert np.allclose(chain.sector_energies(), ising.sector_energies(), rtol=0, atol=1e-12)
 
@@ -422,7 +430,7 @@ def test_an_old_name_of_a_chain_raises_an_error(name):
 def test_the_message_of_an_old_name_shows_a_call_with_the_same_result():
     """The call in the message, with the parity, is the Hamiltonian of version 0.4.3."""
     message = freefermions._REMOVED["LongRangeKitaevHamiltonian"]
-    call = "LongRangeKitaevChain(L, J=J, h=hz, alpha=alpha, pbc=True, kac_normalize=True).even"
+    call = "LongRangeKitaevChain(L, J=J, h=hz, alpha=alpha, pbc=True).even"
     assert (
         call in message
         and "XYChain(L, Jx, Jy, hz, pbc=True).even" in (freefermions._REMOVED["XYHamiltonian"])

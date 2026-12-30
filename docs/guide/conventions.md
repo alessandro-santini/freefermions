@@ -6,7 +6,7 @@ Everywhere $\hbar = k_B = 1$. $\sigma^x_i$, $\sigma^y_i$ and $\sigma^z_i$ are th
 |---|---|
 | `XYChain` | $H = -\sum_i ( J_x \, \sigma^x_i \sigma^x_{i+1} + J_y \, \sigma^y_i \sigma^y_{i+1} ) - h \sum_i \sigma^z_i$ |
 | `IsingChain` | $H = -J \sum_i \sigma^x_i \sigma^x_{i+1} - h \sum_i \sigma^z_i$ |
-| `LongRangeKitaevChain` | $H = -\sum_{i<j} J_{ij} \, \sigma^x_i ( \prod_{i<k<j} \sigma^z_k ) \sigma^x_j - h \sum_i \sigma^z_i$, with $J_{ij} = J / (\text{distance})^\alpha$, divided by a constant if `kac_normalize=True`<br>With `pbc=True` the distance and the product are those of the shorter path |
+| `LongRangeKitaevChain` | $H = -\sum_{i<j} J_{ij} \, \sigma^x_i ( \prod_{i<k<j} \sigma^z_k ) \sigma^x_j - h \sum_i \sigma^z_i$, with $J_{ij} = J / (N_\alpha \, \text{distance}^\alpha)$, where $N_\alpha$ is the sum of $1 / \text{distance}^\alpha$ from the first site to the others, or 1 with `kac_normalize=False`<br>With `pbc=True` the distance and the product are those of the shorter path |
 | `FermionicHamiltonian` | $H = \sum_{ij} A_{ij} ( c^\dagger_i c_j - c_j c^\dagger_i ) + \sum_{ij} ( B_{ij} \, c^\dagger_i c^\dagger_j + B^*_{ij} \, c_j c_i )$ |
 
 - **Fermions.** $\sigma^z_i = 1 - 2 n_i$ with $n_i = c^\dagger_i c_i$: $\sigma^z_i = +1$ is an empty site, and a spin down is a fermion.

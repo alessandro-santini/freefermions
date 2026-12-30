@@ -20,10 +20,10 @@ With $n_j$, or with a spin that is raised in the bulk of the chain, $\rho$ does 
 
 | What happens | Operator | Averages | Trajectories |
 |---|---|---|---|
-| Fermions leave or enter | `fermion_loss`, `fermion_gain` | `mesolve` | `mcsolve` |
-| A spin jumps from down to up at one end of an open chain | `spin_raising` | `mesolve` | `mcsolve` |
-| The same at another site | `spin_raising` | `mcsolve` | `mcsolve` |
-| A site loses its phase, or is observed | `dephasing` | `mcsolve`, `ssesolve` | clicks: `mcsolve`, homodyne: `ssesolve` |
+| Fermions leave or enter | `fermion_loss`, `fermion_gain` | [`mesolve`](mesolve.md) | [`mcsolve`](mcsolve.md) |
+| A spin jumps from down to up at one end of an open chain | `spin_raising` | [`mesolve`](mesolve.md) | [`mcsolve`](mcsolve.md) |
+| The same at another site | `spin_raising` | [`mcsolve`](mcsolve.md) | [`mcsolve`](mcsolve.md) |
+| A site loses its phase, or is observed | `dephasing` | [`mcsolve`](mcsolve.md), [`ssesolve`](ssesolve.md) | clicks: [`mcsolve`](mcsolve.md), homodyne: [`ssesolve`](ssesolve.md) |
 
 A spin down is a fermion. With a field $h > 0$ the spin up has the lower energy, so that `spin_raising` is the decay of an excited spin.
 
@@ -215,7 +215,7 @@ The two paths are different because they are two random trajectories, and not tw
 
 ## More
 
-- [Continuous monitoring](ssesolve.md): the equations of `ssesolve` and its options.
+- The equations of each solver, and its arguments: [`mesolve` and `steadystate`](mesolve.md), [`mcsolve`](mcsolve.md), [`ssesolve`](ssesolve.md).
 - Theory: [Lindblad equation](../theory/open-systems.md), [quantum trajectories](../theory/quantum-trajectories.md), [measurements](../theory/measurements.md). [All the functions](../api/open-systems.md).
 - Studies: [current in an open chain](../example/open_chain_current.md), [monitored chain](../example/monitored_chain.md).
 

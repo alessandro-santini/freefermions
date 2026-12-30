@@ -22,8 +22,11 @@ nav:
           - Periodic drives: guide/floquet.md
       - Open systems:
           - Which solver: guide/open-systems.md
+          - Loss and gain: guide/mesolve.md
+          - Detectors that click: guide/mcsolve.md
           - Measurements: guide/measurements.md
           - Continuous monitoring: guide/ssesolve.md
+      - Recipes: guide/recipes.md
   - Theory:
       - Overview: theory/index.md
       - Models and states:
@@ -50,6 +53,7 @@ nav:
           - Annealing and Landau-Zener: example/annealing.md
           - Periodic drive: example/periodic_drive.md
           - Kicked chain and time crystal: example/kicked_ising.md
+      - Quasiperiodic chain: example/quasiperiodic_chain.md
       - Open systems:
           - Current in an open chain: example/open_chain_current.md
           - Monitored chain: example/monitored_chain.md
