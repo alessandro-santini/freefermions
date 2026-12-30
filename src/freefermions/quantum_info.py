@@ -268,6 +268,9 @@ def entropy_relative(state1: GaussianState, state2: GaussianState, base: float =
     warning gives a lower bound of the exact value. For such blocks compare the states with `fidelity`,
     or use thermal states.
 
+    Precision: each mode of σ gives an error of about 1e-16 exp(z_q) n_q, and a few times more at
+    worst. For n_q close to 1/2 it is about 1e-6 at z_q = 23 and 1e-3 at z_q = 30, without a warning.
+
     For a block of neighboring sites, anywhere in the chain, it is also the relative entropy of the
     spins. For sites that are not neighbors it is that of the fermions of these sites, which differs in
     general from that of the spins; there is no warning.
@@ -321,7 +324,7 @@ def entropy_relative(state1: GaussianState, state2: GaussianState, base: float =
         warnings.warn(
             f"{len(pure)} of the {state2.L} modes of state2, with energies z_q above {z:.1f}, cannot be told "
             "from pure ones in double precision, and they are not empty in state1: the result is inf, "
-            f"but the exact value can be finite, and it is at least {bound:.4g}",
+            f"but the exact value can be finite, and it is at least about {bound:.4g}",
             RuntimeWarning,
             stacklevel=2,
         )
