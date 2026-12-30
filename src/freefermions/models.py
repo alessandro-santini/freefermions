@@ -9,8 +9,8 @@ that can be mapped to free fermions via Jordan-Wigner transformation:
 - Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i (prod_{i<k<j} Z_k) X_j - hz Z
 
 With periodic boundaries the Jordan-Wigner transformation introduces a sign in the boundary term
-that depends on the fermion parity: the models return a RingHamiltonian, which holds the Hamiltonians
-of the two parity sectors.
+that depends on the fermion parity: the models return a PeriodicSpinChain, which holds the
+Hamiltonians of the two parity sectors.
 """
 
 import contextlib
@@ -18,7 +18,7 @@ from typing import Any
 
 import numpy as np
 
-from .core import FermionicHamiltonian, RingHamiltonian, _check_parity
+from .core import FermionicHamiltonian, PeriodicSpinChain, _check_parity
 from .states import _number_of_sites
 
 
@@ -46,33 +46,33 @@ def _check_boundaries(parity: Any, pbc: Any) -> None:
     _check_parity(parity)
     if parity is not None and not pbc:
         raise ValueError(
-            f"parity = {parity!r} selects a sector of a ring: for a ring give also pbc=True, and for "
-            "an open chain, whose Hamiltonian is the same for both parities, leave parity out"
+            f"parity = {parity!r} selects a sector of a periodic spin chain: give also pbc=True. For an "
+            "open chain, whose Hamiltonian is the same for both parities, leave parity out"
         )
 
 
 def _chain(
     A: np.ndarray,
     B: np.ndarray,
-    A_ring: np.ndarray,
-    B_ring: np.ndarray,
+    A_boundary: np.ndarray,
+    B_boundary: np.ndarray,
     parity: int | None,
     pbc: bool,
-) -> FermionicHamiltonian | RingHamiltonian:
+) -> FermionicHamiltonian | PeriodicSpinChain:
     """
-    The Hamiltonian of a chain, from the matrices of the open chain and of the bonds of the ring.
+    The Hamiltonian of a chain, from the matrices of the open chain and of the other bonds.
 
-    The bonds that cross the boundary change sign with the parity, and are given for the even one.
+    The bonds across the boundary change sign with the parity, and are given for the even one.
     """
     if not pbc:
         return FermionicHamiltonian(A, B)
     if parity is None:  # each sector is diagonalized when it is used
-        return RingHamiltonian(
-            FermionicHamiltonian(A + A_ring, B + B_ring, auto_diagonalize=False),
-            FermionicHamiltonian(A - A_ring, B - B_ring, auto_diagonalize=False),
+        return PeriodicSpinChain(
+            FermionicHamiltonian(A + A_boundary, B + B_boundary, auto_diagonalize=False),
+            FermionicHamiltonian(A - A_boundary, B - B_boundary, auto_diagonalize=False),
         )
     sign = (-1) ** parity
-    return FermionicHamiltonian(A + sign * A_ring, B + sign * B_ring)
+    return FermionicHamiltonian(A + sign * A_boundary, B + sign * B_boundary)
 
 
 def XYChain(
@@ -82,7 +82,7 @@ def XYChain(
     hz: float | np.ndarray,
     parity: int | None = None,
     pbc: bool = False,
-) -> FermionicHamiltonian | RingHamiltonian:
+) -> FermionicHamiltonian | PeriodicSpinChain:
     """
     XY chain (the transverse-field Ising chain for Jy = 0).
 
@@ -108,14 +108,14 @@ def XYChain(
         Transverse field strength(s).
     parity : int, optional
         Only with pbc=True: return the Hamiltonian of one parity sector alone (0 = even, 1 = odd),
-        in place of the ring. It gives the sign of the bond between the last and the first site.
+        in place of the two. It gives the sign of the bond between the last and the first site.
     pbc : bool
         If True, use periodic boundaries. The default is an open chain.
 
     Returns
     -------
-    H : FermionicHamiltonian or RingHamiltonian
-        The Hamiltonian. With pbc=True and without `parity` it is a `RingHamiltonian`, which holds
+    H : FermionicHamiltonian or PeriodicSpinChain
+        The Hamiltonian. With pbc=True and without `parity` it is a `PeriodicSpinChain`, which holds
         those of both sectors.
 
     Notes
@@ -125,8 +125,8 @@ def XYChain(
     form, where `P = prod_i Z_i` is the fermion parity. The fermions are
     antiperiodic in the even sector and periodic in the odd one.
 
-    A ring has L bonds: with two sites the same pair is coupled twice, and with one
-    site the bond joins the site with itself.
+    With periodic boundaries there are L bonds: with two sites the same pair is coupled
+    twice, and with one site the bond joins the site with itself.
 
     Special cases:
 
@@ -157,12 +157,12 @@ def XYChain(
     B += 0.5 * np.diag(J_minus[:-1], k=-1)
 
     # The bond between the last and the first site, in the even sector
-    A_ring, B_ring = np.zeros_like(A), np.zeros_like(B)
-    A_ring[0, -1] += 0.5 * J_plus[-1]
-    A_ring[-1, 0] += 0.5 * J_plus[-1]
-    B_ring[-1, 0] += 0.5 * J_minus[-1]
-    B_ring[0, -1] -= 0.5 * J_minus[-1]
-    return _chain(A, B, A_ring, B_ring, parity, pbc)
+    A_boundary, B_boundary = np.zeros_like(A), np.zeros_like(B)
+    A_boundary[0, -1] += 0.5 * J_plus[-1]
+    A_boundary[-1, 0] += 0.5 * J_plus[-1]
+    B_boundary[-1, 0] += 0.5 * J_minus[-1]
+    B_boundary[0, -1] -= 0.5 * J_minus[-1]
+    return _chain(A, B, A_boundary, B_boundary, parity, pbc)
 
 
 def IsingChain(
@@ -171,7 +171,7 @@ def IsingChain(
     h: float | np.ndarray,
     pbc: bool = False,
     parity: int | None = None,
-) -> FermionicHamiltonian | RingHamiltonian:
+) -> FermionicHamiltonian | PeriodicSpinChain:
     """
     Transverse-field Ising chain, the `XYChain` with Jx = J, Jy = 0 and hz = h.
 
@@ -198,18 +198,18 @@ def IsingChain(
 
     Returns
     -------
-    H : FermionicHamiltonian or RingHamiltonian
-        The Hamiltonian. With pbc=True and without `parity` it is a `RingHamiltonian`.
+    H : FermionicHamiltonian or PeriodicSpinChain
+        The Hamiltonian. With pbc=True and without `parity` it is a `PeriodicSpinChain`.
 
     Examples
     --------
-    The energies of the ground state at the critical point, for an open chain and for a ring:
+    The energies of the ground state at the critical point, for an open and for a periodic chain:
 
     >>> from freefermions import IsingChain
     >>> round(IsingChain(8, J=1.0, h=1.0).ground_state_energy(), 4)
     -9.838
-    >>> ring = IsingChain(8, J=1.0, h=1.0, pbc=True)
-    >>> round(min(ring.sector_energies()), 4)
+    >>> H = IsingChain(8, J=1.0, h=1.0, pbc=True)
+    >>> round(min(H.sector_energies()), 4)
     -10.2517
     """
     L = _number_of_sites(L)
@@ -226,7 +226,7 @@ def KitaevChain(
     parity: int | None = None,
     pbc: bool = False,
     kac_normalize: bool = True,
-) -> FermionicHamiltonian | RingHamiltonian:
+) -> FermionicHamiltonian | PeriodicSpinChain:
     """
     Long-range Kitaev chain.
 
@@ -256,20 +256,20 @@ def KitaevChain(
         Overall coupling strength.
     parity : int, optional
         Only with pbc=True: return the Hamiltonian of one parity sector alone (0 = even, 1 = odd),
-        in place of the ring.
+        in place of the two.
     pbc : bool
         If True, use periodic boundaries. The distance is then the minimum of
         `|i-j|` and `L-|i-j|`. The default is an open chain.
     kac_normalize : bool
         If True, divide the couplings by the sum of `d_0j^-α` over the sites j > 0
         (Kac normalization). For large alpha the coupling between neighbors is
-        then J with open boundaries, and J/2 on a ring, where each site has two
-        neighbors: the ring tends to the Ising chain with Jx = J/2.
+        then J with open boundaries. With periodic ones it is J/2, since each site has two
+        neighbors: the chain tends to the Ising chain with Jx = J/2.
 
     Returns
     -------
-    H : FermionicHamiltonian or RingHamiltonian
-        The Hamiltonian. With pbc=True and without `parity` it is a `RingHamiltonian`, which holds
+    H : FermionicHamiltonian or PeriodicSpinChain
+        The Hamiltonian. With pbc=True and without `parity` it is a `PeriodicSpinChain`, which holds
         those of both sectors.
 
     Notes
@@ -288,7 +288,7 @@ def KitaevChain(
 
     for i in range(L):
         for j in range(i + 1, L):
-            # With PBC the distance is the shorter way around the ring
+            # With PBC the distance is the shorter way around
             dist = min(j - i, L - (j - i)) if pbc else j - i
 
             if dist > 0:
@@ -319,7 +319,7 @@ def KitaevChain(
     # between the two bonds, which keeps the Hamiltonian translation invariant.
     A = np.diag(hz).astype(complex)
     B = np.zeros((L, L), dtype=complex)
-    A_ring, B_ring = np.zeros_like(A), np.zeros_like(B)
+    A_boundary, B_boundary = np.zeros_like(A), np.zeros_like(B)
 
     for i in range(L):
         for j in range(i + 1, L):
@@ -330,9 +330,9 @@ def KitaevChain(
             if not pbc or dist_direct < dist_wrap:
                 bonds = [(A, B, i, j, 1.0)]
             elif dist_wrap < dist_direct:
-                bonds = [(A_ring, B_ring, j, i, -1.0)]
+                bonds = [(A_boundary, B_boundary, j, i, -1.0)]
             else:
-                bonds = [(A, B, i, j, 0.5), (A_ring, B_ring, j, i, -0.5)]
+                bonds = [(A, B, i, j, 0.5), (A_boundary, B_boundary, j, i, -0.5)]
 
             for hopping, pairing, left, right, weight in bonds:
                 half = weight * couplings[i, j] / 2
@@ -341,4 +341,4 @@ def KitaevChain(
                 pairing[left, right] -= half
                 pairing[right, left] += half
 
-    return _chain(A, B, A_ring, B_ring, parity, pbc)
+    return _chain(A, B, A_boundary, B_boundary, parity, pbc)

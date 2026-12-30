@@ -42,7 +42,7 @@ def test_yy_of_the_critical_ising_chain():
         yy(GaussianState.ground(IsingChain(size, 1.0, 1.0, pbc=True)))[0, 1:9]
         for size in (100, 200)
     )
-    # a ring of L sites differs from the infinite chain by O(1/L^2): this removes the first term
+    # a periodic chain of L sites differs from the infinite chain by O(1/L^2): this removes the first term
     assert np.allclose((4 * large - small) / 3, expected, rtol=0, atol=1e-6)
 
 

@@ -84,7 +84,7 @@ def test_time_dependent_hamiltonian_matches_qutip(L):
 
 
 @pytest.mark.parametrize("parity", [0, 1])
-def test_a_ring_is_a_ring_of_fermions_and_not_of_spins(parity):
+def test_a_periodic_chain_is_that_of_the_fermions_and_not_of_the_spins(parity):
     # a jump changes the parity, and with it the boundary term of the spin chain
     L, t = 3, 1.0
     H = XYChain(L, 1.0, 0.3, 0.4, parity=parity, pbc=True)
@@ -333,7 +333,7 @@ def test_spin_decay_at_the_ends_of_an_open_chain(L):
 
 def test_spin_decay_elsewhere_is_refused():
     H, state0 = XYChain(4, 1.0, 0.0, 0.3, pbc=False), GaussianState.random(4, rng=0)
-    ring = XYChain(4, 1.0, 0.0, 0.3, parity=0, pbc=True)
+    chain = XYChain(4, 1.0, 0.0, 0.3, parity=0, pbc=True)
     for site in (1, 2):
         with pytest.raises(ValueError, match="mcsolve"):
             mesolve(H, state0, [0, 1], [spin_decay(site, 1.0)])
@@ -341,11 +341,11 @@ def test_spin_decay_elsewhere_is_refused():
             steadystate(H, [spin_decay(site, 1.0)])
     with pytest.raises(ValueError, match="between 0 and 3"):
         mesolve(H, state0, [0, 1], [spin_decay(4, 1.0)])
-    for H_t in (ring, [H, [ring, np.cos]], lambda t: ring):
+    for H_t in (chain, [H, [chain, np.cos]], lambda t: chain):
         with pytest.raises(ValueError, match="periodic"):
             mesolve(H_t, state0, [0, 1], [spin_decay(0, 1.0)])
     with pytest.raises(ValueError, match="periodic"):
-        steadystate(ring, [spin_decay(0, 1.0)])
+        steadystate(chain, [spin_decay(0, 1.0)])
 
 
 # ---------- Wrong arguments ----------

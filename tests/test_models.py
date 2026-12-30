@@ -12,7 +12,7 @@ from freefermions import (
     GaussianState,
     IsingChain,
     KitaevChain,
-    RingHamiltonian,
+    PeriodicSpinChain,
     XYChain,
     expect,
 )
@@ -40,13 +40,13 @@ def test_kitaev_matrices_have_the_required_symmetries(alpha, pbc):
 
 
 def both_sectors(H):
-    """The ring, or an open chain as a ring whose two sectors are the same."""
-    return H if isinstance(H, RingHamiltonian) else RingHamiltonian(H, H)
+    """The periodic chain, or an open one as a periodic chain whose two sectors are the same."""
+    return H if isinstance(H, PeriodicSpinChain) else PeriodicSpinChain(H, H)
 
 
 def test_parity_sectors_differ_only_with_periodic_boundaries():
-    ring = XYChain(8, 1.0, 0.0, 0.5, pbc=True)
-    assert not np.allclose(ring.even.A, ring.odd.A)
+    chain = XYChain(8, 1.0, 0.0, 0.5, pbc=True)
+    assert not np.allclose(chain.even.A, chain.odd.A)
     assert isinstance(XYChain(8, 1.0, 0.0, 0.5, pbc=False), FermionicHamiltonian)
 
 
@@ -181,14 +181,14 @@ def test_the_ising_chain_matches_exact_diagonalization(pbc):
     spins = -sum(J[i] * X[i] * X[(i + 1) % L] for i in range(L if pbc else L - 1))
     spins -= sum(h[i] * Z[i] for i in range(L))
     levels = spins.eigenenergies(eigvals=1)
-    ring = both_sectors(IsingChain(L, J, h, pbc=pbc))
-    energies = ring.sector_energies()
+    chain = both_sectors(IsingChain(L, J, h, pbc=pbc))
+    energies = chain.sector_energies()
     E0, E1, parity = min(energies), max(energies), np.argmin(energies)
     assert np.isclose(E0, levels[0], rtol=0, atol=1e-12)
     psi = exact.lowest_state_by_parity(spins, L, 1 - parity)
     assert np.isclose(E1, qt.expect(spins, psi), rtol=0, atol=1e-12)
     H = IsingChain(L, J, h, pbc=pbc, parity=parity if pbc else None)
-    assert np.array_equal((ring.even, ring.odd)[parity].bdg_matrix, H.bdg_matrix)
+    assert np.array_equal((chain.even, chain.odd)[parity].bdg_matrix, H.bdg_matrix)
 
 
 def test_the_errors_of_the_ising_chain_name_its_arguments():

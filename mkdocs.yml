@@ -37,7 +37,7 @@ nav:
       - Correlations:
           - Critical exponents: example/critical_ground_state.md
           - Correlations after a quench: example/quench_correlations.md
-      - Thermal state of a ring: example/thermal_ring.md
+      - Thermal state of a periodic spin chain: example/thermal_ring.md
       - Entropy after a quench: example/entropy_quench.md
       - Dynamics:
           - Annealing and Landau-Zener: example/annealing.md

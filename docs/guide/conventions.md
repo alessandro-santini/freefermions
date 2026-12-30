@@ -6,12 +6,12 @@ Everywhere $\hbar = k_B = 1$. $\sigma^x_i$, $\sigma^y_i$ and $\sigma^z_i$ are th
 |---|---|
 | `XYChain` | $H = -\sum_i ( J_x \, \sigma^x_i \sigma^x_{i+1} + J_y \, \sigma^y_i \sigma^y_{i+1} ) - h_z \sum_i \sigma^z_i$ |
 | `IsingChain` | $H = -J \sum_i \sigma^x_i \sigma^x_{i+1} - h \sum_i \sigma^z_i$ |
-| `KitaevChain` | $H = -\sum_{i<j} J_{ij} \, \sigma^x_i ( \prod_{i<k<j} \sigma^z_k ) \sigma^x_j - h_z \sum_i \sigma^z_i$, with $J_{ij} \propto J / (\text{distance})^\alpha$<br>On a ring the distance and the product are those of the shorter path |
+| `KitaevChain` | $H = -\sum_{i<j} J_{ij} \, \sigma^x_i ( \prod_{i<k<j} \sigma^z_k ) \sigma^x_j - h_z \sum_i \sigma^z_i$, with $J_{ij} \propto J / (\text{distance})^\alpha$<br>With `pbc=True` the distance and the product are those of the shorter path |
 | `FermionicHamiltonian` | $H = \sum_{ij} A_{ij} ( c^\dagger_i c_j - c_j c^\dagger_i ) + \sum_{ij} ( B_{ij} \, c^\dagger_i c^\dagger_j + B^*_{ij} \, c_j c_i )$ |
 
 - **Fermions.** $\sigma^z_i = 1 - 2 n_i$ with $n_i = c^\dagger_i c_i$: $\sigma^z_i = +1$ is an empty site, and a spin down is a fermion.
 - **Energies.** `H.energies` holds $\varepsilon_k \ge 0$, with $H = \sum_k \varepsilon_k (2 n_k - 1)$: one excitation costs $2 \varepsilon_k$.
-- **Parity.** `parity=0` is an even number of fermions, $\prod_i \sigma^z_i = 1$, and `parity=1` an odd one. The chains are open, unless you pass `pbc=True`: then they return a `RingHamiltonian`, with the Hamiltonians of the two parities. If you add `parity` they return only that one: give the same `parity` to the state.
+- **Parity.** `parity=0` is an even number of fermions, $\prod_i \sigma^z_i = 1$, and `parity=1` an odd one. The chains are open, unless you pass `pbc=True`: then they return a `PeriodicSpinChain`, with the Hamiltonians of the two parities. If you add `parity` they return only that one: give the same `parity` to the state.
 - **Correlation matrices.** `state.G[i, j]` is $\langle c^\dagger_j c_i \rangle$ and `state.F[i, j]` is $\langle c_j c_i \rangle$.
 - **Entropies** use the natural logarithm.
 - **Fidelity** is $\mathrm{Tr} \sqrt{ \sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1} }$, without the square: $|\langle \psi_1 | \psi_2 \rangle|$ for pure states.
