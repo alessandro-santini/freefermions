@@ -1,8 +1,11 @@
 # Contributing
 
-Bugs, questions and ideas are welcome in the
-[issues](https://github.com/alessandro-santini/freefermions/issues). For a bug, add a short script
-that shows it. Before you write a new feature, open an issue, so that we can agree on its interface.
+Bug reports, questions and ideas are welcome in the
+[issues](https://github.com/alessandro-santini/freefermions/issues). I do not accept pull requests at
+the moment, but you are free to fork the project and change it. For a bug, add a short script that
+shows it.
+
+The rest of this page is for the development of the library, here or in a fork.
 
 ## Setup
 
@@ -74,7 +77,7 @@ They are the same in the code, in the docstrings and in the
 - A quantity that exists in QuTiP has the same name and the same order of the arguments. QuTiP is
   used only in the tests and in the examples: the library does not import it.
 
-## What a contribution needs
+## What a change needs
 
 - **Tests** that compare with exact diagonalization on small chains; `tests/exact.py` has the
   tools. Use random complex A and B: with real uniform chains a wrong sign or a missing transpose
@@ -84,5 +87,3 @@ They are the same in the code, in the docstrings and in the
 - **The derivation** of each new formula, in the page of its subject in `docs/theory/`, in the
   notation of the other pages.
 - **An entry** in `CHANGELOG.md`, under "Unreleased".
-
-One pull request for each subject, into `main`.
