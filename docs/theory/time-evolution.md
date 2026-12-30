@@ -288,4 +288,4 @@ The rounding errors limit also the estimate of the error of a step. They are pro
 
 ## References
 
-1. A. Alvermann and H. Fehske, *High-order commutator-free exponential time-propagation of driven quantum systems*, [arXiv:1102.5071](https://arxiv.org/abs/1102.5071).
+1. A. Alvermann and H. Fehske, *High-order commutator-free exponential time-propagation of driven quantum systems*, [J. Comput. Phys. 230, 5930 (2011)](https://doi.org/10.1016/j.jcp.2011.04.006), [arXiv:1102.5071](https://arxiv.org/abs/1102.5071).

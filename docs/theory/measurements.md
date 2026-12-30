@@ -547,7 +547,7 @@ An outcome of small probability is rare, unless it is forced. A forced outcome g
 
 ## References
 
-1. S. Bravyi, *Lagrangian representation for fermionic linear optics*, [arXiv:quant-ph/0404180](https://arxiv.org/abs/quant-ph/0404180), sections II, IV and VIII.
-2. X. Cao, A. Tilloy and A. De Luca, *Entanglement in a free fermion chain under continuous monitoring*, [arXiv:1804.04638](https://arxiv.org/abs/1804.04638), sections 2 and 3.
-3. I. Klich, *A note on the Full Counting Statistics of paired fermions*, [arXiv:1403.7824](https://arxiv.org/abs/1403.7824), section VI.
-4. Z. Liu, Y. Zhang, C. Ferreira and R. Ralha, *Structure-preserving Schur methods for computing square roots of real skew-Hamiltonian matrices*, [arXiv:1201.5055](https://arxiv.org/abs/1201.5055), section 2.2.
+1. S. Bravyi, *Lagrangian representation for fermionic linear optics*, [Quantum Inf. Comput. 5, 216 (2005)](https://doi.org/10.26421/QIC5.3-3), [arXiv:quant-ph/0404180](https://arxiv.org/abs/quant-ph/0404180), sections II, IV and VIII.
+2. X. Cao, A. Tilloy and A. De Luca, *Entanglement in a fermion chain under continuous monitoring*, [SciPost Phys. 7, 024 (2019)](https://doi.org/10.21468/SciPostPhys.7.2.024), [arXiv:1804.04638](https://arxiv.org/abs/1804.04638), sections 2 and 3.
+3. I. Klich, *A note on the Full Counting Statistics of paired fermions*, [J. Stat. Mech. P11006 (2014)](https://doi.org/10.1088/1742-5468/2014/11/P11006), [arXiv:1403.7824](https://arxiv.org/abs/1403.7824), section VI.
+4. Z. Liu, Y. Zhang, C. Ferreira and R. Ralha, *Structure-preserving Schur methods for computing square roots of real skew-Hamiltonian matrices*, [Electron. J. Linear Algebra 23 (2012)](https://doi.org/10.13001/1081-3810.1561), [arXiv:1201.5055](https://arxiv.org/abs/1201.5055), section 2.2.

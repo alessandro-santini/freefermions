@@ -725,15 +725,15 @@ For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 
 
 ## References
 
-1. I. Peschel, *Calculation of reduced density matrices from correlation functions*, [arXiv:cond-mat/0212631](https://arxiv.org/abs/cond-mat/0212631).
-2. V. Eisler and I. Peschel, *Properties of the entanglement Hamiltonian for finite free-fermion chains*, [arXiv:1805.00078](https://arxiv.org/abs/1805.00078).
-3. G. Giudici, T. Mendes-Santos, P. Calabrese and M. Dalmonte, *Entanglement Hamiltonians of lattice models via the Bisognano-Wichmann theorem*, [arXiv:1807.01322](https://arxiv.org/abs/1807.01322).
-4. J. Cardy and E. Tonni, *Entanglement Hamiltonians in two-dimensional conformal field theory*, [arXiv:1608.01283](https://arxiv.org/abs/1608.01283).
-5. M. Fagotti and P. Calabrese, *Entanglement entropy of two disjoint blocks in XY chains*, [arXiv:1003.1110](https://arxiv.org/abs/1003.1110).
-6. A. Carollo, B. Spagnolo and D. Valenti, *Symmetric logarithmic derivative of fermionic Gaussian states*, [arXiv:1912.12313](https://arxiv.org/abs/1912.12313).
-7. L. Banchi, P. Giorda and P. Zanardi, *Quantum information-geometry of dissipative quantum phase transitions*, [arXiv:1305.4527](https://arxiv.org/abs/1305.4527).
-8. D. Šafránek, *Discontinuities of the quantum Fisher information and the Bures metric*, [arXiv:1612.04581](https://arxiv.org/abs/1612.04581).
-9. P. Zanardi, P. Giorda and M. Cozzini, *The differential information-geometry of quantum phase transitions*, [arXiv:quant-ph/0701061](https://arxiv.org/abs/quant-ph/0701061).
-10. P. Hyllus et al., *Fisher information and multiparticle entanglement*, [arXiv:1006.4366](https://arxiv.org/abs/1006.4366).
-11. M. Collura, J. De Nardis, V. Alba and G. Lami, *The non-stabilizerness of fermionic Gaussian states*, [arXiv:2412.05367](https://arxiv.org/abs/2412.05367).
-12. L. Leone, S. F. E. Oliviero and A. Hamma, *Stabilizer Rényi entropy*, [arXiv:2106.12587](https://arxiv.org/abs/2106.12587).
+1. I. Peschel, *Calculation of reduced density matrices from correlation functions*, [J. Phys. A: Math. Gen. 36, L205 (2003)](https://doi.org/10.1088/0305-4470/36/14/101), [arXiv:cond-mat/0212631](https://arxiv.org/abs/cond-mat/0212631).
+2. V. Eisler and I. Peschel, *Properties of the entanglement Hamiltonian for finite free-fermion chains*, [J. Stat. Mech. 104001 (2018)](https://doi.org/10.1088/1742-5468/aace2b), [arXiv:1805.00078](https://arxiv.org/abs/1805.00078).
+3. G. Giudici, T. Mendes-Santos, P. Calabrese and M. Dalmonte, *Entanglement Hamiltonians of lattice models via the Bisognano-Wichmann theorem*, [Phys. Rev. B 98, 134403 (2018)](https://doi.org/10.1103/PhysRevB.98.134403), [arXiv:1807.01322](https://arxiv.org/abs/1807.01322).
+4. J. Cardy and E. Tonni, *Entanglement Hamiltonians in two-dimensional conformal field theory*, [J. Stat. Mech. 123103 (2016)](https://doi.org/10.1088/1742-5468/2016/12/123103), [arXiv:1608.01283](https://arxiv.org/abs/1608.01283).
+5. M. Fagotti and P. Calabrese, *Entanglement entropy of two disjoint blocks in XY chains*, [J. Stat. Mech. P04016 (2010)](https://doi.org/10.1088/1742-5468/2010/04/P04016), [arXiv:1003.1110](https://arxiv.org/abs/1003.1110).
+6. A. Carollo, B. Spagnolo and D. Valenti, *Symmetric logarithmic derivative of fermionic Gaussian states*, [Entropy 20, 485 (2018)](https://doi.org/10.3390/e20070485), [arXiv:1912.12313](https://arxiv.org/abs/1912.12313).
+7. L. Banchi, P. Giorda and P. Zanardi, *Quantum information-geometry of dissipative quantum phase transitions*, [Phys. Rev. E 89, 022102 (2014)](https://doi.org/10.1103/PhysRevE.89.022102), [arXiv:1305.4527](https://arxiv.org/abs/1305.4527).
+8. D. Šafránek, *Discontinuities of the quantum Fisher information and the Bures metric*, [Phys. Rev. A 95, 052320 (2017)](https://doi.org/10.1103/PhysRevA.95.052320), [arXiv:1612.04581](https://arxiv.org/abs/1612.04581).
+9. P. Zanardi, P. Giorda and M. Cozzini, *Information-theoretic differential geometry of quantum phase transitions*, [Phys. Rev. Lett. 99, 100603 (2007)](https://doi.org/10.1103/PhysRevLett.99.100603), [arXiv:quant-ph/0701061](https://arxiv.org/abs/quant-ph/0701061).
+10. P. Hyllus et al., *Fisher information and multiparticle entanglement*, [Phys. Rev. A 85, 022321 (2012)](https://doi.org/10.1103/PhysRevA.85.022321), [arXiv:1006.4366](https://arxiv.org/abs/1006.4366).
+11. M. Collura, J. De Nardis, V. Alba and G. Lami, *The non-stabilizerness of fermionic Gaussian states*, [Quantum 10, 2036 (2026)](https://doi.org/10.22331/q-2026-03-23-2036), [arXiv:2412.05367](https://arxiv.org/abs/2412.05367).
+12. L. Leone, S. F. E. Oliviero and A. Hamma, *Stabilizer Rényi entropy*, [Phys. Rev. Lett. 128, 050402 (2022)](https://doi.org/10.1103/PhysRevLett.128.050402), [arXiv:2106.12587](https://arxiv.org/abs/2106.12587).
