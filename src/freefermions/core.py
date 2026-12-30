@@ -109,7 +109,7 @@ def _lowest_excitations(
 
     Each choice of the others comes from one that does not cost more: the next mode is added, or
     replaces the last one. The lowest choice left is therefore always in the queue. The sums are
-    correctly rounded, so that this holds also for them, and equal ones are in the order of the modes.
+    correctly rounded, so that this holds also for them. The order of equal ones is always the same.
     """
 
     def entry(others: tuple[int, ...]) -> tuple[float, tuple[int, ...], tuple[int, ...]]:
@@ -481,7 +481,8 @@ class FermionicHamiltonian:
         their columns in `U` and `V`.
 
         `Floquet.eigenstate` has the same argument, for a periodic drive. For a constant H, with a
-        period so short that no energy is folded, it gives the same states.
+        period so short that no energy is folded, it gives the same states if no two energies are
+        equal and none is zero.
 
         Parameters
         ----------

@@ -257,7 +257,8 @@ class Floquet:
         other parity raises an error.
 
         `FermionicHamiltonian.excited_state` has the same argument. For a constant H, with a period so
-        short that no energy is folded, the two give the same states.
+        short that no energy is folded, the two give the same states if no two energies are equal and
+        none is zero.
 
         Parameters
         ----------

@@ -196,6 +196,13 @@ def test_wrong_arguments(arguments, error, message):
                 levels(**arguments)
 
 
+def test_the_modes_must_be_a_list():
+    H = random_hamiltonian(3)
+    for state in (H.excited_state, Floquet(H, 1.0).eigenstate):
+        with pytest.raises(TypeError, match="modes must be a list of integers, got 1"):
+            state(1)
+
+
 def test_a_sector_has_no_levels_of_the_other_parity():
     for parity, H in enumerate(sectors(IsingChain(3, 1.0, 0.5, pbc=True))):
         with pytest.raises(ValueError, match="sector of a periodic spin chain"):
@@ -210,3 +217,11 @@ def test_all_the_levels_only_of_short_chains():
                 with pytest.raises(ValueError, match=r"200 sites.*give eigvals"):
                     levels(**arguments)
         assert close(H.eigenenergies(eigvals=300), [-200.0] + [-198.0] * 200 + [-196.0] * 99)
+
+
+def test_the_longest_chains_with_all_the_levels():
+    for pbc in (False, True):
+        with pytest.raises(ValueError, match=r"with 21 sites.*only up to 20 sites"):
+            IsingChain(21, 1.0, 0.5, pbc=pbc).eigenenergies()
+        with pytest.raises(ValueError, match=r"with 15 sites.*only up to 14 sites"):
+            IsingChain(15, 1.0, 0.5, pbc=pbc).eigenstates()

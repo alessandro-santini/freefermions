@@ -733,6 +733,8 @@ def _state_of_modes(y: np.ndarray, modes: Iterable[int], parity: int | None) -> 
     The columns of y are the components of all the modes on the Majorana operators. If H is a sector
     of a periodic spin chain `parity` is its parity, and a state of the other one raises an error.
     """
+    if not isinstance(modes, Iterable):
+        raise TypeError(f"modes must be a list of integers, got {modes!r}")
     indices = [_integer("each mode in modes", k) for k in modes]
     L = y.shape[1]
     if any(not 0 <= k < L for k in indices):

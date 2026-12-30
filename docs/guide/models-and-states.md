@@ -86,7 +86,7 @@ expect(H, state) - H.ground_state_energy()  # 2.0276
 H.excitation_energies[[0, 2]].sum()  # 2.0276
 ```
 
-In a periodic chain use `H.even.excited_state(modes)` or the same with `H.odd`: the two have different modes. Only the choices that give the parity of the sector are states of the spin chain, and the others raise an error.
+In a periodic chain use `H.even.excited_state(modes)` or the same with `H.odd`: the two have different modes. Only the choices that give the parity of the sector are states of the spin chain, and the others raise an error. The energies are counted from the state without excitations, `-H.odd.energies.sum()`, and not from `H.odd.ground_state_energy()`: for $h > J$ the lowest state of the odd sector already has one excitation.
 
 ## Write your own Hamiltonian
 
