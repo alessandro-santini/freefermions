@@ -16,13 +16,14 @@ from ._kernels import (
     _xx_matrix_with_parity,
     pfaffian,
 )
-from .core import FermionicHamiltonian
+from .core import FermionicHamiltonian, RingHamiltonian
 from .states import (
     GaussianState,
     GaussianSum,
     _check_same_size,
     _check_type,
     _pfaffian_cofactors,
+    _sector_of_state,
     _sector_pair,
     _site_index,
     _type_error,
@@ -227,7 +228,7 @@ def magnetization_z(state: GaussianState | GaussianSum) -> np.ndarray:
     Examples
     --------
     >>> from freefermions import GaussianState, IsingChain, correlators
-    >>> state = GaussianState.ground(IsingChain(4, 1.0, 2.0))
+    >>> state = GaussianState.ground(IsingChain(4, 1.0, 2.0, pbc=True))
     >>> correlators.magnetization_z(state).round(4)
     array([0.9224, 0.9224, 0.9224, 0.9224])
     """
@@ -236,7 +237,9 @@ def magnetization_z(state: GaussianState | GaussianSum) -> np.ndarray:
 
 
 def expect(
-    oper: FermionicHamiltonian | tuple[FermionicHamiltonian, FermionicHamiltonian],
+    oper: FermionicHamiltonian
+    | RingHamiltonian
+    | tuple[FermionicHamiltonian, FermionicHamiltonian],
     state: GaussianState | GaussianSum,
 ) -> float:
     """
@@ -252,12 +255,13 @@ def expect(
 
     Parameters
     ----------
-    oper : FermionicHamiltonian, or tuple of two
-        Observable, with the same number of sites as the state. For a GaussianSum it can also be the
-        pair (H_even, H_odd) of `parity_sector_hamiltonians`: the result is then the average of the
-        Hamiltonian of the periodic spin chain, which is H_even on the states with parity P = 1 and
-        H_odd on the others. One Hamiltonian of the pair alone gives its average over the states of
-        both parities, which is not the energy of the ring.
+    oper : FermionicHamiltonian, RingHamiltonian, or tuple of two
+        Observable, with the same number of sites as the state. For a ring the result is the average
+        of the Hamiltonian of the periodic spin chain, which is `ring.even` on the states with parity
+        P = 1 and `ring.odd` on the others: a GaussianState must have a definite parity. One of the
+        two alone gives its average over the states of both parities, which is not the energy of the
+        ring. For a GaussianSum the pair (H_even, H_odd) of `parity_sector_hamiltonians` is the same
+        as the ring.
     state : GaussianState or GaussianSum
         State of the chain.
 
@@ -286,6 +290,10 @@ def expect(
     >>> bool(abs(expect(n_2, state) + 0.5 - state.G[2, 2].real) < 1e-12)
     True
     """
+    if isinstance(oper, RingHamiltonian):
+        _check_state(state)
+        if isinstance(state, GaussianState):
+            oper = _sector_of_state(oper, state)
     if not isinstance(oper, FermionicHamiltonian):
         if isinstance(state, GaussianSum):
             pairs = zip(_sector_pair("oper", oper), state._by_parity(), strict=True)

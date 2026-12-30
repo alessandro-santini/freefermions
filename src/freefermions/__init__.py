@@ -6,7 +6,7 @@ The states are Gaussian, or sums of a few Gaussian operators: every quantity fol
 size L or 2L, where L is the number of sites.
 
 Modules:
-- core: FermionicHamiltonian, a general quadratic Hamiltonian
+- core: FermionicHamiltonian, a general quadratic Hamiltonian, and RingHamiltonian, the two of a ring
 - models: XY, Ising and long-range Kitaev chains
 - states: GaussianState, a Gaussian state, pure or mixed, and GaussianSum, a weighted sum of them
 - correlators: XX and ZZ correlations, magnetization, expectation values
@@ -32,7 +32,7 @@ import typing as _typing
 from importlib.metadata import version as _version
 
 from . import correlators, dynamics, measurement, quantum_info, thermodynamics
-from .core import FermionicHamiltonian
+from .core import FermionicHamiltonian, RingHamiltonian
 from .correlators import expect
 from .floquet import Floquet
 from .models import (
@@ -79,6 +79,7 @@ __all__ = [
     "GaussianSum",
     "IsingChain",
     "KitaevChain",
+    "RingHamiltonian",
     "XYChain",
     "correlators",
     "dynamics",

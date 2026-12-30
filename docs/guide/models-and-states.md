@@ -42,14 +42,17 @@ np.diag(state.G).real  # density of fermions on each site
 ## Ground state of a periodic chain
 
 ```python
-from freefermions import XYChain, ground_state_energy_and_parity
+from freefermions import XYChain
 
-chain = {"L": 100, "Jx": 1.0, "Jy": 1.0, "hz": 0.3}
-E0, E1, parity = ground_state_energy_and_parity(XYChain, **chain)
-state = GaussianState.ground(XYChain(**chain, parity=parity), parity=parity)
+ring = XYChain(L=100, Jx=1.0, Jy=1.0, hz=0.3, pbc=True)
+state = GaussianState.ground(ring)
+expect(ring, state)  # -128.7771
+E_even, E_odd = ring.sector_energies()
 ```
 
-On a ring the Hamiltonian of the fermions depends on their parity, 0 for an even number and 1 for an odd one. `E0` is the energy of the ground state and `parity` its sector, here 1. `E1` is the lowest energy of the other sector.
+On a ring the Hamiltonian of the fermions depends on their parity. With `pbc=True` the chains return a `RingHamiltonian`, which holds the two: `ring.even` and `ring.odd`, for an even and for an odd number of fermions. `sector_energies` gives the lowest energy of each. The ground state is the lower of the two, here with an odd number, and `state.parity_expectation` is $-1$.
+
+You can pass a ring also to the functions of the [thermodynamics](thermodynamics.md), to `GaussianSum.thermal(ring, beta)`, to `state.evolve`, `sesolve` and `Floquet`: a state evolves with the Hamiltonian of its parity. If the Hamiltonian depends on time build all its terms with `pbc=True`, also the field. With loss or gain of fermions the parity changes, and a ring raises an error.
 
 ## Write your own Hamiltonian
 
@@ -79,7 +82,7 @@ The spins are up and down in turn along $z$. The first matrix is $G_{ij} = \lang
 
 - A spin down along $z$ is a fermion: $\sigma^z_i = 1 - 2 c^\dagger_i c_i$.
 - Sites are numbered from 0. The couplings and the field can be arrays of `L` values: `J[i]` and `Jx[i]` couple the sites `i` and `i+1`.
-- The chains are periodic unless you pass `pbc=False`.
+- The chains are open unless you pass `pbc=True`.
 
 ## More
 

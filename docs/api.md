@@ -1,6 +1,6 @@
 # API reference
 
-- [Models and states](api/models-and-states.md): `FermionicHamiltonian`, `XYChain`, `IsingChain`, `KitaevChain`, `parity_sector_hamiltonians`, `ground_state_energy_and_parity`, `GaussianState`, `GaussianSum`.
+- [Models and states](api/models-and-states.md): `FermionicHamiltonian`, `XYChain`, `IsingChain`, `KitaevChain`, `RingHamiltonian`, `parity_sector_hamiltonians`, `ground_state_energy_and_parity`, `GaussianState`, `GaussianSum`.
 - [Correlations](api/correlations.md): `xx`, `zz`, `magnetization_z`, `expect`.
 - [Thermodynamics](api/thermodynamics.md): `log_partition_function`, `free_energy`, `internal_energy`, `entropy`, `specific_heat`, and the same with the prefix `projected_` for periodic spin chains.
 - [Quantum information](api/quantum-information.md): `entropy_vn`, `entropy_renyi`, `entropy_mutual`, `entropy_profile`, `entanglement_spectrum`, `fidelity`.

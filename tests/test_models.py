@@ -35,7 +35,7 @@ def test_kitaev_with_large_exponent_is_the_nearest_neighbour_ising_chain(kac_nor
 @pytest.mark.parametrize("alpha", [0.5, 1.5, 3.0])
 @pytest.mark.parametrize("pbc", [True, False])
 def test_kitaev_matrices_have_the_required_symmetries(alpha, pbc):
-    H = KitaevChain(8, 0.4, alpha, pbc=pbc)
+    H = KitaevChain(8, 0.4, alpha, pbc=pbc, parity=0 if pbc else None)
     assert np.allclose(H.A, H.A.conj().T)
     assert np.allclose(H.B, -H.B.T)
 
@@ -46,6 +46,26 @@ def test_parity_sectors_differ_only_with_periodic_boundaries():
 
     even, odd = parity_sector_hamiltonians(XYChain, 8, 1.0, 0.0, 0.5, pbc=False)
     assert np.allclose(even.A, odd.A) and np.allclose(even.B, odd.B)
+
+
+def test_the_functions_of_both_sectors_are_for_rings_unless_pbc_is_false():
+    J, h = np.random.default_rng(4).normal(size=(2, 5))
+    for model, args in ((XYChain, (J, 0.3, h)), (IsingChain, (J, h)), (KitaevChain, (h, 1.5))):
+        sectors = [model(5, *args, pbc=True, parity=parity) for parity in (0, 1)]
+        energies = ground_state_energy_and_parity(model, 5, *args)
+        assert energies == ground_state_energy_and_parity(model, 5, *args, pbc=True)
+        # the parity was ignored, and a function of the user can have other arguments
+        for found in (
+            parity_sector_hamiltonians(model, 5, *args),
+            parity_sector_hamiltonians(model, 5, *args, parity=1),
+            parity_sector_hamiltonians(lambda parity, sectors=sectors: sectors[parity]),
+        ):
+            for H, expected in zip(found, sectors, strict=True):
+                assert np.array_equal(H.bdg_matrix, expected.bdg_matrix)
+    H, _ = parity_sector_hamiltonians(IsingChain, 5, J, h, False)
+    assert np.array_equal(H.bdg_matrix, IsingChain(5, J, h).bdg_matrix)
+    with pytest.raises(TypeError, match="multiple values for argument 'parity'"):
+        parity_sector_hamiltonians(XYChain, 5, J, 0.3, h, 0)
 
 
 @pytest.mark.parametrize("hz", [0.5, 1.5], ids=["ordered", "disordered"])
@@ -174,10 +194,9 @@ def test_kitaev_with_periodic_boundaries_is_translation_invariant(L, parity):
 
 def test_the_ising_chain_is_the_xy_chain_with_one_coupling():
     J, h = np.random.default_rng(0).normal(size=(2, 5))
-    for pbc in (True, False):
-        for parity in (0, 1):
-            H = IsingChain(5, J, h, pbc, parity)
-            assert np.array_equal(H.bdg_matrix, XYChain(5, J, 0.0, h, parity, pbc).bdg_matrix)
+    for pbc, parity in ((True, 0), (True, 1), (False, None)):
+        H = IsingChain(5, J, h, pbc, parity)
+        assert np.array_equal(H.bdg_matrix, XYChain(5, J, 0.0, h, parity, pbc).bdg_matrix)
     assert np.array_equal(IsingChain(5, J, h).bdg_matrix, XYChain(5, J, 0.0, h).bdg_matrix)
 
 
@@ -194,7 +213,7 @@ def test_the_ising_chain_matches_exact_diagonalization(pbc):
     psi = exact.lowest_state_by_parity(spins, L, 1 - parity)
     assert np.isclose(E1, qt.expect(spins, psi), rtol=0, atol=1e-12)
     sectors = parity_sector_hamiltonians(IsingChain, L, J, h, pbc=pbc)
-    H = IsingChain(L, J, h, pbc=pbc, parity=parity)
+    H = IsingChain(L, J, h, pbc=pbc, parity=parity if pbc else None)
     assert np.array_equal(sectors[parity].bdg_matrix, H.bdg_matrix)
 
 
@@ -209,9 +228,9 @@ def test_the_errors_of_the_ising_chain_name_its_arguments():
 
 
 MODELS = {
-    "XY": lambda x, L=4: XYChain(L, x, x, x),
-    "Ising": lambda x, L=4: IsingChain(L, x, x),
-    "Kitaev": lambda x, L=4: KitaevChain(L, x, 1.5),
+    "XY": lambda x, L=4: XYChain(L, x, x, x, parity=0, pbc=True),
+    "Ising": lambda x, L=4: IsingChain(L, x, x, pbc=True, parity=0),
+    "Kitaev": lambda x, L=4: KitaevChain(L, x, 1.5, parity=0, pbc=True),
 }
 
 
@@ -242,19 +261,20 @@ def test_wrong_inputs_of_the_models_raise_an_error(model):
             model(x)
 
 
-def test_the_parity_of_the_models_must_be_0_or_1():
-    for parity in (2, -1, None):
+def test_the_parity_of_the_models_must_be_none_0_or_1():
+    message = r"parity must be None, 0 \(even\) or 1 \(odd\), got"
+    for parity in (2, -1):
         for pbc in (True, False):
-            with pytest.raises(ValueError, match=r"parity must be 0 \(even\) or 1 \(odd\), got"):
+            with pytest.raises(ValueError, match=message):
                 XYChain(4, 1.0, 0.0, 0.5, parity=parity, pbc=pbc)
-            with pytest.raises(ValueError, match=r"parity must be 0 \(even\) or 1 \(odd\), got"):
+            with pytest.raises(ValueError, match=message):
                 KitaevChain(4, 0.5, 1.5, parity=parity, pbc=pbc)
-            with pytest.raises(ValueError, match=r"parity must be 0 \(even\) or 1 \(odd\), got"):
+            with pytest.raises(ValueError, match=message):
                 IsingChain(4, 1.0, 0.5, parity=parity, pbc=pbc)
 
 
 def test_the_parity_of_a_state_must_be_none_0_or_1():
-    H = XYChain(4, 1.0, 0.3, 0.5)
+    H = XYChain(4, 1.0, 0.3, 0.5, parity=0, pbc=True)
     for function in (H.bogoliubov_matrices, lambda parity: GaussianState.ground(H, parity)):
         for parity in (2, -1):
             with pytest.raises(
@@ -273,7 +293,7 @@ def test_the_arrays_of_the_caller_do_not_change():
 
 
 def test_a_hamiltonian_is_read_only():
-    H = XYChain(4, 1.0, 0.3, 0.5)
+    H = XYChain(4, 1.0, 0.3, 0.5, parity=0, pbc=True)
     late = FermionicHamiltonian(H.A, H.B, auto_diagonalize=False)
     for same in (H, late, H.copy(), copy.deepcopy(H), pickle.loads(pickle.dumps(H))):
         matrices = (same.A, same.B, same.bdg_matrix, same.bdg_eigenvectors, same.bdg_eigenvalues)

@@ -155,7 +155,7 @@ This average depends on how the sites are observed, unlike that of the magnetiza
 - **Spin decay, loss and gain.** `sc_ops` accepts only `dephasing`. Use `mcsolve` for all the jump operators, or `mesolve` for loss and gain, when you need only the averages.
 - **One measurement at a given time.** Use `measure_occupation`, projective or weak.
 - **The average state.** It is not Gaussian, and the result does not contain it. Ask in `e_ops` for the quantities you need.
-- **A ring of spins.** The measurements keep the parity: pass the state and the Hamiltonian of the same parity sector, as for [a ground state](models-and-states.md#ground-state-of-a-periodic-chain).
+- **A ring of spins.** The measurements keep the parity, and `ssesolve` accepts a chain built with `pbc=True`. The initial state must have a definite parity, as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain).
 
 ## More
 

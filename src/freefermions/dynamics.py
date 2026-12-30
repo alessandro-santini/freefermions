@@ -25,13 +25,14 @@ import numpy as np
 from tqdm import tqdm
 
 from ._kernels import _measure_site, _monitor_sites
-from .core import FermionicHamiltonian
+from .core import FermionicHamiltonian, RingHamiltonian
 from .correlators import expect
 from .states import (
     _INPUT_TOLERANCE,
     GaussianState,
     _check_same_size,
     _check_type,
+    _definite_parity,
     _integer,
     _majorana_components,
     _site_index,
@@ -99,7 +100,8 @@ class McResult:
         For each item of `e_ops`, its values in every trajectory: the first index is the trajectory
         and the second the time. Empty without the option `keep_runs_results`.
     runs_states : list of list of GaussianState
-        For each trajectory, its state at each time. Empty without the option `keep_runs_results`.
+        For each trajectory, its state at each time. Empty without the option `keep_runs_results`,
+        and with `e_ops` it needs also the option `store_states`.
     measurement : list of np.ndarray
         For each trajectory of `ssesolve`, the records dY: the first index is the operator in
         `sc_ops`, and the second the step. Empty without the option `store_measurement`.
@@ -124,7 +126,10 @@ class McResult:
 
 
 def sesolve(
-    H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian],
+    H: FermionicHamiltonian
+    | RingHamiltonian
+    | list
+    | Callable[..., FermionicHamiltonian | RingHamiltonian],
     state0: GaussianState,
     tlist: Any,
     *,
@@ -159,13 +164,16 @@ def sesolve(
     pulses shorter than 0.0021 of the total time: put their beginning and their end in `tlist`, or
     set `max_step` to the length of the pulse or less.
 
-    With periodic boundaries all the terms of H must be the Hamiltonians of the parity sector of
-    the state.
+    Periodic boundaries: on a ring the state evolves with the Hamiltonian of its parity, which must be
+    definite: only pure states have one. Every term of H must then be a `RingHamiltonian`, also the
+    field, which is built with `pbc=True` as the bonds. All the terms can also be the Hamiltonians of
+    this parity sector alone.
 
     Parameters
     ----------
-    H : FermionicHamiltonian, list or callable
-        The Hamiltonian, in one of these forms:
+    H : FermionicHamiltonian, RingHamiltonian, list or callable
+        The Hamiltonian, in one of these forms, where each `FermionicHamiltonian` can be a
+        `RingHamiltonian`:
 
         - a `FermionicHamiltonian`, constant in time;
         - a list of terms, each of them a constant `FermionicHamiltonian` or a pair `[H1, f1]`,
@@ -180,7 +188,8 @@ def sesolve(
         Times of the results, finite and strictly increasing.
     e_ops : FermionicHamiltonian, callable, or list or dict of them, optional
         Quantities to compute at each time. A `FermionicHamiltonian` is any quadratic observable,
-        computed with `expect`. A function `f(t, state)` can return a number or an array.
+        computed with `expect`, and it can be a `RingHamiltonian`. A function `f(t, state)` can return
+        a number or an array.
         A `FermionicHamiltonian` has no constant term, and it gives an occupation n_i only up to
         1/2: see the last example.
     args : dict, optional
@@ -274,12 +283,14 @@ def mesolve(
     Periodic boundaries: a jump changes the parity, and with it the Hamiltonian of a periodic spin
     chain. Here H stays the same: the result is that of a ring of fermions with a fixed boundary
     condition, periodic or antiperiodic, and not that of the ring of spins, whose state does not
-    stay Gaussian. For spin chains use open boundaries.
+    stay Gaussian. For this reason a `RingHamiltonian` raises an error. For spin chains use open
+    boundaries, and only for a ring of fermions `ring.even` (antiperiodic) or `ring.odd` (periodic).
+    Without jump operators `sesolve` accepts a ring, and with dephasing only `mcsolve` does.
 
     Parameters
     ----------
     H : FermionicHamiltonian, list or callable
-        The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts.
+        The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts, without rings.
     state0 : GaussianState
         State at the time `tlist[0]`, pure or mixed.
     tlist : array_like
@@ -322,7 +333,10 @@ def mesolve(
 
 
 def mcsolve(
-    H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian],
+    H: FermionicHamiltonian
+    | RingHamiltonian
+    | list
+    | Callable[..., FermionicHamiltonian | RingHamiltonian],
     state0: GaussianState,
     tlist: Any,
     c_ops: Any = (),
@@ -357,13 +371,14 @@ def mcsolve(
     matrices of all the steps are kept in memory. Between two jumps a step is not longer than 2 / g,
     where g is the largest total rate on one site: strong rates and long times need many steps.
 
-    Periodic boundaries: the dephasing keeps the parity, and H must be the Hamiltonian of the sector
-    of the state. `spin_decay` needs an open chain. With loss and gain the result is that of a ring
-    of fermions, as in `mesolve`.
+    Periodic boundaries: the dephasing keeps the parity, and with it alone H can be a ring, as in
+    `sesolve`. The other jumps change the parity, and a `RingHamiltonian` raises an error.
+    `spin_decay` needs an open chain. For loss and gain in a ring of fermions give `ring.even` or
+    `ring.odd`, as in `mesolve`.
 
     Parameters
     ----------
-    H : FermionicHamiltonian, list or callable
+    H : FermionicHamiltonian, RingHamiltonian, list or callable
         The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts.
     state0 : GaussianState
         State at the time `tlist[0]`, pure or mixed. If it is pure, every trajectory is pure.
@@ -429,11 +444,13 @@ def mcsolve(
     >>> print(f"{result.expect[0][1]:.2f} +- {result.standard_error[0][1]:.2f}")
     1.36 +- 0.05
     """
-    times, observables, settings = _trajectory_arguments(
-        state0, tlist, e_ops, ntraj, options, _MC_OPTIONS
-    )
-    evolution = _prepare_hamiltonian(H, state0, args or {})
     c_ops = _list_of_operators(c_ops)
+    keeps_parity = _only_dephasing(c_ops)
+    sector = _sector_finder(state0) if keeps_parity else _ring_refusal("mcsolve", c_ops)
+    times, observables, settings = _trajectory_arguments(
+        state0, tlist, e_ops, ntraj, options, _MC_OPTIONS, sector
+    )
+    evolution = _prepare_hamiltonian(H, state0, args or {}, sector)
     vectors = _jump_vectors(c_ops, state0.L)
     S = (vectors.T @ vectors.conj()).imag
     # exp(-2i S dt) grows as exp(2 |S| dt): the steps keep it below e
@@ -470,7 +487,10 @@ def mcsolve(
 
 
 def ssesolve(
-    H: FermionicHamiltonian | list | Callable[..., FermionicHamiltonian],
+    H: FermionicHamiltonian
+    | RingHamiltonian
+    | list
+    | Callable[..., FermionicHamiltonian | RingHamiltonian],
     state0: GaussianState,
     tlist: Any,
     sc_ops: Any = (),
@@ -516,12 +536,11 @@ def ssesolve(
     divided by dt: with couplings of order one, L = 100 and the time 10, about 200 steps and 64 MB.
     A larger `max_step` gives fewer steps, and a larger error.
 
-    The operators keep the parity. With periodic boundaries H must be the Hamiltonian of the sector
-    of the state.
+    The operators keep the parity, and H can be a ring, as in `sesolve`.
 
     Parameters
     ----------
-    H : FermionicHamiltonian, list or callable
+    H : FermionicHamiltonian, RingHamiltonian, list or callable
         The Hamiltonian, constant or not, in one of the forms that `sesolve` accepts.
     state0 : GaussianState
         State at the time `tlist[0]`, pure or mixed. If it is pure, every trajectory is pure.
@@ -592,13 +611,14 @@ def ssesolve(
     >>> print(f"{dY.sum() / dt.sum():.1f}")
     2.0
     """
+    sector = _sector_finder(state0)
     times, observables, settings = _trajectory_arguments(
-        state0, tlist, e_ops, ntraj, options, _SSE_OPTIONS
+        state0, tlist, e_ops, ntraj, options, _SSE_OPTIONS, sector
     )
     store = settings["store_measurement"]
     if not isinstance(store, bool):
         raise ValueError(f"the option store_measurement must be True or False, got {store!r}")
-    evolution = _prepare_hamiltonian(H, state0, args or {})
+    evolution = _prepare_hamiltonian(H, state0, args or {}, sector)
     generator: np.ndarray | Callable[[float], np.ndarray]
     if isinstance(evolution, FermionicHamiltonian):
         generator = _generator(evolution, state0)
@@ -650,7 +670,7 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
     O(L^3).
 
     With periodic boundaries the result is that of a ring of fermions, not of spins, as in
-    `mesolve`.
+    `mesolve`: give `ring.even` or `ring.odd`, since a `RingHamiltonian` raises an error.
 
     Parameters
     ----------
@@ -693,9 +713,11 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
     >>> print(f"{current.min():.4f} {current.max():.4f}")
     0.4000 0.4000
     """
+    c_ops = _list_of_operators(c_ops)
+    if isinstance(H, RingHamiltonian):
+        _ring_refusal("steadystate", c_ops)(H)
     _check_type("H", H, FermionicHamiltonian)
     L = H.L
-    c_ops = _list_of_operators(c_ops)
     jumps = _jump_matrix(c_ops, L)
     N = _check_open_chain(c_ops, _generator(H, H))
     X = N - 2 * jumps.real
@@ -880,7 +902,7 @@ def dephasing(site: int, rate: float) -> _Dephasing:
     --------
     >>> from freefermions import GaussianState, IsingChain
     >>> from freefermions.dynamics import dephasing, mcsolve
-    >>> H = IsingChain(8, 1.0, 0.5)
+    >>> H = IsingChain(8, 1.0, 0.5, pbc=True)
     >>> c_ops = [dephasing(j, 0.2) for j in range(8)]
     >>> result = mcsolve(H, GaussianState.ground(H), [0.0, 1.0], c_ops, e_ops=H, ntraj=20, seeds=0)
     >>> bool(result.expect[0][1] > result.expect[0][0])
@@ -901,11 +923,12 @@ def _solve(
 ) -> Result:
     """The evolution with sesolve, and with mesolve if some jump operator is not zero."""
     _check_type("state0", state0, GaussianState)
-    times = _check_times(tlist)
-    observables = _observables(e_ops, state0)
-    settings = _check_options(options)
-    evolution = _prepare_hamiltonian(H, state0, args or {})
     c_ops = _list_of_operators(c_ops)
+    sector = _ring_refusal(name, c_ops) if name == "mesolve" else _sector_finder(state0)
+    times = _check_times(tlist)
+    observables = _observables(e_ops, state0, sector)
+    settings = _check_options(options)
+    evolution = _prepare_hamiltonian(H, state0, args or {}, sector)
     jumps = _jump_matrix(c_ops, state0.L)
 
     M = state0.covariance
@@ -952,12 +975,18 @@ def _solve(
 
 
 def _trajectory_arguments(
-    state0: Any, tlist: Any, e_ops: Any, ntraj: Any, options: Any, defaults: dict[str, Any]
+    state0: Any,
+    tlist: Any,
+    e_ops: Any,
+    ntraj: Any,
+    options: Any,
+    defaults: dict[str, Any],
+    sector: "_Sector",
 ) -> tuple[np.ndarray, dict[Any, Callable], dict[str, Any]]:
     """The times, the items of e_ops and the options of a solver that averages over trajectories."""
     _check_type("state0", state0, GaussianState)
     times = _check_times(tlist)
-    observables = _observables(e_ops, state0)
+    observables = _observables(e_ops, state0, sector)
     settings = _check_options(options, defaults)
     if _integer("ntraj", ntraj) < 1:
         raise ValueError(f"ntraj must be at least 1, got {ntraj}")
@@ -1087,7 +1116,40 @@ def _check_times(tlist: Any) -> np.ndarray:
     return times
 
 
-def _observables(e_ops: Any, state0: GaussianState) -> dict[Any, Callable]:
+# The function that gives the Hamiltonian to use in the place of a ring
+_Sector = Callable[[RingHamiltonian], FermionicHamiltonian]
+
+
+def _sector_finder(state0: GaussianState) -> _Sector:
+    """The function that gives the Hamiltonian of a ring in the parity sector of the state."""
+    parity = functools.cache(lambda: _definite_parity(state0))  # only once, and only for a ring
+    return lambda ring: ring._sector(parity())
+
+
+def _only_dephasing(c_ops: list) -> bool:
+    return all(isinstance(item, _Dephasing) for item in c_ops)
+
+
+def _ring_refusal(solver: str, c_ops: list) -> _Sector:
+    """The function that raises the error of a solver that cannot use a ring with these operators."""
+    if not c_ops:
+        reason = "without jump operators the evolution is that of sesolve, which accepts it"
+    elif _only_dephasing(c_ops):
+        reason = "with dephasing only use mcsolve, which accepts it"
+    else:
+        reason = (
+            "every loss, gain or decay changes the parity, and with it the Hamiltonian of a ring of "
+            "spins. Use an open chain. Only for a ring of physical fermions, whose boundary condition "
+            "does not change, give ring.even or ring.odd: for spins the result would be wrong"
+        )
+
+    def refuse(ring: RingHamiltonian) -> FermionicHamiltonian:
+        raise ValueError(f"{solver} does not accept a ring here: {reason}")
+
+    return refuse
+
+
+def _observables(e_ops: Any, state0: GaussianState, sector: _Sector) -> dict[Any, Callable]:
     """The items of e_ops as functions f(t, state), with their keys in the result."""
     if e_ops is None:
         e_ops = {}
@@ -1097,8 +1159,9 @@ def _observables(e_ops: Any, state0: GaussianState) -> dict[Any, Callable]:
         e_ops = {0: e_ops}
     observables: dict[Any, Callable] = {}
     for key, item in e_ops.items():
-        if isinstance(item, FermionicHamiltonian):
+        if isinstance(item, FermionicHamiltonian | RingHamiltonian):
             _check_same_size(state0, item, "state0 and the items of e_ops")
+            item = sector(item) if isinstance(item, RingHamiltonian) else item
             observables[key] = functools.partial(lambda oper, t, state: expect(oper, state), item)
         elif callable(item):
             observables[key] = item
@@ -1262,9 +1325,31 @@ def _coefficient(f: Callable[[float], Any], t: float) -> float:
 
 
 def _prepare_hamiltonian(
-    H: Any, state0: GaussianState, args: dict[str, Any]
+    H: Any, state0: GaussianState, args: dict[str, Any], sector: _Sector
 ) -> FermionicHamiltonian | Callable[[float], np.ndarray]:
-    """A Hamiltonian if H does not depend on time, and otherwise the function N(t)."""
+    """
+    A Hamiltonian if H does not depend on time, and otherwise the function N(t).
+
+    `sector` gives the Hamiltonian of each ring. H cannot hold rings and other Hamiltonians.
+    """
+    ring_or_not = set()
+
+    def quadratic(term: Any) -> Any:
+        """The term, or its Hamiltonian in the sector if it is a ring."""
+        if isinstance(term, FermionicHamiltonian | RingHamiltonian):
+            ring_or_not.add(isinstance(term, RingHamiltonian))
+            if len(ring_or_not) > 1:
+                raise ValueError(
+                    "H holds rings together with open chains or single sectors (ring.even, ring.odd): "
+                    "build all the terms with pbc=True and without parity, also the field, or give "
+                    "the same sector of all of them"
+                )
+        if isinstance(term, RingHamiltonian):
+            _check_same_size(state0, term, "state0 and all the terms of H")
+            return sector(term)
+        return term
+
+    H = quadratic(H)
     if isinstance(H, FermionicHamiltonian):
         _check_same_size(state0, H, "state0 and all the terms of H")
         return H
@@ -1272,7 +1357,7 @@ def _prepare_hamiltonian(
         function = _with_args("the function H", H, args)
 
         def generator(t: float) -> np.ndarray:
-            value = function(t)
+            value = quadratic(function(t))
             if not isinstance(value, FermionicHamiltonian):
                 raise TypeError(
                     f"the function H must return a FermionicHamiltonian, got {type(value).__name__}"
@@ -1289,7 +1374,7 @@ def _prepare_hamiltonian(
         raise ValueError("the list of the terms of H is empty")
 
     constant = np.zeros((2 * state0.L, 2 * state0.L))
-    driven = []
+    fixed, driven = [], []
     for term in H:
         if isinstance(term, list | tuple) and len(term) == 2:
             if not callable(term[1]):
@@ -1297,11 +1382,13 @@ def _prepare_hamiltonian(
                     f"a coefficient of H must be a function f(t, **args), got {term[1]!r}"
                 )
             coefficient = _with_args("a coefficient of H", term[1], args)
-            driven.append((_generator(term[0], state0), coefficient))
+            driven.append((_generator(quadratic(term[0]), state0), coefficient))
         else:
-            constant += _generator(term, state0)
+            fixed.append(quadratic(term))
+            constant += _generator(fixed[-1], state0)
     if not driven:
-        return FermionicHamiltonian(sum(term.A for term in H), sum(term.B for term in H))
+        A, B = sum(term.A for term in fixed), sum(term.B for term in fixed)
+        return FermionicHamiltonian(A, B, auto_diagonalize=False)
     return lambda t: sum((_coefficient(f, t) * N for N, f in driven), start=constant)
 
 

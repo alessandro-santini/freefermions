@@ -20,7 +20,7 @@ CASES = {
 @pytest.mark.parametrize("Jx, Jy, hz, pbc, tol", CASES.values(), ids=CASES.keys())
 def test_energy_and_correlators_match_exact_diagonalization(Jx, Jy, hz, pbc, tol):
     E0, _, parity = ground_state_energy_and_parity(XYChain, L, Jx, Jy, hz, pbc=pbc)
-    H = XYChain(L, Jx, Jy, hz, parity=parity, pbc=pbc)
+    H = XYChain(L, Jx, Jy, hz, parity=parity if pbc else None, pbc=pbc)
     state = GaussianState.ground(H, parity=parity)
 
     E0_exact, psi = exact.ground_state(exact.xy_hamiltonian(L, Jx, Jy, hz, pbc))

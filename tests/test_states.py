@@ -20,8 +20,8 @@ SIZES = [2, 3, 4, 5, 6]
 BETAS = [0.0, 0.3, 50.0, np.inf]
 
 ZERO_MODES = {  # Hamiltonian, number of zero modes
-    "XX ring": (XYChain(6, 1.0, 1.0, 0.0), 2),
-    "XX ring, large couplings": (XYChain(6, 1e3, 1e3, 0.0), 2),
+    "XX ring": (XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True), 2),
+    "XX ring, large couplings": (XYChain(6, 1e3, 1e3, 0.0, parity=0, pbc=True), 2),
     "ordered open Ising chain": (XYChain(6, 1.0, 0.0, 0.0, pbc=False), 1),
     "H = 0": (FermionicHamiltonian(np.zeros((3, 3)), np.zeros((3, 3))), 3),
 }
@@ -149,7 +149,7 @@ def test_ground_with_zero_modes_is_a_lowest_state_of_the_requested_parity(H, mod
 @pytest.mark.parametrize("beta", [1e17, np.inf])
 def test_zero_modes_with_a_rounding_error_are_zero_modes(beta):
     # the computed value of these two energies is above 1e-14, because the couplings are large
-    H = XYChain(50, 1e3, 1e3, 0.0)
+    H = XYChain(50, 1e3, 1e3, 0.0, parity=0, pbc=True)
     assert np.sum(H.energies < 1e-10) == 2
     assert close(GaussianState.thermal(H, beta).purity(), 0.25)
 

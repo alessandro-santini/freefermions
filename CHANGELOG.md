@@ -8,6 +8,22 @@ rounding errors.
 
 ### Breaking changes
 
+The models are open chains by default, `pbc=False`, and not rings. **A call without
+`pbc` gives now the open chain, without an error.** For the same results as before
+add `pbc=True, parity=0`, or `pbc=True` if you give `parity`:
+
+| Call | 0.4.3 | Now |
+|---|---|---|
+| no `pbc`, no `parity` | even sector of the ring | open chain |
+| `parity=p` | sector p of the ring | `ValueError`: add `pbc=True`, or remove `parity` for an open chain |
+| `pbc=True` | even sector of the ring | the ring, a `RingHamiltonian` with both sectors |
+| `pbc=True, parity=p` | sector p of the ring | the same |
+| `pbc=False` | open chain | the same |
+| `pbc=False, parity=p` | open chain | `ValueError`: remove `parity`, or give `pbc=True` for a ring |
+
+`ground_state_energy_and_parity` and `parity_sector_hamiltonians` are still for
+rings, also without `pbc`.
+
 `CorrelationFunctions`, `SuddenQuench` and `RampEvolution` are removed, and two
 models are renamed, without aliases. `correlators`, `quantum_info`, `expect` and
 `GaussianState` are imported from `freefermions`, and `sesolve` from
@@ -36,9 +52,9 @@ models are renamed, without aliases. `correlators`, `quantum_info`, `expect` and
 
 `FermionicHamiltonian`, `ground_state_energy_and_parity`,
 `parity_sector_hamiltonians` and `pfaffian` keep their names and arguments, and
-the two renamed models keep their arguments. On a ring the Hamiltonian and the
-state need the same `parity`, as before:
-`GaussianState.ground(XYChain(L, Jx, Jy, hz, parity=p), parity=p)`.
+the two renamed models keep the order of theirs. The Hamiltonian of one sector of
+a ring and the state need the same `parity`, as before:
+`GaussianState.ground(XYChain(L, Jx, Jy, hz, parity=p, pbc=True), parity=p)`.
 
 The five observables of `time_series`, and a ramp with the cosine schedule:
 
@@ -103,15 +119,23 @@ Other changes that can break a program:
 
 ### Added
 
-- `IsingChain(L, J, h, pbc=True, parity=0)`, the transverse-field Ising chain. Here
+- `IsingChain(L, J, h, pbc, parity)`, the transverse-field Ising chain. Here
   `pbc` comes before `parity`: give the two by name.
+- `RingHamiltonian`, the Hamiltonian of a spin chain with periodic boundaries, which
+  the models return with `pbc=True`. It holds the Hamiltonians of the two parity
+  sectors, `even` and `odd`, and `sector_energies()` gives their lowest energies.
+  `GaussianState.ground`, `GaussianSum.thermal` and the functions of `thermodynamics`
+  give with it the exact results of the spins. `expect`, `evolve`, `sesolve` and
+  `Floquet` use the Hamiltonian of the parity of the state, and so do `mcsolve` and
+  `ssesolve` with dephasing only. Where the parity changes, as with loss and gain, a
+  ring raises an error.
 - `GaussianState`, a fermionic Gaussian state, pure or mixed, described by the
   covariance matrix of its Majorana operators. The constructors are `ground`,
   `thermal`, `from_correlations`, `from_covariance` and `random`. The state has
   its purity, parity and `overlap` with another state, the partial trace `ptrace`
   and the evolution `evolve`. It cannot be modified.
 - `GaussianSum`, a weighted sum of a few Gaussian operators, for states that are
-  not Gaussian. `GaussianSum.thermal(H_even, H_odd, beta)` is the thermal state of
+  not Gaussian. `GaussianSum.thermal(ring, beta)` is the thermal state of
   a periodic spin chain, with both parity sectors, and
   `GaussianSum.mixture(states, probabilities)` a mixture of Gaussian states. `xx`,
   `zz`, `magnetization_z` and `expect` accept it, and it has `ptrace` and `evolve`.
@@ -171,7 +195,7 @@ Other changes that can break a program:
   smallest ones could be wrong, by up to 4e-13 of the largest energy.
 - On macOS the diagonalization failed for chains of about 1500 sites or more,
   and for some smaller ones where all the energies are equal, such as
-  `XYChain(640, 1.0, 0.0, 0.0)`.
+  `XYChain(640, 1.0, 0.0, 0.0, parity=0, pbc=True)`.
 - The check that A is Hermitian and B antisymmetric accepted any matrix with
   elements of about 1e-9. The tolerance is now relative to the largest element.
 - `import freefermions` failed when numba was installed but did not load, and

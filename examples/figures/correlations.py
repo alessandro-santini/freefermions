@@ -15,7 +15,7 @@ distances = np.arange(1, 31)
 
 
 def correlations(h):
-    H = IsingChain(L=200, J=1.0, h=h, parity=0)
+    H = IsingChain(L=200, J=1.0, h=h, pbc=True, parity=0)
     state = GaussianState.ground(H, parity=0)
     return [xx(state, 0, int(d)) for d in distances]
 

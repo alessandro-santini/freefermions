@@ -6,9 +6,11 @@ Hamiltonians of the form:
 
 H = sum_{ij} A_{ij} (c†_i c_j - c_j c†_i) + sum_{ij} (B_{ij} c†_i c†_j + B*_{ij} c_j c_i)
 
-The Bogoliubov-de Gennes formalism is used for diagonalization.
+The Bogoliubov-de Gennes formalism is used for diagonalization. RingHamiltonian holds the two
+Hamiltonians of this form of a periodic spin chain.
 """
 
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -76,10 +78,9 @@ def _set_read_only(*arrays: np.ndarray) -> None:
         array.flags.writeable = False
 
 
-def _check_parity(parity: Any, or_none: bool = False) -> None:
-    if parity not in (0, 1) and not (or_none and parity is None):
-        choices = "None, 0 (even)" if or_none else "0 (even)"
-        raise ValueError(f"parity must be {choices} or 1 (odd), got {parity!r}")
+def _check_parity(parity: Any) -> None:
+    if parity not in (None, 0, 1):
+        raise ValueError(f"parity must be None, 0 (even) or 1 (odd), got {parity!r}")
 
 
 class FermionicHamiltonian:
@@ -252,7 +253,7 @@ class FermionicHamiltonian:
             E_0 = -sum_k ε_k
 
         With periodic boundaries the vacuum may not belong to the parity sector of
-        H: see `ground_state_energy_and_parity`.
+        H: see `RingHamiltonian.sector_energies`.
 
         Returns
         -------
@@ -297,7 +298,7 @@ class FermionicHamiltonian:
         U, V : np.ndarray
             Bogoliubov matrices of the state (copies).
         """
-        _check_parity(parity, or_none=True)
+        _check_parity(parity)
         U, V = self.U.copy(), self.V.copy()
         if parity is not None and parity != self.vacuum_parity():
             k = np.argmin(np.abs(self.energies))
@@ -307,3 +308,98 @@ class FermionicHamiltonian:
     def copy(self) -> "FermionicHamiltonian":
         """Deep copy of the Hamiltonian."""
         return FermionicHamiltonian(self.A.copy(), self.B.copy())
+
+
+@dataclass(frozen=True, eq=False, repr=False)
+class RingHamiltonian:
+    """
+    Hamiltonian of a spin chain with periodic boundaries.
+
+    The fermions of a ring have one quadratic Hamiltonian on the states with an even number of
+    fermions and another on those with an odd number. A ring holds both, and `XYChain`, `IsingChain`
+    and `KitaevChain` return it with `pbc=True`.
+
+    `GaussianState.ground`, `GaussianSum.thermal` and the functions of `thermodynamics` give the exact
+    results of the spin chain. `expect`, `GaussianState.evolve`, `sesolve` and `Floquet` use the
+    Hamiltonian of the parity of the state, and so do `mcsolve` and `ssesolve` with dephasing only.
+
+    Parameters
+    ----------
+    even, odd : FermionicHamiltonian
+        Hamiltonians on the states with even and with odd parity, in this order: the class cannot
+        recognize them. They have the same number of sites. They are the same for a term that does not
+        cross the boundary, such as a potential H: `RingHamiltonian(H, H)`.
+
+    Attributes
+    ----------
+    even, odd : FermionicHamiltonian
+        The two Hamiltonians. They cannot be changed.
+    L : int
+        Number of sites.
+
+    Examples
+    --------
+    The ground state of this ring has an odd number of fermions:
+
+    >>> from freefermions import GaussianState, XYChain, expect
+    >>> ring = XYChain(10, Jx=1.0, Jy=1.0, hz=0.3, pbc=True)
+    >>> [round(energy, 4) for energy in ring.sector_energies()]
+    [-12.9107, -12.9443]
+    >>> state = GaussianState.ground(ring)
+    >>> round(state.parity_expectation), round(expect(ring, state), 4)
+    (-1, -12.9443)
+    """
+
+    even: FermionicHamiltonian
+    odd: FermionicHamiltonian
+
+    def __post_init__(self) -> None:
+        for name, H in (("even", self.even), ("odd", self.odd)):
+            if not isinstance(H, FermionicHamiltonian):
+                raise TypeError(f"{name} must be a FermionicHamiltonian, got {type(H).__name__}")
+        if self.even.L != self.odd.L:
+            raise ValueError(
+                "even and odd must have the same number of sites, "
+                f"got {self.even.L} and {self.odd.L}"
+            )
+
+    def __repr__(self) -> str:
+        return f"RingHamiltonian(L={self.L})"
+
+    def __getattr__(self, name: str) -> Any:  # only for the names that do not exist
+        hint = ""
+        if name in ("A", "B", "bdg_matrix") or hasattr(FermionicHamiltonian, name):
+            hint = (
+                ": it has one for each parity, in ring.even and ring.odd. The lowest energies of the "
+                "two sectors are ring.sector_energies()"
+            )
+        raise AttributeError(f"a RingHamiltonian has no {name}{hint}")
+
+    @property
+    def L(self) -> int:
+        return self.even.L
+
+    def _sector(self, parity: int) -> FermionicHamiltonian:
+        return self.odd if parity else self.even
+
+    def sector_energies(self) -> tuple[float, float]:
+        """
+        Lowest energy of the spin chain in each parity sector.
+
+        The Hamiltonian of a sector describes the spin chain only on the states of that parity. When
+        its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the
+        quasiparticle of lowest energy. `GaussianState.ground(ring, parity)` is that state.
+
+        Returns
+        -------
+        E_even, E_odd : float
+            The two energies. The smaller one is the energy of the ground state.
+        """
+        energies = []
+        for parity in (0, 1):
+            H = self._sector(parity)
+            energy = H.ground_state_energy()
+            if H.vacuum_parity() != parity:
+                energy += 2 * float(np.min(np.abs(H.energies)))
+            energies.append(energy)
+        return energies[0], energies[1]
