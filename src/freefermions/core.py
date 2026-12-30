@@ -138,18 +138,19 @@ class FermionicHamiltonian:
         The corresponding eigenvectors, as columns (2L x 2L).
     """
 
-    def __init__(self, A: np.ndarray, B: np.ndarray, auto_diagonalize: bool = True):
+    def __init__(self, A: np.ndarray, B: np.ndarray | None = None, auto_diagonalize: bool = True):
         """
         Parameters
         ----------
         A : np.ndarray
             Hopping matrix. Must be Hermitian.
-        B : np.ndarray
-            Pairing matrix. Must be antisymmetric.
+        B : np.ndarray, optional
+            Pairing matrix. Must be antisymmetric. None means zero.
         auto_diagonalize : bool
             If True, diagonalize immediately after construction. Otherwise the
             diagonalization runs when one of its results is first needed.
         """
+        B = np.zeros_like(A) if B is None else B
         self._validate_matrices(A, B)
 
         L = A.shape[0]

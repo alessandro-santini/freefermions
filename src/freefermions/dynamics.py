@@ -244,7 +244,7 @@ def sesolve(
 
     >>> A = np.zeros((8, 8))
     >>> A[2, 2] = 0.5
-    >>> n_2 = FermionicHamiltonian(A, np.zeros((8, 8)))
+    >>> n_2 = FermionicHamiltonian(A)
     >>> e_ops = {"shifted": n_2, "n_2": lambda t, state: state.G[2, 2].real}
     >>> result = sesolve(H1, GaussianState.ground(H0), tlist, e_ops=e_ops)
     >>> shifted, occupation = result.expect
@@ -428,7 +428,7 @@ def mcsolve(
     >>> from freefermions.dynamics import mcsolve, spin_decay
     >>> L = 8
     >>> H = XYChain(L, 1.0, 1.0, 0.0, pbc=False)
-    >>> down = GaussianState.from_correlations(np.eye(L), np.zeros((L, L)))
+    >>> down = GaussianState.from_correlations(np.eye(L))
     >>> c_ops = [spin_decay(j, 0.5) for j in range(L)]
     >>> number = lambda t, state: np.trace(state.G).real
     >>> result = mcsolve(H, down, [0.0, 1.0], c_ops, e_ops=number, ntraj=200, seeds=0)
@@ -441,7 +441,7 @@ def mcsolve(
     >>> from freefermions.quantum_info import entropy_vn
     >>> c_ops = [dephasing(j, 0.5) for j in range(L)]
     >>> half = lambda t, state: entropy_vn(state.ptrace(range(L // 2)))
-    >>> neel = GaussianState.from_correlations(np.diag([1.0, 0.0] * (L // 2)), np.zeros((L, L)))
+    >>> neel = GaussianState.from_correlations(np.diag([1.0, 0.0] * (L // 2)))
     >>> result = mcsolve(H, neel, [0.0, 2.0], c_ops, e_ops=half, ntraj=50, seeds=0)
     >>> print(f"{result.expect[0][1]:.2f} +- {result.standard_error[0][1]:.2f}")
     1.36 +- 0.05
@@ -592,7 +592,7 @@ def ssesolve(
     >>> from freefermions.quantum_info import entropy_vn
     >>> L = 8
     >>> H = XYChain(L, 1.0, 1.0, 0.0, pbc=False)
-    >>> neel = GaussianState.from_correlations(np.diag([1.0, 0.0] * (L // 2)), np.zeros((L, L)))
+    >>> neel = GaussianState.from_correlations(np.diag([1.0, 0.0] * (L // 2)))
     >>> half = lambda t, state: entropy_vn(state.ptrace(range(L // 2)))
     >>> ops = [dephasing(j, 2.0) for j in range(L)]
     >>> for solver in (ssesolve, mcsolve):
@@ -604,7 +604,7 @@ def ssesolve(
     The record of one site that is full and does not evolve is 2 sqrt(g) dt, plus the noise:
 
     >>> options = {"store_measurement": True, "max_step": 0.1}
-    >>> full = GaussianState.from_correlations(np.eye(1), np.zeros((1, 1)))
+    >>> full = GaussianState.from_correlations(np.eye(1))
     >>> H = IsingChain(1, 0.0, 0.0, pbc=False)
     >>> result = ssesolve(H, full, [0.0, 400.0], dephasing(0, 1.0), ntraj=1, seeds=0, options=options)
     >>> dY, dt = result.measurement[0], np.diff(result.measurement_times)

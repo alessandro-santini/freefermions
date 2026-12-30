@@ -359,7 +359,7 @@ class GaussianState:
         return cls._new(_covariance_of_modes(H.U, H.V, np.tanh(beta_energies)))
 
     @classmethod
-    def from_correlations(cls, G: np.ndarray, F: np.ndarray) -> "GaussianState":
+    def from_correlations(cls, G: np.ndarray, F: np.ndarray | None = None) -> "GaussianState":
         """
         Gaussian state with given correlation matrices.
 
@@ -374,10 +374,10 @@ class GaussianState:
         G : np.ndarray
             Normal correlation matrix, `G[i, j] = <c†_j c_i>`: L x L, Hermitian, with eigenvalues
             between 0 and 1.
-        F : np.ndarray
-            Anomalous correlation matrix, `F[i, j] = <c_j c_i>`: L x L, antisymmetric. Not every F
-            is compatible with a given G: the singular values of the covariance matrix of the two
-            cannot be larger than 1.
+        F : np.ndarray, optional
+            Anomalous correlation matrix, `F[i, j] = <c_j c_i>`: L x L, antisymmetric. None means
+            zero. Not every F is compatible with a given G: the singular values of the covariance
+            matrix of the two cannot be larger than 1.
 
         Returns
         -------
@@ -390,11 +390,12 @@ class GaussianState:
 
         >>> import numpy as np
         >>> from freefermions import GaussianState
-        >>> state = GaussianState.from_correlations(np.diag([1.0, 0.0]), np.zeros((2, 2)))
+        >>> state = GaussianState.from_correlations(np.diag([1.0, 0.0]))
         >>> state.parity_expectation
         -1.0
         """
-        G, F = np.asarray(G, dtype=complex), np.asarray(F, dtype=complex)
+        G = np.asarray(G, dtype=complex)
+        F = np.zeros_like(G) if F is None else np.asarray(F, dtype=complex)
         if G.ndim != 2 or G.shape[0] != G.shape[1] or G.shape != F.shape or G.size == 0:
             raise ValueError(f"G and F must be L x L matrices, got shapes {G.shape} and {F.shape}")
         if not (np.isfinite(G).all() and np.isfinite(F).all()):

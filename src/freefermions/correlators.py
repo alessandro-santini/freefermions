@@ -604,7 +604,7 @@ def expect(
 
     >>> A = np.zeros((4, 4))
     >>> A[2, 2] = 0.5
-    >>> n_2 = FermionicHamiltonian(A, np.zeros((4, 4)))
+    >>> n_2 = FermionicHamiltonian(A)
     >>> bool(abs(expect(n_2, state) + 0.5 - state.G[2, 2].real) < 1e-12)
     True
     """

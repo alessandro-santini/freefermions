@@ -439,6 +439,18 @@ def test_from_correlations_rejects_invalid_matrices(G, F, message):
         GaussianState.from_correlations(G, F)
 
 
+def test_without_pairing_f_is_not_needed():
+    G = GaussianState.thermal(FermionicHamiltonian(random_hamiltonian(3).A), 0.4).G
+    state = GaussianState.from_correlations(G)
+    assert np.array_equal(
+        state.covariance, GaussianState.from_correlations(G, np.zeros((3, 3))).covariance
+    )
+    assert close(state.G, G) and close(state.F, 0)
+    for wrong in (np.zeros((2, 3)), np.zeros(2)):
+        with pytest.raises(ValueError, match="L x L"):
+            GaussianState.from_correlations(wrong)
+
+
 def test_rounding_errors_are_accepted_by_the_constructors():
     M = antisymmetric([0, 1 + 1e-9], [0, 0])
     M[0, 1] += 1e-9
