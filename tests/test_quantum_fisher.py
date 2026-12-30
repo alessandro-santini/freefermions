@@ -295,10 +295,12 @@ def test_ground_state_of_the_periodic_ising_chain_against_the_field():
 @pytest.mark.parametrize("h", [0.0, 0.3, 0.7, 0.85, 0.87])
 def test_an_ordered_open_chain_has_a_finite_value(h):
     """The energy of its edge mode vanishes as h^L, here from 1e-12 to zero within the rounding errors."""
-    values = [
-        quantum_fisher_information(IsingChain(L=L, J=1.0, h=h), IsingChain(L=L, J=0.0, h=1.0))
-        for L in (200, 201, 220, 240)
-    ]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # the two lowest states have the same value
+        values = [
+            quantum_fisher_information(IsingChain(L=L, J=1.0, h=h), IsingChain(L=L, J=0.0, h=1.0))
+            for L in (200, 201, 220, 240)
+        ]
     slopes = (values[2] - values[0]) / 20, (values[3] - values[2]) / 20
     # every new site adds the value of the infinite chain
     assert close(np.array(slopes) * 4 * (1 - h**2), 1, 1e-6)
@@ -306,47 +308,145 @@ def test_an_ordered_open_chain_has_a_finite_value(h):
 
 
 # ---------- Ground states that are not unique ----------
-def test_a_degenerate_level_that_is_split_gives_infinity():
-    zero = np.zeros((2, 2))
-    flat = FermionicHamiltonian(zero, zero)
-    hopping = FermionicHamiltonian(np.array([[0.0, 1.0], [1.0, 0.0]]), zero)
-    pairing = FermionicHamiltonian(zero, np.array([[0.0, 1.0], [-1.0, 0.0]]))
-    potential = FermionicHamiltonian(np.eye(2), zero)
-    for H1 in (hopping, pairing, potential):
-        assert quantum_fisher_information(flat, H1) == np.inf
-    # the lowest state of the odd sector has one fermion, on any of the two sites
-    ring = PeriodicSpinChain(potential, potential)
-    assert quantum_fisher_information(ring.odd, hopping) == np.inf
-    assert quantum_fisher_information(ring.odd, potential) < 1e-24
-    assert quantum_fisher_information(ring.even, pairing) == pytest.approx(
-        exact_ground(
-            in_sector(exact_hamiltonian(potential), 2, 0),
-            in_sector(exact_hamiltonian(pairing), 2, 0),
+def hamiltonian_with_energies(*energies, seed=0):
+    """Random modes with these energies."""
+    H = random_hamiltonian(len(energies), seed)
+    particles, holes = np.vstack([H.U, H.V]), np.vstack([H.V, H.U]).conj()
+    h = (particles * energies) @ particles.conj().T - (holes * energies) @ holes.conj().T
+    A, B = np.hsplit(h[: H.L], 2)
+    return FermionicHamiltonian((A + A.conj().T) / 2, (B - B.T) / 2)
+
+
+def exact_by_parity(H, H1):
+    matrices = [exact_hamiltonian(X) for X in (H, H1)]
+    return [exact_ground(*(in_sector(X, H.L, parity) for X in matrices)) for parity in (0, 1)]
+
+
+def hopping(L, i, j):
+    """c†_i c_j + c†_j c_i, or the occupation 2 n_i if i = j, up to a constant."""
+    A = np.zeros((L, L))
+    A[i, j] = A[j, i] = 1 / (1 + (i != j))
+    return FermionicHamiltonian(A, 0 * A)
+
+
+def cases_with_one_zero_mode():
+    # the ground state for small θ is the odd one, with 89.9, on both sides of θ = 0
+    yield XYChain(6, 0.0, 0.5, np.array([0, 0, 1.0, 1, 0, 1])), XYChain(6, -0.5, 1.0, -1.0)
+    # 0 for the empty chain, and 4 * 1 / (1 / 2)^2 = 16 for a fermion on the site 0
+    yield FermionicHamiltonian(np.diag([0.0, 0.25]), np.zeros((2, 2))), hopping(2, 0, 1)
+    for seed in range(4):
+        yield (
+            hamiltonian_with_energies(0, 0.7, 0.7, 1.1, seed=seed),
+            random_hamiltonian(4, seed + 10),
         )
-    )
 
 
-def test_filled_momenta_that_change():
-    """The sector of the periodic XX chain with modes of zero energy at k = +-π/2."""
-    ring, field = (XYChain(8, J, J, h, pbc=True) for J, h in ((1.0, 0.0), (0.0, 1.0)))
-    zero_modes = [H for H in (ring.even, ring.odd) if (H.energies < 1e-12).sum() == 2]
-    assert len(zero_modes) == 1
-    assert quantum_fisher_information(zero_modes[0], field) == np.inf
+@pytest.mark.parametrize("H, H1", list(cases_with_one_zero_mode()))
+def test_one_zero_mode_gives_a_warning_with_the_two_values(H, H1):
+    expected = exact_by_parity(H, H1)
+    with pytest.warns(RuntimeWarning, match="two states have opposite parity") as record:
+        value = quantum_fisher_information(H, H1)
+    parity = int(GaussianState.ground(H).parity_expectation < 0)
+    assert close(value, expected[parity], 1e-10 * max(expected))
+    for number in expected:
+        assert f"{number:.6g}" in str(record[0].message) or number < 1e-20
 
 
-def test_one_zero_mode():
-    """The two lowest states have opposite parity, and the value is that of one of them."""
-    H, H1 = XYChain(5, 1.0, 0.0, 0.0, pbc=False), random_hamiltonian(5, seed=1)
-    exact_values = []
-    for parity in (0, 1):
-        matrices = [in_sector(exact_hamiltonian(X), 5, parity) for X in (H, H1)]
-        exact_values.append(exact_ground(*matrices))
-    value = quantum_fisher_information(H, H1)
-    assert min(abs(value / expected - 1) for expected in exact_values) < 1e-10
-    assert quantum_fisher_information(XYChain(1, 0.0, 0.0, 0.0), XYChain(1, 0.0, 0.0, 1.0)) == 0
+@pytest.mark.parametrize("H, H1", list(cases_with_one_zero_mode()))
+def test_one_zero_mode_in_a_sector_is_unique(H, H1):
+    ring = PeriodicSpinChain(H, H)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        values = [quantum_fisher_information(sector, H1) for sector in (ring.even, ring.odd)]
+    expected = exact_by_parity(H, H1)
+    assert close(values, expected, 1e-10 * max(expected))
 
 
-def test_no_warnings_and_no_nan_in_the_degenerate_cases():
+def test_a_zero_mode_that_makes_no_difference():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        # the field moves the energy of the zero mode of the XX chain, and not its state
+        value = quantum_fisher_information(XYChain(5, 1.0, 1.0, 0.0), XYChain(5, 0.0, 0.0, 1.0))
+        assert value < 1e-20
+        # H1 does not act on the site 0, the only one with zero energy, nor on the sites 0 and 1
+        for zero_modes in (1, 2):
+            H, H1 = random_hamiltonian(4, seed=5), random_hamiltonian(4, seed=6)
+            matrices = [np.array(X) for X in (H.A, H.B, H1.A, H1.B)]
+            for X in matrices:
+                X[:zero_modes] = X[:, :zero_modes] = 0
+            rest = [
+                FermionicHamiltonian(*(X[zero_modes:, zero_modes:] for X in pair))
+                for pair in (matrices[:2], matrices[2:])
+            ]
+            value = quantum_fisher_information(
+                FermionicHamiltonian(*matrices[:2]), FermionicHamiltonian(*matrices[2:])
+            )
+            assert close(value / quantum_fisher_information(*rest), 1, 1e-10)
+
+
+def test_filled_momenta_of_an_odd_chain():
+    """The lowest excitation has k or -k, and the field changes no state: only rounding errors are left."""
+    for L, h in ((101, 0.7), (201, 1.1), (201, 2.0)):
+        H, field = XYChain(L, -1.0, -1.0, h, pbc=True), XYChain(L, 0.0, 0.0, 1.0)
+        for sector in (H, H.even, H.odd):
+            assert quantum_fisher_information(sector, field) < 1e-12
+
+
+def test_two_ordered_chains():
+    """Two modes at the edges for each of the lowest states, and the same value for all of them."""
+    L, h = 60, 0.3
+    chain, field = IsingChain(L=L, J=1.0, h=h), IsingChain(L=L, J=0.0, h=1.0)
+    J = np.where(np.arange(2 * L) % L == L - 1, 0.0, 1.0)
+    value = quantum_fisher_information(XYChain(2 * L, J, 0.0, h), XYChain(2 * L, 0.0, 0.0, 1.0))
+    assert close(value / (2 * quantum_fisher_information(chain, field)), 1, 1e-10)
+
+
+def test_a_level_that_is_not_unique_gives_an_error():
+    zero, one = np.zeros((2, 2)), np.eye(2)
+    flat, potential = FermionicHamiltonian(zero, zero), FermionicHamiltonian(one, zero)
+    pairing = FermionicHamiltonian(zero, np.array([[0.0, 1.0], [-1.0, 0.0]]))
+    sector = PeriodicSpinChain(potential, potential).odd  # one fermion, on any of the two sites
+    ring = XYChain(8, 1.0, 1.0, 0.0, pbc=True)
+    filled = next(H for H in (ring.even, ring.odd) if (H.energies < 1e-12).sum() == 2)
+    cases = [(flat, H1) for H1 in (hopping(2, 0, 1), pairing, potential)]
+    cases += [(sector, hopping(2, 0, 1)), (filled, XYChain(8, 0.0, 0.0, 1.0))]
+    for seed in range(4):
+        cases.append(
+            (hamiltonian_with_energies(0, 0, 0.7, 1.1, seed=seed), random_hamiltonian(4, 9))
+        )
+    # no splitting at first order: the hopping to a third site, which only one of the two modes has
+    cases.append((FermionicHamiltonian(np.diag([0.0, 0, 1]), np.zeros((3, 3))), hopping(3, 0, 2)))
+    for H, H1 in cases:
+        with pytest.raises(ValueError, match="small term that removes the degeneracy"):
+            quantum_fisher_information(H, H1)
+        assert np.isfinite(quantum_fisher_information(H, H1, beta=2.0))
+    assert quantum_fisher_information(sector, potential) < 1e-24  # it does not split the level
+
+
+def test_a_level_with_two_opposite_momenta():
+    """The lowest excitation of the sector has k or -k. The field does not split them."""
+    found = 0
+    for L in (5, 6):
+        for Jy in (-0.4, -0.8, 0.5):
+            for h in (0.1, 0.3, 0.9):
+                H, field = XYChain(L, -1.0, Jy, h, pbc=True), XYChain(L, 0.0, 0.0, 1.0)
+                spins = exact.xy_hamiltonian(L, -1.0, Jy, h, True)
+                for parity, sector in enumerate((H.even, H.odd)):
+                    if sector.vacuum_parity() == parity or np.ptp(sector.energies[:2]) > 1e-12:
+                        continue
+                    found += 1
+                    matrix = in_sector(spins, L, parity)
+                    energies, vectors = np.linalg.eigh(matrix)
+                    level = energies - energies[0] < 1e-10
+                    H1 = in_sector(exact_hamiltonian(field), L, parity)
+                    elements = vectors[:, ~level].conj().T @ H1 @ vectors[:, 0]
+                    costs = energies[~level] - energies[0]
+                    expected = 4 * (np.abs(elements) ** 2 / costs**2).sum()
+                    assert close(quantum_fisher_information(sector, field), expected, 1e-9)
+    assert found > 3
+
+
+def test_no_nan_in_the_degenerate_cases():
     H1 = random_hamiltonian(6, seed=1)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -356,11 +456,12 @@ def test_no_warnings_and_no_nan_in_the_degenerate_cases():
             XYChain(6, 1.0, 0.0, 0.0, pbc=False),
             XYChain(6, 1.0, 1.0, 0.0, pbc=False),
         ):
-            for beta in (0.0, 1e-300, 1.0, 1e308, np.inf):
-                for perturbation in (H1, H, FermionicHamiltonian(0 * H1.A, 0 * H1.B)):
-                    value = quantum_fisher_information(H, perturbation, beta=beta)
-                    assert value >= 0
-                assert value == 0  # H1 = 0
+            for beta in (0.0, 1e-300, 1.0, 1e308):
+                assert quantum_fisher_information(H, H1, beta=beta) >= 0
+            for beta in (0.0, 1.0, 1e308, np.inf):
+                zero = FermionicHamiltonian(0 * H1.A, 0 * H1.B)
+                assert quantum_fisher_information(H, zero, beta=beta) == 0
+            assert quantum_fisher_information(H, H) < 1e-20
 
 
 # ---------- Arguments ----------
@@ -386,5 +487,7 @@ def test_invalid_arguments():
         quantum_fisher_information(H, H, 1.0)
     with pytest.raises(ValueError, match="no definite parity"):
         quantum_fisher_information(state, ring)
-    with pytest.raises(ValueError, match="only for a given parity"):  # H acts on both parities
-        quantum_fisher_information(H, ring)
+    for H1 in (ring, ring.even):  # H acts on both parities
+        for beta in (1.0, np.inf):
+            with pytest.raises(ValueError, match="Build H with pbc=True too"):
+                quantum_fisher_information(H, H1, beta=beta)

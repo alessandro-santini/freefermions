@@ -43,9 +43,6 @@ from .states import (
 # have 1 - λ_q of about 1e-14 at most, measured for L up to 900. The tolerance of
 # GaussianState.is_pure is much larger: a cold thermal state can have all its 1 - λ_q between the two.
 _ROUNDING = 1e-13
-# quantum_fisher_information takes a degenerate level as split by H1 if the elements of H1 are larger than
-# this, relative to its largest one. Their rounding errors are about 1e-15.
-_SPLITTING = 1e-10
 # Number of strings that stabilizer_entropy draws together: it bounds the memory of the random numbers.
 _SHOTS_AT_A_TIME = 1000
 # Relative error of the average of stabilizer_entropy, for alpha = 2, above which there is a warning.
@@ -601,6 +598,24 @@ def _fisher_of_generator(state: GaussianState, G: FermionicHamiltonian) -> float
     return float(terms.sum() / 2)
 
 
+def _holes(particles: np.ndarray) -> np.ndarray:
+    """The partners (v*, u*) of BdG vectors (u, v), given as columns."""
+    u, v = np.split(particles, 2)
+    return np.vstack([v, u]).conj()
+
+
+def _stays_degenerate(H: FermionicHamiltonian, H1: FermionicHamiltonian, level: float) -> bool:
+    """Whether a small multiple of H1 moves all the modes of H with this energy together."""
+    distances = np.abs(H.bdg_eigenvalues - level)
+    others = distances[distances > _rounding(H)]
+    # 1e-2 of the distance from the next level: they do not cross, and a splitting of high order is seen
+    small = 1e-2 * (others.min() if others.size else 1.0)
+    x = small / (H1.energies.max() or 1.0)
+    moved = FermionicHamiltonian(H.A + x * H1.A, H.B + x * H1.B)
+    near = moved.bdg_eigenvalues[np.abs(moved.bdg_eigenvalues - level) < 2 * small]
+    return bool(np.ptp(near) <= _rounding(moved))
+
+
 def _fisher_of_ground_state(H: FermionicHamiltonian, H1: FermionicHamiltonian) -> float:
     """
     The quantum Fisher information of the ground states of H + θ H1, at θ = 0.
@@ -608,27 +623,62 @@ def _fisher_of_ground_state(H: FermionicHamiltonian, H1: FermionicHamiltonian) -
     If H is a sector of a periodic chain they are its lowest states with the parity of the sector.
     """
     rounding = _rounding(H)
-    energies = H.energies.copy()
-    # with the other parity the mode 0 is excited: the state is the vacuum with its hole in its place
+    energies, particles = H.energies, np.vstack([H.U, H.V])
+    # with the other parity the lowest state has one excitation, of the mode 0
     excited = H.parity is not None and H.parity != H.vacuum_parity()
     level = energies[0] if excited else 0.0
-    same = np.abs(H.bdg_eigenvalues - level) <= rounding
-    # One mode of zero energy and its hole give two states of opposite parity, which H1 does not mix
-    if same.sum() > (2 if level <= rounding else 1):
-        vectors = H.bdg_eigenvectors[:, same]
-        block = vectors.conj().T @ H1.bdg_matrix @ vectors
-        block -= np.eye(len(block)) * np.trace(block) / len(block)
-        if np.abs(block).max() > _SPLITTING * np.abs(H1.bdg_matrix).max():
-            return math.inf
-    if excited:
-        energies[0] *= -1
-    U, V = H.bogoliubov_matrices(H.parity)
-    pairs = np.vstack([U, V]).conj().T @ H1.bdg_matrix @ np.vstack([V.conj(), U.conj()])
-    costs = energies[:, None] + energies  # half of the cost of two excitations
-    ratios = np.divide(
-        np.abs(pairs - pairs.T) / 2, costs, out=np.zeros_like(costs), where=costs > rounding
-    )
-    return 2 * float((ratios**2).sum())
+    n = int((energies - level <= rounding).sum())  # modes that can be excited or not at no cost
+    if n > 1:  # another choice of these modes, a random one, so that no element vanishes by chance
+        rng = np.random.default_rng(0)
+        chosen = particles[:, :n]
+        if level > rounding:
+            particles[:, :n] = (
+                chosen @ np.linalg.qr(rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n)))[0]
+            )
+        else:  # the modes of zero energy mix with their holes too, as 2n real vectors do
+            holes = _holes(chosen)
+            real = np.hstack([chosen + holes, -1j * (chosen - holes)]) / 2
+            real = real @ np.linalg.qr(rng.normal(size=(2 * n, 2 * n)))[0]
+            particles[:, :n] = real[:, :n] + 1j * real[:, n:]
+
+    def value(modes: list[int]) -> float:
+        """The result for the state with excitations of these modes, exchanged with their holes."""
+        w, half_costs = particles.copy(), energies.copy()
+        w[:, modes] = _holes(w[:, modes])
+        half_costs[modes] *= -1
+        elements = w.conj().T @ H1.bdg_matrix @ _holes(w)
+        elements = np.abs(elements - elements.T) / 2
+        costs = half_costs[:, None] + half_costs
+        ratios = np.divide(elements, costs, out=np.zeros_like(costs), where=costs > rounding)
+        return 2 * float((ratios**2).sum())
+
+    if n == 0:
+        return value([])
+    if level > rounding:
+        values = [value([k]) for k in range(n)]
+    elif n == 1 and H.parity is not None:
+        return value([0] if excited else [])
+    else:
+        values = [value([]), value(list(range(n)))]
+    # differences below 1e-9 (|H1| / |H|)^2 can be rounding errors
+    scales = [float(np.abs(X.bdg_matrix).max() ** 2) for X in (H, H1)]
+    difference = max(values) - min(values)
+    unique = difference * scales[0] <= 1e-6 * max(values) * scales[0] + 1e-9 * scales[1]
+    if n == 1 and not unique:
+        warnings.warn(
+            "the ground state of H is not unique: a mode of zero energy can be empty or full, and the two "
+            f"states have opposite parity. The result {values[0]:.6g} is for the state "
+            f"GaussianState.ground(H), and for the other one it is {values[1]:.6g}",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+    if n > 1 and not (unique and _stays_degenerate(H, H1, level)):
+        raise ValueError(
+            "the ground state of H is not unique, and H1 acts in different ways on the states of the lowest "
+            "level: their quantum Fisher information is not defined. Add to H a small term that "
+            "removes the degeneracy, or give a finite beta"
+        )
+    return values[0]
 
 
 def _fisher_of_thermal_state(
@@ -636,7 +686,7 @@ def _fisher_of_thermal_state(
 ) -> float:
     """The quantum Fisher information of the thermal states of H + θ H1, at θ = 0, for a finite beta."""
     energies, x = _thermal_modes(H, beta)
-    particles, holes = np.vstack([H.U, H.V]), np.vstack([H.V, H.U]).conj()
+    particles = np.vstack([H.U, H.V])
     exponentials = np.exp(-x)
     norms = np.sqrt(1 + exponentials**2)
     fisher = 0.0
@@ -647,7 +697,7 @@ def _fisher_of_thermal_state(
                 np.abs(energies[:, None] - energies),
                 np.maximum.outer(exponentials, exponentials),
             ),
-            (holes, energies[:, None] + energies, 1.0),
+            (_holes(particles), energies[:, None] + energies, 1.0),
         ):
             elements = np.abs(particles.conj().T @ H1.bdg_matrix @ others)
             u = beta * differences
@@ -685,7 +735,8 @@ def quantum_fisher_information(
     is exact, from the modes of H, and no step is needed. The cost is O(L^3).
 
     Temperature: the thermal states of H against beta itself have the quantum Fisher information
-    `quantum_fisher_information(H, H, beta=beta) / beta**2`, the variance of the energy.
+    `quantum_fisher_information(H, H, beta=beta) / beta**2`, the variance of the energy. Against
+    T = 1 / beta it is `beta**2 * quantum_fisher_information(H, H, beta=beta)`.
 
     Parameters
     ----------
@@ -700,7 +751,12 @@ def quantum_fisher_information(
     Returns
     -------
     F_Q : float
-        The quantum Fisher information, 0 or larger, and possibly `inf`.
+        The quantum Fisher information, 0 or larger.
+
+    Warns
+    -----
+    RuntimeWarning
+        If the ground state of H is not unique, and the result depends on the choice.
 
     Notes
     -----
@@ -709,11 +765,12 @@ def quantum_fisher_information(
     `FermionicHamiltonian` that does not cross the boundary, such as a field. The thermal state is not
     Gaussian, and it raises an error. A state needs a definite parity, as in `GaussianState.evolve`.
 
-    Ground states that are not unique: if H1 splits a degenerate lowest level, the ground states for
-    θ > 0 and θ < 0 are far from each other, and the result is `inf`. It is finite if H1 does not split
-    the level. The two lowest states of a single mode of zero energy, as in an ordered open chain, have
-    opposite parity: the result is that of one of them, and θ does not change its parity. For beta = inf
-    the states are always ground states, and not the mixtures of `GaussianState.thermal`.
+    Ground states that are not unique: if H has one mode of zero energy, the two lowest states have opposite
+    parity. The result is the same for both in an ordered open chain, and there is no warning. If it is
+    not, a warning gives the two values, and the result is that of `GaussianState.ground(H)`. In a sector
+    of a periodic chain the parity is fixed, and the state is unique. If the lowest level has more states and
+    H1 splits it, or gives different values for them, there is an error. For beta = inf the
+    states are always ground states, and not the mixtures of `GaussianState.thermal`.
 
     Examples
     --------
@@ -750,6 +807,12 @@ def quantum_fisher_information(
         if beta != math.inf:
             raise TypeError("beta is only for a Hamiltonian: give H in the place of the state")
         return _fisher_of_generator(state_or_H, _hamiltonian_of_parity(state_or_H, H1))
+    of_one_parity = isinstance(H1, PeriodicSpinChain) or H1.parity is not None
+    if of_one_parity and isinstance(state_or_H, FermionicHamiltonian) and state_or_H.parity is None:
+        raise ValueError(
+            "H1 is a periodic spin chain, or one of its sectors, and H is not: H1 acts in a different way "
+            "on each parity. Build H with pbc=True too, or H1 with pbc=False if it is a field"
+        )
     if beta != math.inf:
         if isinstance(state_or_H, PeriodicSpinChain):
             raise TypeError(

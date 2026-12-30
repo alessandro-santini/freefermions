@@ -531,13 +531,19 @@ It is the formula $4 \sum_n |\langle n | H_1 | 0 \rangle|^2 / (E_n - E_0)^2$ of 
 
 In a periodic spin chain this is the Hamiltonian of the parity of the ground state, and $\theta$ does not change the parity. If the vacuum has the other parity, the ground state holds the excitation of lowest energy, which we call $k = 0$. It is the [vacuum with $w_0$ and $\bar{w}_0$ exchanged](gaussian-states.md#bogoliubov-vacuum). The formula is the same with this exchange and with $-\varepsilon_0$ in place of $\varepsilon_0$. The sums $\varepsilon_q - \varepsilon_0$ are not negative.
 
-A sum $\varepsilon_k + \varepsilon_q$ vanishes if the lowest level is degenerate:
+### Ground states that are not unique
 
-- If $\mathcal{H}_1$ is not proportional to the identity on the eigenvectors $w_a$ that can be exchanged without a change of energy, it splits the level. For $\theta > 0$ and $\theta < 0$ the ground states tend to different states, and $F_Q = \infty$.
-- If it is, the numerator is zero too, and the term is left out.
-- A single mode of zero energy gives two lowest states, with opposite parity. $H_1$ does not mix them, and the library gives the value of one of them, with its parity fixed. This is the case of an open Ising chain with $h < J$, whose mode at the edges has an energy that decreases as $(h/J)^L$. The values of the two states become equal as fast: for $h = 0.3 J$ and the field as $H_1$ their relative difference is $8 \cdot 10^{-6}$ for $L = 16$ and $1 \cdot 10^{-12}$ for $L = 30$.
+If a sum $\varepsilon_k + \varepsilon_q$ vanishes the lowest level is degenerate, and the formula holds for each of its states without these terms, if $H_1$ does not mix it with the others.
 
-An energy is taken as zero below $2L$ times the machine precision times the largest one, as for the [zero modes](gaussian-states.md#thermal-occupations-and-zero-temperature) of a thermal state, and an element of $\mathcal{H}_1$ below $10^{-10}$ times its largest one.
+- **One mode of zero energy.** The two lowest states, with this mode empty and full, have opposite parity, and $H_1$ does not mix them. The library computes both values. In an open Ising chain with $h < J$ the mode is at the edges, its energy decreases as $(h/J)^L$, and the two values become equal as fast: for $h = 0.3 J$ and the field as $H_1$ their relative difference is $8 \cdot 10^{-6}$ for $L = 16$ and $1 \cdot 10^{-12}$ for $L = 30$. If they are equal within $10^{-6}$, this is the result. If not, a warning gives both, and the result is that of `GaussianState.ground(H)`. For $\theta \neq 0$ the ground state can be the other one.
+- **One mode of zero energy in a sector of a periodic chain.** The parity decides if the mode is empty or full. Any other state of the same parity has at least one excitation of positive energy: the lowest state is unique.
+- **More states with the same parity.** They come from two or more modes of zero energy, or from a sector with a vacuum of the other parity, where the lowest excitation can be in several modes, as $k$ and $-k$. The library gives a result if two conditions hold: a small multiple of $H_1$ moves the energies of these modes together, and the value is the same for all the states. This is the case of a uniform periodic chain, of two chains that are not coupled, and of modes on which $H_1$ does not act. Otherwise there is an error. The ground states for $\theta > 0$ and $\theta < 0$ can then tend to different states, or $H_1$ chooses a state of the level only at a higher order.
+
+The conditions are on the energies of the modes, which $H_1$ can split also when it does not split the states of one parity. Some cases that have a finite value are therefore refused.
+
+To see if the value is the same for all the states, two of them are enough, if they are chosen at random. With $\Gamma_0$ the block of $\Gamma$ for the modes of zero energy, $F_Q$ is a constant plus a linear function of $\Gamma_0$, since only the projectors $(1 \pm \Gamma_0) / 2$ appear in it. The library compares the states with $\Gamma_0$ and $-\Gamma_0$. The values can be equal only if the linear function vanishes for this $\Gamma_0$, and for a random one this means that it is zero. For an excitation in one of several modes, with the normalized amplitudes $u$, the value is a constant plus a quadratic form in $u$, and the library compares the states of a random orthonormal basis.
+
+An energy is taken as zero below $2L$ times the machine precision times the largest one, as for the [zero modes](gaussian-states.md#thermal-occupations-and-zero-temperature) of a thermal state.
 
 ### Fidelity of close states
 

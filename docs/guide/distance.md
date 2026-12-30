@@ -88,9 +88,9 @@ plt.show()
 ![Quantum Fisher information per site of the ground state against the field, for three lengths and for the infinite chain. Each length has a maximum near the critical field, higher and closer to it for a longer chain. The line diverges there, and the points approach it on both sides](../images/guide/distance-2-light.svg#only-light)
 ![Quantum Fisher information per site of the ground state against the field, for three lengths and for the infinite chain. Each length has a maximum near the critical field, higher and closer to it for a longer chain. The line diverges there, and the points approach it on both sides](../images/guide/distance-2-dark.svg#only-dark)
 
-Far from the critical field $F_Q$ is proportional to $L$. The maximum near it is about $0.1 \, L^2$: a long critical chain is very sensitive to the field.
+Far from the critical field $F_Q$ is proportional to $L$. The maximum near it is about $0.1 \, L^2$.
 
-For a thermal state add `beta`. To see how well a temperature can be measured, take $H_1 = H$ and divide by $\beta^2$. This is $F_Q$ for $\beta$ itself, the variance of the energy:
+For a thermal state add `beta`. To see how well a temperature can be measured, take $H_1 = H$ and divide by $\beta^2$. This is $F_Q$ for $\beta$ itself, the variance of the energy. For $T = 1 / \beta$ multiply by $\beta^2$ instead.
 
 ```python
 H = IsingChain(L=200, J=1.0, h=1.0, pbc=False)
@@ -131,7 +131,7 @@ For blocks of a ground state use the fidelity. The relative entropy is infinite 
 
 - Some authors call fidelity the square of this quantity. The convention here is that of QuTiP.
 - For two pure states the square is also `state1.overlap(state2)`.
-- The quantum Fisher information of a ground state is `inf` if $H_1$ splits a degenerate lowest level.
+- If the ground state of $H$ is not unique, `quantum_fisher_information` can give a warning or an error.
 
 ## More
 
