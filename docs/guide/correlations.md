@@ -1,6 +1,6 @@
 # Correlations
 
-You can compute the correlations $\langle \sigma^x_i \sigma^x_j \rangle$ and $\langle \sigma^z_i \sigma^z_j \rangle$ and the magnetization of any state, also during its evolution.
+You can compute the correlations $\langle \sigma^x_i \sigma^x_j \rangle$, $\langle \sigma^y_i \sigma^y_j \rangle$ and $\langle \sigma^z_i \sigma^z_j \rangle$ and the magnetization of any state, also during its evolution.
 
 ## XX correlations of a ground state
 
@@ -77,6 +77,7 @@ At any temperature above zero the XX correlation decays exponentially with the d
 
 ## Good to know
 
+- `yy` gives $\langle \sigma^y_i \sigma^y_j \rangle$, with the same arguments as `xx`.
 - `xx(state)` without sites returns the matrix of all the pairs. For a ground state of 200 sites it takes about 0.1 s, and the cost grows as $L^4$.
 - The average of a single $\sigma^x_i$ is zero in every state of the library, also in the ordered phase. The order appears in `xx` at large distance.
 

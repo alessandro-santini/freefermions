@@ -764,8 +764,8 @@ class GaussianSum:
     There are two kinds, built by the class methods `thermal` and `mixture`: the thermal state of a
     periodic spin chain, whose Hamiltonian depends on the fermion parity, and an ordinary mixture of
     Gaussian states. Neither is a Gaussian state: Wick's theorem holds for each term of the sum and
-    not for the sum. `correlators.xx`, `zz`, `magnetization_z` and `expect` accept it and add the
-    averages of the terms, and `ptrace` and `evolve` act on each term.
+    not for the sum. `correlators.xx`, `yy`, `zz`, `magnetization_z` and `expect` accept it and add
+    the averages of the terms, and `ptrace` and `evolve` act on each term.
 
     The entropies, the purity, the fidelity and the overlap are not linear in the state, and the
     solvers and the measurements work on Gaussian states: they raise an error.

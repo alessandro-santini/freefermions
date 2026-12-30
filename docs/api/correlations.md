@@ -2,6 +2,6 @@
 
 ::: freefermions.correlators
     options:
-      members: [xx, zz, magnetization_z]
+      members: [xx, yy, zz, magnetization_z]
 
 ::: freefermions.expect

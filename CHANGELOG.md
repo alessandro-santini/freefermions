@@ -138,10 +138,10 @@ Other changes that can break a program:
   not Gaussian. `GaussianSum.thermal(ring, beta)` is the thermal state of
   a periodic spin chain, with both parity sectors, and
   `GaussianSum.mixture(states, probabilities)` a mixture of Gaussian states. `xx`,
-  `zz`, `magnetization_z` and `expect` accept it, and it has `ptrace` and `evolve`.
-  `expect` and `evolve` also take the pair of Hamiltonians of the two sectors.
+  `yy`, `zz`, `magnetization_z` and `expect` accept it, and it has `ptrace` and
+  `evolve`. `expect` and `evolve` also take the pair of Hamiltonians of the two sectors.
 - `expect(oper, state)`, the expectation value of a quadratic observable, and the
-  functions `xx`, `zz` and `magnetization_z` in `freefermions.correlators`.
+  functions `xx`, `yy`, `zz` and `magnetization_z` in `freefermions.correlators`.
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
   information, entanglement spectrum, fidelity, and the entropies of the first l
   sites.
