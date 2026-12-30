@@ -20,7 +20,8 @@ nav:
       - Measurements: theory/measurements.md
   - Coming from QuTiP: example/coming_from_qutip.md
   - Examples:
-      - Quench: example/quench_correlations.md
+      - Annealing and Landau-Zener: example/annealing.md
+      - Correlations after a quench: example/quench_correlations.md
       - Critical ground state: example/critical_ground_state.md
   - Validation: example/validation.md
   - Performance: performance.md

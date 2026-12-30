@@ -42,6 +42,6 @@ result = sesolve(H1, state, np.linspace(0, 5, 51))
 xx_final = correlators.xx(result.final_state)
 ```
 
-More in the examples: a [quench](example/quench_correlations.md), a [critical ground state](example/critical_ground_state.md), and the [validation](example/validation.md) against exact results.
+More in the examples: [annealing](example/annealing.md), [correlations](example/quench_correlations.md) after a quench, a [critical ground state](example/critical_ground_state.md), and the [validation](example/validation.md) against exact results.
 
 To report a bug or to contribute, see [CONTRIBUTING.md](https://github.com/alessandro-santini/freefermions/blob/main/CONTRIBUTING.md).
