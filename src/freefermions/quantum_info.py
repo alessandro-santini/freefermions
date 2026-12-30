@@ -326,7 +326,7 @@ def fidelity(state1: GaussianState, state2: GaussianState) -> float:
     state and mixed in the other. The modes with 1 - λ_q < 1e-13, with λ_q the singular values of M,
     are taken as pure, so that a pure state has no error of this kind; for a cold thermal state the
     relative error can reach the order of 1e-5. Orthogonal states can give about 1e-8 instead of 0.
-    See the theory page on the correlations.
+    See the theory page on quantum information.
 
     Parameters
     ----------

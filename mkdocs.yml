@@ -10,14 +10,20 @@ nav:
       - Quantum information: guide/quantum-information.md
   - Theory:
       - Overview: theory/index.md
-      - Hamiltonians: theory/hamiltonians.md
-      - Models: theory/models.md
-      - Gaussian states: theory/gaussian-states.md
-      - Thermodynamics: theory/thermodynamics.md
+      - Models and states:
+          - Hamiltonians: theory/hamiltonians.md
+          - Models: theory/models.md
+          - Gaussian states: theory/gaussian-states.md
       - Correlations: theory/correlations.md
-      - Time evolution: theory/time-evolution.md
-      - Open systems: theory/open-systems.md
-      - Measurements: theory/measurements.md
+      - Thermodynamics: theory/thermodynamics.md
+      - Quantum information: theory/quantum-information.md
+      - Dynamics:
+          - Time evolution: theory/time-evolution.md
+          - Periodic drives: theory/periodic-drives.md
+      - Open systems:
+          - Lindblad equation: theory/open-systems.md
+          - Quantum trajectories: theory/quantum-trajectories.md
+          - "Monitoring: measurements": theory/measurements.md
   - Coming from QuTiP: example/coming_from_qutip.md
   - Examples:
       - Quench: example/quench_correlations.md

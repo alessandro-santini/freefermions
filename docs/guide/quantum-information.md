@@ -88,4 +88,4 @@ In a mixed state `entropy_vn` of a block also counts its thermal entropy. The mu
 
 ## More
 
-[Derivation of the formulas](../theory/correlations.md#entanglement-entropy), and [all the functions](../api.md#freefermions.quantum_info), with the Rényi entropies and the entanglement spectrum.
+[Derivation of the formulas](../theory/quantum-information.md), and [all the functions](../api.md#freefermions.quantum_info), with the Rényi entropies and the entanglement spectrum.

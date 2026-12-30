@@ -8,9 +8,10 @@ Ground and thermal states, correlations, entanglement, measurements, and closed 
 
 - [Models](theory/models.md): the XY chain, the long-range Kitaev chain, and any [quadratic Hamiltonian](theory/hamiltonians.md).
 - [Gaussian states](theory/gaussian-states.md), pure and mixed, and their [thermodynamics](theory/thermodynamics.md).
-- [Correlations and entanglement](theory/correlations.md): spin correlations, entropies, mutual information and fidelity.
-- [Time evolution](theory/time-evolution.md): quenches, ramps and periodic drives.
-- [Open systems](theory/open-systems.md): loss and gain of fermions, and quantum trajectories with spin decay and dephasing.
+- [Correlations](theory/correlations.md) of the spins.
+- [Quantum information](theory/quantum-information.md): entropies, mutual information and fidelity.
+- [Time evolution](theory/time-evolution.md): quenches, ramps and [periodic drives](theory/periodic-drives.md).
+- [Open systems](theory/open-systems.md): loss and gain of fermions, and [quantum trajectories](theory/quantum-trajectories.md) with spin decay and dephasing.
 - [Measurements](theory/measurements.md) of the occupations, and sampling.
 
 When QuTiP has the same quantity, its name and the order of its arguments are the same here: see [Coming from QuTiP](example/coming_from_qutip.md).
