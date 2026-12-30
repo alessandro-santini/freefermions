@@ -27,6 +27,8 @@ Example:
     entropy = quantum_info.entropy_profile(state)
 """
 
+import sys as _sys
+import typing as _typing
 from importlib.metadata import version as _version
 
 from . import correlators, dynamics, measurement, quantum_info, thermodynamics
@@ -42,6 +44,29 @@ from .models import (
 from .states import GaussianState
 
 __version__ = _version("freefermions")
+
+_REMOVED = {
+    "CorrelationFunctions": "GaussianState.ground, with the functions of correlators and quantum_info",
+    "SuddenQuench": "GaussianState.evolve or dynamics.sesolve",
+    "RampEvolution": "dynamics.sesolve",
+}
+
+if not _typing.TYPE_CHECKING:  # a type checker would accept any name
+
+    def __getattr__(name):
+        """Error for a name that is not in the module, with the replacement of the removed classes."""
+        if name not in _REMOVED:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        message = (
+            f"{name} was removed: use {_REMOVED[name]}. See "
+            "https://github.com/alessandro-santini/freefermions/blob/main/CHANGELOG.md"
+        )
+        # Python hides an AttributeError from "from freefermions import name", which looks for the
+        # name with this function of importlib; elsewhere hasattr needs an AttributeError
+        if _sys._getframe(1).f_code.co_name == "_handle_fromlist":
+            raise ImportError(message)
+        raise AttributeError(message)
+
 
 __all__ = [
     "FermionicHamiltonian",
