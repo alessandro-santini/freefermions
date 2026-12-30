@@ -6,6 +6,8 @@ copyright: <a href="https://alessandrosantini.dev">Alessandro Santini</a>. <a hr
 
 nav:
   - Home: index.md
+  - Guide:
+      - Quantum information: guide/quantum-information.md
   - Theory:
       - Overview: theory/index.md
       - Hamiltonians: theory/hamiltonians.md
