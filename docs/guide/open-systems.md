@@ -60,7 +60,7 @@ import matplotlib.pyplot as plt
 from freefermions.visualization import COLORS
 
 plt.plot(density(0, steady), color="black", label="steady state")
-for k, marker, color in ((1, "o", "olive"), (2, "s", "purple"), (3, "^", "teal")):
+for k, marker, color in ((1, "o", "olive"), (2, "s", "purple"), (3, "^", "rust")):
     label = f"$t = {result.times[k]:.0f}$"
     plt.plot(result.expect[0][k], marker, color=COLORS[color], label=label)
 plt.xticks(range(0, L, 5))

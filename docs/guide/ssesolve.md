@@ -155,7 +155,7 @@ clicks = average(mcsolve, 0.5)
 
 ```python
 plt.plot(times, free, color="black", label="no monitoring")
-colors, markers = ("olive", "purple", "teal"), "os^"
+colors, markers = ("olive", "purple", "rust"), "os^"
 for gamma, color, marker in zip(monitored, colors, markers, strict=True):
     label = rf"$\gamma = {gamma}$"
     plt.errorbar(times, *monitored[gamma], fmt=marker, color=COLORS[color], label=label)
