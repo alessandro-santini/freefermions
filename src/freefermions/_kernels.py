@@ -7,6 +7,7 @@ Private module: it works on plain arrays and imports nothing from the package.
 """
 
 import functools
+import math
 import os
 import threading
 import types
@@ -223,6 +224,29 @@ def _measure_site(M, j, zeta, root):
         _set_correlations(M, a, root / denominator, column_a, column_b)
     M[a, b] = o * (projective - rest) / denominator
     M[b, a] = -M[a, b]
+
+
+@njit(cache=_CACHE)
+def _monitor_sites(M, sites, roots, dt, uniform, normal):
+    """
+    Continuous monitoring of some sites for a time dt without H, one after the other. In place.
+
+    `roots` are the square roots of the rates, and `uniform` and `normal` the random numbers, one of
+    each kind for every site. It returns the records of σ^z, sqrt(g) <σ^z> dt + dW with g the rate.
+
+    If the occupation of a site is certain, z is always its value. Only the noise can give x the
+    other sign: x z = g dt + sqrt(g dt) ξ is never below -ξ^2 / 4. Then |x| stays
+    far from the values, above 350, where the denominator of _measure_site vanishes.
+    """
+    record = np.empty(sites.size)
+    for k in range(sites.size):
+        a = 2 * sites[k]
+        z = 1.0 if uniform[k] < (1 + M[a, a + 1]) / 2 else -1.0
+        record[k] = z * roots[k] * dt + math.sqrt(dt) * normal[k]
+        x = roots[k] * record[k]
+        decay = math.exp(-abs(x))
+        _measure_site(M, sites[k], math.tanh(x), 2 * decay / (1 + decay**2))  # 1 / cosh(x)
+    return record
 
 
 @njit(cache=_CACHE)

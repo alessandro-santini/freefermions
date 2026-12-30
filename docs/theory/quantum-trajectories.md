@@ -249,7 +249,7 @@ c^\dagger_j c_j \, \rho \, c^\dagger_j c_j - \frac{1}{2} \{ c^\dagger_j c_j, \rh
 = \frac{1}{4} \left( \sigma^z_j \, \rho \, \sigma^z_j - \rho \right) ,
 $$
 
-as we see by writing $c^\dagger_j c_j = (1 - \sigma^z_j)/2$. The jump operators $\sqrt{g} \, c^\dagger_j c_j$ and $\sqrt{g/4} \, \sigma^z_j$ give the same Lindblad equation. In the second case the jumps are unitary: without $H$ the entropy of a trajectory is constant. In the first case they are measurements, and without $H$ every trajectory tends to a state in which all the sites are empty or full. `dephasing` is the first case.
+as we see by writing $c^\dagger_j c_j = (1 - \sigma^z_j)/2$. The jump operators $\sqrt{g} \, c^\dagger_j c_j$ and $\sqrt{g/4} \, \sigma^z_j$ give the same Lindblad equation. In the second case the jumps are unitary: without $H$ the entropy of a trajectory is constant. In the first case they are measurements, and without $H$ every trajectory tends to a state in which all the sites are empty or full. `dephasing` is the first case. With `ssesolve` the occupations are measured in a third way, [continuously](measurements.md#the-entropy-depends-on-the-measurement).
 
 The average over the trajectories has a statistical error. `mcsolve` returns its standard error: the standard deviation of the values in the trajectories, divided by the square root of their number.
 

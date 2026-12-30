@@ -25,7 +25,8 @@ as 2^L.
   von Neumann and Rényi entropies, mutual information and fidelity.
 - **Dynamics**: quenches, ramps and periodic drives, open systems with loss and
   gain of fermions, and quantum trajectories with spin decay and dephasing.
-- **Measurements**: of the occupation of a site, and sampling of all the sites.
+- **Measurements**: of the occupation of a site, projective or weak, continuous
+  monitoring, and sampling of all the sites.
 
 When QuTiP has the same quantity, its name and the order of its arguments are the
 same here.

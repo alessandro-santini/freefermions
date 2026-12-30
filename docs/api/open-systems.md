@@ -8,6 +8,8 @@ The solvers and the jump operators are in `freefermions.dynamics`.
 
 ::: freefermions.dynamics.mcsolve
 
+::: freefermions.dynamics.ssesolve
+
 ::: freefermions.dynamics.McResult
 
 ::: freefermions.dynamics.fermion_loss

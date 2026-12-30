@@ -218,6 +218,161 @@ $$
 
 A projective measurement corresponds to $gt \to \infty$. The averaged state is in general not Gaussian.
 
+## Continuous monitoring
+
+Many weak measurements, one after the other in very short times, describe an instrument that observes the occupation of a site without interruption. `ssesolve` evolves a chain in which some sites are monitored in this way. The rate of the site $j$ is $g_j$, and the operator that describes its monitoring is $\sqrt{g_j} \, c^\dagger_j c_j$, the one of the [dephasing](quantum-trajectories.md#what-the-averages-mean).
+
+### Measurement for a time dt
+
+We consider first one site $i$ with the rate $g$, without the Hamiltonian. We measure $\sigma^z_i$ for a time $dt$. The result is a real number $y$, the record, and the state changes with the operator
+
+$$
+A(y) = \left[ \frac{e^{-y^2 / (2 dt)}}{\sqrt{2 \pi \, dt}} \right]^{1/2} e^{-g \, dt / 4} \; e^{\sqrt{g} \, y \, \sigma^z_i / 2} ,
+$$
+
+which means that $y$ has the probability density $\mathrm{Tr} \, \rho \, A(y)^2$, and that after the measurement the state is $A(y) \, \rho \, A(y)$, divided by its trace. To find the density, we apply $A(y)^2$ to a state with $\sigma^z_i = o$. The three exponents are a square,
+
+$$
+- \frac{y^2}{2 dt} - \frac{g \, dt}{2} + \sqrt{g} \, o \, y = - \frac{(y - o \sqrt{g} \, dt)^2}{2 dt} ,
+$$
+
+since $o^2 = 1$. This is a Gaussian with average $o \sqrt{g} \, dt$ and variance $dt$, whose integral is 1. The two values of $o$ have the probabilities $(1 \pm M_{ab})/2$, and the density of $y$ is the sum of the two Gaussians with these weights. We can therefore draw $y$ in two steps: first $o = \pm 1$, with the probability $(1 + o M_{ab})/2$, and then
+
+$$
+y = o \sqrt{g} \, dt + \sqrt{dt} \, \xi ,
+$$
+
+where $\xi$ is a normal random number, with average 0 and variance 1. The number $o$ is not an outcome: only $y$ is known, and for a short time the noise is much larger than the term with $o$.
+
+The state after the measurement depends on $y$ only through
+
+$$
+x = \sqrt{g} \, y , \qquad
+e^{x \sigma^z_i} = \cosh x + \sigma^z_i \sinh x = \cosh x \, (1 + \zeta \sigma^z_i) , \qquad \zeta = \tanh x .
+$$
+
+The operator $A(y)^2$ is proportional to $\Pi_i(\zeta)$: the measurement changes the state as a [weak measurement](#weak-measurements) with $\zeta = \tanh x$, and $\sqrt{1 - \zeta^2} = 1 / \cosh x$. The state stays Gaussian, and the formulas for $M'$ are those of that section.
+
+Two properties hold for any $dt$, short or long.
+
+**Two measurements in a row are one.** Let the records of the times $dt_1$ and $dt_2$ be $y_1$ and $y_2$. The two operators commute, and their product contains only $e^{\sqrt{g} (y_1 + y_2) \sigma^z_i / 2}$: the final state is that of one measurement with the record $y_1 + y_2$. The joint density of the two records is $\mathrm{Tr} \, \rho \, A(y_1)^2 A(y_2)^2$: for each value of $o$ the product of two Gaussians, with the same weights $(1 \pm M_{ab})/2$. For a given $o$ the sum has the average $o \sqrt{g} \, (dt_1 + dt_2)$ and the variance $dt_1 + dt_2$, as the record of one measurement for the time $dt_1 + dt_2$. Without $H$ the result does not depend on the division into steps.
+
+**The average is the dephasing.** We write $\rho = \rho_+ + \rho_-$ as [before](#average-over-the-outcomes). The part $\rho_+$ commutes with $A(y)$, and the integral of $A(y)^2$ is 1: this part does not change. The part $\rho_-$ anticommutes with $\sigma^z_i$. When we move it to the right of the second operator, the exponential of $\sigma^z_i$ changes its sign and cancels the first one:
+
+$$
+\int A(y) \, \rho_- \, A(y) \, dy = e^{-g \, dt / 2} \rho_- .
+$$
+
+This is the dephasing of the site with the rate $g$ for the time $dt$.
+
+### The limit of short times
+
+For $dt \to 0$ the average of $y$ is $\sqrt{g} \, \langle \sigma^z_i \rangle \, dt$, and its variance is $dt$ up to a term of order $dt^2$:
+
+$$
+y = \sqrt{g} \, \langle \sigma^z_i \rangle \, dt + dW^z ,
+$$
+
+where $dW^z$ is the increment of a Wiener process, with $(dW^z)^2 = dt$. We expand the state vector $\psi$ after the measurement to the order $dt$, with $y^2 = dt$. Without the constants,
+
+$$
+e^{\sqrt{g} \, y \, \sigma^z_i / 2} \, \psi = \left( 1 + \frac{\sqrt{g}}{2} \, \sigma^z_i \, y + \frac{g}{8} \, dt \right) \psi .
+$$
+
+Its square norm is $\langle e^{\sqrt{g} \, y \, \sigma^z_i} \rangle = 1 + \sqrt{g} \, \langle \sigma^z_i \rangle \, y + \frac{g}{2} \, dt$. Since $(1 + v)^{-1/2} = 1 - \frac{v}{2} + \frac{3}{8} v^2 + \dots$, we divide by the norm with the factor
+
+$$
+1 - \frac{\sqrt{g}}{2} \, \langle \sigma^z_i \rangle \, y - \frac{g}{4} \, dt + \frac{3g}{8} \, \langle \sigma^z_i \rangle^2 dt .
+$$
+
+The change of $\psi$ is the product of the two factors, minus 1:
+
+$$
+d\psi = \left[ \frac{\sqrt{g}}{2} \left( \sigma^z_i - \langle \sigma^z_i \rangle \right) y + g \left( - \frac{1}{8} + \frac{3}{8} \langle \sigma^z_i \rangle^2 - \frac{1}{4} \sigma^z_i \langle \sigma^z_i \rangle \right) dt \right] \psi .
+$$
+
+With the expression of $y$ the first term gives also $\frac{g}{2} \left( \sigma^z_i \langle \sigma^z_i \rangle - \langle \sigma^z_i \rangle^2 \right) dt$. The sum of the terms with $dt$ is $-\frac{g}{8} \left( 1 - 2 \sigma^z_i \langle \sigma^z_i \rangle + \langle \sigma^z_i \rangle^2 \right) dt = - \frac{g}{8} \left( \sigma^z_i - \langle \sigma^z_i \rangle \right)^2 dt$, and
+
+$$
+d\psi = \left[ \frac{\sqrt{g}}{2} \left( \sigma^z_i - \langle \sigma^z_i \rangle \right) dW^z - \frac{g}{8} \left( \sigma^z_i - \langle \sigma^z_i \rangle \right)^2 dt \right] \psi .
+$$
+
+**The records of the occupations.** `ssesolve` returns, as QuTiP, the record of the operator $L = \sqrt{g} \, n_i$, with $n_i = c^\dagger_i c_i = (1 - \sigma^z_i)/2$. Since $L + L^\dagger = \sqrt{g} \, (1 - \sigma^z_i)$, it is
+
+$$
+dY = \sqrt{g} \, dt - y = 2 \sqrt{g} \, \langle n_i \rangle \, dt + dW ,
+\qquad dW = - dW^z .
+$$
+
+The two records contain the same information, and $dW$ has the same distribution as $dW^z$. With $\sigma^z_i - \langle \sigma^z_i \rangle = -2 \left( n_i - \langle n_i \rangle \right)$, for all the monitored sites and with the Hamiltonian,
+
+$$
+d\psi = - i H \psi \, dt + \sum_j \left[ \sqrt{g_j} \left( n_j - \langle n_j \rangle \right) dW_j - \frac{g_j}{2} \left( n_j - \langle n_j \rangle \right)^2 dt \right] \psi .
+$$
+
+This is the stochastic Schrödinger equation of the continuous measurement of the $n_j$, eq. (3) of Cao, Tilloy and De Luca [2]. They compute it for pure states with a fixed number of fermions, and draw the record from a single Gaussian with the average $2 \sqrt{g_j} \, \langle n_j \rangle \, dt$. This is the same only for short times.
+
+**The covariance matrix.** We expand in the same way the update of $M$, which holds also for mixed states. To the order $dt$ we have $\zeta = \sqrt{g} \, y$ and $\zeta^2 = g \, dt$, hence, with $M_{ab} = \langle \sigma^z_i \rangle$,
+
+$$
+\frac{1}{1 + \zeta M_{ab}} = 1 - \sqrt{g} \, M_{ab} \, y + g M_{ab}^2 \, dt = 1 - \sqrt{g} \, M_{ab} \, dW^z ,
+$$
+
+because the two terms with $dt$ cancel when we insert $y = \sqrt{g} \, M_{ab} \, dt + dW^z$. The three formulas of $M'$ become, for $m, n \notin \{a, b\}$:
+
+- $\dfrac{\zeta}{1 + \zeta M_{ab}} = \sqrt{g} \, y - g M_{ab} \, dt = \sqrt{g} \, dW^z$, and $dM_{mn} = \sqrt{g} \left( M_{mb} M_{na} - M_{ma} M_{nb} \right) dW^z$;
+- $\sqrt{1 - \zeta^2} = 1 - \frac{g}{2} \, dt$, and $dM_{ma} = -\frac{g}{2} M_{ma} \, dt - \sqrt{g} \, M_{ab} M_{ma} \, dW^z$, and the same for $M_{mb}$;
+- $\dfrac{M_{ab} + \zeta}{1 + \zeta M_{ab}} = M_{ab} + \left( 1 - M_{ab}^2 \right) \dfrac{\zeta}{1 + \zeta M_{ab}}$, and $dM_{ab} = \sqrt{g} \left( 1 - M_{ab}^2 \right) dW^z$.
+
+We write them as one equation. Let $e_m$ be the column vector with the only element 1 in the place $m$. For the site $j$, with $a = 2j$ and $b = 2j + 1$, let $P_j = e_a e_a^T + e_b e_b^T$ be the projector on its two indices, and $J_j = e_a e_b^T - e_b e_a^T$. With the generator $N$ of the evolution with $H$, for which $dM/dt = N M - M N$ (see [Equation for the Majorana operators](time-evolution.md#equation-for-the-majorana-operators)),
+
+$$
+\begin{aligned}
+dM = {} & (N M - M N) \, dt - \sum_j \frac{g_j}{2} \left( P_j M + M P_j - 2 P_j M P_j \right) dt \\
+& + \sum_j \sqrt{g_j} \left[ J_j + (M e_b)(M e_a)^T - (M e_a)(M e_b)^T \right] dW^z_j .
+\end{aligned}
+$$
+
+The matrix in the second sum is $P_j M (1 - P_j) + (1 - P_j) M P_j$, the elements of $M$ between the site $j$ and the others. The square brackets have the element $M_{mb} M_{na} - M_{ma} M_{nb}$ in the row $m$ and the column $n$. For $n = a$ it is $- M_{ab} M_{ma}$, since $M_{aa} = 0$. For $m = a$ and $n = b$ it is $- M_{ab}^2$, to which $J_j$ adds 1. They are the three cases above. The noise of different sites is independent, and the terms with $dW^z_i \, dW^z_j$ vanish.
+
+The average of the noise is zero for any state before the measurement. The average of $M$ over the trajectories therefore obeys the equation without the last sum. It is linear in $M$, and exact.
+
+### Steps with the Hamiltonian
+
+In a chain that evolves with $H$ the measurements and the Hamiltonian act together. `ssesolve` divides the time into steps $dt$, and in each of them
+
+1. the state evolves with $H$ for the time $dt/2$;
+2. the sites are measured for the time $dt$, one after the other: the operators of different sites commute, and the order has no effect on the distribution of the results;
+3. the state evolves with $H$ for the time $dt/2$.
+
+Each of the three parts is exact, and the error comes only from the division. We can estimate it for the average of any function $f(\rho)$ of the state, also one that is not linear, as the entropy of a block. Let $e^{t \mathcal{L}_H} f$ be the function whose value in $\rho$ is that of $f$ in the state that evolves from $\rho$ with $H$ for the time $t$, and $e^{t \mathcal{L}_g} f$ the average of $f$ over the results of the measurements for the time $t$. The two are linear in $f$, and both are exponentials, because two evolutions in a row are one, as we have seen for the measurements. The exact average after the time $dt$ is $e^{dt (\mathcal{L}_H + \mathcal{L}_g)} f$, and that of a step is
+
+$$
+e^{\frac{dt}{2} \mathcal{L}_H} \, e^{dt \, \mathcal{L}_g} \, e^{\frac{dt}{2} \mathcal{L}_H} f
+= e^{dt (\mathcal{L}_H + \mathcal{L}_g)} f + O(dt^3) .
+$$
+
+If $H$ depends on time, the functions $f(\rho, t)$ depend on it too, and $e^{t \mathcal{L}_H}$ also moves the time forward by $t$. The formula is the same, and $e^{\frac{dt}{2} \mathcal{L}_H}$ is the exact propagator of half a step.
+
+The product is symmetric, and for this reason the terms with $dt^2$ are equal on the two sides. After a fixed time the number of steps is proportional to $1/dt$, and the error of the averages is of order $dt^2$.
+
+By default $dt$ is 0.2 divided by the largest of the rates and of the energy $2 \varepsilon_k$ of the fastest excitation, at any time if $H$ depends on time. For constant Hamiltonians we have computed the error of the averages $\overline{M}$ in this case without random numbers, since the average over the records multiplies the elements of $M$ between two sites $i$ and $j$ by $e^{-(g_i + g_j) dt / 2}$ in each step. In chains of 24 sites of several kinds (XX, Ising, XY, long-range and random), all monitored with the same rate, from 0.003 to 30 times the energy of the fastest excitation, the largest error of an element is 0.002. It is not larger at long times, and it becomes four times smaller when $dt$ is halved. If $H$ oscillates in time the period must also be long in comparison with $dt$: with six steps or more in a period the error is again below 0.002, and with one step in a period it can be ten times larger. The mean entropy of half of an XX chain of four sites, over 400000 trajectories, changes by less than 0.001 if $dt$ is four times shorter.
+
+### The entropy depends on the measurement
+
+The averaged state of `ssesolve` obeys the Lindblad equation with the operators $\sqrt{g_j} \, c^\dagger_j c_j$, as that of `mcsolve` with the same `dephasing`. The averages of quantities linear in $\rho$ are the same. The trajectories are not: with `mcsolve` the state changes suddenly at the times of the jumps, which are projective measurements that find a fermion, and with `ssesolve` it changes a little in every step. Averages that are not linear in $\rho$, as that of an entropy, are different.
+
+This is the entropy of half of an XX chain of 32 sites ($J^x_i = J^y_i = 1$, no field), averaged over 200 trajectories (1600 for $g = 4$), at the time 10. In the initial state the sites are full and empty in turn, and all of them are monitored with the rate $g$.
+
+| $g$ | `ssesolve` | `mcsolve` |
+|---|---|---|
+| 0.5 | 2.91 ± 0.03 | 3.33 ± 0.04 |
+| 1 | 1.81 ± 0.03 | 2.15 ± 0.04 |
+| 2 | 0.88 ± 0.03 | 1.09 ± 0.03 |
+| 4 | 0.35 ± 0.01 | 0.44 ± 0.01 |
+
+An average entropy of the trajectories is a property of the chain and of the way in which it is observed. It has a meaning only together with the protocol of the measurements.
+
 ## Sampling of all the sites
 
 The probability of the outcomes $o_0, \dots, o_{L-1}$ of a measurement of all the sites is the product of the conditional probabilities
@@ -254,8 +409,19 @@ $$
 
 where no term is negative. The library computes $1 + o_i M_{ab}$ as for a projective measurement, with its lower bound. This gives a lower bound of the whole denominator, which is again reached by the pure states. Since $p \ge (1 - s)/2$, the errors are of the order of $\delta / p \le 2 \delta / (1 - s)$: only a measurement of strength close to 1 can amplify them.
 
+In the [continuous monitoring](#continuous-monitoring) $\zeta = \tanh x$ is 1 up to the rounding errors when $x$ is larger than about 19, while $\sqrt{1 - \zeta^2}$ is of the order of $10^{-8}$. The library computes it as $1 / \cosh x$ and not from $\zeta$, and uses it also in $1 - s = (1 - \zeta^2) / (1 + s)$.
+
+After many steps the singular values of the matrix $M$ of a pure state can move away from 1. If the initial state is pure, `ssesolve` replaces $M$ every 100 steps by
+
+$$
+M + \frac{1}{2} M \, (1 + M^2) .
+$$
+
+If a singular value of $M$ is $1 + v$, the corresponding eigenvalues of $M^2$ are $-(1 + v)^2$, and the new singular value is $(1 + v) \left[ 3 - (1 + v)^2 \right] / 2 = 1 - \frac{3}{2} v^2 - \frac{1}{2} v^3$: the deviation becomes quadratic.
+
 An outcome of small probability is rare, unless it is forced. A forced outcome gives a warning if $p < 10^{-6}$. If $p < 10^{-12}$ it is refused, since after many steps of evolution the computed probability of an impossible outcome can be close to this value.
 
 ## References
 
 1. S. Bravyi, *Lagrangian representation for fermionic linear optics*, [arXiv:quant-ph/0404180](https://arxiv.org/abs/quant-ph/0404180), sections II, IV and VIII.
+2. X. Cao, A. Tilloy and A. De Luca, *Entanglement in a free fermion chain under continuous monitoring*, [arXiv:1804.04638](https://arxiv.org/abs/1804.04638), sections 2 and 3.

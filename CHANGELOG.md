@@ -130,7 +130,9 @@ Other changes that can break a program:
     - `sesolve`, the evolution of a closed system;
     - `mesolve` and `steadystate`, open systems with loss and gain of fermions;
     - `mcsolve`, quantum trajectories, also with the decay of a spin on any site
-      and with dephasing.
+      and with dephasing;
+    - `ssesolve`, trajectories of a chain whose occupations are measured
+      continuously.
 - `Floquet(H, T)`: propagator, quasienergies and modes of a periodic drive.
 - `freefermions.measurement`: the measurement of the occupation of a site,
   projective or weak with the argument `strength`, and random configurations of all
