@@ -298,7 +298,7 @@ $$
 
 The product is symmetric, and for this reason the terms with $dt^2$ are equal on the two sides. After a fixed time the number of steps is proportional to $1/dt$, and the error of the averages is of order $dt^2$.
 
-By default $dt$ is 0.2 divided by the largest of the rates and of the energy $2 \varepsilon_k$ of the fastest excitation. We have computed the error of the averages $\overline{M}$ in this case without random numbers, since the average over the records multiplies the elements of $M$ between two sites $i$ and $j$ by $e^{-(g_i + g_j) dt / 2}$ in each step. In chains of 24 sites of several kinds (XX, Ising, XY, long-range and random), all monitored with the same rate, from 0.003 to 30 times the energy of the fastest excitation, the largest error of an element is 0.002. It is not larger at long times, and it becomes four times smaller when $dt$ is halved.
+By default $dt$ is 0.2 divided by the largest of the rates and of the energy $2 \varepsilon_k$ of the fastest excitation. We have computed the error of the averages $\overline{M}$ in this case without random numbers, since the average over the records multiplies the elements of $M$ between two sites $i$ and $j$ by $e^{-(g_i + g_j) dt / 2}$ in each step. In chains of 24 sites of several kinds (XX, Ising, XY, long-range and random), all monitored with the same rate, from 0.003 to 30 times the energy of the fastest excitation, the largest error of an element is 0.002. It is not larger at long times, and it becomes four times smaller when $dt$ is halved. The mean entropy of half of an XX chain of four sites, over 400000 trajectories, changes by less than 0.001 if $dt$ is four times shorter.
 
 ### The entropy depends on the measurement
 

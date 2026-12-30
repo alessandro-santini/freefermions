@@ -11,7 +11,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Correlations](correlations.md): Wick's theorem, spin correlations, entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
 - [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, Hamiltonians that depend on time, and periodic drives.
 - [Open systems](open-systems.md): the Lindblad equation with loss and gain of fermions, its solution and its steady state, the decay of a spin, dephasing, and quantum trajectories.
-- [Measurements](measurements.md): the state after a measurement of the occupation of a site, projective or weak, and the sampling of all the sites.
+- [Measurements](measurements.md): the state after a measurement of the occupation of a site, projective or weak, the continuous monitoring of the sites, and the sampling of all of them.
 
 ## Conventions
 
@@ -120,6 +120,9 @@ The library computes the ground states and the thermal states of spin chains tha
 | $s$, $\zeta$ | strength of a weak measurement, and $\zeta = o_i s$ | [Measurements](measurements.md#weak-measurements) |
 | $\Pi_i(\zeta)$ | operator of a weak measurement, $(1 + \zeta \sigma^z_i)/2$ | [Measurements](measurements.md#weak-measurements) |
 | $\rho_+$, $\rho_-$ | parts of $\rho$ that commute and anticommute with $\sigma^z_i$ | [Measurements](measurements.md#average-over-the-outcomes) |
+| $dY$, $A(dY)$ | record of a site that is monitored for the time $dt$, and operator that acts on the state | [Measurements](measurements.md#measurement-for-a-time-dt) |
+| $g_j$, $dW_j$ | rate of the monitoring of the site $j$, and increment of a Wiener process | [Measurements](measurements.md#continuous-monitoring) |
+| $\mathcal{L}_H$, $\mathcal{L}_g$ | generators of the change of a function of the state, due to $H$ and to the measurements | [Measurements](measurements.md#steps-with-the-hamiltonian) |
 | $M_o$ | covariance matrix of the state with all the outcomes $o_0, \dots, o_{L-1}$ | [Measurements](measurements.md#sampling-of-all-the-sites) |
 
 Some letters have more than one meaning:
@@ -127,6 +130,7 @@ Some letters have more than one meaning:
 - $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi entropy.
 - $\sigma$ with an upper index is a Pauli matrix, and $\sigma_j$ is a singular value of $\mathcal{N}$.
 - $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](open-systems.md#solution-without-jumps). $p_q$, with the index of a mode, is a probability too.
+- $\xi$ is the random number that gives the time of a [jump](open-systems.md#time-of-the-jumps), and the noise in the record of a [site that is monitored](measurements.md#measurement-for-a-time-dt).
 - $s$ is the schedule of a ramp, the strength of a [weak measurement](measurements.md#weak-measurements), and an index or an auxiliary variable in the page on the [correlations](correlations.md).
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
