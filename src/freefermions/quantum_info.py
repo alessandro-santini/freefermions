@@ -638,7 +638,9 @@ def _fisher_of_ground_state(H: FermionicHamiltonian, H1: FermionicHamiltonian) -
         else:  # the modes of zero energy mix with their holes too, as 2n real vectors do
             holes = _holes(chosen)
             real = np.hstack([chosen + holes, -1j * (chosen - holes)]) / 2
-            real = real @ np.linalg.qr(rng.normal(size=(2 * n, 2 * n)))[0]
+            rotation = np.linalg.qr(rng.normal(size=(2 * n, 2 * n)))[0]
+            rotation[:, 0] *= np.linalg.det(rotation)  # 1 or -1: the vacuum keeps its parity
+            real = real @ rotation
             particles[:, :n] = real[:, :n] + 1j * real[:, n:]
 
     def value(modes: list[int]) -> float:
@@ -659,7 +661,13 @@ def _fisher_of_ground_state(H: FermionicHamiltonian, H1: FermionicHamiltonian) -
     elif n == 1 and H.parity is not None:
         return value([0] if excited else [])
     else:
-        values = [value([]), value(list(range(n)))]
+        # a state and the one with all these modes exchanged, for each parity: see the theory page
+        pairs = [([], list(range(n))), ([0], list(range(1, n)))]
+        if H.parity is not None:
+            pairs = [pairs[excited]]
+        elif n == 1:
+            pairs = [pairs[0]]
+        values = [value(modes) for pair in pairs for modes in pair]
     # differences below 1e-9 (|H1| / |H|)^2 can be rounding errors
     scales = [float(np.abs(X.bdg_matrix).max() ** 2) for X in (H, H1)]
     difference = max(values) - min(values)
@@ -770,7 +778,9 @@ def quantum_fisher_information(
     not, a warning gives the two values, and the result is that of `GaussianState.ground(H)`. In a sector
     of a periodic chain the parity is fixed, and the state is unique. If the lowest level has more states and
     H1 splits it, or gives different values for them, there is an error. For beta = inf the
-    states are always ground states, and not the mixtures of `GaussianState.thermal`.
+    states are always ground states, and not the mixtures of `GaussianState.thermal`. The result is
+    that of a state at θ = 0: if two levels cross there, as in an XX chain against its field, the
+    jump of the ground state from one to the other is not in it.
 
     Examples
     --------

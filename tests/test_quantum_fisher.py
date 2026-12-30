@@ -401,6 +401,23 @@ def test_two_ordered_chains():
     assert close(value / (2 * quantum_fisher_information(chain, field)), 1, 1e-10)
 
 
+def test_two_zero_modes_with_a_difference_in_one_parity_only():
+    """The sites 0 and 1 have zero energy, and H1 couples each of them to two others."""
+    H = FermionicHamiltonian(np.diag([0.0, 0, 1, 2, 1, 2]))
+    A, B = np.zeros((6, 6)), np.zeros((6, 6))
+    for site, hop, pair in ((0, 2, 3), (1, 4, 5)):
+        A[site, hop] = A[hop, site] = 0.3
+        B[site, pair], B[pair, site] = 0.3 * np.sqrt(2), -0.3 * np.sqrt(2)
+    H1, ring = FermionicHamiltonian(A, B), PeriodicSpinChain(H, H)
+    for degenerate in (H, ring.even):  # from 0.36 to 0.72 in the even states
+        with pytest.raises(ValueError, match="small term that removes the degeneracy"):
+            quantum_fisher_information(degenerate, H1)
+    # 4 sum_n |<n|H1|0>|^2 / (E_n - E_0)^2: in the odd states one of the two sites is full, and its
+    # fermion can hop, and the other is empty, and a pair can be created
+    full, empty = 4 * 0.6**2 / 2**2, 4 * (0.6 * np.sqrt(2)) ** 2 / 4**2
+    assert close(quantum_fisher_information(ring.odd, H1), full + empty)
+
+
 def test_a_level_that_is_not_unique_gives_an_error():
     zero, one = np.zeros((2, 2)), np.eye(2)
     flat, potential = FermionicHamiltonian(zero, zero), FermionicHamiltonian(one, zero)
