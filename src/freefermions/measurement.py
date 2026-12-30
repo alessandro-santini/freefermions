@@ -223,8 +223,9 @@ def full_counting_statistics(
 
         sum_n p_n z^n = prod_j [(1 + μ_j) / 2 + (1 - μ_j) / 2 z]
 
-    The cost is O(l^3), about 0.3 s for 400 sites. The errors are below 1e-13 for these sizes: a much
-    smaller probability has no correct digits.
+    The cost is O(l^3), about 0.3 s for 400 sites. The errors are below 1e-13 for these sizes,
+    plus those of the state: after 1000 calls of `evolve` a probability that must vanish can be about
+    1e-12. A probability much smaller than the errors has no correct digits.
 
     Parameters
     ----------

@@ -1,4 +1,4 @@
-# Measurements: `measure_occupation` and `sample_occupations`
+# Measurements and counting
 
 An instrument looks at the chain at a given time. It can look at one site, and the chain then goes on from a new state, which depends on the outcome. Or it can look at all the sites at the end of an experiment, and give one string of zeros and ones. Use `measure_occupation` in the first case, and `sample_occupations` in the second. If you need only how many fermions there are, `full_counting_statistics` gives the exact probabilities, without samples.
 
@@ -148,15 +148,20 @@ plt.show()
 
 The samples follow the exact probability within their errors. The number in half the chain has the average 24.8 and the standard deviation 1.8, while the number in the whole chain is always 50.
 
-The exact probabilities give also the cumulants, and the distribution of the magnetization $\sum_i \sigma^z_i = 50 - 2n$ of these sites:
+The exact probabilities give also the variance and the third cumulant, and the distribution of the magnetization $\sum_i \sigma^z_i = 50 - 2n$ of these sites:
 
 ```python
 n = np.arange(51)
 average = exact @ n
+# variance
 exact @ (n - average) ** 2  # 3.1833
+# third cumulant
 exact @ (n - average) ** 3  # -0.0427
-magnetization = 50 - 2 * n  # each value has the probability exact[n]
+# each value has the probability exact[n]
+magnetization = 50 - 2 * n
 ```
+
+From the fourth on, a cumulant is not the central moment $m_k = \sum_n p_n (n - \bar{n})^k$, where $p_n$ are the probabilities and $\bar{n}$ is the average: the fourth one is $m_4 - 3 m_2^2$, here $-1.46$, while $m_4 = 28.94$.
 
 The function works for any Gaussian state, pure or mixed, also with pairing, and the sites need not be neighbors.
 

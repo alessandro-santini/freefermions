@@ -452,7 +452,7 @@ $$
 \sum_n p_n z^n = \sum_I \left( \frac{1 + z}{2} \right)^{\ell - m} \left( \frac{1 - z}{2} \right)^m \mathrm{Pf} \, M_I .
 $$
 
-The Pfaffian of $x J + y M_{\mathcal{S}}$ is the same sum, with $x$ and $y$ in the place of the two fractions. An element of $J$ pairs the two indices of one site, which are neighbors and can be taken out without a change of sign. The other sites form the set $I$, and their pairings give $y^m \, \mathrm{Pf} \, M_I$.
+For any two numbers $x$ and $y$ the Pfaffian of $x J + y M_{\mathcal{S}}$ is the same sum, with $x$ and $y$ in the place of the two fractions. An element of $J$ pairs the two indices of one site, which are neighbors and can be taken out without a change of sign. The other sites form the set $I$, and their pairings give $y^m \, \mathrm{Pf} \, M_I$.
 
 **The eigenvalues.** The square of the Pfaffian is the determinant, and $\det J = 1$, so that
 
@@ -460,19 +460,25 @@ $$
 \Big( \sum_n p_n z^n \Big)^2 = \det \left[ \frac{1 + z}{2} + \frac{1 - z}{2} J^{-1} M_{\mathcal{S}} \right] .
 $$
 
-We write a real vector $x$ with $2\ell$ components as a complex one with $\ell$ components, $v_i = x_{2i} + i \, x_{2i+1}$. Then $J^{-1}$ is the multiplication by $i$. With the [formulas of $G$ and $F$](gaussian-states.md#covariance-matrices-of-states), the matrix $J^{-1} M_{\mathcal{S}}$ is the map
+In what follows $i$ is only the imaginary unit, and $r$ and $s$ are sites of $\mathcal{S}$. We write a real vector $f$ with $2\ell$ components as a complex one with $\ell$ components, $v_r = f_{2r} + i f_{2r+1}$. Then $J^{-1}$ is the multiplication by $i$. With the [formulas of $G$ and $F$](gaussian-states.md#covariance-matrices-of-states), the matrix $J^{-1} M_{\mathcal{S}}$ is the map
 
 $$
 v \to S v + T v^* , \qquad S = 1 - 2 G_{\mathcal{S}} , \qquad T = -2 F_{\mathcal{S}} .
 $$
 
-In the variables $\mathcal{Q} v$, with $\mathcal{Q}$ unitary, $S$ becomes $\mathcal{Q} S \mathcal{Q}^\dagger$ and $T$ becomes $\mathcal{Q} T \mathcal{Q}^T$: the first stays Hermitian and the second antisymmetric. We choose $\mathcal{Q}$ so that $\mathcal{D} = S + T$ is real. This is always possible:
+In the variables $\mathcal{Q} v$, with $\mathcal{Q}$ unitary, $S$ becomes $\mathcal{Q} S \mathcal{Q}^\dagger$ and $T$ becomes $\mathcal{Q} T \mathcal{Q}^T$: the first stays Hermitian and the second antisymmetric. We choose $\mathcal{Q}$ so that their sum
+
+$$
+\mathcal{D} = \mathcal{Q} S \mathcal{Q}^\dagger + \mathcal{Q} T \mathcal{Q}^T
+$$
+
+is real. This is always possible. We build $\mathcal{Q}$ as a product of unitary matrices, and call again $S$ and $T$ the two matrices after each of them:
 
 - The first element of the first column of $S + T$ is real, because $T$ has zeros on the diagonal. A unitary matrix that acts only on the other components brings the rest of the column to a vector with only its first element, and real.
 - We do the same for the second column, with a matrix that acts only on the components after the second and does not change the first column, and so on. At the end the elements of $S + T$ on the diagonal and below it are real, and vanish below the first subdiagonal.
-- If $S_{ij} + T_{ij}$ is real, the imaginary parts of $S_{ij}$ and $T_{ij}$ are opposite, and $S_{ji} + T_{ji} = S^*_{ij} - T_{ij}$ is real too.
+- If $S_{rs} + T_{rs}$ is real, the imaginary parts of $S_{rs}$ and $T_{rs}$ are opposite, and $S_{sr} + T_{sr} = S^*_{rs} - T_{rs}$ is real too.
 
-Now the map sends a real $v$ to the real vector $\mathcal{D} v$. It sends $v = i y$, with $y$ real, to $i (S - T) y$, whose imaginary part is $\mathcal{D}^T y$, because $\mathrm{Re} \, S$ is symmetric and $\mathrm{Re} \, T$ antisymmetric. On the real and on the imaginary parts of $v$ it is therefore the matrix
+With the final $S$ and $T$, whose sum is $\mathcal{D}$, the map sends a real $v$ to the real vector $\mathcal{D} v$. It sends $v = i f$, where now $f$ is real with $\ell$ components, to $i (S - T) f$, whose imaginary part is $\mathcal{D}^T f$, because $\mathrm{Re} \, S$ is symmetric and $\mathrm{Re} \, T$ antisymmetric. On the real and on the imaginary parts of $v$ it is therefore the matrix
 
 $$
 \begin{pmatrix} \mathcal{D} & \cdots \\ 0 & \mathcal{D}^T \end{pmatrix} ,
@@ -488,11 +494,11 @@ Klich [3] derives the determinant for a thermal state with pairing, in his eq. (
 
 ### Computation and precision
 
-`full_counting_statistics` follows the proof. It brings $S + T$ to the matrix $\mathcal{D}$ with $\ell - 1$ reflections, computes the eigenvalues of $\mathcal{D}$, and multiplies the factors, with the two of a conjugate pair together. The cost is $O(\ell^3)$. The products contain only sums of numbers that are not negative: nothing cancels, and no probability is negative.
+`full_counting_statistics` follows the proof. It computes $\mathcal{D}$ with $\ell - 1$ reflections, one for each factor of $\mathcal{Q}$, then the eigenvalues of $\mathcal{D}$, and multiplies the factors, with the two of a conjugate pair together. The rounding errors can make an $|\mu_j|$ larger than 1, by about $10^{-12}$ after 1000 evolutions: such a $\mu_j$ is divided by its modulus, so that no coefficient is negative and the sum of the $p_n$ stays 1. The cost is $O(\ell^3)$. The products contain only sums of numbers that are not negative: nothing cancels, and no probability is negative.
 
 For a mixed state, or for a part of the chain, $J^{-1} M_{\mathcal{S}}$ need not have a basis of eigenvectors: $\mathcal{D}$ can be any real matrix with singular values up to 1. The rounding errors of its eigenvalues can then be large, but not those of the probabilities. The computed eigenvalues are those of a real matrix close to $\mathcal{D}$, which describes a state close to the given one.
 
-We have compared this method with two others: the $2\ell$ eigenvalues of $J^{-1} M_{\mathcal{S}}$, sorted and joined two by two, and the Pfaffian at the $\ell + 1$ points $z = e^{2 \pi i k / (\ell + 1)}$, followed by a Fourier transform. These are the largest errors of the $p_n$, for states whose distribution is known: a block of a critical XX chain, the ground state of a critical periodic Ising chain, and a state where $\mathcal{D}$ has the elements 0.2 on the diagonal and 0.7 above it, for which the $p_n$ are those of a binomial distribution.
+We have compared this method with two others: the $2\ell$ eigenvalues of $J^{-1} M_{\mathcal{S}}$, joined two by two, and the Pfaffian at the $\ell + 1$ points $z = e^{2 \pi i k / (\ell + 1)}$, followed by a Fourier transform. These are the largest errors of the $p_n$, for states whose distribution is known: a block of a critical XX chain, the ground state of a critical periodic Ising chain, and a state where $\mathcal{D}$ has the elements 0.2 on the diagonal and 0.7 above it, for which the $p_n$ are those of a binomial distribution. To join the eigenvalues we round their real and imaginary parts to 9 decimals, and sort them by the real part and, where it is equal, by the imaginary part. We then take the average of the first and the second, of the third and the fourth, and so on, without the rounding.
 
 | State | $\ell$ | from $\mathcal{D}$ | eigenvalues joined | Pfaffians |
 |---|---|---|---|---|

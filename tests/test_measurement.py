@@ -431,6 +431,20 @@ def test_average_and_variance_of_the_number_in_long_blocks(L):
             assert close(p @ (n - average) ** 2, covariance[np.ix_(sites, sites)].sum(), 1e-12 * L)
 
 
+def test_counting_statistics_after_many_evolutions():
+    # the singular values of M grow above 1, here to about 1 + 1e-12
+    state = GaussianState.ground(IsingChain(60, 1.0, 1.0, pbc=True), parity=0)
+    H = IsingChain(60, 1.0, 0.4)
+    for _ in range(2000):
+        state = state.evolve(H, 0.7)
+    p = counting(state)
+    assert abs(p.sum() - 1) < 1e-14
+    assert close(p[1::2], 0, 1e-11)
+    # and to 1 + 1e-9, still accepted as a state
+    larger = GaussianState.from_covariance((1 + 1e-9) * GaussianState.random(40, rng=0).covariance)
+    assert abs(counting(larger).sum() - 1) < 1e-14
+
+
 def test_counting_statistics_of_a_product_state():
     occupations = np.random.default_rng(0).integers(2, size=200)
     p = counting(product_state(occupations), range(50, 200))
