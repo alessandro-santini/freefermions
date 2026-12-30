@@ -318,7 +318,7 @@ def test_each_function_receives_only_the_arguments_in_its_signature():
     def whole(t, w):
         return H0 if w == 2.0 else H1
 
-    args = {"w": 2.0, "a": 0.3, "unused": 7}
+    args = {"w": 2.0, "a": 0.3, "unused": 7, "order": 1.5}  # np.sin has an option `order`
     H = [[H0, everything], [H1, f], [H1, g], [H1, np.sin]]
     state = sesolve(H, state0, [0.0, 1.0], args=args).final_state
     assert received == args

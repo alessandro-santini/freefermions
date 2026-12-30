@@ -8,13 +8,16 @@ on:
 
 jobs:
   test:
-    name: py${{ matrix.python-version }} / ${{ matrix.numba && 'numba' || 'numpy' }}
+    name: py${{ matrix.python-version }} / ${{ matrix.numba && 'numba' || 'numpy' }}${{ matrix.oldest && ' / oldest numpy' || '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.12", "3.14"]
         numba: [false, true]
+        oldest: [false]
+        include:
+          - {python-version: "3.12", numba: true, oldest: true}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -22,6 +25,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install
         run: uv sync --locked ${{ !matrix.numba && '--no-install-package numba --no-install-package llvmlite' || '' }}
+      - name: Go back to the oldest numpy of pyproject.toml, with a numba and a scipy of its time
+        if: matrix.oldest
+        run: uv pip install "numpy==1.26.4" "numba==0.59.1" "scipy==1.12.0"
       - name: Check that the intended code path is active
         run: uv run --no-sync python -c "import freefermions.correlators as c; assert c.HAVE_NUMBA == ${{ matrix.numba && 'True' || 'False' }}, c.HAVE_NUMBA"
       - name: Lint

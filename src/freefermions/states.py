@@ -54,7 +54,7 @@ def _check_type(name: str, value: object, expected: type) -> None:
 def _integer(name: str, value: Any) -> int:
     """The integer given for `name`. A boolean is refused: a list of them would be a mask."""
     try:
-        if not isinstance(value, bool):
+        if not isinstance(value, (bool, np.bool_)):  # numpy < 2.3 takes np.bool_ as an index
             return operator.index(value)
     except TypeError:
         pass

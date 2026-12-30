@@ -19,7 +19,7 @@ requires-python = ">=3.12"
 dependencies = [
     "matplotlib",
     "numba",
-    "numpy",
+    "numpy>=1.26",  # the CI also tests this version
     "scipy",  # not used directly: the kernels compiled by numba need its LAPACK
     "tqdm",
 ]

@@ -7,6 +7,7 @@ import exact
 import numpy as np
 import pytest
 import qutip as qt
+from scipy.integrate import trapezoid
 from test_mcsolve import KEEP, OBSERVABLES, deviations, upper
 from test_mesolve import PRECISE
 from test_sesolve import ARGS, drive
@@ -203,7 +204,7 @@ def test_the_measurement_has_the_shape_the_scale_and_the_average_of_qutip():
     for j, rate in enumerate(rates):
         current = 2 * rate**0.5 * np.array(qt.expect(numbers[j], rhos))
         average = [
-            np.trapezoid(current[a : b + 1], fine[a : b + 1]) / (fine[b] - fine[a])
+            trapezoid(current[a : b + 1], fine[a : b + 1]) / (fine[b] - fine[a])
             for a, b in ((0, 50), (50, 150), (150, 200))
         ]
         assert np.abs((ours.mean(axis=0)[j] - average) / error[j]).max() < 5

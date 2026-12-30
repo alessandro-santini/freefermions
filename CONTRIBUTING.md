@@ -35,7 +35,7 @@ uv run --no-sync pytest     # without --no-sync, uv installs numba again
 uv sync                     # back to numba
 ```
 
-The CI runs both on Python 3.12 and 3.14.
+The CI runs both on Python 3.12 and 3.14, and once with numpy 1.26, the oldest version accepted.
 
 ## Documentation
 

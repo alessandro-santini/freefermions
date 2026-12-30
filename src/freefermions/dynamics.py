@@ -1246,6 +1246,8 @@ def _generator(H: FermionicHamiltonian, state0: GaussianState | FermionicHamilto
 
 def _own_args(f: Callable, args: dict[str, Any]) -> dict[str, Any]:
     """The items of args that f(t, ...) accepts: those in its signature, or all with **kwargs."""
+    if isinstance(f, np.ufunc):  # as np.sin: its signature has only options, such as `order`
+        return {}
     try:
         parameters = list(inspect.signature(f).parameters.values())[1:]
     except ValueError:  # some compiled functions have no signature
