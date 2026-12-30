@@ -52,7 +52,7 @@ The field of an Ising chain jumps from 2 to 0.2 at $t = 0$.
 
 ```python
 import numpy as np
-from freefermions import GaussianState, IsingChain, expect
+from freefermions import FermionicHamiltonian, GaussianState, IsingChain, expect
 from freefermions.correlators import magnetization_z
 from freefermions.dynamics import sesolve
 
@@ -149,6 +149,51 @@ plt.show()
 The line is the ground state for the field at that time. The two slower anneals follow it until they are near the critical point, at $t/\tau = 1$. Then the ground state loses all its defects, while the chain keeps a part of them: 13% for $\tau = 1$, 5.4% for $\tau = 4$ and 2.4% for $\tau = 16$.
 
 In an infinite chain the final fraction is $1 / (2 \pi \sqrt{2 \tau})$ for large $\tau$. The fractions above are lower than this formula by 3% for $\tau = 4$, and by 14% for $\tau = 16$. [This study](../example/annealing.md) shows it against $\tau$.
+
+## Two halves at different temperatures
+
+The left half of an Ising chain has the temperature 2 and the right half 0.5, and they are joined at $t = 0$.
+
+```python
+L = 100
+h = 1.0
+T = np.where(np.arange(L) < L // 2, 2.0, 0.5)  # the temperature of each site
+J = 1 / T
+J[L // 2 - 1] = 0  # no bond between the halves
+state0 = GaussianState.thermal(IsingChain(L, J=J, h=h / T), beta=1.0)
+
+H = IsingChain(L, J=1.0, h=h)  # with all the bonds
+later = state0.evolve(H, 10.0)
+```
+
+Without the bond the Hamiltonians $H_l$ and $H_r$ of the two halves commute, and $e^{-H_l / T_l} \, e^{-H_r / T_r} = e^{-(H_l / T_l + H_r / T_r)}$. This is one thermal state with `beta=1`, where the couplings and the field are divided by the temperature.
+
+For any other two states, such as two ground states, join the covariance matrices. The other blocks are zero, because the average of a single fermion is zero in each half:
+
+```python
+half = IsingChain(L // 2, J=1.0, h=h)
+left, right = (GaussianState.thermal(half, beta) for beta in (1 / 2.0, 1 / 0.5))
+zero = np.zeros((L, L))
+joined = np.block([[left.covariance, zero], [zero, right.covariance]])
+blocks = GaussianState.from_covariance(joined)  # the same as state0
+```
+
+## Energy current through a bond
+
+With `H` and `state0` of the previous example, and `times` of the first one:
+
+```python
+i = L // 2 - 1  # the bond between i and i+1
+A, B = np.zeros((2, L, L), dtype=complex)
+A[i, i + 1], A[i + 1, i] = -1j * h, 1j * h
+B[i, i + 1], B[i + 1, i] = 1j * h, -1j * h
+current = FermionicHamiltonian(A, B)
+
+result = sesolve(H, state0, times, e_ops=current)
+result.expect[0][-1]  # 0.2460
+```
+
+The energy $H_>$ of the sites after $i$, without the bond itself, changes as $dH_> / dt = i \, [H, H_>] = 2 J h \, \sigma^x_i \sigma^y_{i+1}$, here with $J = 1$. This is the current to the right, and [this table](models-and-states.md#periodic-spin-chain-with-your-own-couplings) gives its matrices. The current starts from zero and settles at a constant. The ends of the chain change it only from about $t = L/2$, when the signals that they reflect arrive.
 
 ## What to use for something else
 
