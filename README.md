@@ -34,17 +34,13 @@ same here.
 
 ## Install
 
-Python 3.12 or newer. The release on PyPI does not have the interface described
-here yet: install from the repository.
+Python 3.12 or newer.
 
 ```bash
-uv add git+https://github.com/alessandro-santini/freefermions
+pip install freefermions
 # or
-pip install git+https://github.com/alessandro-santini/freefermions
+uv add freefermions
 ```
-
-If you have the release of PyPI, run the `pip` command, and then again with
-`--force-reinstall --no-deps`: the version number is the same.
 
 ## Quick start
 

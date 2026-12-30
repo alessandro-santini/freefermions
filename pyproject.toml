@@ -1,6 +1,6 @@
 [project]
 name = "freefermions"
-version = "0.4.3"
+version = "0.5.0"
 description = "Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions"
 readme = "README.md"
 license = "MIT"
