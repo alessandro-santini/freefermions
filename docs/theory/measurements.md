@@ -192,7 +192,7 @@ $$
 
 We write $\rho = \rho_+ + \rho_-$ with $\rho_\pm = (\rho \pm \sigma^z_i \, \rho \, \sigma^z_i)/2$, so that $\rho_+$ commutes with $\sigma^z_i$ and $\rho_-$ anticommutes with it. The part $\rho_+$ does not change, since $\Pi_i(s) + \Pi_i(-s) = 1$. The part $\rho_-$ behaves as $\gamma_a$ above: each of the two terms is $\frac{1}{2} \sqrt{1 - s^2} \, \rho_-$. The result is $\rho_+ + \sqrt{1 - s^2} \, \rho_-$.
 
-The dephasing of the site with the rate $g$, whose jump operator is $\sqrt{g} \, c^\dagger_i c_i$, has the Lindblad equation $\frac{d\rho}{dt} = \frac{g}{4} (\sigma^z_i \, \rho \, \sigma^z_i - \rho)$: see [What the averages mean](open-systems.md#what-the-averages-mean). It leaves $\rho_+$ as it is, and $\frac{d\rho_-}{dt} = -\frac{g}{2} \rho_-$. After a time $t$ the state is $\rho_+ + e^{-gt/2} \rho_-$. A weak measurement without its record is therefore a dephasing with
+The dephasing of the site with the rate $g$, whose jump operator is $\sqrt{g} \, c^\dagger_i c_i$, has the Lindblad equation $\frac{d\rho}{dt} = \frac{g}{4} (\sigma^z_i \, \rho \, \sigma^z_i - \rho)$: see [What the averages mean](quantum-trajectories.md#what-the-averages-mean). It leaves $\rho_+$ as it is, and $\frac{d\rho_-}{dt} = -\frac{g}{2} \rho_-$. After a time $t$ the state is $\rho_+ + e^{-gt/2} \rho_-$. A weak measurement without its record is therefore a dephasing with
 
 $$
 \sqrt{1 - s^2} = e^{-gt/2} .
@@ -202,7 +202,7 @@ A projective measurement corresponds to $gt \to \infty$. The averaged state is i
 
 ## Continuous monitoring
 
-Many weak measurements, one after the other in very short times, describe an instrument that observes the occupation of a site without interruption. `ssesolve` evolves a chain in which some sites are monitored in this way. The rate of the site $j$ is $g_j$, and the operator that describes its monitoring is $\sqrt{g_j} \, c^\dagger_j c_j$, the one of the [dephasing](open-systems.md#what-the-averages-mean).
+Many weak measurements, one after the other in very short times, describe an instrument that observes the occupation of a site without interruption. `ssesolve` evolves a chain in which some sites are monitored in this way. The rate of the site $j$ is $g_j$, and the operator that describes its monitoring is $\sqrt{g_j} \, c^\dagger_j c_j$, the one of the [dephasing](quantum-trajectories.md#what-the-averages-mean).
 
 ### Measurement for a time dt
 
