@@ -259,6 +259,6 @@ The operator $c^\dagger_j c_j$ commutes with $P$. With dephasing alone a state o
 
 ## References
 
-1. A. Pocklington and A. A. Clerk, *Efficient simulation of non-trivial dissipative spin chains via stochastic unraveling*, [arXiv:2503.23469](https://arxiv.org/abs/2503.23469).
-2. Y. Fang, H. Choi, M. Lee and M.-S. Choi, *Efficient Gaussian simulations of fermionic open quantum systems*, [arXiv:2603.21662](https://arxiv.org/abs/2603.21662).
-3. M. Radaelli, G. T. Landi and F. C. Binder, *Gillespie algorithm for quantum jump trajectories*, [arXiv:2303.15405](https://arxiv.org/abs/2303.15405).
+1. A. Pocklington and A. A. Clerk, *Efficient simulation of nontrivial dissipative spin chains via stochastic unraveling*, [PRX Quantum 6, 030349 (2025)](https://doi.org/10.1103/vptq-xy6h), [arXiv:2503.23469](https://arxiv.org/abs/2503.23469).
+2. Y. Fang, H. Choi, M. Lee and M.-S. Choi, *Efficient Gaussian simulations of fermionic open quantum systems*, [Adv. Quantum Technol. 9, e00758 (2026)](https://doi.org/10.1002/qute.202500758), [arXiv:2603.21662](https://arxiv.org/abs/2603.21662).
+3. M. Radaelli, G. T. Landi and F. C. Binder, *Gillespie algorithm for quantum jump trajectories*, [Phys. Rev. A 110, 062212 (2024)](https://doi.org/10.1103/PhysRevA.110.062212), [arXiv:2303.15405](https://arxiv.org/abs/2303.15405).

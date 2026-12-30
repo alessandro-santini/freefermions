@@ -275,8 +275,8 @@ Every jump operator that is linear in the fermions changes the parity. The Hamil
 
 ## References
 
-1. S. Bravyi and R. König, *Classical simulation of dissipative fermionic linear optics*, [arXiv:1112.2184](https://arxiv.org/abs/1112.2184).
-2. T. Barthel and Y. Zhang, *Solving quasi-free and quadratic Lindblad master equations for open fermionic and bosonic systems*, [arXiv:2112.08344](https://arxiv.org/abs/2112.08344).
-3. T. Stillfjord and F. Tronarp, *Computing the matrix exponential and the Cholesky factor of a related finite horizon Gramian*, [arXiv:2310.13462](https://arxiv.org/abs/2310.13462).
-4. T. Prosen, *Spectral theorem for the Lindblad equation for quadratic open fermionic systems*, [arXiv:1005.0763](https://arxiv.org/abs/1005.0763).
-5. F. Poloni, *Iterative and doubling algorithms for Riccati-type matrix equations: a comparative introduction*, [arXiv:2005.08903](https://arxiv.org/abs/2005.08903).
+1. S. Bravyi and R. König, *Classical simulation of dissipative fermionic linear optics*, [Quantum Inf. Comput. 12, 925 (2012)](https://doi.org/10.26421/QIC12.11-12-2), [arXiv:1112.2184](https://arxiv.org/abs/1112.2184).
+2. T. Barthel and Y. Zhang, *Solving quasi-free and quadratic Lindblad master equations for open fermionic and bosonic systems*, [J. Stat. Mech. 113101 (2022)](https://doi.org/10.1088/1742-5468/ac8e5c), [arXiv:2112.08344](https://arxiv.org/abs/2112.08344).
+3. T. Stillfjord and F. Tronarp, *Computing the matrix exponential and the Cholesky factor of a related finite horizon Gramian*, [BIT Numer. Math. 66, 65 (2026)](https://doi.org/10.1007/s10543-026-01160-6), [arXiv:2310.13462](https://arxiv.org/abs/2310.13462).
+4. T. Prosen, *Spectral theorem for the Lindblad equation for quadratic open fermionic systems*, [J. Stat. Mech. P07020 (2010)](https://doi.org/10.1088/1742-5468/2010/07/P07020), [arXiv:1005.0763](https://arxiv.org/abs/1005.0763).
+5. F. Poloni, *Iterative and doubling algorithms for Riccati-type matrix equations: a comparative introduction*, [GAMM-Mitteilungen 43, e202000018 (2020)](https://doi.org/10.1002/gamm.202000018), [arXiv:2005.08903](https://arxiv.org/abs/2005.08903).

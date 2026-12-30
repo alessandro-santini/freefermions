@@ -447,7 +447,7 @@ def pfaffian(A: np.ndarray) -> complex:
     Pfaffian of an antisymmetric matrix, O(n^3).
 
     Parlett-Reid tridiagonalization with partial pivoting (Wimmer,
-    arXiv:1102.3440): each step eliminates one 2x2 block and contributes
+    ACM Trans. Math. Softw. 38, 30 (2012)): each step eliminates one 2x2 block and contributes
     a factor A[k, k+1]; each row/column swap flips the sign. A real matrix
     is kept real, which is about three times faster.
     """

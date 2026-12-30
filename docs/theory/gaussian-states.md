@@ -607,5 +607,5 @@ The [reduced state](#partial-trace) of a set of sites $\mathcal{S}$ gives the av
 
 ## References
 
-1. M. Fagotti and P. Calabrese, *Entanglement entropy of two disjoint blocks in XY chains*, [arXiv:1003.1110](https://arxiv.org/abs/1003.1110).
-2. M. Fagotti and F. H. L. Essler, *Reduced density matrix after a quantum quench*, [arXiv:1302.6944](https://arxiv.org/abs/1302.6944).
+1. M. Fagotti and P. Calabrese, *Entanglement entropy of two disjoint blocks in XY chains*, [J. Stat. Mech. P04016 (2010)](https://doi.org/10.1088/1742-5468/2010/04/P04016), [arXiv:1003.1110](https://arxiv.org/abs/1003.1110).
+2. M. Fagotti and F. H. L. Essler, *Reduced density matrix after a quantum quench*, [Phys. Rev. B 87, 245107 (2013)](https://doi.org/10.1103/PhysRevB.87.245107), [arXiv:1302.6944](https://arxiv.org/abs/1302.6944).

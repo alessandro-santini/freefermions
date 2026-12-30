@@ -170,4 +170,4 @@ Above the dotted line, $h_c = 0.75$, the three lengths give the same value: only
 - Another example: [a current between two ends](open-systems.md#a-current-between-two-ends), and [its study](../example/open_chain_current.md).
 - Theory: [Lindblad equation](../theory/open-systems.md). All the arguments: [`mesolve`](../api/open-systems.md#freefermions.dynamics.mesolve), [`steadystate`](../api/open-systems.md#freefermions.dynamics.steadystate).
 
-[1] T. Prosen and I. Pižorn, *Quantum phase transition in a far from equilibrium steady state of XY spin chain*, [arXiv:0805.2878](https://arxiv.org/abs/0805.2878).
+[1] T. Prosen and I. Pižorn, *Quantum phase transition in a far from equilibrium steady state of XY spin chain*, [Phys. Rev. Lett. 101, 105701 (2008)](https://doi.org/10.1103/PhysRevLett.101.105701), [arXiv:0805.2878](https://arxiv.org/abs/0805.2878).
