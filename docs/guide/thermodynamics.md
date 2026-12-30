@@ -71,7 +71,7 @@ For $h < 1$ the difference is large at low temperature, where the excitations of
 
 - The results are for the whole chain. Divide by $L$ for the value per site.
 - The Boltzmann constant is 1: the temperature is in the units of the couplings.
-- `GaussianState.thermal` contains both parities. It is the thermal state of the spins only for an open chain.
+- `GaussianState.thermal` is the thermal state of the spins only for an open chain. For a ring use `GaussianSum.thermal(even, odd, beta)`: it has the correlations and the magnetization, but the entropies and the solvers do not accept it.
 
 ## More
 

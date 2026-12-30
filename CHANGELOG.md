@@ -93,6 +93,12 @@ Other changes that can break a program:
   `thermal`, `from_correlations`, `from_covariance` and `random`. The state has
   its purity, parity and `overlap` with another state, the partial trace `ptrace`
   and the evolution `evolve`. It cannot be modified.
+- `GaussianSum`, a weighted sum of a few Gaussian operators, for states that are
+  not Gaussian. `GaussianSum.thermal(H_even, H_odd, beta)` is the thermal state of
+  a periodic spin chain, with both parity sectors, and
+  `GaussianSum.mixture(states, probabilities)` a mixture of Gaussian states. `xx`,
+  `zz`, `magnetization_z` and `expect` accept it, and it has `ptrace` and `evolve`.
+  `expect` and `evolve` also take the pair of Hamiltonians of the two sectors.
 - `expect(oper, state)`, the expectation value of a quadratic observable, and the
   functions `xx`, `zz` and `magnetization_z` in `freefermions.correlators`.
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual

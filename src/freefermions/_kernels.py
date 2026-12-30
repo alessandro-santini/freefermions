@@ -216,6 +216,29 @@ def _sample_sites(M, uniform):
     return occupations
 
 
+@_parallel_kernel
+def _xx_matrix_with_parity(M, rows, cols):
+    """
+    <P sigma^x_i sigma^x_j> for the site pairs (rows[p], cols[p]), rows[p] < cols[p].
+
+    M is the covariance matrix. Each average is the Pfaffian of M without the rows and the columns
+    2i+1..2j, those of the operators in sigma^x_i sigma^x_j. The diagonal of the result is zero.
+    """
+    XX = np.zeros((M.shape[0] // 2, M.shape[0] // 2))
+    for p in prange(rows.size):
+        i, j = rows[p], cols[p]
+        left, right = 2 * i + 1, 2 * j + 1
+        rest = np.empty((M.shape[0] - right + left, M.shape[0] - right + left))
+        rest[:left, :left] = M[:left, :left]
+        rest[:left, left:] = M[:left, right:]
+        rest[left:, :left] = M[right:, :left]
+        rest[left:, left:] = M[right:, right:]
+        value = _pfaffian_inplace(rest).real
+        XX[i, j] = value
+        XX[j, i] = value
+    return XX
+
+
 def pfaffian(A: np.ndarray) -> complex:
     """
     Pfaffian of an antisymmetric matrix, O(n^3).

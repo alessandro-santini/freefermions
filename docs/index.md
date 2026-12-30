@@ -4,13 +4,13 @@ title: Home
 
 # ![freefermions](images/logo-light.svg#only-light){ width="480" }![freefermions](images/logo-dark.svg#only-dark){ width="480" }
 
-Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions. The states are Gaussian, and every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites.
+Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions. The states are Gaussian, or sums of a few Gaussian operators, and every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites.
 
 The guide has one page for each topic:
 
 - [Models and states](guide/models-and-states.md): the XY chain, your own quadratic Hamiltonian, periodic boundaries, ground states.
 - [Correlations](guide/correlations.md): XX and ZZ correlations, magnetization.
-- [Thermodynamics](guide/thermodynamics.md): thermal states, free energy, specific heat.
+- [Thermodynamics](guide/thermodynamics.md): thermal states, also of periodic chains, free energy, specific heat.
 - [Quantum information](guide/quantum-information.md): entropies, mutual information, fidelity.
 - [Dynamics](guide/dynamics.md): quenches, ramps and periodic drives.
 
