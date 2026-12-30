@@ -13,8 +13,8 @@ from freefermions import (
     FermionicHamiltonian,
     GaussianState,
     GaussianSum,
-    LongRangeKitaevHamiltonian,
-    XYHamiltonian,
+    KitaevChain,
+    XYChain,
     correlators,
     expect,
     measurement,
@@ -85,7 +85,7 @@ def in_the_sectors(first, second, L):
 # ---------- Thermal states ----------
 @pytest.mark.parametrize("L, couplings", RINGS.values(), ids=RINGS.keys())
 def test_thermal_states_of_rings_match_exact_diagonalization(L, couplings):
-    sectors = parity_sector_hamiltonians(XYHamiltonian, L, *couplings)
+    sectors = parity_sector_hamiltonians(XYChain, L, *couplings)
     H = exact.xy_hamiltonian(L, *couplings, pbc=True)
     for beta in BETAS:
         state = GaussianSum.thermal(*sectors, beta)
@@ -100,7 +100,7 @@ def test_thermal_states_of_rings_match_exact_diagonalization(L, couplings):
 
 @pytest.mark.parametrize("L, hz", [(5, 0.4), (6, 0.4), (6, -0.9)])
 def test_thermal_states_of_the_long_range_kitaev_ring(L, hz):
-    sectors = parity_sector_hamiltonians(LongRangeKitaevHamiltonian, L, hz, 1.5)
+    sectors = parity_sector_hamiltonians(KitaevChain, L, hz, 1.5)
     H = exact.kitaev_cluster_hamiltonian(L, hz, 1.5, 1.0, pbc=True, kac_normalize=True)
     for beta in BETAS:
         assert_same_averages(GaussianSum.thermal(*sectors, beta), exact.thermal_state(H, beta))
@@ -118,7 +118,7 @@ def test_thermal_states_of_random_complex_sectors(L):
 
 @pytest.mark.parametrize("L", [2, 5, 8])
 def test_the_weights_of_the_four_terms_add_up_to_the_partition_function(L):
-    for sectors in (random_sectors(L), parity_sector_hamiltonians(XYHamiltonian, L, 1.0, 0.0, 1.0)):
+    for sectors in (random_sectors(L), parity_sector_hamiltonians(XYChain, L, 1.0, 0.0, 1.0)):
         for beta in (0.0, 0.1, 1.0):
             weights = []
             for sign, H in zip((1, -1), sectors, strict=True):
@@ -135,7 +135,7 @@ def test_the_weights_of_the_four_terms_add_up_to_the_partition_function(L):
 def test_a_zero_mode_and_a_very_small_energy_give_the_same_state():
     for beta in (0.5, 5.0, 50.0):
         states = [
-            GaussianSum.thermal(*parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, h), beta)
+            GaussianSum.thermal(*parity_sector_hamiltonians(XYChain, 8, 1.0, 0.0, h), beta)
             for h in (1.0, 1.0 - 1e-14, 1.0 + 1e-14)
         ]
         for state in states[1:]:
@@ -145,8 +145,8 @@ def test_a_zero_mode_and_a_very_small_energy_give_the_same_state():
 
 @pytest.mark.parametrize("beta", [0.0, 0.7, 40.0, 1e3])
 def test_an_open_chain_gives_the_gaussian_thermal_state(beta):
-    H = XYHamiltonian(12, 1.0, 0.3, 0.6, pbc=False)
-    sectors = parity_sector_hamiltonians(XYHamiltonian, 12, 1.0, 0.3, 0.6, pbc=False)
+    H = XYChain(12, 1.0, 0.3, 0.6, pbc=False)
+    sectors = parity_sector_hamiltonians(XYChain, 12, 1.0, 0.3, 0.6, pbc=False)
     single = GaussianState.thermal(H, beta)
     for state in (GaussianSum.thermal(H, H, beta), GaussianSum.thermal(*sectors, beta)):
         for value, expected in zip(averages(state), averages(single), strict=True):
@@ -156,7 +156,7 @@ def test_an_open_chain_gives_the_gaussian_thermal_state(beta):
 def test_the_difference_from_a_single_gaussian_state_vanishes_for_long_rings():
     differences = []
     for L in (8, 16, 32):
-        sectors = parity_sector_hamiltonians(XYHamiltonian, L, 1.0, 0.0, 0.5)
+        sectors = parity_sector_hamiltonians(XYChain, L, 1.0, 0.0, 0.5)
         ring = correlators.xx(GaussianSum.thermal(*sectors, 1.0), 0, 3)
         differences.append(abs(ring - correlators.xx(GaussianState.thermal(sectors[0], 1.0), 0, 3)))
     assert differences[0] > 1e-2
@@ -174,7 +174,7 @@ def test_the_difference_from_a_single_gaussian_state_vanishes_for_long_rings():
 def test_low_temperature_of_a_long_frustrated_ring(L, hz, betas):
     # the lowest states hold one quasiparticle, and the vacuum has a lower energy
     couplings = (-1.0, 0.0, hz)
-    sectors = parity_sector_hamiltonians(XYHamiltonian, L, *couplings)
+    sectors = parity_sector_hamiltonians(XYChain, L, *couplings)
     for beta in betas:
         state = GaussianSum.thermal(*sectors, beta)
         energy = th.projected_internal_energy(*sectors, beta)
@@ -190,7 +190,7 @@ def test_low_temperature_of_a_long_frustrated_ring(L, hz, betas):
 
 def test_very_low_temperature_is_the_ground_state():
     for couplings in ((1.0, 0.0, 1.7), (1.0, 0.3, 1.8)):  # the ground state is even
-        sectors = parity_sector_hamiltonians(XYHamiltonian, 8, *couplings)
+        sectors = parity_sector_hamiltonians(XYChain, 8, *couplings)
         ground = GaussianState.ground(sectors[0], 0)
         for beta in (1e3, 1e8, 1e17, 1e300):
             state = GaussianSum.thermal(*sectors, beta)
@@ -202,7 +202,7 @@ def test_very_low_temperature_is_the_ground_state():
 def test_two_lowest_states_of_equal_energy_are_equally_mixed(beta):
     # the lowest states hold a quasiparticle of momentum k or -k, whose computed energies differ
     L, couplings = 7, (-1.0, -0.2, 0.1)
-    sectors = parity_sector_hamiltonians(XYHamiltonian, L, *couplings)
+    sectors = parity_sector_hamiltonians(XYChain, L, *couplings)
     rho = exact.thermal_state(exact.xy_hamiltonian(L, *couplings, pbc=True), np.inf)
     assert_same_averages(GaussianSum.thermal(*sectors, beta), rho)
 
@@ -263,7 +263,7 @@ def test_single_elements_are_those_of_the_matrices():
 def test_reduced_states_are_partial_traces_of_the_fermions(sites):
     L, couplings = RINGS["random, 5 sites"]
     spins = exact.xy_hamiltonian(L, *couplings, pbc=True)
-    sectors = parity_sector_hamiltonians(XYHamiltonian, L, *couplings)
+    sectors = parity_sector_hamiltonians(XYChain, L, *couplings)
     pairs = [(GaussianSum.thermal(*sectors, b), exact.thermal_state(spins, b)) for b in (0.3, 2.0)]
     complex_sectors = random_sectors(L)
     H = in_the_sectors(*map(exact_hamiltonian, complex_sectors), L)
@@ -280,7 +280,7 @@ def test_reduced_states_are_partial_traces_of_the_fermions(sites):
 
 @pytest.mark.parametrize("L, name", [(4, "odd"), (6, "even")])
 def test_reduced_states_with_two_zero_modes(L, name):
-    sectors = parity_sector_hamiltonians(XYHamiltonian, L, 1.0, 1.0, 0.0)
+    sectors = parity_sector_hamiltonians(XYChain, L, 1.0, 1.0, 0.0)
     assert np.sum(sectors[name == "odd"].energies < 1e-12) == 2
     rho = exact.thermal_state(exact.xy_hamiltonian(L, 1.0, 1.0, 0.0, pbc=True), 3.0)
     state = GaussianSum.thermal(*sectors, 3.0)
@@ -302,7 +302,7 @@ def test_partial_traces_compose_and_ignore_the_order_of_the_sites():
 def test_evolution_after_a_quench_of_a_ring(L):
     first, second = random_couplings(L), tuple(np.random.default_rng([L, 1]).normal(size=(3, L)))
     H0, H1 = (exact.xy_hamiltonian(L, *couplings, pbc=True) for couplings in (first, second))
-    sectors = [parity_sector_hamiltonians(XYHamiltonian, L, *c) for c in (first, second)]
+    sectors = [parity_sector_hamiltonians(XYChain, L, *c) for c in (first, second)]
     for beta in (0.0, 0.6, 30.0):
         U = (-1.3j * H1).expm()
         rho = U * exact.thermal_state(H0, beta) * U.dag()
@@ -332,7 +332,7 @@ def test_evolution_of_any_sum_with_random_complex_hamiltonians(L):
 
 
 def test_a_thermal_state_is_stationary():
-    sectors = parity_sector_hamiltonians(XYHamiltonian, 6, 1.0, 0.2, 0.7)
+    sectors = parity_sector_hamiltonians(XYChain, 6, 1.0, 0.2, 0.7)
     state = GaussianSum.thermal(*sectors, 0.8)
     for value, expected in zip(averages(state.evolve(sectors, 3.0)), averages(state), strict=True):
         assert close(value, expected)

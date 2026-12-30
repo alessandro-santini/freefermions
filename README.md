@@ -44,11 +44,11 @@ pip install freefermions
 
 ```python
 import numpy as np
-from freefermions import GaussianState, XYHamiltonian, correlators, quantum_info
+from freefermions import GaussianState, IsingChain, correlators, quantum_info
 from freefermions.dynamics import sesolve
 
 # Ground state of a transverse-field Ising chain with open boundaries
-H = XYHamiltonian(L=32, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
+H = IsingChain(L=32, J=1.0, h=0.5, pbc=False)
 state = GaussianState.ground(H)  # or GaussianState.thermal(H, beta=2.0)
 
 xx = correlators.xx(state)  # <X_i X_j>, shape (32, 32)
@@ -61,7 +61,7 @@ def mz(t, state):
     return correlators.magnetization_z(state)
 
 
-H0 = XYHamiltonian(L=32, Jx=1.0, Jy=0.0, hz=2.0, pbc=False)
+H0 = IsingChain(L=32, J=1.0, h=2.0, pbc=False)
 result = sesolve(H, GaussianState.ground(H0), np.linspace(0, 5, 51), e_ops=mz)
 print(result.expect[0].shape)  # (51, 32)
 ```

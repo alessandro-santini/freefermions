@@ -4,15 +4,15 @@ You can build a spin chain that maps to free fermions, get the energies of its e
 
 ## Excitation energies against the field
 
-`XYHamiltonian` is the chain $H = -\sum_i \left( J_x \, \sigma^x_i \sigma^x_{i+1} + J_y \, \sigma^y_i \sigma^y_{i+1} \right) - h_z \sum_i \sigma^z_i$:
+`IsingChain` is the chain $H = -J \sum_i \sigma^x_i \sigma^x_{i+1} - h \sum_i \sigma^z_i$. `XYChain` has two couplings, $H = -\sum_i \left( J_x \, \sigma^x_i \sigma^x_{i+1} + J_y \, \sigma^y_i \sigma^y_{i+1} \right) - h_z \sum_i \sigma^z_i$. We take the first:
 
 ```python
 import numpy as np
-from freefermions import GaussianState, XYHamiltonian
+from freefermions import GaussianState, IsingChain
 
 
 def ising(h, L=100):
-    return XYHamiltonian(L=L, Jx=1.0, Jy=0.0, hz=h, pbc=False)
+    return IsingChain(L=L, J=1.0, h=h, pbc=False)
 
 
 fields = np.linspace(0, 2, 41)
@@ -42,11 +42,11 @@ np.diag(state.G).real  # density of fermions on each site
 ## Ground state of a periodic chain
 
 ```python
-from freefermions import ground_state_energy_and_parity
+from freefermions import XYChain, ground_state_energy_and_parity
 
 chain = {"L": 100, "Jx": 1.0, "Jy": 1.0, "hz": 0.3}
-E0, E1, parity = ground_state_energy_and_parity(XYHamiltonian, **chain)
-state = GaussianState.ground(XYHamiltonian(**chain, parity=parity), parity=parity)
+E0, E1, parity = ground_state_energy_and_parity(XYChain, **chain)
+state = GaussianState.ground(XYChain(**chain, parity=parity), parity=parity)
 ```
 
 On a ring the Hamiltonian of the fermions depends on their parity, 0 for an even number and 1 for an odd one. `E0` is the energy of the ground state and `parity` its sector, here 1. `E1` is the lowest energy of the other sector.
@@ -78,8 +78,8 @@ The spins are up and down in turn along $z$. The first matrix is $G_{ij} = \lang
 ## Good to know
 
 - A spin down along $z$ is a fermion: $\sigma^z_i = 1 - 2 c^\dagger_i c_i$.
-- Sites are numbered from 0. `Jx`, `Jy` and `hz` can be arrays of `L` values. `Jx[i]` couples the sites `i` and `i+1`.
-- `XYHamiltonian` is periodic unless you pass `pbc=False`.
+- Sites are numbered from 0. The couplings and the field can be arrays of `L` values: `J[i]` and `Jx[i]` couple the sites `i` and `i+1`.
+- The chains are periodic unless you pass `pbc=False`.
 
 ## More
 

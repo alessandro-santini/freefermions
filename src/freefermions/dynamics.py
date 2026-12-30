@@ -199,10 +199,10 @@ def sesolve(
     conserved.
 
     >>> import numpy as np
-    >>> from freefermions import FermionicHamiltonian, GaussianState, XYHamiltonian
+    >>> from freefermions import FermionicHamiltonian, GaussianState, IsingChain
     >>> from freefermions.dynamics import sesolve
-    >>> H0 = XYHamiltonian(8, 1.0, 0.0, 2.0, pbc=False)
-    >>> H1 = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> H0 = IsingChain(8, 1.0, 2.0, pbc=False)
+    >>> H1 = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> tlist = np.linspace(0.0, 4.0, 5)
     >>> result = sesolve(H1, GaussianState.ground(H0), tlist, e_ops=[H1])
     >>> bool(np.ptp(result.expect[0]) < 1e-12)
@@ -211,7 +211,7 @@ def sesolve(
     Ramp: from H0 to H2 in a time T. The slower the ramp, the closer the final energy to that of
     the ground state of H2.
 
-    >>> H2 = XYHamiltonian(8, 1.0, 0.0, 1.5, pbc=False)
+    >>> H2 = IsingChain(8, 1.0, 1.5, pbc=False)
     >>> def excess_energy(T):
     ...     H = [[H0, lambda t: 1 - t / T], [H2, lambda t: t / T]]
     ...     result = sesolve(H, GaussianState.ground(H0), [0.0, T], e_ops=[H2])
@@ -299,9 +299,9 @@ def mesolve(
     relaxes to gain / (loss + gain):
 
     >>> import numpy as np
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, XYChain
     >>> from freefermions.dynamics import fermion_gain, fermion_loss, mesolve
-    >>> H = XYHamiltonian(8, 1.0, 1.0, 0.5, pbc=False)
+    >>> H = XYChain(8, 1.0, 1.0, 0.5, pbc=False)
     >>> c_ops = fermion_loss([0.3] * 8) + fermion_gain([0.1] * 8)
     >>> density = lambda t, state: np.trace(state.G).real / 8
     >>> result = mesolve(H, GaussianState.ground(H), [0.0, 1.0, 50.0], c_ops, e_ops=density)
@@ -397,10 +397,10 @@ def mcsolve(
     average is n(t) = L exp(-rate t) if H conserves it, as here:
 
     >>> import numpy as np
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, XYChain
     >>> from freefermions.dynamics import mcsolve, spin_decay
     >>> L = 8
-    >>> H = XYHamiltonian(L, 1.0, 1.0, 0.0, pbc=False)
+    >>> H = XYChain(L, 1.0, 1.0, 0.0, pbc=False)
     >>> down = GaussianState.from_correlations(np.eye(L), np.zeros((L, L)))
     >>> c_ops = [spin_decay(j, 0.5) for j in range(L)]
     >>> number = lambda t, state: np.trace(state.G).real
@@ -554,10 +554,10 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
     steady state the density is 1/2 on all the sites but the two at the ends:
 
     >>> import numpy as np
-    >>> from freefermions import XYHamiltonian
+    >>> from freefermions import XYChain
     >>> from freefermions.dynamics import fermion_gain, fermion_loss, steadystate
     >>> L = 20
-    >>> H = XYHamiltonian(L, 0.5, 0.5, 0.0, pbc=False)
+    >>> H = XYChain(L, 0.5, 0.5, 0.0, pbc=False)
     >>> ends = np.eye(L)[[0, -1]]
     >>> state = steadystate(H, fermion_gain(ends[0]) + fermion_loss(ends[1]))
     >>> density = np.diag(state.G).real
@@ -719,9 +719,9 @@ def spin_decay(site: int, rate: float) -> _SpinDecay:
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, IsingChain
     >>> from freefermions.dynamics import mesolve, spin_decay
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> result = mesolve(H, GaussianState.ground(H), [0.0, 1.0], [spin_decay(0, 0.2)])
     >>> result.final_state.is_pure
     False
@@ -755,9 +755,9 @@ def dephasing(site: int, rate: float) -> _Dephasing:
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, IsingChain
     >>> from freefermions.dynamics import dephasing, mcsolve
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5)
+    >>> H = IsingChain(8, 1.0, 0.5)
     >>> c_ops = [dephasing(j, 0.2) for j in range(8)]
     >>> result = mcsolve(H, GaussianState.ground(H), [0.0, 1.0], c_ops, e_ops=H, ntraj=20, seeds=0)
     >>> bool(result.expect[0][1] > result.expect[0][0])

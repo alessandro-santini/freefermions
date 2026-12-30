@@ -10,8 +10,8 @@ from test_states import ZERO_MODES, exact_hamiltonian, random_hamiltonian
 from freefermions import (
     FermionicHamiltonian,
     GaussianState,
-    LongRangeKitaevHamiltonian,
-    XYHamiltonian,
+    KitaevChain,
+    XYChain,
     expect,
     ground_state_energy_and_parity,
     parity_sector_hamiltonians,
@@ -72,7 +72,7 @@ def check(functions, args, levels, beta):
 # ---------- Quadratic Hamiltonians ----------
 @pytest.mark.parametrize("L", SIZES)
 def test_quadratic_hamiltonians_match_the_exact_spectrum(L):
-    H, open_chain = random_hamiltonian(L), XYHamiltonian(L, 1.0, 0.3, 0.6, pbc=False)
+    H, open_chain = random_hamiltonian(L), XYChain(L, 1.0, 0.3, 0.6, pbc=False)
     spins = exact.xy_hamiltonian(L, 1.0, 0.3, 0.6, pbc=False)
     for beta in BETAS:
         check(FUNCTIONS, (H,), np.linalg.eigvalsh(exact_hamiltonian(H).full()), beta)
@@ -91,7 +91,7 @@ def test_zero_modes_keep_their_entropy_at_zero_temperature(H, modes):
 
 def test_energies_at_the_rounding_error_are_zero_and_larger_ones_are_not():
     # the largest energy is 2000, and the computed value of the two zero ones can be above 1e-14
-    H = XYHamiltonian(50, 1e3, 1e3, 0.0)
+    H = XYChain(50, 1e3, 1e3, 0.0)
     for beta in (1e13, 1e15, np.inf):
         assert close(th.entropy(H, beta), 2 * np.log(2))
         assert th.specific_heat(H, beta) == 0
@@ -128,8 +128,8 @@ def test_when_the_hamiltonian_vanishes_ln_z_is_finite_at_any_temperature():
     "H",
     [
         random_hamiltonian(6),
-        XYHamiltonian(6, 1.0, 1.0, 0.0),
-        XYHamiltonian(60, 1.0, 0.2, 0.7, pbc=False),
+        XYChain(6, 1.0, 1.0, 0.0),
+        XYChain(60, 1.0, 0.2, 0.7, pbc=False),
     ],
     ids=["random", "zero modes", "long chain"],
 )
@@ -158,8 +158,8 @@ def test_small_entropy_and_specific_heat_keep_their_relative_accuracy():
 
 def test_quantities_are_the_derivatives_of_the_partition_function():
     beta, step = 0.4, 1e-4
-    H = XYHamiltonian(30, 1.0, 0.3, 0.6, pbc=False)
-    sectors = parity_sector_hamiltonians(XYHamiltonian, 5, 1.0, 0.3, 0.6)
+    H = XYChain(30, 1.0, 0.3, 0.6, pbc=False)
+    sectors = parity_sector_hamiltonians(XYChain, 5, 1.0, 0.3, 0.6)
     for (log_z, free, energy, entropy, heat), args in ((FUNCTIONS, (H,)), (PROJECTED, sectors)):
 
         def derivative(f, x, args=args):
@@ -191,20 +191,20 @@ def test_projection_of_random_hamiltonians_matches_the_exact_spectrum(L):
 @pytest.mark.parametrize("L", SIZES)
 def test_periodic_spin_chains_match_the_exact_spectrum(L, couplings):
     levels = np.linalg.eigvalsh(exact.xy_hamiltonian(L, *couplings, pbc=True).full())
-    sectors = parity_sector_hamiltonians(XYHamiltonian, L, *couplings)
+    sectors = parity_sector_hamiltonians(XYChain, L, *couplings)
     for beta in BETAS:
         check(PROJECTED, sectors, levels, beta)
 
 
 def test_periodic_kitaev_chain_matches_the_exact_spectrum():
     H = exact.kitaev_cluster_hamiltonian(6, 0.4, 1.5, 1.0, pbc=True, kac_normalize=True)
-    sectors = parity_sector_hamiltonians(LongRangeKitaevHamiltonian, 6, 0.4, 1.5)
+    sectors = parity_sector_hamiltonians(KitaevChain, 6, 0.4, 1.5)
     for beta in BETAS:
         check(PROJECTED, sectors, np.linalg.eigvalsh(H.full()), beta)
 
 
 def test_the_projections_of_one_hamiltonian_add_up_to_it():
-    for H in (random_hamiltonian(7), XYHamiltonian(200, 1.0, 0.0, 0.5, pbc=False)):
+    for H in (random_hamiltonian(7), XYChain(200, 1.0, 0.0, 0.5, pbc=False)):
         for beta in (0.0, 0.3, 2.0, 50.0, 1e4):
             for projected, function in zip(PROJECTED, FUNCTIONS, strict=True):
                 scale = H.L * max(beta, 1 / beta) if beta else H.L
@@ -213,8 +213,8 @@ def test_the_projections_of_one_hamiltonian_add_up_to_it():
 
 def test_the_two_ground_states_of_a_long_ordered_ring_are_degenerate():
     # the splitting is below the rounding error of the energies, which differ by about 1e-14
-    sectors = parity_sector_hamiltonians(XYHamiltonian, 100, 1.0, 0.1, 0.3)
-    E0 = ground_state_energy_and_parity(XYHamiltonian, 100, 1.0, 0.1, 0.3)[0]
+    sectors = parity_sector_hamiltonians(XYChain, 100, 1.0, 0.1, 0.3)
+    E0 = ground_state_energy_and_parity(XYChain, 100, 1.0, 0.1, 0.3)[0]
     for beta in (1e12, 1e13, 1e14, 1e15, 1e17, np.inf):
         assert th.projected_specific_heat(*sectors, beta) == 0
         assert close(th.projected_entropy(*sectors, beta), np.log(2))
@@ -227,7 +227,7 @@ def test_the_two_ground_states_of_a_long_ordered_ring_are_degenerate():
 def test_a_splitting_above_the_rounding_error_is_resolved(L, distance, error):
     # distance of the two lowest levels from the energies of the momenta, with 60 digits; for L = 36
     # its rounding error is about 1 %
-    sectors = parity_sector_hamiltonians(XYHamiltonian, L, 1.0, 0.0, 0.5)
+    sectors = parity_sector_hamiltonians(XYChain, L, 1.0, 0.0, 0.5)
     beta = 2 / distance  # beta e = 1 for a single mode with 2 e = distance
     assert th.projected_specific_heat(*sectors, beta) == pytest.approx(np.cosh(1) ** -2, rel=error)
     entropy = np.log1p(np.exp(-2)) + 2 / (np.exp(2) + 1)
