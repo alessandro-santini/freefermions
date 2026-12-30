@@ -382,6 +382,15 @@ def test_a_single_operator_does_not_need_a_list():
         assert not close(state.covariance, mesolve(H, state0, [0, 1], two[:1]).states[1].covariance)
 
 
+@pytest.mark.filterwarnings("error")
+def test_jump_operators_in_single_precision():
+    H, state0 = random_hamiltonian(2), GaussianState.random(2, rng=0)
+    single = [np.array([0.1, 0.7], dtype=np.float32), np.array([0.3, 0.2j], dtype=np.complex64)]
+    double = [w.astype(complex) for w in single]
+    M, expected = (mesolve(H, state0, [0, 1], [c]).final_state.covariance for c in (single, double))
+    assert np.array_equal(M, expected)
+
+
 U2 = np.array([1.0, 2.0j])
 
 

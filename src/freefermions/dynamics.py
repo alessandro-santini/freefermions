@@ -1002,10 +1002,11 @@ def _jump_vectors(c_ops: list, L: int) -> np.ndarray:
                     f"u and v in each pair of c_ops must be vectors of {L} elements, got shape "
                     f"{w.shape}. With fermion_loss and fermion_gain give one rate for each site"
                 )
-            if w.dtype.kind not in "biufc" or not (abs(w) < 1e100).all():
+            if w.dtype.kind not in "biufc" or not (abs(w.astype(complex)) < 1e100).all():
                 raise ValueError(
                     f"u and v in each pair of c_ops must be numbers below 1e100, got {w!r}"
                 )
+        u, v = u.astype(complex), v.astype(complex)
         vector[0::2] = (u + v) / 2
         vector[1::2] = 0.5j * (u - v)
     return vectors
@@ -1033,11 +1034,10 @@ def _check_open_chain(c_ops: list, N: np.ndarray) -> np.ndarray:
     """N, after checking that it does not couple the two end sites if c_ops holds a spin decay."""
     if len(N) > 4 and N[:2, -2:].any() and any(isinstance(item, _SpinDecay) for item in c_ops):
         raise ValueError(
-            "spin_decay needs an open chain, but H couples the first and the last site. In a "
-            "periodic chain each decay changes the parity, and with it H, which is not supported. "
-            "If the chain is open and has a long-range coupling between its ends, use fermion_loss "
-            "on the end sites, where it is the same as spin_decay, or mcsolve with one more site at "
-            "the end of the chain, empty and not coupled to the others"
+            "spin_decay is refused because H couples the first and the last site, as in a periodic "
+            "chain, where each decay changes the parity and with it H. If the chain is open, use "
+            "fermion_loss on the two end sites, and mcsolve with one more site at the end, empty "
+            "and not coupled, for the others"
         )
     return N
 
