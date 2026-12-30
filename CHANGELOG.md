@@ -12,11 +12,6 @@ rounding errors.
 aliases. `correlators`, `quantum_info`, `expect` and `GaussianState` are imported
 from `freefermions`, and `sesolve` from `freefermions.dynamics`.
 
-`FermionicHamiltonian`, the models, `ground_state_energy_and_parity`,
-`parity_sector_hamiltonians` and `pfaffian` keep their names and arguments. On a
-ring the Hamiltonian and the state need the same `parity`, as before:
-`GaussianState.ground(XYHamiltonian(L, Jx, Jy, hz, parity=p), parity=p)`.
-
 | Removed | Use instead |
 |---|---|
 | `corr = CorrelationFunctions(H, parity)`, or `CorrelationFunctions.from_hamiltonian(H, parity)` | `state = GaussianState.ground(H, parity)` |
@@ -35,6 +30,11 @@ ring the Hamiltonian and the state need the same `parity`, as before:
 | `quench.set_post_quench_hamiltonian(H2)` | `state0.evolve(H2, t)` |
 | `quench.time_series(times, observables)` | `sesolve(H1, state0, times, e_ops=e_ops)`, as below |
 | `RampEvolution(H0, H1, T, schedule, parity)`, `ramp.evolve(dt, n)` | `sesolve([[H0, f0], [H1, f1]], state0, tlist)`, as below |
+
+`FermionicHamiltonian`, the models, `ground_state_energy_and_parity`,
+`parity_sector_hamiltonians` and `pfaffian` keep their names and arguments. On a
+ring the Hamiltonian and the state need the same `parity`, as before:
+`GaussianState.ground(XYHamiltonian(L, Jx, Jy, hz, parity=p), parity=p)`.
 
 The five observables of `time_series`, and a ramp with the cosine schedule:
 
