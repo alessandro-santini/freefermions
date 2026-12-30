@@ -19,7 +19,7 @@ from freefermions import thermodynamics as th
 
 SIZES = [2, 3, 4, 5, 6]
 BETAS = [0.0, 1e-3, 0.3, 2.0, 50.0, 1e4, 1e17, np.inf]
-NAMES = ["log_partition_function", "free_energy", "internal_energy", "entropy", "specific_heat"]
+NAMES = ["log_partition_function", "free_energy", "internal_energy", "entropy", "heat_capacity"]
 FUNCTIONS = [getattr(th, name) for name in NAMES]
 
 PERIODIC = {  # Jx, Jy, h
@@ -82,7 +82,7 @@ def test_zero_modes_keep_their_entropy_at_zero_temperature(H, modes):
     E0 = H.ground_state_energy()
     for beta in (1e17, np.inf):
         assert close(th.entropy(H, beta), modes * np.log(2))
-        assert th.specific_heat(H, beta) == 0
+        assert th.heat_capacity(H, beta) == 0
         assert th.internal_energy(H, beta) == pytest.approx(E0, rel=1e-14)
         assert th.free_energy(H, beta) == pytest.approx(E0, rel=1e-14)
 
@@ -92,13 +92,13 @@ def test_energies_at_the_rounding_error_are_zero_and_larger_ones_are_not():
     H = XYChain(50, 1e3, 1e3, 0.0, pbc=True).even
     for beta in (1e13, 1e15, np.inf):
         assert close(th.entropy(H, beta), 2 * np.log(2))
-        assert th.specific_heat(H, beta) == 0
+        assert th.heat_capacity(H, beta) == 0
     # a mode with e = 1e-13 at beta e = 1
     H = matrix_hamiltonian(1.0, 1e-13)
     assert th.entropy(H, 1e13) == pytest.approx(
         np.log1p(np.exp(-2)) + 2 / (np.exp(2) + 1), rel=0.01
     )
-    assert th.specific_heat(H, 1e13) == pytest.approx(np.cosh(1) ** -2, rel=0.01)
+    assert th.heat_capacity(H, 1e13) == pytest.approx(np.cosh(1) ** -2, rel=0.01)
 
 
 def test_extreme_temperatures():
@@ -141,16 +141,16 @@ def test_internal_energy_and_entropy_are_those_of_the_thermal_state(H):
         assert close(th.entropy(H, beta), entropy, H.L)
 
 
-def test_small_entropy_and_specific_heat_keep_their_relative_accuracy():
+def test_small_entropy_and_heat_capacity_keep_their_relative_accuracy():
     # one mode with beta e = 50: with y = exp(-100), S = (1 + 100) y and C = 4 50^2 y
     H = matrix_hamiltonian(0.5)
     assert th.entropy(H, 100) == pytest.approx(101 * np.exp(-100.0), rel=1e-13, abs=0)
-    assert th.specific_heat(H, 100) == pytest.approx(1e4 * np.exp(-100.0), rel=1e-13, abs=0)
+    assert th.heat_capacity(H, 100) == pytest.approx(1e4 * np.exp(-100.0), rel=1e-13, abs=0)
     # the same in two identical sectors, with one more mode that is always empty
     H = matrix_hamiltonian(0.5, 50.0)
     chain = PeriodicSpinChain(H, H)
     assert th.entropy(chain, 100) == pytest.approx(101 * np.exp(-100.0), rel=1e-12, abs=0)
-    assert th.specific_heat(chain, 100) == pytest.approx(1e4 * np.exp(-100.0), rel=1e-12, abs=0)
+    assert th.heat_capacity(chain, 100) == pytest.approx(1e4 * np.exp(-100.0), rel=1e-12, abs=0)
 
 
 def test_quantities_are_the_derivatives_of_the_partition_function():
@@ -213,7 +213,7 @@ def test_the_two_ground_states_of_a_long_ordered_periodic_chain_are_degenerate()
     chain = XYChain(100, 1.0, 0.1, 0.3, pbc=True)
     E0 = min(chain.sector_energies())
     for beta in (1e12, 1e13, 1e14, 1e15, 1e17, np.inf):
-        assert th.specific_heat(chain, beta) == 0
+        assert th.heat_capacity(chain, beta) == 0
         assert close(th.entropy(chain, beta), np.log(2))
         assert th.free_energy(chain, beta) == pytest.approx(E0, rel=1e-13)
 
@@ -226,7 +226,7 @@ def test_a_splitting_above_the_rounding_error_is_resolved(L, distance, error):
     # its rounding error is about 1 %
     chain = XYChain(L, 1.0, 0.0, 0.5, pbc=True)
     beta = 2 / distance  # beta e = 1 for a single mode with 2 e = distance
-    assert th.specific_heat(chain, beta) == pytest.approx(np.cosh(1) ** -2, rel=error)
+    assert th.heat_capacity(chain, beta) == pytest.approx(np.cosh(1) ** -2, rel=error)
     entropy = np.log1p(np.exp(-2)) + 2 / (np.exp(2) + 1)
     assert th.entropy(chain, beta) == pytest.approx(entropy, rel=error)
 
@@ -241,7 +241,7 @@ def test_two_levels_are_degenerate_below_8_L_machine_precisions(distance, degene
     # one site: the lowest levels of the two sectors are -1 and -1 + distance
     chain = PeriodicSpinChain(one_site(1.0), one_site(distance - 1.0))
     assert np.isclose(th.entropy(chain, np.inf), np.log(2) if degenerate else 0)
-    C = th.specific_heat(chain, 2 / distance)
+    C = th.heat_capacity(chain, 2 / distance)
     assert np.isclose(C, 0 if degenerate else 1 / np.cosh(1) ** 2)
 
 

@@ -131,7 +131,9 @@ class FermionicHamiltonian:
     bdg_matrix : np.ndarray
         BdG matrix `[[A, B], [-B*, -A*]]` (2L x 2L).
     energies : np.ndarray
-        The L values ε_k >= 0, half the excitation energies, in ascending order.
+        Half the energies of the excitations: the L values ε_k >= 0, in ascending order.
+    excitation_energies : np.ndarray
+        The energy of one excitation of each mode: the L values 2 ε_k, in ascending order.
     U, V : np.ndarray
         The modes, η_k = sum_i (U*_ik c_i + V*_ik c†_i). The column k belongs to `energies[k]`. Each
         column has an arbitrary phase, and the columns of equal energies can be any orthonormal
@@ -219,6 +221,12 @@ class FermionicHamiltonian:
     @property
     def energies(self) -> np.ndarray:
         return self._solved()[0]
+
+    @property
+    def excitation_energies(self) -> np.ndarray:
+        excitations = 2 * self.energies
+        _set_read_only(excitations)
+        return excitations
 
     @property
     def U(self) -> np.ndarray:
@@ -374,10 +382,6 @@ class FermionicHamiltonian:
             U[:, k], V[:, k] = self.V[:, k].conj(), self.U[:, k].conj()
         return U, V
 
-    def copy(self) -> "FermionicHamiltonian":
-        """Deep copy of the Hamiltonian."""
-        return copy.deepcopy(self)
-
 
 @dataclass(frozen=True, eq=False, repr=False)
 class PeriodicSpinChain:
@@ -419,6 +423,8 @@ class PeriodicSpinChain:
     >>> state = GaussianState.ground(H)
     >>> round(state.parity_expectation), round(expect(H, state), 4)
     (-1, -12.9443)
+    >>> round(H.ground_state_energy(), 4)
+    -12.9443
     """
 
     even: FermionicHamiltonian
@@ -461,6 +467,19 @@ class PeriodicSpinChain:
             raise ValueError("a periodic spin chain has a Hamiltonian only for a given parity")
         return self.odd if parity else self.even
 
+    def ground_state_energy(self) -> float:
+        """
+        Energy of the ground state of the spin chain, the smaller of the two `sector_energies`.
+
+        It is the energy of the state `GaussianState.ground(H)`.
+
+        Returns
+        -------
+        E0 : float
+            The energy.
+        """
+        return min(self.sector_energies())
+
     def sector_energies(self) -> tuple[float, float]:
         """
         Lowest energy of the spin chain in each parity sector.
@@ -473,6 +492,6 @@ class PeriodicSpinChain:
         Returns
         -------
         E_even, E_odd : float
-            The two energies. The smaller one is the energy of the ground state.
+            The two energies. The smaller one is `ground_state_energy()`.
         """
         return self.even.ground_state_energy(), self.odd.ground_state_energy()

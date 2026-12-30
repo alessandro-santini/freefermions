@@ -12,7 +12,7 @@ Modules:
 - states: GaussianState, a Gaussian state, pure or mixed, and GaussianSum, a weighted sum of them
 - correlators: XX, YY and ZZ correlations, magnetization, expectation values
 - quantum_info: entropies, entanglement spectrum and fidelity
-- thermodynamics: partition function, energy, entropy and specific heat
+- thermodynamics: partition function, energy, entropy and heat capacity
 - dynamics: time evolution of closed, driven and open systems
 - floquet: propagator of one period and quasienergies of a periodic drive
 - measurement: measurements of the occupations, and sampling of all the sites
@@ -57,7 +57,7 @@ _REMOVED = {
     "LongRangeKitaevHamiltonian(L, hz, alpha, J) is "
     "LongRangeKitaevChain(L, J=J, h=hz, alpha=alpha, pbc=True, kac_normalize=True).even",
     "ground_state_energy_and_parity": "removed: build the chain H with pbc=True, and use "
-    "GaussianState.ground(H) and H.sector_energies()",
+    "GaussianState.ground(H), H.ground_state_energy() and H.sector_energies()",
     "parity_sector_hamiltonians": "removed: a chain H with pbc=True holds the two Hamiltonians, "
     "in H.even and H.odd",
 }

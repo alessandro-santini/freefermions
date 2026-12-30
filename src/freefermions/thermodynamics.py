@@ -25,8 +25,10 @@ _REMOVED = {
         "free_energy",
         "internal_energy",
         "entropy",
-        "specific_heat",
     )
+} | {
+    "projected_specific_heat": "removed: use heat_capacity(H, beta), with a chain H built with pbc=True",
+    "specific_heat": "renamed: use heat_capacity(H, beta), with the same result",
 }
 if not TYPE_CHECKING:  # a type checker would accept any name
     __getattr__ = _getattr_of_removed_names(__name__, _REMOVED)
@@ -212,7 +214,7 @@ def entropy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     `log_partition_function`. It is computed without the difference of the two large terms of
     ln(Z) + beta <H>. For beta = inf it is the logarithm of the number of lowest states. Two levels whose
     distance is close to the rounding error are taken as degenerate, as explained in
-    `specific_heat`: in a long ordered chain, where the two lowest levels are exponentially close,
+    `heat_capacity`: in a long ordered chain, where the two lowest levels are exponentially close,
     the result is ln 2 and not 0.
 
     Parameters
@@ -250,9 +252,9 @@ def entropy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     return float(np.sum(np.log1p(y) + 2 * np.minimum(x, _LARGE) * y / (1 + y)))
 
 
-def specific_heat(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
+def heat_capacity(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Specific heat of the whole chain, the derivative of <H> with respect to the temperature 1/beta.
+    Heat capacity of the whole chain, the derivative of <H> with respect to the temperature 1/beta.
 
         C_V = beta^2 (<H^2> - <H>^2) = sum_k [beta ε_k / cosh(beta ε_k)]^2
 
@@ -263,7 +265,7 @@ def specific_heat(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> f
     two parity sectors, each with its own Hamiltonian, as in `log_partition_function`. At very low
     temperature the result depends on distances between levels that are known only up to the
     rounding error of the energies. Two levels closer than 8L times the machine precision times the
-    largest ε_k are taken as degenerate and give no specific heat, and the peak due to two levels
+    largest ε_k are taken as degenerate and do not contribute, and the peak due to two levels
     just above this distance is not accurate. This is the case of the two ground states of a long
     ordered chain: see the theory page on the thermodynamics.
 
@@ -276,20 +278,20 @@ def specific_heat(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> f
 
     Returns
     -------
-    specific_heat : float
-        The specific heat. Divide it by L for the value per site.
+    heat_capacity : float
+        The heat capacity. Divided by L it is the specific heat, the value per site.
 
     Examples
     --------
     >>> from freefermions import IsingChain, thermodynamics as th
     >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
-    >>> round(th.specific_heat(H, 2.0), 6)
+    >>> round(th.heat_capacity(H, 2.0), 6)
     1.709739
 
     A periodic spin chain:
 
     >>> H = IsingChain(8, 1.0, 0.5, pbc=True)
-    >>> round(th.specific_heat(H, 2.0), 6)
+    >>> round(th.heat_capacity(H, 2.0), 6)
     0.858515
     """
     if isinstance(H, PeriodicSpinChain):
@@ -348,7 +350,7 @@ def _compare(first: _Levels, second: _Levels, beta: float, rounding: float) -> t
     Distance of the mean energies of two sets of levels, and logarithm of the ratio of their weights.
 
     Mean energies that differ by less than their error are taken as equal: at very large beta the
-    difference would decide which set is occupied, and would give a specific heat. They are sums of
+    difference would decide which set is occupied, and would give a heat capacity. They are sums of
     many ε_k: in long ordered chains an error of 0.65 times `rounding`, that of one ε_k, was found.
     """
     distance = second[1] - first[1]

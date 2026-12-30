@@ -109,8 +109,8 @@ def test_the_parity_is_an_attribute_of_the_sectors():
         for parity, sector in enumerate(sectors(whole)):
             for same in (
                 sector,
-                sector.copy(),
                 copy.copy(sector),
+                copy.deepcopy(sector),
                 pickle.loads(pickle.dumps(sector)),
             ):
                 assert same.parity == parity
@@ -124,6 +124,35 @@ def test_the_parity_is_an_attribute_of_the_sectors():
     assert PeriodicSpinChain(chain.even, late.odd).odd.parity == 1
     with pytest.raises(ValueError, match="even is the odd sector of a periodic spin chain"):
         PeriodicSpinChain(chain.odd, chain.even)
+
+
+def test_the_energy_of_the_ground_state_of_a_periodic_chain():
+    parities = set()
+    for L in range(2, 7):
+        for chain, spins in cases(L):
+            E0 = exact.ground_state(spins)[0]
+            state = GaussianState.ground(chain)
+            assert np.isclose(chain.ground_state_energy(), E0, rtol=0, atol=1e-11)
+            assert np.isclose(expect(chain, state), E0, rtol=0, atol=1e-11)
+            parities.add(round(state.parity_expectation))
+    assert parities == {1, -1}
+
+
+def test_the_energies_of_the_excitations_are_distances_of_levels():
+    H, spins = (f(4, *random_couplings(4, 3), pbc=False) for f in (XYChain, exact.xy_hamiltonian))
+    levels = np.linalg.eigvalsh(spins.full())
+    sums = [
+        levels[0] + sum(e for k, e in enumerate(H.excitation_energies) if n >> k & 1)
+        for n in range(16)
+    ]
+    assert np.allclose(np.sort(sums), levels, rtol=0, atol=1e-11)
+    assert np.array_equal(H.excitation_energies, 2 * H.energies)
+    with pytest.raises(ValueError, match="read-only"):
+        H.excitation_energies[0] = 0
+    with pytest.raises(AttributeError):
+        H.excitation_energies = levels
+    # with a short period they are not folded
+    assert np.allclose(Floquet(H, 0.1).quasienergies, H.excitation_energies)
 
 
 # ---------- States of the other parity ----------
@@ -338,6 +367,17 @@ OLD_CALLS = {
 def test_an_old_call_of_a_chain_raises_an_error(call):
     with pytest.raises(TypeError, match=r"unexpected keyword|positional argument|missing 1"):
         call()
+
+
+def test_other_old_calls_raise_an_error():
+    with pytest.raises(AttributeError, match="copy"):
+        IsingChain(4, 1.0, 0.5).copy()
+    with pytest.raises(AttributeError, match="copy"):
+        CHAIN.copy()
+    with pytest.raises(AttributeError, match=r"renamed: use heat_capacity\(H, beta\)"):
+        thermodynamics.specific_heat(CHAIN, 1.0)
+    with pytest.raises(ImportError, match=r"renamed: use heat_capacity\(H, beta\)"):
+        exec("from freefermions.thermodynamics import specific_heat")
 
 
 @pytest.mark.parametrize(

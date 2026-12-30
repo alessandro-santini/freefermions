@@ -44,9 +44,9 @@ class Floquet:
         M(t0 + n T) = Q^n M(t0) (Q^n)^T
 
     Its eigenvalues are the pairs exp(∓2i μ_k T), so that one excitation costs 2 μ_k, up to
-    multiples of 2π/T. `quasienergies` holds the excitation energies 2 μ_k, and not μ_k as
-    `energies` of a `FermionicHamiltonian`. They are folded into (-π/T, π/T]. A mode and its hole
-    have opposite quasienergies, and `quasienergies` gives the one between 0 and π/T.
+    multiples of 2π/T. `quasienergies` holds these energies 2 μ_k: they compare with
+    `excitation_energies` of a `FermionicHamiltonian`, and not with `energies`. They are folded into
+    (-π/T, π/T]. A mode and its hole have opposite quasienergies, and `quasienergies` gives the one between 0 and π/T.
 
     Filled modes: there is no lowest state, since the energies are folded, and the user chooses
     the filled modes with `mode_state(filled)`. In general the state with no filled mode is not the
@@ -94,7 +94,8 @@ class Floquet:
         The matrix Q, 2L x 2L, in the order (a_0, b_0, a_1, b_1, ...) of
         `GaussianState.covariance`.
     quasienergies : np.ndarray
-        The L excitation energies 2 μ_k, between 0 and π/T, in ascending order.
+        The L energies 2 μ_k of one excitation, which compare with `excitation_energies` of a
+        `FermionicHamiltonian`: between 0 and π/T, in ascending order.
 
     Notes
     -----

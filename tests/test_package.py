@@ -46,11 +46,11 @@ def test_the_error_for_an_old_name_gives_its_replacement(name, replacement):
 
 
 def test_the_error_for_an_old_name_of_the_thermodynamics():
-    assert len(thermodynamics._REMOVED) == 5
+    assert len(thermodynamics._REMOVED) == 6
     for name in thermodynamics._REMOVED:
-        new = name.removeprefix("projected_")
+        new = name.removeprefix("projected_").replace("specific_heat", "heat_capacity")
         assert callable(getattr(thermodynamics, new)) and not hasattr(thermodynamics, name)
-        message = rf"^{name} was removed: use {new}\(H, beta\).*CHANGELOG"
+        message = rf"^{name} was re(moved|named): use {new}\(H, beta\).*CHANGELOG"
         with pytest.raises(ImportError, match=message):
             exec(f"from freefermions.thermodynamics import {name}")
         with pytest.raises(AttributeError, match=message):

@@ -256,7 +256,7 @@ def test_the_arrays_of_the_caller_do_not_change():
 def test_a_hamiltonian_is_read_only():
     H = XYChain(4, 1.0, 0.3, 0.5, pbc=True).even
     late = FermionicHamiltonian(H.A, H.B, auto_diagonalize=False)
-    for same in (H, late, H.copy(), copy.deepcopy(H), pickle.loads(pickle.dumps(H))):
+    for same in (H, late, copy.copy(H), copy.deepcopy(H), pickle.loads(pickle.dumps(H))):
         matrices = (same.A, same.B, same.bdg_matrix, same.bdg_eigenvectors, same.bdg_eigenvalues)
         for array in (*matrices, same.energies, same.U, same.V, *same.diagonalize()):
             with pytest.raises(ValueError, match="read-only"):

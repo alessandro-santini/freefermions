@@ -183,8 +183,7 @@ def IsingChain(
     >>> from freefermions import IsingChain
     >>> round(IsingChain(8, J=1.0, h=1.0).ground_state_energy(), 4)
     -9.838
-    >>> H = IsingChain(8, J=1.0, h=1.0, pbc=True)
-    >>> round(min(H.sector_energies()), 4)
+    >>> round(IsingChain(8, J=1.0, h=1.0, pbc=True).ground_state_energy(), 4)
     -10.2517
     """
     L = _number_of_sites(L)
