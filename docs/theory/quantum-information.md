@@ -276,6 +276,8 @@ $$
 
 The second form holds also if some modes of $\rho_2$ are pure, $p_q = 1$. If such a mode is empty in $\rho_1$ too, $n_q = 0$, it does not contribute. If not, the support of $\rho_1$ is not contained in that of $\rho_2$, and the relative entropy is infinite. With rounding errors the two cases need a tolerance: the library takes a mode of $\rho_2$ as pure for $\lambda_q > 1 - 10^{-13}$, and gives an infinite result if one of these modes has $n_q > 10^{-10}$. Smaller occupations are left out, and a mode with $z_q = 50$, for example, would contribute with less than $5 \cdot 10^{-9}$. A negative result, which can only come from rounding errors, is set to zero.
 
+Below this limit the probability $1 - p_q \approx e^{-z_q}$ has an absolute error of about $10^{-16}$, that of $M_2$, and the term $-n_q \ln (1 - p_q)$ an error of about $10^{-16} \, e^{z_q} \, n_q$. For 60 random Hamiltonians with 6 sites, each at two temperatures, the exact relative entropy follows from the energies. The median of the errors agrees with this estimate for $z_q$ from 15 to 30, and the largest is six times it.
+
 If $\rho_2$ is the reduced state of a ground state, its $z_q$ are finite, but those above 30.6 cannot be told from infinity in double precision. If one of these modes is not empty in $\rho_1$ the result is infinite, while the exact value can be small. For the first $\ell$ sites of open Ising chains with $L = 24$, $J = 1$ and the fields $h = 1$ in $\rho_1$ and $h'$ in $\rho_2$, a calculation with 80 digits gives
 
 | $h'$, $\ell$ | largest $z_q$ of $\rho_2$ | exact value | library | lower bound |
