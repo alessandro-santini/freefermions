@@ -389,6 +389,7 @@ def test_very_strong_and_very_weak_rates():
         assert close(weak.runs_states[0][-1].covariance, without.runs_states[0][-1].covariance)
         one_time = ssesolve(H, state0, [0.5], dephasing(1, 1.0), ntraj=2, options=options)
         assert one_time.measurement[0].shape == (1, 0)
+        assert not hasattr(one_time, "measurement_times")
 
 
 @pytest.mark.parametrize("rate", [1e-3, 1.0, 1e2, 1e4, 1e15])

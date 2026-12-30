@@ -61,7 +61,7 @@ mx = magnetization_x(H0, edge_hx=0.1)  # ground state, with a field 0.1 along x 
 mx[100]  # 0.9647
 
 H1 = IsingChain(L=200, J=1.0, h=0.8)
-later = magnetization_x(H0, H=H1, tlist=[0, 2, 4], edge_hx=0.1)  # H1 has no such field
+later = magnetization_x(H0, H=H1, tlist=[0, 2, 4], edge_hx=0.1)  # evolution with H1 alone
 later[2, 100]  # 0.6999
 ```
 

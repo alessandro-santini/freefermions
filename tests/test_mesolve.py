@@ -381,6 +381,11 @@ def test_spin_raising_elsewhere_is_refused():
         steadystate(chain, [spin_raising(0, 1.0)])
 
 
+def test_the_old_name_of_spin_raising_is_an_error():
+    with pytest.raises(ImportError, match="spin_decay"):
+        from freefermions.dynamics import spin_decay  # noqa: F401
+
+
 # ---------- Wrong arguments ----------
 OPERATORS = [fermion_loss, fermion_gain, spin_raising, dephasing]
 
