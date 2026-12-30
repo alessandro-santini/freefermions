@@ -69,6 +69,22 @@ In a short chain the field cannot be too small: with 16 sites a field of $10^{-5
 
 The value in the middle is $(1 - h^2)^{1/8}$, the spontaneous magnetization of the infinite chain. The [kicked chain](../example/kicked_ising.md) is an example with a periodic drive.
 
+## Start from spins along x
+
+All the spins along $x$ are the ground state of an Ising chain without field, where `edge_hx` chooses the direction:
+
+```python
+L = 100
+start = IsingChain(L, J=1.0, h=0.0)
+H = IsingChain(L, J=1.0, h=0.8)
+times = [0, 1, 2]
+mx = magnetization_x(start, H=H, tlist=times, edge_hx=1.0)
+mx[0, L // 2]  # 1.0
+mx[2, L // 2]  # 0.4550
+```
+
+With `edge_hx=-1.0` they point in the opposite direction. The value of the field has no effect, only its sign. For spins along $y$ use `XYChain(L, Jx=0.0, Jy=1.0, h=0.0)`, `edge_hy` and `magnetization_y`.
+
 ## How correlations spread after a quench
 
 With the function `connected` of the previous example:

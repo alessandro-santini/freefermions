@@ -14,6 +14,7 @@ The [guide](guide/index.md) begins with a table of what you can compute, and the
 - Quantum information: [entropies](guide/quantum-information.md) and mutual information, the [entanglement Hamiltonian](guide/entanglement-hamiltonian.md), the [distance between states](guide/distance.md), and [magic](guide/magic.md).
 - Dynamics: [quenches and ramps](guide/dynamics.md), and [periodic drives](guide/floquet.md).
 - [Open systems](guide/open-systems.md): loss and gain, spins that relax, dephasing, homodyne detection, and the solver for each of them. [Measurements](guide/measurements.md) and [continuous monitoring](guide/ssesolve.md) have pages of their own.
+- [Recipes](guide/recipes.md): your own couplings in a periodic spin chain, chosen momenta, two halves at different temperatures, the energy current.
 
 All the formulas are derived in the [theory](theory/index.md) pages.
 

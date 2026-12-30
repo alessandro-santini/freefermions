@@ -24,6 +24,7 @@ nav:
           - Which solver: guide/open-systems.md
           - Measurements: guide/measurements.md
           - Continuous monitoring: guide/ssesolve.md
+      - Recipes: guide/recipes.md
   - Theory:
       - Overview: theory/index.md
       - Models and states:
