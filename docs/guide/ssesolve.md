@@ -1,0 +1,167 @@
+# Continuous monitoring: `ssesolve`
+
+An instrument can watch the occupation of a site all the time, instead of measuring it once. Its signal is noisy: in a short time it says little about the site, and it changes the state only a little. The state that follows from one history of the signal is a quantum trajectory. Use `ssesolve` when you need these states: for the signal itself, for the fluctuations from one run to the next, or for the entanglement that survives the measurements.
+
+## The equation for the state
+
+The occupation $n_j = c^\dagger_j c_j$ of the site $j$ is monitored with the rate $\gamma_j$. A pure state $|\psi\rangle$ obeys the stochastic Schrödinger equation
+
+$$
+\begin{aligned}
+d|\psi\rangle = \Big[ & -i H \, dt - \sum_j \frac{\gamma_j}{2} \left( n_j - \langle n_j \rangle \right)^2 dt \\
+& + \sum_j \sqrt{\gamma_j} \left( n_j - \langle n_j \rangle \right) dW_j \Big] |\psi\rangle .
+\end{aligned}
+$$
+
+Here $H$ is the Hamiltonian, with $\hbar = 1$, and $\langle n_j \rangle$ is the average in the state itself. The noises $dW_j$ are independent Gaussian numbers with average 0 and variance $dt$. The second term pulls the state towards a definite occupation of the site, and the third one makes the result random.
+
+The signal of the site $j$ in the time $dt$, its record, is
+
+$$
+dY_j = 2 \sqrt{\gamma_j} \, \langle n_j \rangle \, dt + dW_j ,
+$$
+
+with the same noise as in the equation. The average over the noise is the state of a chain with dephasing: its density matrix obeys the Lindblad equation with the operators $\sqrt{\gamma_j} \, n_j$.
+
+## The equation for the covariance matrix
+
+The state stays Gaussian, so that the covariance matrix $M$ of the Majorana operators is enough, also for a mixed state. Let $a = 2j$ and $b = 2j + 1$ be the two indices of the site $j$, $e_a$ and $e_b$ the unit vectors of these indices, $P_j = e_a e_a^T + e_b e_b^T$, and $J_j = e_a e_b^T - e_b e_a^T$. Then
+
+$$
+\begin{aligned}
+dM = \; & (N M - M N) \, dt - \sum_j \frac{\gamma_j}{2} \left( P_j M + M P_j - 2 P_j M P_j \right) dt \\
+& - \sum_j \sqrt{\gamma_j} \left[ J_j + (M e_b)(M e_a)^T - (M e_a)(M e_b)^T \right] dW_j .
+\end{aligned}
+$$
+
+The matrix $N$ is real and antisymmetric, and gives the [evolution with $H$](../theory/time-evolution.md#equation-for-the-majorana-operators). The second term damps the correlations between different sites, and leaves alone those inside a site.
+
+The noise has a minus sign because $\sigma^z_j = 1 - 2 n_j$. The [derivation](../theory/measurements.md#continuous-monitoring) uses the record of $\sigma^z_j$, which is $dY^Z_j = \sqrt{\gamma_j} \, \langle \sigma^z_j \rangle \, dt + dW^Z_j$. The two are related by
+
+$$
+dY_j = \sqrt{\gamma_j} \, dt - dY^Z_j , \qquad dW_j = - dW^Z_j ,
+$$
+
+and with $dW^Z_j$ the sign of the last term is plus.
+
+`ssesolve` does not integrate this equation. In each step it evolves with $H$ for $dt/2$, applies the measurement of a time $dt$, which is known exactly, and evolves with $H$ for $dt/2$. For any $dt$ the matrix $M$ is that of a state, and a pure state stays pure. The only error comes from dividing $H$ from the measurements, and on the averages it is of order $dt^2$.
+
+## From the symbols to the arguments
+
+| Symbol | Argument |
+|---|---|
+| $H$ | `H`, constant or not, as in `sesolve` |
+| initial state | `state0`, a `GaussianState`, pure or mixed |
+| $j$, $\gamma_j$ | `sc_ops`, a list with `dephasing(j, rate)` for each monitored site |
+| $dt$ | `options={"max_step": dt}` |
+| $dW_j$ | `seeds`: the same integer gives the same trajectories |
+
+`tlist` holds the times of the results, and `e_ops` what to compute at each of them: a function `f(t, state)`, a Hamiltonian, or a list of these. For a constant $H$ the default of $dt$ is 0.2 divided by the largest of the rates and of the excitation energies. To check it, halve it.
+
+The solver runs `ntraj` trajectories. In the result
+
+- `expect[k]` is the average of the item `k` of `e_ops`, and `standard_error[k]` its statistical error, which decreases as $1 / \sqrt{\mathtt{ntraj}}$;
+- `runs_expect[k][n]` are the values in the trajectory `n`, with the option `keep_runs_results`;
+- `measurement[n][j]` is the record $dY_j$ of the operator `j` in each step, with the option `store_measurement`. The steps end at `measurement_times`.
+
+## One trajectory and the average
+
+Fermions hop on a chain of 100 sites, and all the sites are monitored. At the beginning one site is empty and the next one is full.
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+from freefermions import GaussianState, XYHamiltonian
+from freefermions.correlators import magnetization_z
+from freefermions.dynamics import dephasing, sesolve, ssesolve
+
+L, gamma, dt = 100, 1.0, 0.1
+H = XYHamiltonian(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
+neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2), np.zeros((L, L)))
+ops = [dephasing(j, gamma) for j in range(L)]
+times = np.linspace(0, 5, 51)
+
+
+def middle(t, state):
+    return magnetization_z(state)[50]
+
+
+keep = {"keep_runs_results": True}
+result = ssesolve(H, neel, times, ops, e_ops=middle, ntraj=60, seeds=0, options=keep)
+
+# Exact average: the correlations between sites are damped by exp(-gamma dt)
+same_site = np.kron(np.eye(L), np.ones((2, 2)))
+damping = same_site + (1 - same_site) * np.exp(-gamma * dt)
+state, exact = neel, [1.0]
+for t in times[1:]:
+    state = state.evolve(H, dt / 2)
+    state = GaussianState.from_covariance(damping * state.covariance)
+    state = state.evolve(H, dt / 2)
+    exact.append(middle(t, state))
+
+mean, error = result.expect[0][::3], result.standard_error[0][::3]
+one = result.runs_expect[0][0]
+plt.plot(times, exact, color="black", label="exact average")
+plt.plot(times, one, color="olive", alpha=0.6, label="one trajectory")
+plt.errorbar(times[::3], mean, error, fmt="o", color="olive", label="60 trajectories")
+plt.xlabel("time, $t$")
+plt.ylabel(r"$\langle \sigma^z_{50} \rangle$")
+plt.legend(frameon=False)
+plt.show()
+```
+
+![Magnetization of one site of a monitored chain against time: one trajectory, the average of 60, and the exact average](../images/guide/ssesolve-1-light.svg#only-light)
+![Magnetization of one site of a monitored chain against time: one trajectory, the average of 60, and the exact average](../images/guide/ssesolve-1-dark.svg#only-dark)
+
+In one trajectory the magnetization swings between values close to 1 and to $-1$, a site almost empty or almost full. The average over the trajectories goes to zero, and the points follow the exact line within their errors.
+
+The line is the average equation, without the noise, solved with the steps of the solver. It is exact within 0.002.
+
+## Entropy of the trajectories
+
+The entropy of half the chain, averaged over the trajectories, for three rates. It uses the imports above.
+
+```python
+from freefermions.quantum_info import entropy_vn
+
+L = 40
+H = XYHamiltonian(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
+neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2), np.zeros((L, L)))
+times = np.linspace(0, 10, 21)
+
+
+def half(t, state):
+    return entropy_vn(state.ptrace(range(L // 2)))
+
+
+free = sesolve(H, neel, times, e_ops=half).expect[0]
+plt.plot(times, free, color="black", label="no monitoring")
+for gamma, marker in ((0.5, "o"), (1.0, "s"), (2.0, "^")):
+    ops = [dephasing(j, gamma) for j in range(L)]
+    result = ssesolve(H, neel, times, ops, e_ops=half, ntraj=50, seeds=0)
+    mean, error = result.expect[0], result.standard_error[0]
+    label = rf"$\gamma = {gamma}$"
+    plt.errorbar(times, mean, error, fmt=marker, color="olive", label=label)
+plt.xlabel("time, $t$")
+plt.ylabel("entropy of half the chain")
+plt.legend(frameon=False)
+plt.show()
+```
+
+![Entropy of half a monitored chain against time, for three rates and without monitoring](../images/guide/ssesolve-2-light.svg#only-light)
+![Entropy of half a monitored chain against time, for three rates and without monitoring](../images/guide/ssesolve-2-dark.svg#only-dark)
+
+Without monitoring the entropy grows with time. The measurements stop its growth, and a larger rate leaves less entropy.
+
+This average depends on how the sites are observed, unlike that of the magnetization. `mcsolve` with the same operators describes detectors that click: the averages linear in the state are the same, and the entropy is larger. In [this comparison](../theory/measurements.md#the-entropy-depends-on-the-measurement) with $\gamma = 1$ it is 2.15 ± 0.04 instead of 1.81 ± 0.03.
+
+## What to use for something else
+
+- **Spin decay, loss and gain.** `sc_ops` accepts only `dephasing`. Use `mcsolve` for all the jump operators, or `mesolve` for loss and gain, when you need only the averages.
+- **One measurement at a given time.** Use `measure_occupation`, projective or weak.
+- **The average state.** It is not Gaussian, and the result does not contain it. Ask in `e_ops` for the quantities you need.
+- **A ring of spins.** The measurements keep the parity: pass the state and the Hamiltonian of the same parity sector, as for [a ground state](models-and-states.md#ground-state-of-a-periodic-chain).
+
+## More
+
+[Derivation](../theory/measurements.md#continuous-monitoring), [all the arguments](../api/open-systems.md#freefermions.dynamics.ssesolve), and a study of a chain [measured at random times](../example/monitored_chain.md).

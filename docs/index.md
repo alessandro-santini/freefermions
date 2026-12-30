@@ -13,7 +13,9 @@ The guide has one page for each topic:
 - [Thermodynamics](guide/thermodynamics.md): thermal states, also of periodic chains, free energy, specific heat.
 - [Quantum information](guide/quantum-information.md): entropies, mutual information, fidelity.
 - [Dynamics](guide/dynamics.md): quenches, ramps and periodic drives.
-- [Open systems](guide/open-systems.md): loss and gain, steady states, quantum trajectories, measurements and continuous monitoring.
+- Open systems: [continuous monitoring](guide/ssesolve.md) of the sites, with `ssesolve`.
+
+The other solvers of open systems and the measurements are in the [API](api/open-systems.md).
 
 All the formulas are derived in the [theory](theory/index.md) pages.
 
