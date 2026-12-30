@@ -5,7 +5,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from freefermions import GaussianState, XYHamiltonian
+from freefermions import GaussianState, IsingChain
 from freefermions.correlators import xx
 from freefermions.visualization import COLORS
 
@@ -15,7 +15,7 @@ distances = np.arange(1, 31)
 
 
 def correlations(h):
-    H = XYHamiltonian(L=200, Jx=1.0, Jy=0.0, hz=h, parity=0)
+    H = IsingChain(L=200, J=1.0, h=h, parity=0)
     state = GaussianState.ground(H, parity=0)
     return [xx(state, 0, int(d)) for d in distances]
 

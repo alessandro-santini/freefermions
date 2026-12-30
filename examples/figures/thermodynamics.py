@@ -5,7 +5,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from freefermions import XYHamiltonian
+from freefermions import IsingChain
 from freefermions.thermodynamics import specific_heat
 from freefermions.visualization import COLORS
 
@@ -15,7 +15,7 @@ T = np.linspace(0.05, 4, 80)
 
 
 def chain(h):
-    H = XYHamiltonian(L=200, Jx=1.0, Jy=0.0, hz=h, pbc=False)
+    H = IsingChain(L=200, J=1.0, h=h, pbc=False)
     return [specific_heat(H, beta) / 200 for beta in 1 / T]
 
 

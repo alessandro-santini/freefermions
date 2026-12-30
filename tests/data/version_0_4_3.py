@@ -15,7 +15,13 @@ from pathlib import Path
 
 import numpy as np
 
-from freefermions import FermionicHamiltonian, LongRangeKitaevHamiltonian, XYHamiltonian
+from freefermions import FermionicHamiltonian
+
+try:
+    from freefermions import LongRangeKitaevHamiltonian, XYHamiltonian
+except ImportError:  # in the test: the models have other names now
+    from freefermions import KitaevChain as LongRangeKitaevHamiltonian
+    from freefermions import XYChain as XYHamiltonian
 
 DATA = Path(__file__).with_suffix(".npz")
 SIZES = (2, 9, 30)

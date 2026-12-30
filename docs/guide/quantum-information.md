@@ -7,12 +7,12 @@ You can compute the entropy of any block of sites, and compare two states, for c
 `entropy_profile` returns the entropy of the first $\ell$ sites, for every $\ell$ from 1 to $L-1$:
 
 ```python
-from freefermions import GaussianState, XYHamiltonian
+from freefermions import GaussianState, IsingChain
 from freefermions.quantum_info import entropy_profile
 
 
 def ground(h, L=200):
-    H = XYHamiltonian(L=L, Jx=1.0, Jy=0.0, hz=h, pbc=False)
+    H = IsingChain(L=L, J=1.0, h=h, pbc=False)
     return GaussianState.ground(H, parity=0)
 
 
@@ -50,7 +50,7 @@ def entropy(t, state):
     return entropy_vn(state.ptrace(range(20)))
 
 
-H1 = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=1.0, pbc=False)
+H1 = IsingChain(L=100, J=1.0, h=1.0, pbc=False)
 result = sesolve(H1, ground(3.0, L=100), np.linspace(0, 20, 41), e_ops=entropy)
 S = result.expect[0]  # one value for each time
 ```
@@ -74,7 +74,7 @@ Two ground states of opposite parity are always orthogonal. This is why `ground`
 ```python
 from freefermions.quantum_info import entropy_mutual
 
-H = XYHamiltonian(L=200, Jx=1.0, Jy=0.0, hz=1.0, pbc=False)
+H = IsingChain(L=200, J=1.0, h=1.0, pbc=False)
 thermal = GaussianState.thermal(H, beta=5.0)  # beta = 1/T
 entropy_mutual(thermal, range(100), range(100, 200))  # 0.5543
 ```

@@ -5,7 +5,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from freefermions import GaussianState, XYHamiltonian
+from freefermions import GaussianState, IsingChain
 from freefermions.quantum_info import entropy_profile
 from freefermions.visualization import COLORS
 
@@ -14,7 +14,7 @@ L = 200
 
 
 def ground(h):
-    H = XYHamiltonian(L=L, Jx=1.0, Jy=0.0, hz=h, pbc=False)
+    H = IsingChain(L=L, J=1.0, h=h, pbc=False)
     return GaussianState.ground(H, parity=0)
 
 

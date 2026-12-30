@@ -17,12 +17,12 @@ import multiprocessing, os, signal, threading, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import numpy.testing
-from freefermions import GaussianState, XYHamiltonian, _kernels
+from freefermions import GaussianState, XYChain, _kernels
 from freefermions.correlators import xx
 from freefermions.quantum_info import entropy_profile
 
 sizes = (16, 64 if _kernels.HAVE_NUMBA else 32)  # large: tens of ms in one kernel
-small, large = (GaussianState.ground(XYHamiltonian(L, 1.0, 0.3, 0.5, pbc=False)) for L in sizes)
+small, large = (GaussianState.ground(XYChain(L, 1.0, 0.3, 0.5, pbc=False)) for L in sizes)
 kernels = (lambda: xx(small), lambda: entropy_profile(small))
 expected = [kernel() for kernel in kernels]
 expected_large = xx(large)
