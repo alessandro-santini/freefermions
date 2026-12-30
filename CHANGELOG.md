@@ -31,7 +31,7 @@ the rings are removed, and two models are renamed, without aliases.
 | `XYHamiltonian(L, Jx, Jy, hz, parity, pbc)` | `XYChain(L, Jx, Jy, hz, parity, pbc)` |
 | `LongRangeKitaevHamiltonian(L, hz, alpha, ...)` | `KitaevChain(L, hz, alpha, ...)` |
 | `parity_sector_hamiltonians(XYHamiltonian, L, ...)` | `ring = XYChain(L, ..., pbc=True)`, then `ring.even` and `ring.odd` |
-| `ground_state_energy_and_parity(XYHamiltonian, L, ...)` | `ring.sector_energies()`, and `GaussianState.ground(ring)` for the state |
+| `ground_state_energy_and_parity(XYHamiltonian, L, ...)` | `E_even, E_odd = ring.sector_energies()`: here the parity gives the order, and the energy of the ground state is the smaller one. `GaussianState.ground(ring)` is the state, and its `parity_expectation` is 1 (even) or -1 (odd) |
 | `corr = CorrelationFunctions(H, parity)`, or `CorrelationFunctions.from_hamiltonian(H, parity)` | `state = GaussianState.ground(H, parity)` |
 | `CorrelationFunctions.from_bogoliubov(U, V)` | `GaussianState.from_correlations(V.conj() @ V.T, V.conj() @ U.T)` |
 | `corr.L`, `corr.G`, `corr.F` | `state.L`, `state.G`, `state.F` |
