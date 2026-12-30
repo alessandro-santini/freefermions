@@ -2,6 +2,7 @@
 
 import copy
 import pickle
+import warnings
 
 import exact
 import numpy as np
@@ -23,6 +24,9 @@ from freefermions import (
 )
 from freefermions import thermodynamics as th
 from freefermions.dynamics import mcsolve, mesolve, sesolve
+
+# the warning of ptrace for sites that are not neighbors
+pytestmark = pytest.mark.filterwarnings("ignore:sel is not a block")
 
 BETAS = [0.0, 1e-3, 0.3, 2.0, 15.0, 300.0]
 
@@ -314,6 +318,44 @@ def test_partial_traces_compose_and_ignore_the_order_of_the_sites():
         for value, expected in zip(averages(same), averages(state.ptrace([5, 2, 1])), strict=True):
             assert close(value, expected, 1e-14)
     assert state.ptrace(3).L == 1
+
+
+@pytest.mark.parametrize("separate", [[0, 2], [3, 0], (0, 1, 3), [0, 3]])
+def test_ptrace_of_separate_sites_gives_one_warning(separate):
+    chain = random_periodic_chain(4)
+    for state in (GaussianState.random(4, rng=0), GaussianSum.thermal(chain, 0.2)):
+        with pytest.warns(UserWarning, match="not a block of neighboring sites") as record:
+            state.ptrace(separate)
+        assert len(record) == 1 and record[0].filename == __file__
+    state = GaussianState.random(4, rng=0)
+    for call in (
+        lambda: quantum_info.entropy_vn(state.ptrace(separate)),
+        lambda: quantum_info.entropy_mutual(state, separate[:1], separate[1:]),
+        lambda: quantum_info.entropy_mutual(
+            state, separate, [site for site in range(4) if site not in separate]
+        ),
+    ):
+        with pytest.warns(UserWarning, match="neighboring sites") as record:
+            call()
+        assert len(record) == 1 and record[0].filename == __file__
+
+
+def test_no_warning_without_separate_sites():
+    state = GaussianState.random(4, rng=0)
+    thermal = GaussianSum.thermal(random_periodic_chain(4), 0.2)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for each in (state, thermal):
+            for sites in (2, [2], [2, 1], range(1, 4), range(4), np.array([3, 2])):
+                each.ptrace(sites)
+            for function in (correlators.xx, correlators.yy, correlators.zz):
+                function(each)
+                function(each, 0, 3)
+            correlators.yy(each, 0)
+            assert each.G.shape == (4, 4)
+        thermal.ptrace([1, 2]).evolve(random_hamiltonian(2), 0.7)
+        quantum_info.entropy_vn(state.ptrace([1, 2]))
+        quantum_info.entropy_mutual(state, 2, [0, 1])
 
 
 # ---------- Evolution ----------

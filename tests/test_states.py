@@ -20,6 +20,9 @@ from freefermions import (
 from freefermions.dynamics import sesolve
 from freefermions.measurement import measure_occupation
 
+# the warning of ptrace for sites that are not neighbors
+pytestmark = pytest.mark.filterwarnings("ignore:sel is not a block")
+
 SIZES = [2, 3, 4, 5, 6]
 BETAS = [0.0, 0.3, 50.0, np.inf]
 

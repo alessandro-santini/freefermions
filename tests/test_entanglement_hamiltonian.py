@@ -19,6 +19,9 @@ from freefermions import (
 )
 from freefermions import quantum_info as qi
 
+# the warning of ptrace for sites that are not neighbors
+pytestmark = pytest.mark.filterwarnings("ignore:sel is not a block")
+
 
 def mixed_states(L):
     """(Gaussian state, exact density matrix): random, thermal and evolved states."""
