@@ -94,6 +94,8 @@ The library computes the ground states and the thermal states of spin chains tha
 | $r$, $v$ | distance from the cut, and velocity of the excitations | [Quantum information](quantum-information.md#a-critical-chain-cut-in-two) |
 | $S_\alpha$ | Rényi entropy of order $\alpha$ | [Quantum information](quantum-information.md#renyi-entropies) |
 | $x_q$ | ratio of the two probabilities of the mode $q$, $(1 - p_q)/p_q$ | [Quantum information](quantum-information.md#renyi-entropies) |
+| $\mathcal{S}$, $n$, $o_j$, $x_j$ | sites in $n$ separate blocks, parity of the number of operators in the block $j$, and its sign in a determinant | [Quantum information](quantum-information.md#renyi-entropy-of-separate-blocks-of-spins) |
+| $\mathcal{B}_o$, $M_o$, $D_o$, $X$ | sites between the blocks that are in the string, and the matrices of the determinants | [Quantum information](quantum-information.md#renyi-entropy-of-separate-blocks-of-spins) |
 | $\mathcal{A}$, $\mathcal{B}$ | two sets of sites | [Quantum information](quantum-information.md#mutual-information) |
 | $S(\rho_1 \Vert \rho_2)$, $n_q$ | relative entropy of two states, and occupations in $\rho_1$ of the modes of $\rho_2$ | [Quantum information](quantum-information.md#relative-entropy) |
 | $f$, $\mathcal{N}$, $\sigma_j$ | fidelity of two states, the matrix that gives it, and its singular values | [Quantum information](quantum-information.md#fidelity) |
