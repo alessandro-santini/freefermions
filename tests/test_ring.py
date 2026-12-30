@@ -286,7 +286,7 @@ def test_floquet(parity):
         for use in (
             lambda drive: drive.quasienergies,
             lambda drive: drive.propagator,
-            lambda drive: drive.mode_state([0]),
+            lambda drive: drive.eigenstate([0]),
         ):
             with pytest.raises(ValueError, match=r"H\.even or H\.odd"):
                 use(floquet)

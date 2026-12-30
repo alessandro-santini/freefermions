@@ -331,12 +331,23 @@ def test_one_sample_is_a_sequence_of_measurements():
 
 
 @pytest.mark.skipif(not _kernels.HAVE_NUMBA, reason="there is only the numpy version")
-def test_the_samples_are_the_same_without_numba(monkeypatch):
+def test_the_samples_are_the_same_without_numba():
     state = GaussianState.random(40, rng=4)
     compiled = sample_occupations(state, 20, rng=0)
-    monkeypatch.setattr(_kernels, "_measure_site", _kernels._measure_site.py_func)
-    monkeypatch.setattr("freefermions.measurement._sample_sites", _kernels._sample_sites.py_func)
-    assert np.array_equal(sample_occupations(state, 20, rng=0), compiled)
+    uniform = np.random.default_rng(0).random((20, 40))
+    without = [_kernels._sample_sites.py_func(state.covariance, u) for u in uniform]
+    assert np.array_equal(without, compiled)
+
+
+def test_the_samples_do_not_depend_on_how_the_shots_are_divided(monkeypatch):
+    state, uniform = GaussianState.random(5, pure=False, rng=1), np.random.default_rng(3)
+    one_by_one = [_kernels._sample_sites(state.covariance, uniform.random(5)) for _ in range(23)]
+    for together in (1000, 23, 10, 1):
+        monkeypatch.setattr("freefermions.measurement._MOST_SHOTS", together)
+        monkeypatch.setattr("freefermions.measurement._FEWEST_SHOTS", 1)
+        samples = sample_occupations(state, 23, rng=3)
+        assert samples.dtype.kind == "i"
+        assert np.array_equal(samples, one_by_one)
 
 
 @pytest.mark.parametrize("parity", [0, 1])

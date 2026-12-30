@@ -42,11 +42,11 @@ where the superscript $T$ is the transpose, the $y_k$ are the eigenvectors with 
 | $T$, $t_0$ | `T`, and `t0`, which is 0 by default |
 | times inside the period where $H$ jumps | `jumps`, without the two ends of the period |
 | $n$ | `floquet.evolve(state, n)` |
-| filled modes | `floquet.mode_state(filled)`, a list of indices $k$, from 0, in the order of `quasienergies` |
+| filled modes | `floquet.eigenstate(modes)`, a list of indices $k$, from 0, in the order of `quasienergies` |
 
 `floquet = Floquet(H, T)` has the attributes `quasienergies`, in ascending order, and `propagator`, the matrix $Q_T$.
 
-`mode_state` gives a state with some modes filled and the others empty, which comes back, up to a phase, after each period. There is no default, because energies that are folded have no lowest state.
+`eigenstate` gives an eigenstate of the evolution over one period: it comes back to itself after each period, up to a phase. The modes in the list are filled and the others are empty. There is no default, because energies that are defined up to multiples of $2\pi / T$ have no lowest state.
 
 If $H$ is constant between the jumps, the error of $M$ is about $10^{-15} \, n$. Otherwise it can reach $2 n$ times the option `atol`, which is $10^{-6}$ by default: for many periods set a smaller one.
 
@@ -156,7 +156,7 @@ The quasienergies fill the band of the infinite chain, between the two black lin
 
 - **A Hamiltonian that is not periodic.** Use [`sesolve`](dynamics.md). `Floquet` computes $H(t)$ only from $t_0$ to $t_0 + T$, and does not check that it repeats.
 - **A time inside a period.** Take the state from `evolve` at the beginning of that period, and give it to `sesolve` with times that start again from $t_0$. With the times $t_0 + n T$ and later, the functions in `H` must repeat by themselves: write `t % T` in the place of `t`, here `t % 2 < 1`. Otherwise the result is wrong, without a message.
-- **A periodic spin chain.** `evolve` needs a state with a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain). The modes of the two parities are different: for `quasienergies` and `mode_state` give `H.even` or `H.odd` in the place of each term `H`. `mode_state` raises an error if the state with these filled modes has the other parity.
+- **A periodic spin chain.** `evolve` needs a state with a definite parity, such as [a ground state](models-and-states.md#ground-state-of-a-periodic-chain). The modes of the two parities are different: for `quasienergies` and `eigenstate` give `H.even` or `H.odd` in the place of each term `H`. `eigenstate` raises an error if the state with these filled modes has the other parity.
 - **Loss, gain, or sites that are observed.** `Floquet` is only for closed chains: see [which solver](open-systems.md).
 - **Quasienergies of the many-body states.** The library gives only those of the modes.
 
