@@ -117,8 +117,9 @@ Other changes that can break a program:
 - `Floquet(H, T)`: propagator, quasienergies and modes of a periodic drive.
 - `freefermions.measurement`: the measurement of the occupation of a site, and
   random configurations of all the sites.
-- In the documentation, the derivation of all the formulas, a page with the
-  validation against exact results, and one for the users of QuTiP.
+- In the documentation, a guide with a short page of examples for each topic, the
+  derivation of all the formulas, a page with the validation against exact
+  results, and one for the users of QuTiP.
 
 ### Changed
 

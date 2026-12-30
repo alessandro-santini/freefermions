@@ -7,10 +7,13 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Hamiltonians](hamiltonians.md): quadratic Hamiltonians, the Bogoliubov transformation, zero modes, the computation of the modes, and the Jordan-Wigner transformation.
 - [Models](models.md): the XY chain, the long-range Kitaev chain, periodic boundaries and parity.
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace, and the sums of Gaussian operators, as the thermal state of a periodic chain.
+- [Correlations](correlations.md): Wick's theorem and spin correlations.
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
-- [Correlations](correlations.md): Wick's theorem, spin correlations, entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
-- [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, Hamiltonians that depend on time, and periodic drives.
-- [Open systems](open-systems.md): the Lindblad equation with loss and gain of fermions, its solution and its steady state, the decay of a spin, dephasing, and quantum trajectories.
+- [Quantum information](quantum-information.md): entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
+- [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, and Hamiltonians that depend on time.
+- [Periodic drives](periodic-drives.md): quasienergies and modes of one period, and evolution over many periods.
+- [Lindblad equation](open-systems.md): loss and gain of fermions, the solution and the steady state, and the decay of a spin.
+- [Quantum trajectories](quantum-trajectories.md): open systems with the decay of a spin on any site, or with dephasing.
 - [Measurements](measurements.md): the state after a measurement of the occupation of a site, and the sampling of all the sites.
 
 ## Conventions
@@ -72,47 +75,47 @@ The library computes the ground states and the thermal states of spin chains tha
 | $K$, $\lambda$, $\lambda'$ | form of $M$ with the singular values $\lambda_q$ in two blocks, their diagonal matrix, and that of the products of all of them but one | [Gaussian states](gaussian-states.md#two-operators) |
 | $T(\theta)$, $T_r$, $\rho_\theta$ | average as a function of the factor $\theta$ of each quasiparticle, its part with $r$ quasiparticles, and the Gaussian state that gives it | [Gaussian states](gaussian-states.md#low-temperature) |
 | $g$, $\theta_j$ | sum of the $g_k = e^{-2 \beta \varepsilon_k}$, and the four values of $\theta$ | [Gaussian states](gaussian-states.md#low-temperature) |
+| $f_r$, $Y$ | linear combinations of the $\gamma_m$, and matrix of their averages | [Correlations](correlations.md#wicks-theorem) |
+| $\mathrm{Pf}$ | Pfaffian | [Correlations](correlations.md#wicks-theorem) |
+| $d$ | distance $j - i$ of two spins | [Correlations](correlations.md#spin-correlations) |
 | $Z$, $\mathcal{F}$, $S$, $C_V$ | partition function, free energy, entropy and specific heat | [Thermodynamics](thermodynamics.md#quadratic-hamiltonians) |
 | $Z_p$ | partition function of the parity sector $p$ of a periodic chain | [Thermodynamics](thermodynamics.md#periodic-spin-chains) |
 | $e_k$, $g_k$ | half the energy of an excitation above the lowest state of a sector, and $e^{-2 \beta e_k}$ | [Thermodynamics](thermodynamics.md#projection-on-a-sector) |
 | $Z_+$, $Z_-$ | sums of the products of an even and of an odd number of factors $g_k$ | [Thermodynamics](thermodynamics.md#adding-the-modes-one-at-a-time) |
 | $S_a$, $u_a$, $v_a$, $r_a$ | entropy, average and variance of the energy, and probability of a set $a$ of states | [Thermodynamics](thermodynamics.md#adding-the-modes-one-at-a-time) |
 | $\Delta$ | distance of the lowest energies of the two sectors | [Thermodynamics](thermodynamics.md#degenerate-levels) |
-| $f_r$, $Y$ | linear combinations of the $\gamma_m$, and matrix of their averages | [Correlations](correlations.md#wicks-theorem) |
-| $\mathrm{Pf}$ | Pfaffian | [Correlations](correlations.md#wicks-theorem) |
-| $d$ | distance $j - i$ of two spins | [Correlations](correlations.md#spin-correlations) |
-| $\ell$, $S_\ell$ | number of sites of a block, and its entropy | [Correlations](correlations.md#entanglement-entropy) |
-| $M_\ell$, $\Gamma_\ell$ | restrictions of $M$ and $\Gamma$ to the block | [Correlations](correlations.md#entanglement-entropy) |
-| $p_q$ | probability that the mode $q$ is empty, $(1 + \lambda_q)/2$ | [Correlations](correlations.md#entanglement-entropy) |
-| $\rho_\ell$, $W_\ell$ | reduced density matrix of the block, and the matrix that defines it | [Correlations](correlations.md#reduced-density-matrix) |
-| $i_0$, $\tilde{c}_i$ | first site of a block, and fermions of the block alone | [Correlations](correlations.md#other-blocks-and-the-string) |
-| $S_\alpha$ | Rényi entropy of order $\alpha$ | [Correlations](correlations.md#renyi-entropies) |
-| $x_q$ | ratio of the two probabilities of the mode $q$, $(1 - p_q)/p_q$ | [Correlations](correlations.md#renyi-entropies) |
-| $\mathcal{A}$, $\mathcal{B}$ | two sets of sites | [Correlations](correlations.md#mutual-information) |
-| $f$, $\mathcal{N}$, $\sigma_j$ | fidelity of two states, the matrix that gives it, and its singular values | [Correlations](correlations.md#fidelity) |
+| $\ell$, $S_\ell$ | number of sites of a block, and its entropy | [Quantum information](quantum-information.md#entanglement-entropy) |
+| $M_\ell$, $\Gamma_\ell$ | restrictions of $M$ and $\Gamma$ to the block | [Quantum information](quantum-information.md#entanglement-entropy) |
+| $p_q$ | probability that the mode $q$ is empty, $(1 + \lambda_q)/2$ | [Quantum information](quantum-information.md#entanglement-entropy) |
+| $\rho_\ell$, $W_\ell$ | reduced density matrix of the block, and the matrix that defines it | [Quantum information](quantum-information.md#reduced-density-matrix) |
+| $i_0$, $\tilde{c}_i$ | first site of a block, and fermions of the block alone | [Quantum information](quantum-information.md#other-blocks-and-the-string) |
+| $S_\alpha$ | Rényi entropy of order $\alpha$ | [Quantum information](quantum-information.md#renyi-entropies) |
+| $x_q$ | ratio of the two probabilities of the mode $q$, $(1 - p_q)/p_q$ | [Quantum information](quantum-information.md#renyi-entropies) |
+| $\mathcal{A}$, $\mathcal{B}$ | two sets of sites | [Quantum information](quantum-information.md#mutual-information) |
+| $f$, $\mathcal{N}$, $\sigma_j$ | fidelity of two states, the matrix that gives it, and its singular values | [Quantum information](quantum-information.md#fidelity) |
 | $H_0$, $H_1$ | Hamiltonians before and after a quench, or at the ends of a ramp | [Time evolution](time-evolution.md) |
 | $T$, $s(t)$ | duration and schedule of a ramp | [Time evolution](time-evolution.md#ramp) |
 | $\mathcal{U}(t)$ | propagator | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
 | $Q(t)$ | propagator on the Majorana operators, real and orthogonal | [Time evolution](time-evolution.md#evolution-of-the-covariance-matrix) |
 | $N(t)$ | generator of $Q(t)$, real and antisymmetric | [Time evolution](time-evolution.md#equation-for-the-majorana-operators) |
 | $dt$, $N_1$, $N_2$, $\Omega_1$, $\Omega_2$, $r_\pm$ | length of a step, values of $N(t)$ in it, exponents of the step, and their coefficients | [Time evolution](time-evolution.md#one-step) |
-| $T$, $\mathcal{U}_T$, $Q_T$ | period of a drive, and the propagators $\mathcal{U}$ and $Q$ of one period | [Time evolution](time-evolution.md#periodic-drives) |
-| $\mu_k$, $\theta_k$ | half the quasienergy of an excitation, and its phase $2 \mu_k T$ in one period | [Time evolution](time-evolution.md#quasienergies) |
+| $T$, $\mathcal{U}_T$, $Q_T$ | period of a drive, and the propagators $\mathcal{U}$ and $Q$ of one period | [Periodic drives](periodic-drives.md) |
+| $\mu_k$, $\theta_k$ | half the quasienergy of an excitation, and its phase $2 \mu_k T$ in one period | [Periodic drives](periodic-drives.md#quasienergies) |
 | $\mathcal{V}(t)$, $\mathcal{V}$ | propagator of the many-body states, and its value after one period | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
-| $H_F$ | constant Hamiltonian with the modes of a periodic drive | [Time evolution](time-evolution.md#phase-of-the-many-body-states) |
-| $\theta_h$ | angle $2 h t_2$ of the field in an Ising chain driven in two steps | [Time evolution](time-evolution.md#modes-at-0-and-at-pit) |
-| $X_0$, $X_\pi$ | Cayley transforms of $Q_T$ | [Time evolution](time-evolution.md#computing-the-modes) |
-| $L_k$, $u_{kj}$, $v_{kj}$, $l_{km}$ | jump operators, and their components on the $c_j$, on the $c^\dagger_j$ and on the $\gamma_m$ | [Open systems](open-systems.md) |
-| $f$, $H_{\text{int}}$ | mode of the environment, and its interaction with the chain | [Open systems](open-systems.md#the-state-stays-gaussian) |
-| $\mathcal{J}$ | matrix of the jump operators, $\sum_k l_{km} l^*_{kn}$ | [Open systems](open-systems.md#equation-for-the-covariance-matrix) |
-| $X$ | generator of the evolution of $M$ in an open system, $N - 2 \, \mathrm{Re} \, \mathcal{J}$ | [Open systems](open-systems.md#equation-for-the-covariance-matrix) |
-| $Q(t) = e^{Xt}$, $M_0(t)$ | propagator of an open system, no longer orthogonal, and covariance matrix that evolves from $M = 0$ | [Open systems](open-systems.md#solution) |
-| $M_\infty$, $r$ | covariance matrix of the steady state, and smallest decay rate | [Open systems](open-systems.md#steady-state) |
-| $\mathcal{R}$ | sum of the $L^\dagger_k L_k$, whose average is the total rate of the jumps | [Open systems](open-systems.md#quantum-trajectories) |
-| $\mathcal{E}(t)$ | propagator without jumps, a complex matrix that is not unitary | [Open systems](open-systems.md#solution-without-jumps) |
-| $\mathcal{Y}_1(t)$, $\mathcal{Y}_2(t)$ | real and imaginary part of $\mathcal{E}(t) \, (1 + iM)$ | [Open systems](open-systems.md#solution-without-jumps) |
-| $p(t)$, $\xi$ | probability of no jump until the time $t$, and the random number that gives the time of the jump | [Open systems](open-systems.md#time-of-the-jumps) |
-| $y_m$ | averages $\langle \gamma_m L_k \rangle$ before the jump $k$ | [Open systems](open-systems.md#state-after-a-jump) |
+| $H_F$ | constant Hamiltonian with the modes of a periodic drive | [Periodic drives](periodic-drives.md#phase-of-the-many-body-states) |
+| $\theta_h$ | angle $2 h t_2$ of the field in an Ising chain driven in two steps | [Periodic drives](periodic-drives.md#modes-at-0-and-at-pit) |
+| $X_0$, $X_\pi$ | Cayley transforms of $Q_T$ | [Periodic drives](periodic-drives.md#computing-the-modes) |
+| $L_k$, $u_{kj}$, $v_{kj}$, $l_{km}$ | jump operators, and their components on the $c_j$, on the $c^\dagger_j$ and on the $\gamma_m$ | [Lindblad equation](open-systems.md) |
+| $f$, $H_{\text{int}}$ | mode of the environment, and its interaction with the chain | [Lindblad equation](open-systems.md#the-state-stays-gaussian) |
+| $\mathcal{J}$ | matrix of the jump operators, $\sum_k l_{km} l^*_{kn}$ | [Lindblad equation](open-systems.md#equation-for-the-covariance-matrix) |
+| $X$ | generator of the evolution of $M$ in an open system, $N - 2 \, \mathrm{Re} \, \mathcal{J}$ | [Lindblad equation](open-systems.md#equation-for-the-covariance-matrix) |
+| $Q(t) = e^{Xt}$, $M_0(t)$ | propagator of an open system, no longer orthogonal, and covariance matrix that evolves from $M = 0$ | [Lindblad equation](open-systems.md#solution) |
+| $M_\infty$, $r$ | covariance matrix of the steady state, and smallest decay rate | [Lindblad equation](open-systems.md#steady-state) |
+| $\mathcal{R}$ | sum of the $L^\dagger_k L_k$, whose average is the total rate of the jumps | [Quantum trajectories](quantum-trajectories.md) |
+| $\mathcal{E}(t)$ | propagator without jumps, a complex matrix that is not unitary | [Quantum trajectories](quantum-trajectories.md#solution-without-jumps) |
+| $\mathcal{Y}_1(t)$, $\mathcal{Y}_2(t)$ | real and imaginary part of $\mathcal{E}(t) \, (1 + iM)$ | [Quantum trajectories](quantum-trajectories.md#solution-without-jumps) |
+| $p(t)$, $\xi$ | probability of no jump until the time $t$, and the random number that gives the time of the jump | [Quantum trajectories](quantum-trajectories.md#time-of-the-jumps) |
+| $y_m$ | averages $\langle \gamma_m L_k \rangle$ before the jump $k$ | [Quantum trajectories](quantum-trajectories.md#state-after-a-jump) |
 | $o_i$ | outcome of the measurement of $\sigma^z_i$, 1 or $-1$ | [Measurements](measurements.md) |
 | $\Pi_i$ | projector on the states with $\sigma^z_i = o_i$ | [Measurements](measurements.md#state-after-a-measurement) |
 | $\rho'$, $M'$ | state after a measurement, and its covariance matrix | [Measurements](measurements.md) |
@@ -123,21 +126,21 @@ Some letters have more than one meaning:
 
 - $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi entropy.
 - $\sigma$ with an upper index is a Pauli matrix, and $\sigma_j$ is a singular value of $\mathcal{N}$.
-- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](open-systems.md#solution-without-jumps). $p_q$, with the index of a mode, is a probability too.
-- $s$ is the schedule of a ramp, and an index or an auxiliary variable in the page on the [correlations](correlations.md).
+- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](quantum-trajectories.md#solution-without-jumps). $p_q$, with the index of a mode, is a probability too.
+- $s$ is the schedule of a ramp, an index in the page on the [correlations](correlations.md), and an auxiliary variable in the section on the [product of Gaussian states](quantum-information.md#product-of-gaussian-states).
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
-- $f$ is the fidelity of two states, and a mode of the environment in the page on the [open systems](open-systems.md#the-state-stays-gaussian). $f_k$ and $g_k$ are singular vectors, and $z$ is an eigenvector, in the section on [computing the modes](hamiltonians.md#computing-the-modes).
-- $g$ is a rate in the page on the [open systems](open-systems.md) and a coupling in the [driven Ising chain](time-evolution.md#modes-at-0-and-at-pit). In the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector) $g_k = e^{-2 \beta e_k}$, where $e_k$ can be negative. In the section on the [low temperature](gaussian-states.md#low-temperature) of a sum $g_k = e^{-2 \beta \varepsilon_k}$, and $g$ is the sum of the $g_k$.
-- $r$ is the smallest decay rate of an open system, the vector of a reflection in the section on [computing the modes](hamiltonians.md#computing-the-modes), the number of indices of a set $I$, and the rotation of one site in the [driven Ising chain](time-evolution.md#modes-at-0-and-at-pit). $r_\pm$ and $r_a$ have an index.
+- $f$ is the fidelity of two states, and a mode of the environment in the page on the [Lindblad equation](open-systems.md#the-state-stays-gaussian). $f_k$ and $g_k$ are singular vectors, and $z$ is an eigenvector, in the section on [computing the modes](hamiltonians.md#computing-the-modes).
+- $g$ is a rate in the page on the [Lindblad equation](open-systems.md) and a coupling in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). In the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector) $g_k = e^{-2 \beta e_k}$, where $e_k$ can be negative. In the section on the [low temperature](gaussian-states.md#low-temperature) of a sum $g_k = e^{-2 \beta \varepsilon_k}$, and $g$ is the sum of the $g_k$.
+- $r$ is the smallest decay rate of an open system, the vector of a reflection in the section on [computing the modes](hamiltonians.md#computing-the-modes), the number of indices of a set $I$, and the rotation of one site in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). $r_\pm$ and $r_a$ have an index.
 - $T$ is the duration of a ramp or of an evolution, the period of a drive, a function of $\theta$ in the section on the [low temperature](gaussian-states.md#low-temperature) of a sum, and a matrix in the section on the [state after a measurement](measurements.md#state-after-a-measurement).
 - $u$ and $v$ are the halves of a vector $w$. $u_{kj}$ and $v_{kj}$ are the components of a jump operator, $u_a$ and $v_a$ the average and the variance of the energy, and in $X(u)$ they are an element and a block.
 - $w$ is an eigenvector of $\mathcal{H}$, of $W$ and, in the section on the [modes that are not damped](open-systems.md#modes-that-are-not-damped), of $X$.
 - $Y$ is the matrix of the averages in [Wick's theorem](correlations.md#wicks-theorem), and $Y_n$ are the terms of the series of $M_0(t)$.
-- $O$ is an orthogonal matrix, and an operator in the page on the [open systems](open-systems.md#equation-for-the-covariance-matrix).
-- $y_k$, with the index of a mode, is a vector, and $y_m$ is an average before a [jump](open-systems.md#state-after-a-jump).
+- $O$ is an orthogonal matrix, and an operator in the page on the [Lindblad equation](open-systems.md#equation-for-the-covariance-matrix).
+- $y_k$, with the index of a mode, is a vector, and $y_m$ is an average before a [jump](quantum-trajectories.md#state-after-a-jump).
 - $N$ is the number of operators in [Wick's theorem](correlations.md#wicks-theorem), and the matrix of the averages with $P$ in a [sum](gaussian-states.md#two-operators). $N(t)$ is the generator of $Q(t)$.
 - $a_j$ and $b_j$ are Majorana operators, and the coefficients of a [sum of Gaussian operators](gaussian-states.md#sums-of-gaussian-operators).
 - $K$ is a matrix in the section on the [averages of two operators](gaussian-states.md#two-operators), and $K_i$ is the Jordan-Wigner string.
-- $\theta_k$ is the phase of a mode of a [drive](time-evolution.md#quasienergies), $\theta_h$ the angle of the field, and $\theta$ and $\theta_j$ are factors of the quasiparticles in the section on the [low temperature](gaussian-states.md#low-temperature) of a sum.
+- $\theta_k$ is the phase of a mode of a [drive](periodic-drives.md#quasienergies), $\theta_h$ the angle of the field, and $\theta$ and $\theta_j$ are factors of the quasiparticles in the section on the [low temperature](gaussian-states.md#low-temperature) of a sum.
 - $\Gamma$ is $i M$ for the whole chain, and its block for the operators between two sites in the first formula of the [XX correlations](correlations.md#spin-correlations).
