@@ -35,6 +35,9 @@ $$
 
 where $Y^{(1s)}$ is $Y$ without the rows and the columns 1 and $s$, and the Pfaffian of the empty matrix is 1. For $n = 2$, $\mathrm{Pf} \, Y = Y_{12} Y_{34} - Y_{13} Y_{24} + Y_{14} Y_{23}$.
 
+<details markdown="1">
+<summary>Proof of Wick's theorem</summary>
+
 To prove the theorem we consider first a state with a finite matrix $W$. For odd $N$, the exponent is a sum of products of two Majorana operators, so that $\rho$ commutes with $P$, while the product $X = f_1 \cdots f_N$ anticommutes with it. From $P^2 = 1$ and the cyclic property of the trace,
 
 $$
@@ -75,6 +78,8 @@ $$
 
 If the theorem holds for $N - 2$ operators, the right-hand side is the expansion of $\mathrm{Pf} \, Y$ along the first row. The theorem follows by induction from $N = 2$, where it is the definition of $Y$. Both sides of the theorem are continuous functions of $\rho$, hence it holds also for the limits, in particular for the vacuum.
 
+</details>
+
 The operators $f_r$ need not be different, nor anticommute. For different Majorana operators, $f_r = \gamma_{m_r}$, the matrix $Y$ is the block of $\Gamma$ with the rows and the columns $m_1, \dots, m_{2n}$, since $\langle \gamma_m \gamma_n \rangle = \Gamma_{mn}$ for $m \neq n$.
 
 ## Spin correlations
@@ -102,6 +107,9 @@ where $\Gamma$ is the antisymmetric $2d \times 2d$ matrix of the two-point funct
 
 ### Derivation of the correlations
 
+<details markdown="1">
+<summary>Derivation from Wick's theorem</summary>
+
 For $i \neq j$, $\sigma^z_i \sigma^z_j = (1 - 2 c^\dagger_i c_i)(1 - 2 c^\dagger_j c_j)$, and Wick's theorem for the four operators $c^\dagger_i, c_i, c^\dagger_j, c_j$ gives
 
 $$
@@ -122,7 +130,11 @@ $$
 = a_i \, (-i a_i b_i) \Big( \prod_{i<k<j} (-i a_k b_k) \Big) a_j ,
 $$
 
-which is the product above since $a_i^2 = 1$. It contains $d$ factors $-i$ and the $2d$ different Majorana operators $\gamma_{2i+1}, \dots, \gamma_{2j}$, in increasing order. By Wick's theorem its average is the Pfaffian of the block of $\Gamma = i M$ with the rows and the columns $2i+1, \dots, 2j$: this block is the matrix $\Gamma$ of the formula above. Since the Pfaffian of $i$ times a matrix of size $2d$ is $i^d$ times its Pfaffian, the result is real:
+which is the product above since $a_i^2 = 1$. It contains $d$ factors $-i$ and the $2d$ different Majorana operators $\gamma_{2i+1}, \dots, \gamma_{2j}$, in increasing order. By Wick's theorem its average is the Pfaffian of the block of $\Gamma = i M$ with the rows and the columns $2i+1, \dots, 2j$: this block is the matrix $\Gamma$ of the formula above.
+
+</details>
+
+Since the Pfaffian of $i$ times a matrix of size $2d$ is $i^d$ times its Pfaffian, the result is real:
 
 $$
 \langle \sigma^x_i \sigma^x_j \rangle = \mathrm{Pf} \, \big( M_{mn} \big)_{m, n = 2i+1, \dots, 2j} .

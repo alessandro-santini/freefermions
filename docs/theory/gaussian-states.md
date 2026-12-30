@@ -32,14 +32,23 @@ whose four blocks are $\langle c_i c^\dagger_j \rangle = \delta_{ij} - G_{ij}$, 
 
 ### Bogoliubov vacuum
 
-Let the state be the vacuum of the quasiparticles $\eta_k$ defined by $U$ and $V$, a pure state. From $\eta_k |0\rangle = 0$ and the anticommutation relations, the only non-vanishing correlations of two quasiparticle operators are $\langle \eta_k \eta^\dagger_q \rangle = \delta_{kq}$: the matrix of the correlations of $R^\dagger \Psi$ is the identity in its first block and vanishes elsewhere. Since $\Psi = R \, (R^\dagger \Psi)$, we obtain
+Let the state be the vacuum of the quasiparticles $\eta_k$ defined by $U$ and $V$, a pure state.
+
+<details markdown="1">
+<summary>Derivation of G and F</summary>
+
+From $\eta_k |0\rangle = 0$ and the anticommutation relations, the only non-vanishing correlations of two quasiparticle operators are $\langle \eta_k \eta^\dagger_q \rangle = \delta_{kq}$: the matrix of the correlations of $R^\dagger \Psi$ is the identity in its first block and vanishes elsewhere. Since $\Psi = R \, (R^\dagger \Psi)$, we obtain
 
 $$
 C = R \begin{pmatrix} 1 & 0 \\ 0 & 0 \end{pmatrix} R^\dagger
 = \begin{pmatrix} U U^\dagger & U V^\dagger \\ V U^\dagger & V V^\dagger \end{pmatrix}.
 $$
 
-The comparison of the blocks gives $G^T = V V^\dagger$, that is $G = V^* V^T$, and $F = -U V^\dagger = V^* U^T$, where the last step is the condition $U V^\dagger + V^* U^T = 0$ of the [Bogoliubov transformation](hamiltonians.md#bogoliubov-transformation). Explicitly, from $c_i = \sum_k (U_{ik} \eta_k + V^*_{ik} \eta^\dagger_k)$,
+The comparison of the blocks gives $G^T = V V^\dagger$, that is $G = V^* V^T$, and $F = -U V^\dagger = V^* U^T$, where the last step is the condition $U V^\dagger + V^* U^T = 0$ of the [Bogoliubov transformation](hamiltonians.md#bogoliubov-transformation).
+
+</details>
+
+Explicitly, from $c_i = \sum_k (U_{ik} \eta_k + V^*_{ik} \eta^\dagger_k)$,
 
 $$
 G_{ij} = \langle c^\dagger_j c_i \rangle = \sum_k V_{jk} V^*_{ik} ,
@@ -110,6 +119,9 @@ $$
 d_q = \frac{1}{\sqrt{2}} \sum_m w_{q,m} \, \gamma_m .
 $$
 
+<details markdown="1">
+<summary>Proof that the modes are fermions, and derivation of the exponent</summary>
+
 From $\{\gamma_m, \gamma_n\} = 2 \delta_{mn}$,
 
 $$
@@ -131,6 +143,8 @@ $$
 = \frac{1}{2} \sum_q z_q \left( d^\dagger_q d_q - d_q d^\dagger_q \right)
 = \sum_q z_q \left( d^\dagger_q d_q - \tfrac{1}{2} \right).
 $$
+
+</details>
 
 The state is therefore a product over the modes, and the trace of each factor gives
 
@@ -172,7 +186,12 @@ The thermal state $e^{-\beta H} / \mathrm{Tr} \, e^{-\beta H}$ of a quadratic Ha
 
 ## Covariance matrices of states
 
-The matrix $M$ of any state is real and antisymmetric. As for $W$ above, the eigenvalues of $\Gamma = iM$ are $\pm\lambda_q$ with $\lambda_q \ge 0$ and $q = 1, \dots, L$. They are up to a sign the singular values of $M$, each of which appears twice. We choose the eigenvectors $w_q$ with the eigenvalues $-\lambda_q$ and define the modes $d_q$ as we did for $W$. In any state
+The matrix $M$ of any state is real and antisymmetric. As for $W$ above, the eigenvalues of $\Gamma = iM$ are $\pm\lambda_q$ with $\lambda_q \ge 0$ and $q = 1, \dots, L$. They are up to a sign the singular values of $M$, each of which appears twice. We choose the eigenvectors $w_q$ with the eigenvalues $-\lambda_q$ and define the modes $d_q$ as we did for $W$.
+
+<details markdown="1">
+<summary>Proof that these are the matrices with singular values up to 1</summary>
+
+In any state
 
 $$
 \langle d^\dagger_q d_q \rangle
@@ -181,7 +200,11 @@ $$
 = \frac{1 - \lambda_q}{2} \ge 0 ,
 $$
 
-hence $\lambda_q \le 1$. Conversely, let $M$ be a real antisymmetric matrix with $\lambda_q \le 1$. The matrix $W$ with the eigenvectors $w_q$ and $w^*_q$ and the eigenvalues $-z_q$ and $z_q$, where $\tanh(z_q/2) = \lambda_q$, defines a Gaussian state with the covariance matrix $M$, or a limit of Gaussian states if some $\lambda_q = 1$. By Wick's theorem, derived in the page on the [correlations](correlations.md#wicks-theorem), $M$ determines all the averages: the state is unique. The covariance matrices of the Gaussian states are therefore all the real antisymmetric matrices with singular values not larger than 1. In terms of the $\lambda_q$ the state is
+hence $\lambda_q \le 1$. Conversely, let $M$ be a real antisymmetric matrix with $\lambda_q \le 1$. The matrix $W$ with the eigenvectors $w_q$ and $w^*_q$ and the eigenvalues $-z_q$ and $z_q$, where $\tanh(z_q/2) = \lambda_q$, defines a Gaussian state with the covariance matrix $M$, or a limit of Gaussian states if some $\lambda_q = 1$. By Wick's theorem, derived in the page on the [correlations](correlations.md#wicks-theorem), $M$ determines all the averages: the state is unique.
+
+</details>
+
+The covariance matrices of the Gaussian states are therefore all the real antisymmetric matrices with singular values not larger than 1. In terms of the $\lambda_q$ the state is
 
 $$
 \rho = \prod_q \frac{1 + \lambda_q \left( d_q d^\dagger_q - d^\dagger_q d_q \right)}{2} ,
@@ -297,7 +320,12 @@ $$
 = (-1)^L \, \mathrm{Pf} \left[ \frac{1}{\sqrt{2}} \begin{pmatrix} M_1 & 1 \\ -1 & -M_2 \end{pmatrix} \right].
 $$
 
-For a set $I$ of indices $m_1 < \dots < m_r$ let $\gamma_I = \gamma_{m_1} \cdots \gamma_{m_r}$, with $\gamma_I = 1$ for the empty set, and let $M_I$ be the block of $M$ with these rows and columns. The $4^L$ operators $\gamma_I$ are, up to phases, the products of Pauli matrices, hence $\mathrm{Tr} \, \gamma^\dagger_I \gamma_{I'} = 2^L \delta_{I I'}$ and
+For a set $I$ of indices $m_1 < \dots < m_r$ let $\gamma_I = \gamma_{m_1} \cdots \gamma_{m_r}$, with $\gamma_I = 1$ for the empty set, and let $M_I$ be the block of $M$ with these rows and columns.
+
+<details markdown="1">
+<summary>Proof of the two forms of the overlap</summary>
+
+The $4^L$ operators $\gamma_I$ are, up to phases, the products of Pauli matrices, hence $\mathrm{Tr} \, \gamma^\dagger_I \gamma_{I'} = 2^L \delta_{I I'}$ and
 
 $$
 \rho_2 = \frac{1}{2^L} \sum_I \mathrm{Tr}(\rho_2 \gamma^\dagger_I) \, \gamma_I ,
@@ -324,6 +352,8 @@ $$
 $$
 
 The factor $2^{-L}$ is that of the Pfaffian of $\mathcal{M} / \sqrt{2}$, a product of $2L$ matrix elements, which gives the second form of the overlap. For the first form, $(\mathrm{Pf} \, \mathcal{M})^2 = \det \mathcal{M} = \det (1 - M_1 M_2)$, since the two lower blocks of $\mathcal{M}$ commute. The square root is the positive one, because $\mathrm{Tr} \, \rho_1 \rho_2 = \mathrm{Tr} \, \rho_1^{1/2} \rho_2 \, \rho_1^{1/2}$ is the trace of a positive operator.
+
+</details>
 
 The library computes the determinant.
 
@@ -399,7 +429,12 @@ $$
 \mathrm{Tr} \left( P \rho \, \gamma_I \right) = \mathrm{sgn}(\bar{I}, I) \; i^n \, \mathrm{Pf} \, M_{\bar{I}} .
 $$
 
-The average of the operators in $I$ with the parity is given by the Pfaffian of the operators that are not in $I$. To prove it, we reorder the product of all the Majorana operators in $P$. They anticommute, so that this gives only the sign of the permutation:
+The average of the operators in $I$ with the parity is given by the Pfaffian of the operators that are not in $I$.
+
+<details markdown="1">
+<summary>Proof of the average with the parity</summary>
+
+To prove it, we reorder the product of all the Majorana operators in $P$. They anticommute, so that this gives only the sign of the permutation:
 
 $$
 P = (-i)^L \gamma_0 \gamma_1 \cdots \gamma_{2L-1} = (-i)^L \, \mathrm{sgn}(\bar{I}, I) \, \gamma_{\bar{I}} \, \gamma_I .
@@ -412,7 +447,11 @@ $$
 = (-i)^L \, (-1)^n \, i^{L-n} \; \mathrm{sgn}(\bar{I}, I) \, \mathrm{Pf} \, M_{\bar{I}} ,
 $$
 
-where $(-i)^L i^L = 1$ and $(-1)^n i^{-n} = i^n$. This holds for any $M$. For the empty set it is $\langle P \rangle = \mathrm{Pf} \, M$.
+where $(-i)^L i^L = 1$ and $(-1)^n i^{-n} = i^n$.
+
+</details>
+
+This holds for any $M$. For the empty set it is $\langle P \rangle = \mathrm{Pf} \, M$.
 
 The [spin correlations](correlations.md#spin-correlations) are products of this kind: $\sigma^z_i = -i \gamma_{2i} \gamma_{2i+1}$, and $\sigma^x_i \sigma^x_j = (-i)^d \, \gamma_{2i+1} \cdots \gamma_{2j}$ with $d = j - i > 0$. In both cases $I$ consists of blocks of consecutive indices with an even number of elements. Each block is moved to the end with an even number of exchanges, hence $\mathrm{sgn}(\bar{I}, I) = 1$. The powers of $i$ cancel, and
 
@@ -446,7 +485,12 @@ M = O K O^T ,
 K = \begin{pmatrix} 0 & \lambda \\ -\lambda & 0 \end{pmatrix} ,
 $$
 
-where $\lambda$ is the diagonal matrix of the singular values $\lambda_q$, with $q = 0, \dots, L-1$. The Pfaffian of $K$ has one pairing, that of each $q$ with $L + q$. To bring the index $L + q$ next to $q$, starting from $q = 0$, we exchange it with the $L - 1 - q$ indices of the first half larger than $q$. These are $L(L-1)/2$ exchanges in all, and
+where $\lambda$ is the diagonal matrix of the singular values $\lambda_q$, with $q = 0, \dots, L-1$.
+
+<details markdown="1">
+<summary>Derivation of the matrix N</summary>
+
+The Pfaffian of $K$ has one pairing, that of each $q$ with $L + q$. To bring the index $L + q$ next to $q$, starting from $q = 0$, we exchange it with the $L - 1 - q$ indices of the first half larger than $q$. These are $L(L-1)/2$ exchanges in all, and
 
 $$
 \mathrm{Pf} \, K = (-1)^{L(L-1)/2} \prod_q \lambda_q .
@@ -460,6 +504,8 @@ $$
 $$
 
 for every antisymmetric $dM$, that is $N = \det O \; O N_K O^T$:
+
+</details>
 
 $$
 N = (-1)^{L(L-1)/2} \, \det O \;\, O \begin{pmatrix} 0 & \lambda' \\ -\lambda' & 0 \end{pmatrix} O^T ,
@@ -507,13 +553,20 @@ $$
 T_1 + T_3 + \dots \simeq \sum_j \frac{T(\theta_j) - T(-\theta_j)}{2 \theta_j} \prod_{i \neq j} \frac{1 - \theta_i^2}{\theta_j^2 - \theta_i^2} .
 $$
 
+<details markdown="1">
+<summary>Error of the extrapolation</summary>
+
 The terms up to $T_7$ are exact. A term $\theta^8$ is replaced by a polynomial of degree 3 that is equal to it at the four points: the difference is a polynomial of degree 4 in $\theta^2$ with leading coefficient 1 that vanishes at the four points, $\prod_j (\theta^2 - \theta_j^2)$, which at $\theta = 1$ is at most $\prod_j \theta_j^2$ for $\theta_j > 1$. The product of the four $\sin^2$ is $2^{-7}$, so that the term $T_9$ gives an error of at most
 
 $$
 \frac{g^9}{9!} \cdot \frac{2^{-7}}{(8 g)^8} = 1.3 \cdot 10^{-15} \, g ,
 $$
 
-and the errors of the next terms are much smaller. For $\gamma_I = 1$ the sum is $g$, up to $T_3$: compared with the trace of the sector, the error is of the order of the machine precision. The rounding errors, instead of being multiplied by $1/g$, are multiplied by about 60, the sum of the absolute values of the coefficients divided by $\theta_j g$.
+and the errors of the next terms are much smaller. For $\gamma_I = 1$ the sum is $g$, up to $T_3$: compared with the trace of the sector, the error is of the order of the machine precision.
+
+</details>
+
+The rounding errors, instead of being multiplied by $1/g$, are multiplied by about 60, the sum of the absolute values of the coefficients divided by $\theta_j g$.
 
 The state of the sector has now four Gaussian states instead of one, with
 
