@@ -53,6 +53,20 @@ The Rényi entropy of order 2 is minus the logarithm of the purity of the block.
 
 The state of the block is a product of independent modes. The mode with the energy $z_q$ is full with probability $1 / (1 + e^{z_q})$, so that the modes with small energies carry the entropy: here the first two give 0.96 of the 1.08. A mode with $z_q$ above 30.6 cannot be told from an empty one in double precision, and its value is `inf`.
 
+## Two separate blocks of spins
+
+If the sites are not neighbors, the reduced state of the fermions is not that of the spins. `entropy_renyi_spin` gives the Rényi entropy of order 2 of the spins, from the state of the whole chain:
+
+```python
+from freefermions.quantum_info import entropy_renyi_spin
+
+A, B = [*range(80, 100)], [*range(110, 130)]
+S_A, S_B, S_AB = (entropy_renyi_spin(ground(1.0), sites) for sites in (A, B, A + B))
+S_A + S_B - S_AB  # 0.2615
+```
+
+This difference is zero for two independent blocks. For the fermions it is 0.0773. [The formula](../theory/quantum-information.md#renyi-entropy-of-separate-blocks-of-spins) has four determinants for two blocks. For other orders, and for the von Neumann entropy, the library has only the entropies of the fermions.
+
 ## Entropy after a quench
 
 ```python
@@ -87,7 +101,7 @@ In a mixed state `entropy_vn` of a block also counts its thermal entropy. The mu
 
 - Entropies use the [natural logarithm](conventions.md). Pass `base=2` to `entropy_vn` or `entropy_mutual` for bits.
 - The entropy of a block measures entanglement only if the whole chain is in a pure state.
-- If the sites you keep are not neighbors, `ptrace` gives a warning: the entropy is that of the fermions, which is in general different from that of the spins.
+- If the sites you keep are not neighbors, `ptrace` gives a warning: the entropy is that of the fermions, which is in general different from that of the spins. For the order 2 use [`entropy_renyi_spin`](#two-separate-blocks-of-spins).
 
 ## More
 

@@ -650,7 +650,8 @@ class GaussianState:
         separate sites contain the Jordan-Wigner string of the sites in between. The occupations and
         the ZZ correlations are still those of the spins, but in general the XX and YY correlations
         and the entropies are not, and there is a warning. For the correlation of two spins use
-        `correlators.xx(state, i, j)` with the state of the whole chain.
+        `correlators.xx(state, i, j)` with the state of the whole chain, and for the Rényi entropy of
+        order 2 `quantum_info.entropy_renyi_spin(state, sel)`.
 
         Parameters
         ----------

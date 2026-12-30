@@ -8,6 +8,7 @@ covariance matrix M: the mode q of the state is empty with probability (1 + λ_q
 probability (1 - λ_q) / 2.
 """
 
+import itertools
 import math
 import warnings
 from collections.abc import Iterable
@@ -36,6 +37,8 @@ _ROUNDING = 1e-13
 _SHOTS_AT_A_TIME = 1000
 # Relative error of the average of stabilizer_entropy, for alpha = 2, above which there is a warning.
 _LARGE_ERROR = 0.2
+# entropy_renyi_spin computes 4^(n - 1) determinants for n blocks
+_MOST_BLOCKS = 8
 # entropy_profile takes a state as pure below this entropy
 _SMALL_ENTROPY = 5e-11
 
@@ -147,7 +150,7 @@ def entropy_renyi(state: GaussianState, alpha: float) -> float:
 
     Values of alpha close to 1 are computed without loss of precision. As for `entropy_vn`, for
     sites that are not neighbors the result is the entropy of the fermions, and not in general
-    that of the spins.
+    that of the spins, which `entropy_renyi_spin` gives for alpha = 2.
 
     For alpha < 1 the entropy is very sensitive to the modes that are almost pure: a mode with
     1 - λ_q = δ contributes about (δ/2)^alpha / (1 - alpha). The modes with δ < 1e-13, the level of
@@ -183,6 +186,82 @@ def entropy_renyi(state: GaussianState, alpha: float) -> float:
     if not alpha >= 0:
         raise ValueError(f"alpha must be between 0 and infinity, got {alpha}")
     return _entropy_of_modes(_with_pure_modes(lam) if alpha < 1 else lam, alpha)
+
+
+def entropy_renyi_spin(state: GaussianState, sel: int | Iterable[int], alpha: float = 2) -> float:
+    """
+    Rényi entropy of order 2 of the spins of any sites, -ln Tr(ρ^2), with the natural logarithm.
+
+    Here ρ is the reduced state of the spins of the sites `sel`, such as two separate
+    blocks. It is not Gaussian if the sites are not neighbors, because the spin operators that act on
+    two blocks contain the Jordan-Wigner string of the sites in between. For this reason the function
+    takes the state of the whole chain, and not a reduced state. If the sites are a block of
+    neighbors the result is `entropy_renyi(state.ptrace(sel), 2)`.
+
+    The purity is the sum of the squared averages of the products of Pauli matrices of the sites. For
+    n blocks of neighboring sites it is a sum of 4^(n - 1) determinants, each with a cost of O(l^3) for
+    l sites, those between the blocks included: milliseconds for two blocks of 50 sites, several seconds
+    for 8 blocks of 15. See the theory page on quantum information.
+
+    Parameters
+    ----------
+    state : GaussianState
+        State of the whole chain, pure or mixed.
+    sel : int, or list or range of int
+        Sites whose entropy is computed, from 0 to L-1, without repetitions, in any order. They can
+        form at most 8 blocks of neighboring sites. The sites L-1 and 0 are not neighbors, also in a
+        periodic chain.
+    alpha : {2}
+        Order of the entropy. Only the order 2 is available.
+
+    Returns
+    -------
+    entropy : float
+        The entropy.
+
+    Examples
+    --------
+    Two blocks of 10 sites in a critical Ising chain. The entropy of the fermions is different:
+
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> state = GaussianState.ground(IsingChain(100, 1.0, 1.0))
+    >>> sites = [*range(30, 40), *range(60, 70)]
+    >>> round(quantum_info.entropy_renyi_spin(state, sites), 4)
+    1.1519
+    """
+    _check_type("state", state, GaussianState)
+    if _real("alpha", alpha) != 2:
+        raise ValueError(f"alpha must be 2, the only order available for the spins, got {alpha!r}")
+    sites = np.array(_site_list("sel", sel, state.L))
+    blocks = np.split(sites, np.flatnonzero(np.diff(sites) > 1) + 1)
+    n = len(blocks)
+    if n > _MOST_BLOCKS:
+        raise ValueError(
+            f"sel holds {n} separate blocks of neighboring sites, and the cost grows as 4^{n - 1}: "
+            f"at most {_MOST_BLOCKS} are possible"
+        )
+    signs, logs = [], []
+    # odd[j] = 1 if the products have an odd number of Majorana operators in the block j. The number
+    # in the last block follows, since the total is even.
+    for odd in itertools.product((0, 1), repeat=n - 1):
+        between = [
+            np.arange(left[-1] + 1, right[0])
+            for left, right, number in zip(blocks, blocks[1:], np.cumsum(odd), strict=False)
+            if number % 2  # these products contain the string of the sites between the two blocks
+        ]
+        kept = np.concatenate([*blocks, *between])
+        M = _block_of_sites(state.covariance, list(kept))
+        D = np.diag(np.repeat(np.arange(len(kept)) < len(sites), 2).astype(float))
+        for x in itertools.product((1, -1), repeat=n - 1):
+            of_blocks = np.repeat([*x, 1], [len(block) for block in blocks])
+            rows = np.repeat(np.append(of_blocks, np.ones(len(kept) - len(sites))), 2)
+            sign, log = np.linalg.slogdet(D + rows[:, None] * M)
+            signs.append(sign * np.prod(np.power(x, odd)))
+            logs.append(log)
+    # The first determinant, det(1 + M), is at least 1: logs has a finite maximum
+    largest = max(logs)
+    total = np.dot(signs, np.exp(np.array(logs) - largest))
+    return max(float((n - 1 + len(sites)) * math.log(2) - largest - math.log(total)), 0.0)
 
 
 def entropy_mutual(

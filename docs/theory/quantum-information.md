@@ -48,7 +48,7 @@ The eigenstates of $\rho_\ell$ are the states with definite occupations of the m
 
 For a block of $\ell$ neighboring sites that starts at the site $i_0 > 0$, the spin operators of the block are not functions of the fermions of the block: $\sigma^x_i = a_i K_i$ contains the string $K_{i_0}$ of the sites on the left. They are functions of the operators $\tilde{c}_i = K_{i_0} c_i$, which are the Jordan-Wigner fermions of the block alone. Since $K_{i_0}^2 = 1$ and $K_{i_0}$ commutes with the $c_i$ of the block, a product of an even number of $\tilde{c}_i$ and $\tilde{c}^\dagger_i$ is equal to the same product of the $c_i$ and $c^\dagger_i$. A product of an odd number of them is $K_{i_0}$ times the product of the $c_i$ and $c^\dagger_i$. Its average vanishes, because $K_{i_0}$ is a product of the $2 i_0$ Majorana operators of the sites on the left, and so does the average of the product without $K_{i_0}$. All the averages of the spin operators of the block are therefore those of a Gaussian state of the fermions $\tilde{c}_i$, whose covariance matrix is $M$ restricted to the Majorana operators of the block: the entropy is given by the same formula with this restriction. `entropy_vn(state.ptrace(sites))` computes it for any block, and `entropy_profile` for all the blocks with $i_0 = 0$.
 
-The argument needs a block of neighboring sites. For two blocks separated by other sites, the spin operators that act on both blocks, such as $\sigma^x_i \sigma^x_j$, contain the string of the sites in between, which is not a function of the fermions of the two blocks. The formula with $M$ restricted to the two blocks gives then the entropy of these fermionic modes, which differs in general from the entropy of the spins.
+The argument needs a block of neighboring sites. For two blocks separated by other sites, the spin operators that act on both blocks, such as $\sigma^x_i \sigma^x_j$, contain the string of the sites in between, which is not a function of the fermions of the two blocks. The formula with $M$ restricted to the two blocks gives then the entropy of these fermionic modes, which differs in general from the entropy of the spins. For the order 2 the entropy of the spins [has a formula too](#renyi-entropy-of-separate-blocks-of-spins).
 
 ## Entanglement spectrum and Rényi entropies
 
@@ -218,6 +218,42 @@ $$
 Both terms are non-negative for every $\alpha$, since $\ln x_q \le 0$ and the sign of the logarithm is that of $1 - \alpha$: there is no cancellation. The library uses this form, with `expm1` and `log1p`, which are precise also when their results are small.
 
 For $\alpha < 1$ the entropy is not a smooth function of $M$ at the pure modes: a mode with $1 - \lambda_q = \delta$ contributes about $(\delta / 2)^\alpha / (1 - \alpha)$, which for $\delta = 10^{-15}$ and $\alpha = 1/2$ is $4 \cdot 10^{-8}$, while the von Neumann entropy has the error $2 \cdot 10^{-14}$. For this reason the library takes $p_q = 1$ for $\alpha < 1$ if $\lambda_q > 1 - 10^{-13}$, as for the entanglement spectrum. Larger rounding errors, as those of a pure state after many calls of `evolve`, are not removed and give a small positive entropy; `sesolve` keeps a pure state pure.
+
+### Rényi entropy of separate blocks of spins
+
+Let the sites $\mathcal{S}$ be $n$ blocks of neighboring sites, numbered from left to right and separated by other sites. The reduced state $\rho_{\mathcal{S}}$ of their spins is not Gaussian [because of the string](#other-blocks-and-the-string), but it is a sum of a few Gaussian operators, and the traces of its integer powers can be computed [7]. For the order 2 there is a short derivation.
+
+The $4^\ell$ products $Q$ of Pauli matrices of the $\ell$ sites of $\mathcal{S}$ are a basis of the operators, with $\mathrm{Tr} \, Q Q' = 2^\ell \delta_{QQ'}$. Therefore $\rho_{\mathcal{S}} = 2^{-\ell} \sum_Q \langle Q \rangle Q$ and
+
+$$
+\mathrm{Tr} \, \rho_{\mathcal{S}}^2 = \frac{1}{2^\ell} \sum_Q \langle Q \rangle^2 .
+$$
+
+Each $\sigma^x_i$ and $\sigma^y_i$ is, up to a phase, a Majorana operator of the site $i$ times the string $K_i$, and $\sigma^z_i = -i a_i b_i$ has no string. In the product $Q$ the matrix $\sigma^z_k$ of a site $k$ between two blocks appears once for each $\sigma^x_i$ or $\sigma^y_i$ with $i > k$. Hence, up to a phase, $Q$ is a string $\gamma_I$ of Majorana operators of $\mathcal{S}$, times $\sigma^z_k$ on all the sites between the blocks $j$ and $j + 1$ if $\gamma_I$ has an odd number of operators on their right. The average is zero if the total number is odd. If it is even, the matrices $\sigma^z_k$ on the left of the first block cancel, and between two blocks the number on the right is odd when the one on the left is. Let $o_j$ be 1 if the number of operators in the block $j$ is odd, and 0 if it is even. The sites between the blocks $j$ and $j + 1$ are then in the string if $o_1 + \dots + o_j$ is odd. We call $\mathcal{B}_o$ the set of all these sites, which depends only on $o = (o_1, \dots, o_{n-1})$. By [Wick's theorem](correlations.md#wicks-theorem)
+
+$$
+\langle Q \rangle^2 = \det M_{I \cup \mathcal{B}_o} ,
+$$
+
+where $\mathcal{B}_o$ stands for the two Majorana operators of each of its sites. For one block $\mathcal{B}_o$ is empty, and the sum of all the $\det M_I$ is $\det (1 + M)$, as for the [stabilizer entropy](#stabilizer-entropy).
+
+For more blocks we need the sum over the sets $I$ with given $o$. Let $M_o$ be the restriction of $M$ to the sites of $\mathcal{S}$ and $\mathcal{B}_o$, let $D_o$ be the diagonal matrix with 1 on the operators of $\mathcal{S}$ and 0 on those of $\mathcal{B}_o$, and let $X$ be the diagonal matrix with $x_j = \pm 1$ on the operators of the block $j < n$, and 1 on the others. The determinant of a sum with a diagonal matrix is the sum over the sets of rows taken from the other matrix, and here the rows of $\mathcal{B}_o$ are always taken from it:
+
+$$
+\det (D_o + X M_o) = \sum_I \Big( \prod_{j < n} x_j^{|I_j|} \Big) \det M_{I \cup \mathcal{B}_o} ,
+$$
+
+where $|I_j|$ is the number of operators of $I$ in the block $j$. The sum over the signs $x_j$ with the weight $\prod_j x_j^{o_j}$ keeps only the sets with the parities $o$, and multiplies them by $2^{n-1}$. The result is
+
+$$
+\mathrm{Tr} \, \rho_{\mathcal{S}}^2 = \frac{1}{2^{\ell + n - 1}} \sum_{o} \sum_{x} \Big( \prod_{j < n} x_j^{o_j} \Big) \det (D_o + X M_o) ,
+$$
+
+with $4^{n-1}$ determinants: 4 for two blocks. The one with all $o_j = 0$ and $x_j = 1$ is the purity of the fermions, up to the factor in front.
+
+The terms have different signs, but the sum is not small compared with them. The determinant with the signs $x$ is $2^\ell \, \mathrm{Tr} \, R \, U_x R \, U_x^\dagger$, where $U_x$ is the product of the parity operators of the blocks with $x_j = -1$, and $R$ is the partial trace of $\rho$ times the string of $\mathcal{B}_o$. This string acts only on the sites that are traced out and has the eigenvalues $\pm 1$, so that $R = R_+ - R_-$ and the partial trace of $\rho$ is $R_+ + R_-$, with $R_\pm$ positive. Hence no determinant is larger in absolute value than the first one. The sum over $x$ for $o = 0$ has only non-negative terms and contains the first one, and the sum over $x$ for any other $o$ is a sum of squares. The total is at least the first determinant: there is no cancellation between large terms.
+
+`entropy_renyi_spin(state, sites)` computes this formula from the state of the whole chain.
 
 ## Mutual information
 
@@ -514,3 +550,4 @@ For random pure states of $L$ sites the entropy of order 1 is on average $L \ln 
 4. J. Cardy and E. Tonni, *Entanglement Hamiltonians in two-dimensional conformal field theory*, [arXiv:1608.01283](https://arxiv.org/abs/1608.01283).
 5. M. Collura, J. De Nardis, V. Alba and G. Lami, *The non-stabilizerness of fermionic Gaussian states*, [arXiv:2412.05367](https://arxiv.org/abs/2412.05367).
 6. L. Leone, S. F. E. Oliviero and A. Hamma, *Stabilizer Rényi entropy*, [arXiv:2106.12587](https://arxiv.org/abs/2106.12587).
+7. M. Fagotti and P. Calabrese, *Entanglement entropy of two disjoint blocks in XY chains*, [arXiv:1003.1110](https://arxiv.org/abs/1003.1110).

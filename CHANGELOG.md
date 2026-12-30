@@ -170,6 +170,9 @@ Other changes that can break a program:
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
   information, entanglement spectrum, fidelity, and the entropies of the first l
   sites.
+- `quantum_info.entropy_renyi_spin(state, sel, alpha=2)`, the Rényi entropy of order 2 of
+  the spins of any sites, such as two separate blocks, where the entropy of the fermions
+  is different.
 - `quantum_info.entropy_relative(state1, state2)`, the relative entropy of two
   states, with the name and the arguments of QuTiP.
 - `quantum_info.entanglement_hamiltonian(state)`, the `FermionicHamiltonian` H_E of
