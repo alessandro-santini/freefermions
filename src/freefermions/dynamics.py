@@ -201,6 +201,7 @@ def sesolve(
           same name in QuTiP. The error of M is at most twice as large.
         - `max_step`: longest step, by default 1/100 of the time between the first and the last
           point of `tlist`. It has no effect if H does not depend on time.
+          A longer one can make a smooth drive faster, when `atol` allows fewer than 100 steps.
         - `store_states`: whether to store the states. By default they are stored only without
           `e_ops`.
         - `store_final_state`: whether to store the last state also if the states are not stored,

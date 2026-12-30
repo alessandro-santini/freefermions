@@ -1,8 +1,9 @@
 """
-Entropies, entanglement spectrum and Hamiltonian, and fidelity of Gaussian states, pure and mixed.
+Entropies, entanglement spectrum and Hamiltonian, fidelity and stabilizer entropies of Gaussian states.
 
 The functions act on a GaussianState. The entropies of a part of the chain are those of its
-reduced state, `state.ptrace(sites)`. All of them follow from the singular values λ_q of the
+reduced state, `state.ptrace(sites)`. All of them, except the stabilizer entropies, which are
+computed by sampling, follow from the singular values λ_q of the
 covariance matrix M: the mode q of the state is empty with probability (1 + λ_q) / 2 and full with
 probability (1 - λ_q) / 2.
 """
@@ -13,13 +14,14 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from ._kernels import _entropy_profile, _fixed_permutation
+from ._kernels import _entropy_profile, _fixed_permutation, _log_probabilities
 from .core import FermionicHamiltonian, _antidiagonal_blocks, _singular_vectors
 from .states import (
     _PURITY_TOLERANCE,
     GaussianState,
     _check_same_size,
     _check_type,
+    _integer,
     _real,
     _site_list,
 )
@@ -28,6 +30,12 @@ from .states import (
 # have 1 - λ_q of about 1e-14 at most, measured for L up to 900. The tolerance of
 # GaussianState.is_pure is much larger: a cold thermal state can have all its 1 - λ_q between the two.
 _ROUNDING = 1e-13
+# Number of strings that stabilizer_entropy draws together: it bounds the memory of the random numbers.
+_SHOTS_AT_A_TIME = 1000
+# Relative error of the average of stabilizer_entropy, for alpha = 2, above which there is a warning.
+_LARGE_ERROR = 0.2
+# entropy_profile takes a state as pure below this entropy
+_SMALL_ENTROPY = 5e-11
 
 
 def _mode_values(state: GaussianState) -> np.ndarray:
@@ -328,7 +336,8 @@ def entropy_profile(state: GaussianState) -> np.ndarray:
     pure state it is the entanglement entropy of the two parts of the chain. For a mixed state it
     is the entropy of the block, which is not a measure of entanglement.
 
-    The cost is O(L^4). The loop over the blocks is compiled with numba and runs in
+    For a pure state each entropy is computed from the smaller of the two parts, which have the same
+    one. The cost is O(L^4). The loop over the blocks is compiled with numba and runs in
     parallel; without numba the same loop runs on numpy.
 
     Parameters
@@ -349,7 +358,11 @@ def entropy_profile(state: GaussianState) -> np.ndarray:
     array([0.2599, 0.3142, 0.328 , 0.3142, 0.2599])
     """
     _check_type("state", state, GaussianState)
-    return _entropy_profile(state.covariance, 1 + _fixed_permutation(state.L - 1))
+    # The entropies of the two parts of the chain differ at most by that of the whole. A λ_q above 1
+    # counts as one below by the same amount: from_covariance accepts both
+    lam = 1 - np.abs(1 - _mode_values(state))
+    pure = _entropy_of_modes(lam, 1.0) < _SMALL_ENTROPY
+    return _entropy_profile(state.covariance, 1 + _fixed_permutation(state.L - 1), pure)
 
 
 def entanglement_spectrum(state: GaussianState) -> np.ndarray:
@@ -549,3 +562,126 @@ def fidelity(state1: GaussianState, state2: GaussianState) -> float:
     log_determinant = np.linalg.slogdet(matrix / 2)[1]
     log_fidelity = (log_determinant + np.log1p(np.minimum(sigma, 1.0)).sum()) / 4
     return min(math.exp(log_fidelity), 1.0)
+
+
+def stabilizer_entropy(
+    state: GaussianState,
+    alpha: float = 1,
+    *,
+    shots: int = 1000,
+    rng: np.random.Generator | int | None = None,
+) -> tuple[float, float]:
+    """
+    Stabilizer entropy of order 1 or 2, also called magic, by sampling products of Pauli matrices.
+
+        S_1 = -<ln <Q>^2>,    S_2 = -ln <<Q>^2>
+
+    Here Q is a product of Pauli matrices, one of the 4^L of the chain, and the outer averages are
+    over random Q with probability p(Q) = <Q>^2 / sum_Q' <Q'>^2. For a pure state p(Q) = <Q>^2 / 2^L,
+    and S_alpha = ln(sum_Q p(Q)^alpha) / (1 - alpha) - L ln 2 is the usual stabilizer Rényi entropy
+    M_alpha of the spins, with the natural logarithm. It is zero for the stabilizer states, those that
+    Clifford gates prepare from a product state along z, and positive for the other pure states.
+
+    Up to a phase, a Q is a product of the Majorana operators in a set I, and <Q>^2 = Pf(M_I)^2, with
+    M_I the block of the covariance matrix M. The sets are drawn one operator at a time with their
+    exact probability, without a Markov chain: the samples are independent. The cost is O(L^3) for
+    each of them. The loop over the samples is compiled with numba and runs in parallel; the result
+    for a given seed does not depend on the number of threads. See the theory page on quantum
+    information.
+
+    For a mixed state it is zero only if every <Q> is 0, 1 or -1. It is then not a measure of magic:
+    it can be positive for a mixture of stabilizer states, such as the thermal state of spins in a
+    field along z.
+
+    For a block of neighboring sites, anywhere in the chain, `state.ptrace(sites)` gives the stabilizer
+    entropy of the spins. For sites that are not neighbors it is that of the fermions of these
+    sites, which differs in general from that of the spins; there is no warning.
+
+    Parameters
+    ----------
+    state : GaussianState
+        State, pure or mixed.
+    alpha : {1, 2}
+        Order of the entropy.
+    shots : int
+        Number of samples, at least 2. The error decreases as its inverse square root.
+    rng : np.random.Generator or int, optional
+        Random generator, or its seed.
+
+    Returns
+    -------
+    entropy : float
+        The estimate of the entropy.
+    error : float
+        Its statistical error, one standard deviation, estimated from the same samples. For
+        alpha = 2 it is the relative error of the average of <Q>^2, whose logarithm is taken.
+
+    Warns
+    -----
+    RuntimeWarning
+        For alpha = 2, if the relative error of the average is above 0.2.
+
+    Notes
+    -----
+    For alpha = 1 the estimate has no bias. For the ground state of a critical Ising chain with 200
+    sites the error of 1000 samples is 0.3 % of the entropy.
+
+    If almost all the strings have the same average, as close to a stabilizer state or to the maximally
+    mixed one, the others may not be drawn, for both orders: an entropy below about 10 / shots is not
+    resolved, and its error can be zero or much too small, without a warning.
+
+    For alpha = 2 a few rare strings, with a large <Q>^2, dominate the average of a long chain, and
+    the number of samples can grow exponentially with L. If they are not in the sample the entropy is too
+    large and the error too small. With 1000 samples the warning appears from about 40 sites in the
+    ground state of a critical Ising chain, and from 30 in its thermal state with beta = 1. Without a
+    warning the error can still be too small: increase `shots` and check that the result does not
+    become smaller, or use alpha = 1.
+
+    Examples
+    --------
+    The critical Ising chain, and a state where all the spins are up:
+
+    >>> from freefermions import GaussianState, IsingChain, quantum_info
+    >>> state = GaussianState.ground(IsingChain(50, 1.0, 1.0, pbc=False))
+    >>> entropy, error = quantum_info.stabilizer_entropy(state, shots=2000, rng=0)
+    >>> print(f"{entropy:.2f} +- {error:.2f}")
+    18.44 +- 0.08
+    >>> state = GaussianState.ground(IsingChain(50, 0.0, 1.0, pbc=False))
+    >>> entropy, error = quantum_info.stabilizer_entropy(state, rng=0)
+    >>> print(f"{entropy:.2f} +- {error:.2f}")
+    0.00 +- 0.00
+    """
+    _check_type("state", state, GaussianState)
+    alpha = _real("alpha", alpha)
+    if alpha not in (1, 2):
+        raise ValueError(f"alpha must be 1 or 2, got {alpha!r}")
+    shots = _integer("shots", shots)
+    if shots < 2:
+        raise ValueError(f"shots must be at least 2, got {shots}")
+    generator = np.random.default_rng(rng)
+    M = state.covariance
+    K = np.linalg.solve(np.eye(2 * state.L) + M, M)
+    log_p = np.concatenate(
+        [
+            _log_probabilities(
+                K, generator.random((min(_SHOTS_AT_A_TIME, shots - done), 2 * state.L))
+            )
+            for done in range(0, shots, _SHOTS_AT_A_TIME)
+        ]
+    )
+    log_determinant = np.log1p(_mode_values(state) ** 2).sum()  # ln det(1 + M)
+    x = np.maximum(-log_p - log_determinant, 0)  # -ln(<Q>^2), without negative rounding errors
+    if alpha == 1:
+        return float(x.mean()), float(x.std(ddof=1) / math.sqrt(shots))
+    lowest = x.min()
+    squares = np.exp(lowest - x)  # <Q>^2 over the largest one, which could underflow
+    average = squares.mean()
+    error = float(squares.std(ddof=1) / math.sqrt(shots) / average)
+    if error > _LARGE_ERROR:
+        warnings.warn(
+            f"the relative error of the average is {error:.2g}: a few strings of the sample dominate "
+            "it, and the entropy and its error are not reliable. Use more shots, or alpha = 1",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    return float(lowest - np.log(average)), error
