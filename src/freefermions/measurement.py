@@ -19,8 +19,8 @@ _SMALLEST_PROBABILITY = 1e-12
 # that of M, 1e-16 or a few 1e-13 after 100 evolutions, divided by the probability: here it is
 # between 1e-10 and 1e-7.
 _UNLIKELY = 1e-6
-# Number of shots that sample_occupations draws together
-_SHOTS_AT_A_TIME = 1000
+# Numbers of shots that sample_occupations draws together, for a long and for a short chain
+_FEWEST_SHOTS, _MOST_SHOTS = 16, 1000
 
 
 def measure_occupation(
@@ -197,11 +197,11 @@ def sample_occupations(
     if shots < 1:
         raise ValueError(f"shots must be at least 1, got {shots}")
     generator = np.random.default_rng(rng)
-    # the shots are divided to bound the memory of the random numbers
-    parts = [
-        _sample_shots(
-            state.covariance, generator.random((min(_SHOTS_AT_A_TIME, shots - done), state.L))
-        )
-        for done in range(0, shots, _SHOTS_AT_A_TIME)
-    ]
-    return np.concatenate(parts)
+    # The shots are divided to bound the memory of the random numbers, and so that Ctrl-C does not wait
+    # long: the compiled code cannot be interrupted.
+    together = max(_FEWEST_SHOTS, min(_MOST_SHOTS, 10**9 // state.L**3))
+    samples = np.empty((shots, state.L), dtype=int)
+    for done in range(0, shots, together):
+        part = samples[done : done + together]
+        part[:] = _sample_shots(state.covariance, generator.random(part.shape))
+    return samples

@@ -342,8 +342,9 @@ def test_the_samples_are_the_same_without_numba():
 def test_the_samples_do_not_depend_on_how_the_shots_are_divided(monkeypatch):
     state, uniform = GaussianState.random(5, pure=False, rng=1), np.random.default_rng(3)
     one_by_one = [_kernels._sample_sites(state.covariance, uniform.random(5)) for _ in range(23)]
-    for shots_at_a_time in (1000, 23, 10, 1):
-        monkeypatch.setattr("freefermions.measurement._SHOTS_AT_A_TIME", shots_at_a_time)
+    for together in (1000, 23, 10, 1):
+        monkeypatch.setattr("freefermions.measurement._MOST_SHOTS", together)
+        monkeypatch.setattr("freefermions.measurement._FEWEST_SHOTS", 1)
         samples = sample_occupations(state, 23, rng=3)
         assert samples.dtype.kind == "i"
         assert np.array_equal(samples, one_by_one)
