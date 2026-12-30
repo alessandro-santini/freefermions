@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from freefermions import GaussianState
-from freefermions._kernels import _pfaffian_numpy
+from freefermions import GaussianState, IsingChain
+from freefermions._kernels import _eliminate, _eliminate_numpy, _pfaffian_numpy
 from freefermions.correlators import pfaffian, xx
 
 
@@ -54,6 +54,16 @@ def test_compiled_and_numpy_kernels_agree(n):
     assert np.isclose(pfaffian(A), _pfaffian_numpy(A.astype(complex)), rtol=1e-10)
 
 
+@pytest.mark.parametrize("n", [3, 30])
+def test_compiled_and_numpy_steps_of_the_elimination_are_identical(n):
+    A, B = np.random.default_rng(0).normal(size=(2, n, n))
+    first, second = B[:2, 2:]
+    expected = A.copy()
+    _eliminate_numpy(expected, 2, first, second)
+    _eliminate(A, 2, first, second)
+    assert np.array_equal(A, expected)
+
+
 def test_type_of_the_input():
     A = np.array([[0, 2], [-2, 0]])
     for dtype in (int, np.float32, complex, object):
@@ -65,6 +75,18 @@ def test_type_of_the_input():
 def assert_the_matrix_agrees_with_the_pairs(state):
     pairs = [[1.0 if i == j else xx(state, i, j) for j in range(state.L)] for i in range(state.L)]
     assert np.allclose(xx(state), pairs, rtol=0, atol=1e-14)
+    assert np.allclose([xx(state, i) for i in range(state.L)], pairs, rtol=0, atol=1e-14)
+
+
+@pytest.mark.parametrize("kind", ["ordered", "critical", "evolved", "thermal", "random"])
+def test_xx_matrix_and_rows_agree_with_the_pairs(kind):
+    H = IsingChain(30, 1.0, 1.0 if kind == "critical" else 0.5)
+    states = {
+        "evolved": lambda: GaussianState.ground(IsingChain(30, 1.0, 2.0)).evolve(H, 7.0),
+        "thermal": lambda: GaussianState.thermal(H, 1.0),
+        "random": lambda: GaussianState.random(30, rng=0),
+    }
+    assert_the_matrix_agrees_with_the_pairs(states.get(kind, lambda: GaussianState.ground(H))())
 
 
 def test_xx_matrix_where_the_pivots_are_too_small():

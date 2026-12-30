@@ -25,6 +25,8 @@ _ROUNDING = 1e-13
 _SHOTS_AT_A_TIME = 1000
 # Relative error of the average of stabilizer_entropy, for alpha = 2, above which there is a warning.
 _LARGE_ERROR = 0.2
+# entropy_profile takes a state as pure below this entropy
+_SMALL_ENTROPY = 5e-11
 
 
 def _mode_values(state: GaussianState) -> np.ndarray:
@@ -230,7 +232,8 @@ def entropy_profile(state: GaussianState) -> np.ndarray:
     pure state it is the entanglement entropy of the two parts of the chain. For a mixed state it
     is the entropy of the block, which is not a measure of entanglement.
 
-    The cost is O(L^4). The loop over the blocks is compiled with numba and runs in
+    For a pure state each entropy is computed from the smaller of the two parts, which have the same
+    one. The cost is O(L^4). The loop over the blocks is compiled with numba and runs in
     parallel; without numba the same loop runs on numpy.
 
     Parameters
@@ -251,7 +254,11 @@ def entropy_profile(state: GaussianState) -> np.ndarray:
     array([0.2599, 0.3142, 0.328 , 0.3142, 0.2599])
     """
     _check_type("state", state, GaussianState)
-    return _entropy_profile(state.covariance, 1 + _fixed_permutation(state.L - 1))
+    # The entropies of the two parts of the chain differ at most by that of the whole. A λ_q above 1
+    # counts as one below by the same amount: from_covariance accepts both
+    lam = 1 - np.abs(1 - _mode_values(state))
+    pure = _entropy_of_modes(lam, 1.0) < _SMALL_ENTROPY
+    return _entropy_profile(state.covariance, 1 + _fixed_permutation(state.L - 1), pure)
 
 
 def entanglement_spectrum(state: GaussianState) -> np.ndarray:
