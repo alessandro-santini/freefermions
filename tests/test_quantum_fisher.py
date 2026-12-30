@@ -1,31 +1,26 @@
 """Quantum Fisher information against exact density matrices, and against known results of long chains."""
 
+import warnings
+
 import exact
 import numpy as np
 import pytest
 import qutip as qt
 from test_states import close, exact_hamiltonian, random_hamiltonian, some_states
 
-from freefermions import FermionicHamiltonian, GaussianState, GaussianSum, IsingChain
+from freefermions import (
+    FermionicHamiltonian,
+    GaussianState,
+    GaussianSum,
+    IsingChain,
+    PeriodicSpinChain,
+    XYChain,
+)
 from freefermions.quantum_info import fidelity, quantum_fisher_information
-
-
-def random_antisymmetric(L, seed=0):
-    X = np.random.default_rng([L, seed]).normal(size=(2 * L, 2 * L))
-    return X - X.T
 
 
 def covariance_of(*lam):
     return np.kron(np.diag(lam), [[0.0, 1.0], [-1.0, 0.0]])
-
-
-def rotation(L, seed=0):
-    return np.linalg.qr(np.random.default_rng([L, seed]).normal(size=(2 * L, 2 * L)))[0]
-
-
-def rotated(M, seed=0):
-    O = rotation(len(M) // 2, seed)
-    return O @ M @ O.T
 
 
 def states_of(L):
@@ -34,295 +29,88 @@ def states_of(L):
     larger = GaussianState.ground(random_hamiltonian(L + 2, seed=3))
     named.append(("random", GaussianState.random(L, pure=False, rng=4)))
     named.append(("reduced", larger.ptrace(range(1, L + 1))))
-    lam = [1.0, 0.4, 1.0, 0.0][:L]
-    named.append(("partly pure", GaussianState.from_covariance(rotated(covariance_of(*lam)))))
+    O = np.linalg.qr(np.random.default_rng(L).normal(size=(2 * L, 2 * L)))[0]
+    M = O @ covariance_of(*[1.0, 0.4, 1.0, 0.0][:L]) @ O.T
+    named.append(("partly pure", GaussianState.from_covariance(M)))
     named.append(("maximally mixed", GaussianState.thermal(random_hamiltonian(L), 0)))
     return named
 
 
-def exact_fisher(rho, drho):
-    """2 sum_ij |<i|drho|j>|^2 / (p_i + p_j), without the terms where both probabilities vanish."""
+def exact_generator(rho, G):
+    """2 sum_ij |<i|G|j>|^2 (p_i - p_j)^2 / (p_i + p_j)."""
     p, vectors = np.linalg.eigh(rho)
-    elements = np.abs(vectors.conj().T @ drho @ vectors) ** 2
-    sums = p[:, None] + p
+    elements = np.abs(vectors.conj().T @ G @ vectors) ** 2
+    sums, differences = p[:, None] + p, p[:, None] - p
     kept = sums > 1e-13
-    assert (
-        elements[~kept].max(initial=0) < 1e-25
-    )  # otherwise the quantum Fisher information is infinite
-    return 2 * (elements[kept] / sums[kept]).sum()
+    return 2 * (elements[kept] * differences[kept] ** 2 / sums[kept]).sum()
 
 
-def exact_derivative(M, dM):
-    """
-    Derivative of the density matrix along M + x dM.
-
-    Its elements are polynomials of x of degree L at most, for which this difference is exact if L <= 4.
-    """
-    d = 1 / np.linalg.norm(dM, 2)  # M + x dM stays of order one
-    rho = {n: exact.gaussian_state(M + n * d * dM).full() for n in (-2, -1, 1, 2)}
-    return (8 * (rho[1] - rho[-1]) - (rho[2] - rho[-2])) / (12 * d)
+def exact_ground(H, H1):
+    """4 sum_n |<n|H1|0>|^2 / (E_n - E_0)^2, with matrices on all the states or on those of one parity."""
+    energies, vectors = np.linalg.eigh(H)
+    elements = vectors[:, 1:].conj().T @ H1 @ vectors[:, 0]
+    return 4 * (np.abs(elements) ** 2 / (energies[1:] - energies[0]) ** 2).sum()
 
 
-def commutator(H, M):
-    """dM/dt = [N, M] of the evolution with H."""
-    L = H.L
-    D = np.zeros((2 * L, 2 * L), dtype=complex)  # (c, c†) = D γ, with c_j = (a_j + i b_j) / 2
-    j = np.arange(L)
-    D[j, 2 * j], D[j, 2 * j + 1] = 0.5, 0.5j
-    D[L + j, 2 * j], D[L + j, 2 * j + 1] = 0.5, -0.5j
-    N = (-4j * D.conj().T @ H.bdg_matrix @ D).real
-    return N @ M - M @ N
+def exact_thermal(H, H1, beta):
+    """The definition, with the exact derivative of exp(-beta (H + x H1)) / Z in the eigenstates of H."""
+    energies, vectors = np.linalg.eigh(H)
+    p = np.exp(-beta * (energies - energies[0]))
+    p /= p.sum()
+    elements = vectors.conj().T @ H1 @ vectors
+    differences = energies[:, None] - energies
+    equal = np.abs(differences) < 1e-10
+    slopes = np.where(equal, -beta * p, (p[:, None] - p) / np.where(equal, 1.0, differences))
+    average = (p * elements.diagonal().real).sum()
+    derivative = slopes * elements + beta * average * np.diag(p)
+    sums = p[:, None] + p
+    return 2 * (np.abs(derivative[sums > 0]) ** 2 / sums[sums > 0]).sum()
 
 
-# ---------- Against exact density matrices ----------
+def in_sector(matrix, L, parity):
+    kept = qt.tensor([qt.sigmaz()] * L).diag().real == (-1) ** parity
+    return matrix.full()[np.ix_(kept, kept)]
+
+
+# ---------- A state and a generator ----------
 @pytest.mark.parametrize("L", [2, 3, 4])
 def test_generator_matches_the_exact_density_matrix(L):
-    H = random_hamiltonian(L, seed=2)
-    G = exact_hamiltonian(H).full()
+    H1 = random_hamiltonian(L, seed=2)
     for name, state in states_of(L):
         rho = exact.gaussian_state(state.covariance).full()
-        expected = exact_fisher(rho, -1j * (G @ rho - rho @ G))
-        value = quantum_fisher_information(state, H)
+        expected = exact_generator(rho, exact_hamiltonian(H1).full())
+        value = quantum_fisher_information(state, H1)
         assert isinstance(value, float)
         assert close(value / max(expected, 1), expected / max(expected, 1), 1e-12), name
-        # the same family from the derivative of its covariance matrix
-        dM = commutator(H, state.covariance)
-        value = quantum_fisher_information(state, derivative=dM)
-        assert close(value / max(expected, 1), expected / max(expected, 1), 1e-12), name
-
-
-@pytest.mark.parametrize("L", [1, 2, 3, 4])
-def test_derivative_matches_the_exact_density_matrix(L):
-    states = [("thermal", GaussianState.thermal(random_hamiltonian(L), 0.3))]
-    states += [("random", GaussianState.random(L, pure=False, rng=4))]
-    states += [("maximally mixed", GaussianState.thermal(random_hamiltonian(L), 0))]
-    # half of a pure state: all its modes are mixed
-    states += [("reduced", GaussianState.ground(random_hamiltonian(2 * L)).ptrace(range(L)))]
-    for name, state in states:
-        dM = random_antisymmetric(L)  # any one is the derivative of a family, if no mode is pure
-        rho = exact.gaussian_state(state.covariance).full()
-        expected = exact_fisher(rho, exact_derivative(state.covariance, dM))
-        value = quantum_fisher_information(state, derivative=dM)
-        assert close(value / expected, 1, 1e-10), name
-
-
-@pytest.mark.parametrize("L", [1, 2, 3, 4])
-def test_derivative_of_a_reduced_state(L):
-    """The first L sites of an evolving pure state of L + 2. For L = 3 and 4 some modes stay pure."""
-    H0, H = random_hamiltonian(L + 2), random_hamiltonian(L + 2, seed=2)
-    whole = GaussianState.ground(H0)
-    M, block = whole.covariance, whole.ptrace(range(L))
-    dM = commutator(H, M)[: 2 * L, : 2 * L]
-    drho = exact_derivative(block.covariance, dM)
-    expected = exact_fisher(exact.gaussian_state(block.covariance).full(), drho)
-    value = quantum_fisher_information(block, derivative=dM)
-    assert close(value / expected, 1, 1e-10)
-    assert value < quantum_fisher_information(whole, H)  # the part knows less than the whole
-
-
-def test_derivative_of_a_partly_pure_state():
-    """The two pure modes rotate, and the other two rotate and change their occupations."""
-    M = rotated(covariance_of(1.0, 1.0, 0.4, 0.0))
-    change = np.zeros((8, 8))
-    change[4:, 4:] = random_antisymmetric(2)
-    dM = commutator(random_hamiltonian(4, seed=2), M) + rotated(change)
-    expected = exact_fisher(exact.gaussian_state(M).full(), exact_derivative(M, dM))
-    value = quantum_fisher_information(GaussianState.from_covariance(M), derivative=dM)
-    assert close(value / expected, 1, 1e-12)
 
 
 @pytest.mark.parametrize("L", [2, 3, 4])
 def test_pure_states_give_four_times_the_variance(L):
-    H = random_hamiltonian(L, seed=2)
-    G = exact_hamiltonian(H)
+    H1 = random_hamiltonian(L, seed=2)
     for parity in (0, 1):
         psi = exact.lowest_state_by_parity(exact_hamiltonian(random_hamiltonian(L)), L, parity)
         state = GaussianState.ground(random_hamiltonian(L), parity)
-        value = quantum_fisher_information(state, H)
-        assert close(value / (4 * qt.variance(G, psi)), 1, 1e-12)
+        value = quantum_fisher_information(state, H1)
+        assert close(value / (4 * qt.variance(exact_hamiltonian(H1), psi)), 1, 1e-12)
 
 
 @pytest.mark.parametrize("pbc", [False, True])
 def test_generator_on_a_periodic_spin_chain(pbc):
     """The generator is the Hamiltonian of the spins, on a state of each parity."""
     L = 4
+    H1 = IsingChain(L=L, J=1.0, h=0.6, pbc=pbc)
     G = exact.xy_hamiltonian(L, 1.0, 0.0, 0.6, pbc)
-    H = IsingChain(L=L, J=1.0, h=0.6, pbc=pbc)
+    H0 = random_hamiltonian(L)
     for parity in (0, 1):
-        H0 = random_hamiltonian(L)
         psi = exact.lowest_state_by_parity(exact_hamiltonian(H0), L, parity)
-        value = quantum_fisher_information(GaussianState.ground(H0, parity), H)
+        value = quantum_fisher_information(GaussianState.ground(H0, parity), H1)
         assert close(value / (4 * qt.variance(G, psi)), 1, 1e-12)
 
 
-# ---------- Properties ----------
-def test_fidelity_of_nearby_states():
-    """f^2 = 1 - F d^2 / 4, for the thermal states and the ground states of A + x A', B + x B'."""
-    H, H1, d = random_hamiltonian(6), random_hamiltonian(6, seed=1), 1e-3
-
-    def moved(x):
-        return FermionicHamiltonian(H.A + x * H1.A, H.B + x * H1.B)
-
-    for family in (
-        lambda x: GaussianState.thermal(moved(x), 0.3),
-        lambda x: GaussianState.ground(moved(x), 0),
-    ):
-        dM = (family(1e-5).covariance - family(-1e-5).covariance) / 2e-5
-        value = quantum_fisher_information(family(0), derivative=dM)
-        # states at the same distance on the two sides: the next correction is of order d^2
-        from_fidelity = 4 * (1 - fidelity(family(-d / 2), family(d / 2)) ** 2) / d**2
-        assert close(from_fidelity / value, 1, 1e-4)
-
-
-def test_independent_parts_add_up():
-    first, second = random_hamiltonian(2, seed=2), random_hamiltonian(3, seed=2)
-    pairs = [(GaussianState.random(H.L, pure=False, rng=1), H) for H in (first, second)]
-
-    def together(x, y):
-        return np.block([[x, np.zeros((len(x), len(y)))], [np.zeros((len(y), len(x))), y]])
-
-    M = together(*(state.covariance for state, _ in pairs))
-    H = FermionicHamiltonian(together(first.A, second.A), together(first.B, second.B))
-    value = quantum_fisher_information(GaussianState.from_covariance(M), H)
-    parts = sum(quantum_fisher_information(state, H) for state, H in pairs)
-    assert close(value / parts, 1, 1e-12)
-
-
-def test_no_information():
+def test_a_state_that_commutes_with_the_generator():
     H = random_hamiltonian(5)
-    for state in (GaussianState.thermal(H, 0.3), GaussianState.ground(H)):  # they commute with H
+    for state in (GaussianState.thermal(H, 0.3), GaussianState.ground(H)):
         assert 0 <= quantum_fisher_information(state, H) < 1e-24
-        assert quantum_fisher_information(state, derivative=np.zeros((10, 10))) == 0
-
-
-# ---------- Pure modes ----------
-def test_a_mode_that_starts_to_be_occupied_gives_infinity():
-    """One mode with the occupation x, for x >= 0: F = 1 / [x (1 - x)] grows without limit for x -> 0."""
-    dM = covariance_of(-2.0)
-    for x in (1e-2, 1e-6):
-        state = GaussianState.from_covariance(covariance_of(1 - 2 * x))
-        value = quantum_fisher_information(state, derivative=dM)
-        assert close(value * x * (1 - x), 1, 1e-9)
-    state = GaussianState.from_covariance(covariance_of(1.0))
-    for sign in (1, -1):  # the mode is occupied for x < 0
-        with pytest.warns(RuntimeWarning, match="starts to be occupied"):
-            assert quantum_fisher_information(state, derivative=sign * dM) == np.inf
-
-
-def test_the_occupied_mode_can_be_one_of_many():
-    M = rotated(covariance_of(1.0, 1.0, 0.4, 1.0))
-    dM = commutator(random_hamiltonian(4), M) + rotated(covariance_of(0.0, -0.01, 0.0, 0.0))
-    with pytest.warns(RuntimeWarning, match="starts to be occupied"):
-        value = quantum_fisher_information(GaussianState.from_covariance(M), derivative=dM)
-    assert value == np.inf
-
-
-def test_at_a_change_of_rank_the_information_is_not_continuous():
-    """The occupation (1 - cos x) / 2 vanishes only at x = 0, where F jumps from 1 to 0."""
-    for x, expected in ((1e-3, 1.0), (0.0, 0.0)):
-        state = GaussianState.from_covariance(covariance_of(np.cos(x)))
-        value = quantum_fisher_information(state, derivative=covariance_of(-np.sin(x)))
-        assert close(value, expected, 1e-9)
-    f = fidelity(*(GaussianState.from_covariance(covariance_of(np.cos(x))) for x in (0.0, 1e-3)))
-    assert close(4 * (1 - f**2) / 1e-6, 1.0, 1e-6)
-
-
-def test_a_derivative_that_no_family_of_states_has():
-    state = GaussianState.random(4, rng=0)
-    with pytest.raises(ValueError, match="no family of states"):
-        quantum_fisher_information(state, derivative=random_antisymmetric(4))
-
-
-def test_central_differences_of_pure_states():
-    """An error of the derivative of order step^2 is not taken as an occupied mode."""
-    H, H1 = random_hamiltonian(20), random_hamiltonian(20, seed=1)
-    state = GaussianState.ground(H)
-    expected = quantum_fisher_information(state, H1)
-    step = 1e-5 / H1.energies.max()
-    dM = (state.evolve(H1, step).covariance - state.evolve(H1, -step).covariance) / (2 * step)
-    assert close(quantum_fisher_information(state, derivative=dM) / expected, 1, 1e-8)
-
-
-@pytest.mark.parametrize("beta", [1.0, 3.0])
-def test_a_large_step_with_almost_pure_modes_gives_a_warning(beta):
-    """The error of the derivative is divided by 1 - λ_a λ_b, which is 1e-12 or less for some modes."""
-    H, H1 = random_hamiltonian(20), random_hamiltonian(20, seed=1)
-    state = GaussianState.thermal(H, beta)
-    expected = quantum_fisher_information(state, H1)
-
-    def difference(step):
-        t = step / H1.energies.max()
-        return (state.evolve(H1, t).covariance - state.evolve(H1, -t).covariance) / (2 * t)
-
-    with pytest.warns(RuntimeWarning, match="almost pure"):
-        assert quantum_fisher_information(state, derivative=difference(3e-3)) > 1.05 * expected
-    assert close(quantum_fisher_information(state, derivative=difference(1e-5)) / expected, 1, 1e-8)
-
-
-# ---------- Long chains ----------
-def test_ground_state_of_the_periodic_ising_chain_against_the_field():
-    """
-    The pair of modes k and -k has the angle θ_k, tan θ_k = sin k / (h - J cos k), and F is the sum
-    of (dθ_k / dh)^2 over the momenta k = (2n + 1) π / L between 0 and π.
-    """
-    L = 200
-    k = (2 * np.arange(L // 2) + 1) * np.pi / L
-
-    def covariance(h):
-        H = IsingChain(L=L, J=1.0, h=h, pbc=True)
-        return GaussianState.ground(H, parity=0).covariance
-
-    for h in (0.5, 0.9, 1.0, 1.5):
-        dM = (covariance(h + 1e-5) - covariance(h - 1e-5)) / 2e-5
-        value = quantum_fisher_information(
-            GaussianState.from_covariance(covariance(h)), derivative=dM
-        )
-        expected = (np.sin(k) ** 2 / (1 + h**2 - 2 * h * np.cos(k)) ** 2).sum()
-        assert close(value / expected, 1, 1e-6)
-        if h == 1:
-            assert close(expected / (L * (L - 1) / 8), 1)
-        elif h != 0.9:  # the infinite chain
-            limit = 1 / (4 * (1 - h**2)) if h < 1 else 1 / (4 * h**2 * (h**2 - 1))
-            assert close(value / L / limit, 1, 1e-6)
-
-
-def test_the_temperature_of_a_long_chain():
-    """For the thermal states against beta F is the variance of H, sum_k ε_k^2 / cosh(beta ε_k)^2."""
-    H = IsingChain(L=100, J=1.0, h=1.0, pbc=False)
-    for beta in (0.5, 5.0):
-        warm, cold = (GaussianState.thermal(H, beta + x).covariance for x in (-1e-5, 1e-5))
-        value = quantum_fisher_information(
-            GaussianState.thermal(H, beta), derivative=(cold - warm) / 2e-5
-        )
-        assert close(value / (H.energies**2 / np.cosh(beta * H.energies) ** 2).sum(), 1, 1e-8)
-
-
-# ---------- Arguments ----------
-def test_invalid_arguments():
-    state, H = GaussianState.random(3, pure=False, rng=0), random_hamiltonian(3)
-    dM = random_antisymmetric(3)
-    for arguments in ({}, {"generator": H, "derivative": dM}):
-        with pytest.raises(TypeError, match="either a generator or a derivative"):
-            quantum_fisher_information(state, **arguments)
-    with pytest.raises(TypeError, match="state must be a GaussianState"):
-        quantum_fisher_information(H, H)
-    ring = IsingChain(L=3, J=1.0, h=0.5, pbc=True)
-    with pytest.raises(TypeError, match="GaussianSum is not a Gaussian state"):
-        quantum_fisher_information(GaussianSum.thermal(ring, 1.0), H)
-    with pytest.raises(TypeError, match="generator must be a FermionicHamiltonian"):
-        quantum_fisher_information(state, dM)
-    with pytest.raises(ValueError, match="same number of sites"):
-        quantum_fisher_information(state, random_hamiltonian(4))
-    with pytest.raises(ValueError, match="no definite parity"):
-        quantum_fisher_information(state, ring)
-    for wrong, message in (
-        (random_antisymmetric(2), "6 x 6"),
-        (np.full((6, 6), np.nan), "finite"),
-        (1j * dM, "real"),
-        (np.abs(dM), "antisymmetric"),
-    ):
-        with pytest.raises(ValueError, match=message):
-            quantum_fisher_information(state, derivative=wrong)
 
 
 def test_a_sector_needs_a_state_of_its_parity():
@@ -332,3 +120,271 @@ def test_a_sector_needs_a_state_of_its_parity():
     assert value == quantum_fisher_information(state, ring)
     with pytest.raises(ValueError, match="odd sector"):
         quantum_fisher_information(state, ring.odd)
+
+
+# ---------- Ground states ----------
+@pytest.mark.parametrize("seed", range(3))
+@pytest.mark.parametrize("L", [1, 2, 3, 4])
+def test_ground_state_matches_the_exact_one(L, seed):
+    H, H1 = random_hamiltonian(L, seed), random_hamiltonian(L, seed + 10)
+    expected = exact_ground(exact_hamiltonian(H).full(), exact_hamiltonian(H1).full())
+    value = quantum_fisher_information(H, H1)
+    assert isinstance(value, float)
+    assert close(value / max(expected, 1), expected / max(expected, 1), 1e-10)
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_lowest_state_of_a_sector_matches_the_exact_one(seed):
+    """Random sectors: the vacuum has the parity of the sector for some of them, and not for others."""
+    L, wrong = 4, 0
+    ring, ring1 = (
+        PeriodicSpinChain(random_hamiltonian(L, n), random_hamiltonian(L, n + 1))
+        for n in (seed, seed + 20)
+    )
+    for parity in (0, 1):
+        H, H1 = ring._sector(parity), ring1._sector(parity)
+        wrong += H.vacuum_parity() != parity
+        matrices = [in_sector(exact_hamiltonian(X), L, parity) for X in (H, H1)]
+        for perturbation in (H1, ring1):
+            value = quantum_fisher_information(H, perturbation)
+            assert close(value / exact_ground(*matrices), 1, 1e-10)
+    lowest = int(np.argmin(ring.sector_energies()))
+    expected = quantum_fisher_information(ring._sector(lowest), ring1)
+    assert quantum_fisher_information(ring, ring1) == expected
+
+
+def test_the_sectors_of_the_test_above_have_vacua_of_both_kinds():
+    L = 4
+    wrong = [
+        random_hamiltonian(L, seed + parity).vacuum_parity() != parity
+        for seed in range(4)
+        for parity in (0, 1)
+    ]
+    assert any(wrong) and not all(wrong)
+
+
+@pytest.mark.parametrize("Jy, h", [(0.0, 0.6), (0.0, 1.0), (0.4, 0.3), (1.0, 0.3)])
+@pytest.mark.parametrize("L", [4, 5, 6])
+def test_ground_state_of_a_periodic_spin_chain(L, Jy, h):
+    """The two parities have different fermions, and the lowest state of a sector can hold one excitation."""
+    H = XYChain(L, 1.0, Jy, h, pbc=True)
+    spins = exact.xy_hamiltonian(L, 1.0, Jy, h, True)
+    field = exact.xy_hamiltonian(L, 0.0, 0.0, 1.0, False)
+    parity = int(np.argmin(exact.lowest_energy_by_parity(spins, L)))
+    expected = exact_ground(in_sector(spins, L, parity), in_sector(field, L, parity))
+    # the field does not cross the boundary: the open and the periodic one are the same
+    for pbc in (False, True):
+        value = quantum_fisher_information(H, XYChain(L, 0.0, 0.0, 1.0, pbc=pbc))
+        assert close(value / max(expected, 1), expected / max(expected, 1), 1e-10)
+
+
+def test_a_field_that_commutes_with_the_hamiltonian():
+    """The ground state of the XX chain does not change with the field between two level crossings."""
+    for L in (4, 5, 20, 100):
+        field = XYChain(L, 0.0, 0.0, 1.0, pbc=False)
+        for h in (0.313, 1.5):
+            assert quantum_fisher_information(XYChain(L, 1.0, 1.0, h, pbc=False), field) < 1e-20
+        H = IsingChain(L=L, J=1.0, h=1.3, pbc=False)
+        assert quantum_fisher_information(H, H) < 1e-20  # another scale of the energies
+
+
+# ---------- Thermal states ----------
+@pytest.mark.parametrize("beta", [0.01, 0.3, 2.0, 20.0])
+@pytest.mark.parametrize("L", [1, 2, 3, 4])
+def test_thermal_state_matches_the_exact_one(L, beta):
+    H, H1 = random_hamiltonian(L), random_hamiltonian(L, seed=1)
+    expected = exact_thermal(exact_hamiltonian(H).full(), exact_hamiltonian(H1).full(), beta)
+    value = quantum_fisher_information(H, H1, beta=beta)
+    assert isinstance(value, float)
+    assert close(value / expected, 1, 1e-10)
+
+
+@pytest.mark.parametrize("beta", [0.3, 5.0])
+def test_thermal_state_with_equal_energies_and_zero_modes(beta):
+    H1 = random_hamiltonian(4, seed=1)
+    for H in (
+        FermionicHamiltonian(np.zeros((4, 4)), np.zeros((4, 4))),
+        FermionicHamiltonian(np.eye(4), np.zeros((4, 4))),
+        XYChain(4, 1.0, 0.0, 0.0, pbc=False),
+    ):
+        expected = exact_thermal(exact_hamiltonian(H).full(), exact_hamiltonian(H1).full(), beta)
+        assert close(quantum_fisher_information(H, H1, beta=beta) / expected, 1, 1e-10)
+
+
+def test_limits_of_the_temperature():
+    H, H1 = random_hamiltonian(20), random_hamiltonian(20, seed=1)
+    ground = quantum_fisher_information(H, H1)
+    for beta in (1e3, 1e100, 1e308):
+        assert close(quantum_fisher_information(H, H1, beta=beta) / ground, 1, 1e-12)
+    assert quantum_fisher_information(H, H1, beta=0) == 0
+    # rho is close to (1 - beta H) / 2^L: F is beta^2 Tr H1^2 / 2^L
+    trace = 2 * (np.abs(H1.A) ** 2).sum() + 2 * (np.abs(H1.B) ** 2).sum()
+    value = quantum_fisher_information(H, H1, beta=1e-7)
+    assert close(value / (1e-14 * trace / 2), 1, 1e-6)
+
+
+def test_the_temperature_of_a_long_chain():
+    """Against beta it is the variance of H, sum_k ε_k^2 / cosh(beta ε_k)^2."""
+    for h in (1.0, 1.5):
+        H = IsingChain(L=100, J=1.0, h=h, pbc=False)
+        for beta in (0.5, 5.0, 33.0, 50.0, 300.0):
+            value = quantum_fisher_information(H, H, beta=beta) / beta**2
+            weights = np.exp(-2 * beta * H.energies)
+            expected = (4 * H.energies**2 * weights / (1 + weights) ** 2).sum()
+            assert abs(value - expected) < 1e-12 * expected + 1e-30  # it can be as small as 1e-130
+
+
+# ---------- Properties of the families ----------
+@pytest.mark.parametrize("beta", [0.3, np.inf])
+def test_fidelity_of_nearby_states(beta):
+    """f^2 = 1 - F d^2 / 4 for two states at the distance d."""
+    H, H1, d = random_hamiltonian(6), random_hamiltonian(6, seed=1), 1e-3
+
+    def state(x):
+        moved = FermionicHamiltonian(H.A + x * H1.A, H.B + x * H1.B)
+        return GaussianState.thermal(moved, beta)
+
+    from_fidelity = 4 * (1 - fidelity(state(-d / 2), state(d / 2)) ** 2) / d**2
+    value = quantum_fisher_information(H, H1, beta=beta)
+    assert close(from_fidelity / value, 1, 1e-4)  # the next correction is of order d^2
+
+
+def test_independent_parts_add_up():
+    def together(first, second):
+        blocks = [
+            np.block([[x, np.zeros((len(x), len(y)))], [np.zeros((len(y), len(x))), y]])
+            for x, y in ((first.A, second.A), (first.B, second.B))
+        ]
+        return FermionicHamiltonian(*blocks)
+
+    H, H1 = ([random_hamiltonian(L, seed) for L in (2, 3)] for seed in (0, 2))
+    for beta in (0.5, np.inf):
+        parts = sum(
+            quantum_fisher_information(*pair, beta=beta) for pair in zip(H, H1, strict=True)
+        )
+        value = quantum_fisher_information(together(*H), together(*H1), beta=beta)
+        assert close(value / parts, 1, 1e-12)
+    parts = sum(
+        quantum_fisher_information(GaussianState.thermal(X, 0.5), X1)
+        for X, X1 in zip(H, H1, strict=True)
+    )
+    state = GaussianState.thermal(together(*H), 0.5)
+    assert close(quantum_fisher_information(state, together(*H1)) / parts, 1, 1e-12)
+
+
+# ---------- Long chains ----------
+def test_ground_state_of_the_periodic_ising_chain_against_the_field():
+    """
+    The pair of modes k and -k has the angle θ_k, tan θ_k = sin k / (h - J cos k), and F is the sum
+    of (dθ_k / dh)^2 over the momenta k = (2n + 1) π / L between 0 and π.
+    """
+    for L in (50, 200, 400):
+        k = (2 * np.arange(L // 2) + 1) * np.pi / L
+        field = IsingChain(L=L, J=0.0, h=1.0, pbc=True)
+        for h in (0.5, 0.9, 1.0, 1.5):
+            value = quantum_fisher_information(IsingChain(L=L, J=1.0, h=h, pbc=True), field)
+            expected = (np.sin(k) ** 2 / ((1 - h) ** 2 + 4 * h * np.sin(k / 2) ** 2) ** 2).sum()
+            assert close(value / expected, 1)
+            if h == 1:
+                assert close(value / (L * (L - 1) / 8), 1)
+            elif h != 0.9 and L > 50:  # the infinite chain
+                limit = 1 / (4 * (1 - h**2)) if h < 1 else 1 / (4 * h**2 * (h**2 - 1))
+                assert close(value / L / limit, 1)
+
+
+@pytest.mark.parametrize("h", [0.0, 0.3, 0.7, 0.85, 0.87])
+def test_an_ordered_open_chain_has_a_finite_value(h):
+    """The energy of its edge mode vanishes as h^L, here from 1e-12 to zero within the rounding errors."""
+    values = [
+        quantum_fisher_information(IsingChain(L=L, J=1.0, h=h), IsingChain(L=L, J=0.0, h=1.0))
+        for L in (200, 201, 220, 240)
+    ]
+    slopes = (values[2] - values[0]) / 20, (values[3] - values[2]) / 20
+    # every new site adds the value of the infinite chain
+    assert close(np.array(slopes) * 4 * (1 - h**2), 1, 1e-6)
+    assert close((values[1] - values[0]) * 4 * (1 - h**2), 1, 1e-6)
+
+
+# ---------- Ground states that are not unique ----------
+def test_a_degenerate_level_that_is_split_gives_infinity():
+    zero = np.zeros((2, 2))
+    flat = FermionicHamiltonian(zero, zero)
+    hopping = FermionicHamiltonian(np.array([[0.0, 1.0], [1.0, 0.0]]), zero)
+    pairing = FermionicHamiltonian(zero, np.array([[0.0, 1.0], [-1.0, 0.0]]))
+    potential = FermionicHamiltonian(np.eye(2), zero)
+    for H1 in (hopping, pairing, potential):
+        assert quantum_fisher_information(flat, H1) == np.inf
+    # the lowest state of the odd sector has one fermion, on any of the two sites
+    ring = PeriodicSpinChain(potential, potential)
+    assert quantum_fisher_information(ring.odd, hopping) == np.inf
+    assert quantum_fisher_information(ring.odd, potential) < 1e-24
+    assert quantum_fisher_information(ring.even, pairing) == pytest.approx(
+        exact_ground(
+            in_sector(exact_hamiltonian(potential), 2, 0),
+            in_sector(exact_hamiltonian(pairing), 2, 0),
+        )
+    )
+
+
+def test_filled_momenta_that_change():
+    """The sector of the periodic XX chain with modes of zero energy at k = +-π/2."""
+    ring, field = (XYChain(8, J, J, h, pbc=True) for J, h in ((1.0, 0.0), (0.0, 1.0)))
+    zero_modes = [H for H in (ring.even, ring.odd) if (H.energies < 1e-12).sum() == 2]
+    assert len(zero_modes) == 1
+    assert quantum_fisher_information(zero_modes[0], field) == np.inf
+
+
+def test_one_zero_mode():
+    """The two lowest states have opposite parity, and the value is that of one of them."""
+    H, H1 = XYChain(5, 1.0, 0.0, 0.0, pbc=False), random_hamiltonian(5, seed=1)
+    exact_values = []
+    for parity in (0, 1):
+        matrices = [in_sector(exact_hamiltonian(X), 5, parity) for X in (H, H1)]
+        exact_values.append(exact_ground(*matrices))
+    value = quantum_fisher_information(H, H1)
+    assert min(abs(value / expected - 1) for expected in exact_values) < 1e-10
+    assert quantum_fisher_information(XYChain(1, 0.0, 0.0, 0.0), XYChain(1, 0.0, 0.0, 1.0)) == 0
+
+
+def test_no_warnings_and_no_nan_in_the_degenerate_cases():
+    H1 = random_hamiltonian(6, seed=1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for H in (
+            FermionicHamiltonian(np.zeros((6, 6)), np.zeros((6, 6))),
+            FermionicHamiltonian(np.eye(6), np.zeros((6, 6))),
+            XYChain(6, 1.0, 0.0, 0.0, pbc=False),
+            XYChain(6, 1.0, 1.0, 0.0, pbc=False),
+        ):
+            for beta in (0.0, 1e-300, 1.0, 1e308, np.inf):
+                for perturbation in (H1, H, FermionicHamiltonian(0 * H1.A, 0 * H1.B)):
+                    value = quantum_fisher_information(H, perturbation, beta=beta)
+                    assert value >= 0
+                assert value == 0  # H1 = 0
+
+
+# ---------- Arguments ----------
+def test_invalid_arguments():
+    H, ring = random_hamiltonian(3), IsingChain(L=3, J=1.0, h=0.5, pbc=True)
+    state = GaussianState.random(3, pure=False, rng=0)
+    for wrong in (H.A, GaussianSum.thermal(ring, 1.0)):
+        with pytest.raises(TypeError, match="state_or_H must be a GaussianState, a FermionicHam"):
+            quantum_fisher_information(wrong, H)
+    with pytest.raises(TypeError, match="H1 must be a FermionicHamiltonian"):
+        quantum_fisher_information(H, H.A)
+    for first in (state, H, ring):
+        with pytest.raises(ValueError, match="same number of sites"):
+            quantum_fisher_information(first, random_hamiltonian(4))
+    with pytest.raises(TypeError, match="beta is only for a Hamiltonian"):
+        quantum_fisher_information(state, H, beta=1.0)
+    with pytest.raises(TypeError, match="not Gaussian"):
+        quantum_fisher_information(ring, ring, beta=1.0)
+    for beta in (-1.0, np.nan):
+        with pytest.raises(ValueError, match="beta must be between 0 and infinity"):
+            quantum_fisher_information(H, H, beta=beta)
+    with pytest.raises(TypeError):
+        quantum_fisher_information(H, H, 1.0)
+    with pytest.raises(ValueError, match="no definite parity"):
+        quantum_fisher_information(state, ring)
+    with pytest.raises(ValueError, match="only for a given parity"):  # H acts on both parities
+        quantum_fisher_information(H, ring)

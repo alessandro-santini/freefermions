@@ -1,6 +1,6 @@
 # Distance between states
 
-You can compare two states, pure or mixed, with their fidelity or with their relative entropy. The quantum Fisher information does it for two states that are very close.
+You can compare two states, pure or mixed, with their fidelity or with their relative entropy.
 
 ## Fidelity of two ground states
 
@@ -52,15 +52,15 @@ Two ground states of opposite parity are always orthogonal. For $h < 1$ the chai
 
 ## Quantum Fisher information
 
-The quantum Fisher information $F_Q$ measures how quickly a state changes with a parameter $\theta$. Two states at a small distance $d$ have the fidelity $f^2 = 1 - F_Q d^2 / 4$. In an experiment, the variance of an estimate of the parameter from $n$ measurements is at least $1 / (n F_Q)$. The function needs the derivative of the covariance matrix, here with respect to the field:
+The quantum Fisher information $F_Q$ measures how quickly a state changes with a parameter $\theta$. Two states at a small distance $d$ have the fidelity $f^2 = 1 - F_Q d^2 / 4$. The variance of an estimate of $\theta$ from $n$ measurements is at least $1 / (n F_Q)$. For the ground state of $H + \theta H_1$ give $H$ and $H_1$. Here $H_1$ is the field:
 
 ```python
 from freefermions.quantum_info import quantum_fisher_information
 
 
-def fisher(h, L, d=1e-5):
-    difference = ground(h + d, L).covariance - ground(h - d, L).covariance
-    return quantum_fisher_information(ground(h, L), derivative=difference / (2 * d))
+def fisher(h, L):
+    H, field = (IsingChain(L=L, J=J, h=b, pbc=False) for J, b in ((1.0, h), (0.0, 1.0)))
+    return quantum_fisher_information(H, field)
 
 
 near = np.linspace(0.85, 1.15, 31)
@@ -90,11 +90,18 @@ plt.show()
 
 Far from the critical field $F_Q$ is proportional to $L$. The maximum near it is about $0.1 \, L^2$: a long critical chain is very sensitive to the field.
 
-If a Hamiltonian $\mathcal{G}$ generates the change, $\rho \to e^{-i \mathcal{G} \theta} \rho \, e^{i \mathcal{G} \theta}$, give $\mathcal{G}$ in place of the derivative. For a rotation of all the spins around $z$ it is $\sum_i \sigma^z_i / 2$:
+For a thermal state add `beta`. To see how well a temperature can be measured, take $H_1 = H$ and divide by $\beta^2$. This is $F_Q$ for $\beta$ itself, the variance of the energy:
 
 ```python
-G = IsingChain(L=200, J=0.0, h=-0.5, pbc=False)
-quantum_fisher_information(ground(2.0), G)  # 49.7314
+H = IsingChain(L=200, J=1.0, h=1.0, pbc=False)
+quantum_fisher_information(H, H, beta=2.0) / 2.0**2  # 7.6001
+```
+
+If the first argument is a state, $H_1$ generates the change, $\rho \to e^{-i H_1 \theta} \rho \, e^{i H_1 \theta}$. For a rotation of all the spins around $z$ it is $\sum_i \sigma^z_i / 2$:
+
+```python
+rotation = IsingChain(L=200, J=0.0, h=-0.5, pbc=False)
+quantum_fisher_information(ground(2.0), rotation)  # 49.7314
 ```
 
 ## Two temperatures
@@ -124,7 +131,7 @@ For blocks of a ground state use the fidelity. The relative entropy is infinite 
 
 - Some authors call fidelity the square of this quantity. The convention here is that of QuTiP.
 - For two pure states the square is also `state1.overlap(state2)`.
-- For the derivative use a central difference, as above, with a small step. A result `inf` means that a pure mode starts to be occupied, or that the step is too large.
+- The quantum Fisher information of a ground state is `inf` if $H_1$ splits a degenerate lowest level.
 
 ## More
 

@@ -99,7 +99,7 @@ The library computes the ground states and the thermal states of spin chains tha
 | $f$, $\mathcal{N}$, $\sigma_j$ | fidelity of two states, the matrix that gives it, and its singular values | [Quantum information](quantum-information.md#fidelity) |
 | $F_Q$, $\theta$, $\partial$ | quantum Fisher information, the parameter of a family of states, and the derivative with respect to it | [Quantum information](quantum-information.md#quantum-fisher-information) |
 | $g_a$, $\lvert a \rangle$ | the $2L$ eigenvalues and eigenvectors of $\Gamma$ | [Quantum information](quantum-information.md#quantum-fisher-information) |
-| $\mathcal{G}$ | quadratic generator of a family of states | [Quantum information](quantum-information.md#quantum-fisher-information) |
+| $\mathcal{H}_1$ | Bogoliubov-de Gennes matrix of the Hamiltonian $H_1$ that multiplies $\theta$ | [Quantum information](quantum-information.md#quantum-fisher-information) |
 | $S^{\mathrm{stab}}_\alpha$, $p_I$ | stabilizer entropy of order $\alpha$, and probability of the string $\gamma_I$ | [Quantum information](quantum-information.md#stabilizer-entropy) |
 | $\mathcal{K}$ | matrix that gives the probabilities of the strings, $M (1 + M)^{-1}$ | [Quantum information](quantum-information.md#sampling-of-the-strings) |
 | $H_0$, $H_1$ | Hamiltonians before and after a quench, or at the ends of a ramp | [Time evolution](time-evolution.md) |

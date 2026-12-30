@@ -171,9 +171,10 @@ Other changes that can break a program:
   states, with the name and the arguments of QuTiP.
 - `quantum_info.entanglement_hamiltonian(state)`, the `FermionicHamiltonian` H_E of
   a reduced state exp(-H_E) / Z.
-- `quantum_info.quantum_fisher_information(state, generator=None, *, derivative=None)`,
-  for the states exp(-i G θ) ρ exp(i G θ) of a generator G, or for any family of
-  Gaussian states from the derivative of its covariance matrix.
+- `quantum_info.quantum_fisher_information(state_or_H, H1, *, beta=np.inf)`, how
+  quickly a state changes with θ: `(state, H1)` for exp(-i H1 θ) ρ exp(i H1 θ),
+  `(H, H1)` for the ground state of H + θ H1, and `(H, H1, beta=beta)` for its
+  thermal state.
 - `quantum_info.stabilizer_entropy(state, alpha=1, *, shots=1000, rng=None)`, the
   stabilizer Rényi entropy of order 1 or 2, a measure of the magic of a pure state.
   It is computed by sampling, and returned with its statistical error. It accepts

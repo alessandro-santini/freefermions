@@ -421,16 +421,20 @@ $$
 
 where the sum is over the pairs of the $2L$ eigenvectors of $\Gamma = i M$ with $g_a g_b \neq 1$. Banchi, Giorda and Zanardi [6] give this formula for the distance of two close Gaussian states, with a metric that is $2F_Q$ in their eq. 2. Carollo, Spagnolo and Valenti [5] derive the operator $\mathcal{L}$ with $\partial \rho = (\rho \mathcal{L} + \mathcal{L} \rho) / 2$, for which $F_Q = \mathrm{Tr} \, \rho \mathcal{L}^2$. The derivation below starts from the definition instead, and uses only the modes of $\rho$, so that it holds also for pure states.
 
-If the parameter is the angle of a unitary transformation with a quadratic generator, $\rho(\theta) = e^{-i \mathcal{G} \theta} \rho \, e^{i \mathcal{G} \theta}$, the state evolves as with the Hamiltonian $\mathcal{G}$ in the time $\theta$. With the real antisymmetric matrix $N$ of $\mathcal{G}$, [defined with the time evolution](time-evolution.md#equation-for-the-majorana-operators), $\partial \Gamma = [N, \Gamma]$ and
+`quantum_fisher_information` computes $F_Q$ at $\theta = 0$ for three families, defined by a quadratic Hamiltonian $H_1$ that multiplies $\theta$. The derivative of $\Gamma$ is known exactly, and it is not computed from the difference of two states.
+
+### A state and a generator
+
+The first family is $\rho(\theta) = e^{-i H_1 \theta} \rho \, e^{i H_1 \theta}$. The state evolves as with the Hamiltonian $H_1$ in the time $\theta$. With the real antisymmetric matrix $N$ of $H_1$, [defined with the time evolution](time-evolution.md#equation-for-the-majorana-operators), $\partial \Gamma = [N, \Gamma]$ and
 
 $$
 F_Q = \frac{1}{2} \sum_{ab} \left| \langle a | N | b \rangle \right|^2 \, \frac{(g_a - g_b)^2}{1 - g_a g_b} .
 $$
 
-For $g_a \ge g_b$ we have $1 - g_a g_b - (g_a - g_b) = (1 - g_a)(1 + g_b) \ge 0$. The fraction is then at most $|g_a - g_b| \le 2$, and pure modes give no loss of precision. For a pure state $F_Q = 4 ( \langle \mathcal{G}^2 \rangle - \langle \mathcal{G} \rangle^2 )$.
+For $g_a \ge g_b$ we have $1 - g_a g_b - (g_a - g_b) = (1 - g_a)(1 + g_b) \ge 0$. The fraction is then at most $|g_a - g_b| \le 2$, and pure modes give no loss of precision. For a pure state $F_Q = 4 ( \langle H_1^2 \rangle - \langle H_1 \rangle^2 )$.
 
 <details markdown="1">
-<summary>Derivation of the two formulas</summary>
+<summary>Derivation of the formula with the derivative of the covariance matrix, and of this one</summary>
 
 Let $d_q$ be the modes of $\rho$, with $w_q$ and $w^*_q$ the eigenvectors of $\Gamma$ with the eigenvalues $-\lambda_q$ and $\lambda_q$. Each mode is empty with the probability $p_q = (1 + \lambda_q) / 2$, and the $|i\rangle$ are the states with definite occupations. We choose the eigenvectors with the same eigenvalue $g$ such that $\partial \Gamma$ is diagonal among them.
 
@@ -470,49 +474,80 @@ $$
 \frac{(p_i - p_j)^2}{p_i + p_j} = \frac{(p_q - p_r)^2}{p_q + p_r - 2 p_q p_r} = \frac{1}{2} \, \frac{(\lambda_q - \lambda_r)^2}{1 - \lambda_q \lambda_r} .
 $$
 
-For $d^\dagger_q d^\dagger_r$ the probabilities are $p_q p_r$ and $(1 - p_q)(1 - p_r)$, and the result is the same with $-\lambda_r$ in place of $\lambda_r$. In both cases it is $(g_a - g_b)^2 / [2 (1 - g_a g_b)]$. In $F_Q$ it has the factor $2 \cdot 2 \, |\langle a | N | b \rangle|^2$, where one 2 is for the exchange of $i$ and $j$. In the sum over $a$ and $b$ the same term appears four times: for $d^\dagger_q d_r$ the pairs are $(w^*_q, w^*_r)$, $(w_r, w_q)$ and their exchanges. The factor $\tfrac{1}{2}$ of the formula takes this into account. With $(g_a - g_b)^2 |\langle a | N | b \rangle|^2 = |\langle a | \partial \Gamma | b \rangle|^2$ we have the first formula.
+For $d^\dagger_q d^\dagger_r$ the probabilities are $p_q p_r$ and $(1 - p_q)(1 - p_r)$, and the result is the same with $-\lambda_r$ in place of $\lambda_r$. In both cases it is $(g_a - g_b)^2 / [2 (1 - g_a g_b)]$. In $F_Q$ it has the factor $2 \cdot 2 \, |\langle a | N | b \rangle|^2$, where one 2 is for the exchange of $i$ and $j$. In the sum over $a$ and $b$ the same term appears four times: for $d^\dagger_q d_r$ the pairs are $(w^*_q, w^*_r)$, $(w_r, w_q)$ and their exchanges. The factor $\tfrac{1}{2}$ of the formula takes this into account. With $(g_a - g_b)^2 |\langle a | N | b \rangle|^2 = |\langle a | \partial \Gamma | b \rangle|^2$ we have the formula for any derivative. If $\mathcal{G} = H_1$ is the generator of the family there is no change of the probabilities, and it is the second formula.
 
 **Pure modes.** If $g_a g_b = 1$ the two modes are pure. The two states have $p_i = p_j = 0$ and are not in the sum of the definition. For a pure state only one $p_i$ is not zero, and the definition gives $4 \sum_{i \neq 0} |\langle i | \mathcal{G} | 0 \rangle|^2 = 4 ( \langle \mathcal{G}^2 \rangle - \langle \mathcal{G} \rangle^2 )$.
 
 </details>
 
+### Thermal states
+
+The second family is $\rho(\theta) = e^{-\beta (H + \theta H_1)} / Z$, with $\beta$ finite. Let $\mathcal{H}$ and $\mathcal{H}_1$ be the Bogoliubov-de Gennes matrices of $H$ and $H_1$, and $w_a$ the $2L$ eigenvectors of $\mathcal{H}$, with the eigenvalues $e_a$, which are the $\varepsilon_k$ and the $-\varepsilon_k$. Then
+
+$$
+F_Q = \frac{1}{2} \sum_{ab} \left| w_a^\dagger \mathcal{H}_1 w_b \right|^2
+\left[ \frac{\tanh \beta (e_a - e_b)}{e_a - e_b} \right]^2
+\frac{\cosh \beta (e_a - e_b)}{\cosh \beta e_a \, \cosh \beta e_b} ,
+$$
+
+where the square bracket is $\beta$ for $e_a = e_b$. All the terms are positive, and no term is the difference of two close numbers. The library computes the last fraction from the exponentials of $-2 \beta \varepsilon_k$, which cannot overflow.
+
+<details markdown="1">
+<summary>Derivation of the formula for the thermal states</summary>
+
+In the [thermal state](gaussian-states.md#thermal-occupations-and-zero-temperature) the vectors $\sqrt{2} D^\dagger w_a$ are the eigenvectors $|a\rangle$ of $\Gamma$, with the eigenvalues $g_a = \tanh \beta e_a$. Since $\sqrt{2} D$ is unitary, $\Gamma$ is the function $\tanh \beta \mathcal{H}$ in another basis, and its derivative has the elements
+
+$$
+\langle a | \, \partial \Gamma \, | b \rangle = w_a^\dagger \mathcal{H}_1 w_b \; \frac{g_a - g_b}{e_a - e_b} .
+$$
+
+For a power $\mathcal{H}^n$ the derivative is $\sum_{m=0}^{n-1} \mathcal{H}^m \mathcal{H}_1 \mathcal{H}^{n-1-m}$, whose elements have the factor $\sum_m e_a^m e_b^{n-1-m} = (e_a^n - e_b^n) / (e_a - e_b)$. The same holds for every function of $\mathcal{H}$ that is a limit of polynomials. For $e_a = e_b$ the ratio is the derivative of the function.
+
+The formula of $F_Q$ needs $(g_a - g_b)^2 / (1 - g_a g_b)$. From $\tanh x - \tanh y = \tanh (x - y) \, (1 - \tanh x \tanh y)$ it is
+
+$$
+\frac{(g_a - g_b)^2}{1 - g_a g_b} = \tanh^2 \beta (e_a - e_b) \; (1 - g_a g_b) ,
+\qquad
+1 - g_a g_b = \frac{\cosh \beta (e_a - e_b)}{\cosh \beta e_a \, \cosh \beta e_b} .
+$$
+
+</details>
+
+The parameter can also be $\beta$ itself: $e^{-(\beta + d) H}$ is $e^{-\beta (H + \theta H)}$ with $\theta = d / \beta$, so that $H_1 = H$ and the result is divided by $\beta^2$. Only the terms with $a = b$ are not zero, and
+
+$$
+\frac{F_Q}{\beta^2} = \sum_k \frac{\varepsilon_k^2}{\cosh^2 \beta \varepsilon_k} = \langle H^2 \rangle - \langle H \rangle^2 .
+$$
+
+### Ground states
+
+The third family is the ground state of $H + \theta H_1$. For $\beta \to \infty$ the factor $1 - g_a g_b$ is 2 if $e_a$ and $e_b$ have opposite signs, and 0 if they have the same. Let $w_k$ be the eigenvector with the eigenvalue $\varepsilon_k$ and $\bar{w}_k$ its partner, with the eigenvalue $-\varepsilon_k$. Then
+
+$$
+F_Q = 2 \sum_{kq} \frac{\left| w_k^\dagger \mathcal{H}_1 \bar{w}_q \right|^2}{(\varepsilon_k + \varepsilon_q)^2} .
+$$
+
+It is the formula $4 \sum_n |\langle n | H_1 | 0 \rangle|^2 / (E_n - E_0)^2$ of perturbation theory, where the states $|n\rangle$ have two excitations, with the energy $2 (\varepsilon_k + \varepsilon_q)$. The elements $w_k^\dagger \mathcal{H}_1 \bar{w}_q$ are antisymmetric in $k$ and $q$, and those with $k = q$ vanish.
+
+In a periodic spin chain this is the Hamiltonian of the parity of the ground state, and $\theta$ does not change the parity. If the vacuum has the other parity, the ground state holds the excitation of lowest energy, which we call $k = 0$. It is the [vacuum with $w_0$ and $\bar{w}_0$ exchanged](gaussian-states.md#bogoliubov-vacuum). The formula is the same with this exchange and with $-\varepsilon_0$ in place of $\varepsilon_0$. The sums $\varepsilon_q - \varepsilon_0$ are not negative.
+
+A sum $\varepsilon_k + \varepsilon_q$ vanishes if the lowest level is degenerate:
+
+- If $\mathcal{H}_1$ is not proportional to the identity on the eigenvectors $w_a$ that can be exchanged without a change of energy, it splits the level. For $\theta > 0$ and $\theta < 0$ the ground states tend to different states, and $F_Q = \infty$.
+- If it is, the numerator is zero too, and the term is left out.
+- A single mode of zero energy gives two lowest states, with opposite parity. $H_1$ does not mix them, and the library gives the value of one of them, with its parity fixed. This is the case of an open Ising chain with $h < J$, whose mode at the edges has an energy that decreases as $(h/J)^L$. The values of the two states become equal as fast: for $h = 0.3 J$ and the field as $H_1$ their relative difference is $8 \cdot 10^{-6}$ for $L = 16$ and $1 \cdot 10^{-12}$ for $L = 30$.
+
+An energy is taken as zero below $2L$ times the machine precision times the largest one, as for the [zero modes](gaussian-states.md#thermal-occupations-and-zero-temperature) of a thermal state, and an element of $\mathcal{H}_1$ below $10^{-10}$ times its largest one.
+
 ### Fidelity of close states
 
-Where the rank of $\rho$ does not change, the fidelity $f$ of two states at the distance $d$ is [7]
+In the three families the rank of $\rho$ does not change, and the fidelity $f$ of two states at the distance $d$ is [7]
 
 $$
 f^2 = 1 - \frac{F_Q}{4} \, d^2 + O(d^3) .
 $$
 
-The rank changes if a mode is pure at one value of $\theta$ and mixed at the others, and there $F_Q$ is not continuous [7]. For example, let the occupation of a mode be $\theta^2$. Then $F_Q = 4 / (1 - \theta^2)$ for $\theta \neq 0$, but $F_Q = 0$ for $\theta = 0$, where $\partial \rho = 0$. The fidelity of the states at $0$ and $d$ is $f^2 = 1 - d^2$, which corresponds to the value 4 of the states around.
-
-### Derivative at a pure state
-
-The occupation $n_q = (1 - \lambda_q) / 2$ of a mode cannot be negative. A matrix $\partial M$ can then be the derivative of a family of states only if it does not decrease the occupations of the modes with $n_q = 0$, for $\theta$ that grows, or does not increase them, for $\theta$ that decreases. The derivatives of these occupations are $-1/2$ times the eigenvalues of the block of $\partial \Gamma$ on the eigenvectors with $g_a = 1$. The library computes them, and there are three cases:
-
-- They vanish. This is necessary if $\theta$ can change in both directions, since $n_q = 0$ is a minimum. The elements with $g_a g_b = 1$ are zero, and they are left out.
-- Some of them are not zero, all with the same sign. The family begins or ends at this state, as a pure state that begins to lose fermions. The mode contributes $(\partial n_q)^2 / [n_q (1 - n_q)]$, which grows without limit for $n_q \to 0$: the result is $\infty$, with a warning.
-- They have both signs. No family of states has this derivative, and there is an error.
-
-A generator always belongs to the first case.
-
-### Precision of the derivative
-
-The library takes a mode as pure for $\lambda_q > 1 - 10^{-13}$, as for the entanglement spectrum. If $\partial M$ is computed as the difference $[M(\theta + d) - M(\theta - d)] / 2d$, it has an error of order $d^2$, and a rounding error of about $10^{-16} / d$. For the pure modes the library accepts an error up to $10^{-5}$ times the norm of $\partial M$.
-
-The modes that are almost pure need more care, since the error $\delta$ of an element contributes $\delta^2 / (1 - g_a g_b)$, with a divisor that can be as small as $10^{-13}$. If the elements smaller than $10^{-5}$ times the norm contribute more than $10^{-3}$ of $F_Q$ through divisors below $10^{-6}$, there is a warning.
-
-These are the relative errors of $F_Q$. The first two rows are the ground state of the periodic Ising chain with $J = 1$ against the field at $h = 1$, with the exact value of the next section. The others are thermal states of a Hamiltonian with $L = 20$ and random complex $A$ and $B$, whose energies $\varepsilon_k$ are up to 24. There $\theta$ is the time of the evolution with another random Hamiltonian, whose largest $\varepsilon_k$ is 1, and the reference is the formula with the generator. A star marks the results with a warning.
-
-| $d$ | $10^{-2}$ | $10^{-3}$ | $10^{-4}$ | $10^{-5}$ | $10^{-6}$ |
-|---|---|---|---|---|---|
-| Ising, $L = 50$ | $\infty$ * | $2 \cdot 10^{-4}$ | $2 \cdot 10^{-6}$ | $2 \cdot 10^{-8}$ | $4 \cdot 10^{-10}$ |
-| Ising, $L = 400$ | $\infty$ * | $\infty$ * | $1 \cdot 10^{-4}$ | $1 \cdot 10^{-6}$ | $1 \cdot 10^{-8}$ |
-| random, $\beta = 0.3$ | $2 \cdot 10^{-4}$ | $2 \cdot 10^{-6}$ | $2 \cdot 10^{-8}$ | $2 \cdot 10^{-10}$ | $2 \cdot 10^{-11}$ |
-| random, $\beta = 1$ | 60 * | $6 \cdot 10^{-3}$ * | $5 \cdot 10^{-7}$ | $8 \cdot 10^{-11}$ | $1 \cdot 10^{-9}$ |
-| random, $\beta = 3$ | $\infty$ * | $1 \cdot 10^{-3}$ * | $9 \cdot 10^{-8}$ | $1 \cdot 10^{-10}$ | $8 \cdot 10^{-11}$ |
-
-A step of $10^{-5}$ is a good choice for a parameter of order one. For blocks of 3 to 12 sites of the ground state of an open critical chain with 24 sites, some of which have modes with $1 - \lambda_q$ far below $10^{-13}$, the error with this step is below $4 \cdot 10^{-9}$, from a calculation with 80 digits.
+Where the rank changes, as when a pure state begins to lose fermions, $F_Q$ is not continuous and the two quantities can differ [7].
 
 ### Ground state of the Ising chain against the field
 
@@ -530,11 +565,11 @@ $$
 \frac{F_Q}{L} = \frac{1}{4 h^2 (h^2 - 1)} \quad \text{for } h > 1 .
 $$
 
-Zanardi, Giorda and Cozzini [8] find the first of these results for the XY chain, with a metric that is $F_Q / 4$. The library agrees with the sum within $10^{-6}$ for $L = 200$ and $h = 0.5$, 0.9, 1 and 1.5.
+Zanardi, Giorda and Cozzini [8] find the first of these results for the XY chain, with a metric that is $F_Q / 4$. At the critical field the relative error of the library is below $10^{-14}$ for $L = 50$, 200, 400 and 800.
 
 ### Rotation of the spins around x
 
-The generator $\mathcal{G} = \frac{1}{2} \sum_i \sigma^x_i$ is not quadratic in the fermions, and the function does not accept it. For a pure state with a definite parity $\langle \sigma^x_i \rangle = 0$, and the variance follows from the correlations:
+The generator $\frac{1}{2} \sum_i \sigma^x_i$ is not quadratic in the fermions, and the function does not accept it. For a pure state with a definite parity $\langle \sigma^x_i \rangle = 0$, and the variance follows from the correlations:
 
 $$
 F_Q = \sum_{ij} \langle \sigma^x_i \sigma^x_j \rangle ,

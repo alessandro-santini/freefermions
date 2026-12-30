@@ -22,28 +22,30 @@ from .core import (
     _singular_vectors,
 )
 from .states import (
-    _INPUT_TOLERANCE,
     _PURITY_TOLERANCE,
     GaussianState,
     _block_of_sites,
     _check_hamiltonian,
     _check_same_size,
     _check_type,
+    _definite_parity,
     _hamiltonian_of_parity,
     _integer,
     _is_block,
     _majorana_components,
     _real,
+    _rounding,
     _site_list,
+    _thermal_modes,
 )
 
 # A mode is taken as pure if 1 - λ_q is below this value. The pure states built by GaussianState
 # have 1 - λ_q of about 1e-14 at most, measured for L up to 900. The tolerance of
 # GaussianState.is_pure is much larger: a cold thermal state can have all its 1 - λ_q between the two.
 _ROUNDING = 1e-13
-# Error accepted in the derivative of quantum_fisher_information, relative to its norm. A central
-# difference with the step 1e-5 is below 3e-9 for a critical Ising chain of 400 sites.
-_DERIVATIVE_TOLERANCE = 1e-5
+# quantum_fisher_information takes a degenerate level as split by H1 if the elements of H1 are larger than
+# this, relative to its largest one. Their rounding errors are about 1e-15.
+_SPLITTING = 1e-10
 # Number of strings that stabilizer_entropy draws together: it bounds the memory of the random numbers.
 _SHOTS_AT_A_TIME = 1000
 # Relative error of the average of stabilizer_entropy, for alpha = 2, above which there is a warning.
@@ -584,157 +586,180 @@ def fidelity(state1: GaussianState, state2: GaussianState) -> float:
     return min(math.exp(log_fidelity), 1.0)
 
 
+def _fisher_of_generator(state: GaussianState, G: FermionicHamiltonian) -> float:
+    """The quantum Fisher information of the states exp(-i G θ) ρ exp(i G θ)."""
+    g, vectors = np.linalg.eigh(1j * state.covariance)
+    g = np.sign(g) * _with_pure_modes(np.abs(g))
+    # dΓ/dθ = [N, Γ], with N the matrix of the evolution with G
+    N = _majorana_components(_majorana_components(G.bdg_matrix).conj().T).imag
+    elements = np.abs(vectors.conj().T @ N @ vectors) * (g - g[:, None])
+    denominators = 1 - np.outer(g, g)
+    # two pure modes, with g_a g_b = 1, do not contribute
+    terms = np.divide(
+        elements**2, denominators, out=np.zeros_like(elements), where=denominators > 0
+    )
+    return float(terms.sum() / 2)
+
+
+def _fisher_of_ground_state(H: FermionicHamiltonian, H1: FermionicHamiltonian) -> float:
+    """
+    The quantum Fisher information of the ground states of H + θ H1, at θ = 0.
+
+    If H is a sector of a periodic chain they are its lowest states with the parity of the sector.
+    """
+    rounding = _rounding(H)
+    energies = H.energies.copy()
+    # with the other parity the mode 0 is excited: the state is the vacuum with its hole in its place
+    excited = H.parity is not None and H.parity != H.vacuum_parity()
+    level = energies[0] if excited else 0.0
+    same = np.abs(H.bdg_eigenvalues - level) <= rounding
+    # One mode of zero energy and its hole give two states of opposite parity, which H1 does not mix
+    if same.sum() > (2 if level <= rounding else 1):
+        vectors = H.bdg_eigenvectors[:, same]
+        block = vectors.conj().T @ H1.bdg_matrix @ vectors
+        block -= np.eye(len(block)) * np.trace(block) / len(block)
+        if np.abs(block).max() > _SPLITTING * np.abs(H1.bdg_matrix).max():
+            return math.inf
+    if excited:
+        energies[0] *= -1
+    U, V = H.bogoliubov_matrices(H.parity)
+    pairs = np.vstack([U, V]).conj().T @ H1.bdg_matrix @ np.vstack([V.conj(), U.conj()])
+    costs = energies[:, None] + energies  # half of the cost of two excitations
+    ratios = np.divide(
+        np.abs(pairs - pairs.T) / 2, costs, out=np.zeros_like(costs), where=costs > rounding
+    )
+    return 2 * float((ratios**2).sum())
+
+
+def _fisher_of_thermal_state(
+    H: FermionicHamiltonian, H1: FermionicHamiltonian, beta: float
+) -> float:
+    """The quantum Fisher information of the thermal states of H + θ H1, at θ = 0, for a finite beta."""
+    energies, x = _thermal_modes(H, beta)
+    particles, holes = np.vstack([H.U, H.V]), np.vstack([H.V, H.U]).conj()
+    exponentials = np.exp(-x)
+    norms = np.sqrt(1 + exponentials**2)
+    fisher = 0.0
+    with np.errstate(over="ignore"):  # the exact result can be too large
+        for others, differences, factors in (
+            (
+                particles,
+                np.abs(energies[:, None] - energies),
+                np.maximum.outer(exponentials, exponentials),
+            ),
+            (holes, energies[:, None] + energies, 1.0),
+        ):
+            elements = np.abs(particles.conj().T @ H1.bdg_matrix @ others)
+            u = beta * differences
+            slopes = np.divide(
+                np.tanh(u), differences, out=np.full_like(u, beta), where=differences > 0
+            )
+            # factors is sqrt(1 - g_a g_b), with g = tanh(beta e), and never the difference of close numbers
+            factors = factors * np.sqrt(2 * (1 + np.exp(-2 * u))) / np.outer(norms, norms)
+            fisher += float(((elements * factors * slopes) ** 2).sum())
+    return fisher
+
+
 def quantum_fisher_information(
-    state: GaussianState,
-    generator: FermionicHamiltonian | PeriodicSpinChain | None = None,
+    state_or_H: GaussianState | FermionicHamiltonian | PeriodicSpinChain,
+    H1: FermionicHamiltonian | PeriodicSpinChain,
     *,
-    derivative: np.ndarray | None = None,
+    beta: float = np.inf,
 ) -> float:
     """
-    Quantum Fisher information of a family of Gaussian states ρ(θ), at the point where it is `state`.
+    Quantum Fisher information of a family of states ρ(θ) at θ = 0.
 
         F_Q = 2 sum_ij |<i|dρ/dθ|j>|^2 / (p_i + p_j)
-            = 1/2 sum_ab |<a|dΓ/dθ|b>|^2 / (1 - g_a g_b),    Γ = iM
 
-    where p_i and `|i>` are the eigenvalues and the eigenvectors of ρ, and g_a and `|a>` those of Γ, with
-    M the covariance matrix. The variance of an estimate of θ from one measurement is at least 1 / F_Q
-    if the estimate has no bias. The cost is O(L^3).
+    where p_i and `|i>` are the eigenvalues and the eigenvectors of ρ. H1 is the Hamiltonian that
+    multiplies θ, and the first argument tells which family it is:
 
-    The family is given in one of two ways:
+    - `quantum_fisher_information(state, H1)`: the states exp(-i H1 θ) ρ exp(i H1 θ). For a pure state
+      F_Q = 4 (<H1^2> - <H1>^2).
+    - `quantum_fisher_information(H, H1)`: the ground states of H + θ H1.
+    - `quantum_fisher_information(H, H1, beta=beta)`: the thermal states of H + θ H1 at the inverse
+      temperature beta.
 
-    - `generator` G: the states ρ(θ) = exp(-i G θ) ρ exp(i G θ). For a pure state
-      F_Q = 4 (<G^2> - <G>^2). With G = H, the Hamiltonian of an evolution, θ is the time.
-    - `derivative` dM/dθ, for any other family, as the ground states against a field.
+    The variance of an estimate of θ from one measurement is at least 1 / F_Q if the estimate has no
+    bias. For two states at a small distance d in θ, fidelity^2 = 1 - F_Q d^2 / 4. The derivative of ρ
+    is exact, from the modes of H, and no step is needed. The cost is O(L^3).
 
-    F_Q measures how fast the state changes. For two states at a small distance d,
-    fidelity^2 = 1 - F_Q d^2 / 4, unless a pure mode becomes mixed: see the notes.
-
-    For a block of neighboring sites, anywhere in the chain, it is also the quantum Fisher information
-    of the spins. For sites that are not neighbors it is that of the fermions of these sites, which
-    differs in general from that of the spins.
+    Temperature: the thermal states of H against beta itself have the quantum Fisher information
+    `quantum_fisher_information(H, H, beta=beta) / beta**2`, the variance of the energy.
 
     Parameters
     ----------
-    state : GaussianState
-        State, pure or mixed.
-    generator : FermionicHamiltonian or PeriodicSpinChain, optional
-        The generator G. With a `PeriodicSpinChain` the state must have a definite parity, as in
-        `GaussianState.evolve`.
-    derivative : np.ndarray, optional
-        The derivative of `state.covariance` with respect to θ: 2L x 2L, real and antisymmetric. Its
-        error should be small: see the notes.
+    state_or_H : GaussianState, FermionicHamiltonian or PeriodicSpinChain
+        A state, pure or mixed, or the Hamiltonian H of the ground states and of the thermal states.
+    H1 : FermionicHamiltonian or PeriodicSpinChain
+        The Hamiltonian that multiplies θ, with the same number of sites.
+    beta : float
+        Inverse temperature, from 0 to infinity (`np.inf`), only with a Hamiltonian H. By default
+        the states are ground states.
 
     Returns
     -------
     F_Q : float
         The quantum Fisher information, 0 or larger, and possibly `inf`.
 
-    Warns
-    -----
-    RuntimeWarning
-        If the result is `inf`, or if small errors of the `derivative` could change it.
-
     Notes
     -----
-    A mode is taken as pure if its λ_q is above 1 - 1e-13, as in `entanglement_spectrum`. The occupation
-    of a pure mode is zero, its smallest value. Three cases are possible for a `derivative`:
+    Periodic spin chains: with a `PeriodicSpinChain` H the state is `GaussianState.ground(H)`, the ground
+    state of the spin chain, and θ does not change its parity. H1 can be a `PeriodicSpinChain`, or a
+    `FermionicHamiltonian` that does not cross the boundary, such as a field. The thermal state is not
+    Gaussian, and it raises an error. A state needs a definite parity, as in `GaussianState.evolve`.
 
-    - The occupations of the pure modes do not change to first order. This is always so if the family
-      goes on for both signs of dθ. The terms with g_a g_b = 1 are zero and are left out.
-    - Some of them change, all with the same sign: the family starts, or ends, at this state, as a pure
-      state that begins to lose fermions. An occupation n contributes (dn/dθ)^2 / [n (1 - n)], and the
-      result is `inf`.
-    - Some of them grow and others decrease: no family of states has this derivative, and there is
-      an error.
-
-    An occupation that vanishes only at this state, as n = θ^2 at θ = 0, does not contribute here, but
-    it does in the states next to it: F_Q is not continuous, and the fidelity gives the value of the
-    states next to it.
-
-    With a central difference, (M(θ+d) - M(θ-d)) / (2d), the error of the derivative is of order d^2.
-    For the occupations of the pure modes it is accepted up to 1e-5 times the norm of the derivative.
-    For the field of a critical Ising chain of 400 sites d = 1e-5 gives F_Q within 2e-6. The modes that are
-    almost pure, as in a cold thermal state, need a small step: d = 1e-2 can give a much larger F_Q, with a
-    warning. Do not use a forward difference, whose error is of order d and can give `inf` for a pure
-    state.
+    Ground states that are not unique: if H1 splits a degenerate lowest level, the ground states for
+    θ > 0 and θ < 0 are far from each other, and the result is `inf`. It is finite if H1 does not split
+    the level. The two lowest states of a single mode of zero energy, as in an ordered open chain, have
+    opposite parity: the result is that of one of them, and θ does not change its parity. For beta = inf
+    the states are always ground states, and not the mixtures of `GaussianState.thermal`.
 
     Examples
     --------
-    The ground state of an Ising chain against its field:
+    The ground state of an Ising chain against its field h, where H1 is the sum of the -Z_i:
 
+    >>> import numpy as np
     >>> from freefermions import GaussianState, IsingChain, quantum_info
-    >>> def covariance(h):
-    ...     return GaussianState.ground(IsingChain(L=8, J=1.0, h=h), parity=0).covariance
-    >>> state, d = GaussianState.from_covariance(covariance(1.0)), 1e-5
-    >>> dM = (covariance(1.0 + d) - covariance(1.0 - d)) / (2 * d)
-    >>> round(quantum_info.quantum_fisher_information(state, derivative=dM), 4)
+    >>> H, H1 = IsingChain(L=8, J=1.0, h=1.0), IsingChain(L=8, J=0.0, h=1.0)
+    >>> round(quantum_info.quantum_fisher_information(H, H1), 4)
     4.1407
 
-    The rotation of all the spins around z, whose generator is the sum of the Z_i / 2:
+    Its thermal state, against the field and against beta:
 
-    >>> G = IsingChain(L=8, J=0.0, h=-0.5)
-    >>> round(quantum_info.quantum_fisher_information(state, G), 4)
+    >>> round(quantum_info.quantum_fisher_information(H, H1, beta=2.0), 4)
+    5.1178
+    >>> round(quantum_info.quantum_fisher_information(H, H, beta=2.0) / 2.0**2, 4)
+    0.3197
+
+    The rotation of all the spins around z by an angle, whose generator is the sum of the Z_i / 2:
+
+    >>> state = GaussianState.ground(H)
+    >>> round(quantum_info.quantum_fisher_information(state, IsingChain(L=8, J=0.0, h=-0.5)), 4)
     6.3148
     """
-    _check_type("state", state, GaussianState)
-    if (generator is None) == (derivative is None):
-        raise TypeError("give either a generator or a derivative, and not both")
-    g, vectors = np.linalg.eigh(1j * state.covariance)
-    g = np.sign(g) * _with_pure_modes(np.abs(g))
-    limit = 0.0  # elements below it can be errors
-    hint = "If the derivative is a difference of two states, use a central one with a smaller step"
-    if generator is not None:
-        _check_hamiltonian("generator", generator)
-        _check_same_size(state, generator, "state and generator")
-        H = _hamiltonian_of_parity(state, generator)
-        # dΓ/dθ = [N, Γ], with N the matrix of the evolution with G
-        N = _majorana_components(_majorana_components(H.bdg_matrix).conj().T).imag
-        elements = (vectors.conj().T @ N @ vectors) * (g - g[:, None])
-    else:
-        dM = np.asarray(derivative, dtype=complex)
-        if dM.shape != state.covariance.shape:
-            raise ValueError(
-                f"derivative must be a {2 * state.L} x {2 * state.L} matrix, got shape {dM.shape}"
-            )
-        if not np.isfinite(dM).all():
-            raise ValueError("derivative must be finite")
-        atol = _INPUT_TOLERANCE * np.abs(dM).max()
-        if np.abs(dM.imag).max() > atol:
-            raise ValueError("derivative must be real")
-        if np.abs(dM + dM.T).max() > atol:
-            raise ValueError("derivative must be antisymmetric")
-        elements = vectors.conj().T @ (1j * dM.real) @ vectors
-        # the derivatives of 1 - 2n for the occupations n of the pure modes
-        changes = np.linalg.eigvalsh(elements[np.ix_(g == 1, g == 1)])
-        limit = _DERIVATIVE_TOLERANCE * float(np.linalg.norm(elements))
-        if (np.abs(changes) > limit).any():
-            if changes[0] < -limit and changes[-1] > limit:
-                raise ValueError(
-                    "no family of states has this derivative: some modes of the state are pure, and "
-                    f"their occupations cannot become negative. {hint}"
-                )
-            warnings.warn(
-                "a pure mode of the state starts to be occupied, and the result is inf. This is right "
-                f"for a family that starts at this state. {hint}",
-                RuntimeWarning,
-                stacklevel=2,
-            )
-            return math.inf
-    denominators = 1 - np.outer(g, g)
-    squares = np.abs(elements) ** 2
-    # two pure modes, with g_a g_b = 1, do not contribute
-    terms = np.divide(squares, 2 * denominators, out=np.zeros_like(squares), where=denominators > 0)
-    fisher = float(terms.sum())
-    small = float(terms[(denominators < 1e-6) & (squares <= limit**2)].sum())
-    if small > 1e-3 * fisher:
-        warnings.warn(
-            f"{small / fisher:.1%} of the result comes from modes that are almost pure and from elements of "
-            f"the derivative below {_DERIVATIVE_TOLERANCE:g} of its norm: the derivative must be more precise "
-            f"than this. {hint}",
-            RuntimeWarning,
-            stacklevel=2,
+    if not isinstance(state_or_H, GaussianState | FermionicHamiltonian | PeriodicSpinChain):
+        raise TypeError(
+            "state_or_H must be a GaussianState, a FermionicHamiltonian or a PeriodicSpinChain, got "
+            f"{type(state_or_H).__name__}"
         )
-    return fisher
+    _check_hamiltonian("H1", H1)
+    _check_same_size(state_or_H, H1)
+    beta = _real("beta", beta)
+    if isinstance(state_or_H, GaussianState):
+        if beta != math.inf:
+            raise TypeError("beta is only for a Hamiltonian: give H in the place of the state")
+        return _fisher_of_generator(state_or_H, _hamiltonian_of_parity(state_or_H, H1))
+    if beta != math.inf:
+        if isinstance(state_or_H, PeriodicSpinChain):
+            raise TypeError(
+                "the thermal state of a periodic spin chain is not Gaussian, and its quantum Fisher "
+                "information is not available: use beta = inf, the ground state, or an open chain"
+            )
+        return _fisher_of_thermal_state(state_or_H, H1._sector(state_or_H.parity), beta)
+    if isinstance(state_or_H, PeriodicSpinChain):
+        state_or_H = state_or_H._sector(_definite_parity(GaussianState.ground(state_or_H)))
+    return _fisher_of_ground_state(state_or_H, H1._sector(state_or_H.parity))
 
 
 def stabilizer_entropy(
