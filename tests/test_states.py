@@ -292,7 +292,12 @@ def test_a_state_stays_valid_and_pure_after_many_operations():
 def test_correlators_match_exact_states(L):
     for state, rho in some_states(L):
         XX, ZZ = exact.correlators(rho, L)
-        for function, expected in ((correlators.xx, XX), (correlators.zz, ZZ)):
+        YY = exact.yy_correlations(rho, L)
+        for function, expected in (
+            (correlators.xx, XX),
+            (correlators.yy, YY),
+            (correlators.zz, ZZ),
+        ):
             matrix = function(state)
             assert matrix.dtype == float and matrix.shape == (L, L)
             assert close(matrix, expected)
@@ -484,6 +489,7 @@ def test_arguments_of_the_wrong_kind_are_named():
         (lambda: GaussianState.thermal(state, 1.0), "H must be a FermionicHamiltonian"),
         (lambda: GaussianState.ground(state), "H must be a FermionicHamiltonian"),
         (lambda: correlators.xx(H), "state must be a GaussianState"),
+        (lambda: correlators.yy(H), "state must be a GaussianState"),
         (lambda: correlators.zz(H, 0, 1), "state must be a GaussianState"),
         (lambda: correlators.magnetization_z(H), "state must be a GaussianState"),
     ]
@@ -514,7 +520,7 @@ def test_random_rejects_an_invalid_size(L):
         GaussianState.random(L)
 
 
-@pytest.mark.parametrize("function", [correlators.xx, correlators.zz])
+@pytest.mark.parametrize("function", [correlators.xx, correlators.yy, correlators.zz])
 def test_correlators_reject_invalid_sites(function):
     state = GaussianState.random(3, rng=0)
     for i, j in ((0, None), (None, 1)):

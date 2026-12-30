@@ -9,7 +9,7 @@ Modules:
 - core: FermionicHamiltonian, a general quadratic Hamiltonian, and RingHamiltonian, the two of a ring
 - models: XY, Ising and long-range Kitaev chains
 - states: GaussianState, a Gaussian state, pure or mixed, and GaussianSum, a weighted sum of them
-- correlators: XX and ZZ correlations, magnetization, expectation values
+- correlators: XX, YY and ZZ correlations, magnetization, expectation values
 - quantum_info: entropies, entanglement spectrum and fidelity
 - thermodynamics: partition function, energy, entropy and specific heat
 - dynamics: time evolution of closed, driven and open systems

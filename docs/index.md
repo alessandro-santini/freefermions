@@ -9,7 +9,7 @@ Ground and thermal states, correlations, entanglement, measurements, and closed 
 The [guide](guide/index.md) begins with a table of what you can compute, and the function for it. The signs and the units are in the [conventions](guide/conventions.md). Then there is one page for each topic:
 
 - [Models and states](guide/models-and-states.md): the XY chain, your own quadratic Hamiltonian, periodic boundaries, ground states.
-- [Correlations](guide/correlations.md): XX and ZZ correlations, magnetization.
+- [Correlations](guide/correlations.md): XX, YY and ZZ correlations, magnetization.
 - [Thermodynamics](guide/thermodynamics.md): thermal states, also of periodic chains, free energy, specific heat.
 - [Quantum information](guide/quantum-information.md): entropies, mutual information, fidelity.
 - [Dynamics](guide/dynamics.md): quenches, ramps and periodic drives.

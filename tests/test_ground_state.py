@@ -2,8 +2,8 @@ import exact
 import numpy as np
 import pytest
 
-from freefermions import GaussianState, XYChain, expect
-from freefermions.correlators import xx, zz
+from freefermions import GaussianState, IsingChain, XYChain, expect
+from freefermions.correlators import xx, yy, zz
 from freefermions.quantum_info import entropy_profile, entropy_vn
 
 L = 8
@@ -30,6 +30,20 @@ def test_energy_and_correlators_match_exact_diagonalization(Jx, Jy, hz, pbc, tol
     assert abs(expect(H, state) - E0_exact) < tol * abs(E0_exact)
     assert np.abs(xx(state) - XX_exact).max() < tol
     assert np.abs(zz(state) - ZZ_exact).max() < tol
+
+
+def test_yy_of_the_critical_ising_chain():
+    # Infinite chain: eqs. (248) and (249) of Mbeng, Russomanno and Santoro, arXiv:2009.09208
+    expected = []
+    for n in range(1, 9):
+        i, j = np.indices((n, n))
+        expected.append(np.linalg.det(-2 / np.pi / (1 + 2 * (i - j + 1))))
+    small, large = (
+        yy(GaussianState.ground(IsingChain(size, 1.0, 1.0, pbc=True)))[0, 1:9]
+        for size in (100, 200)
+    )
+    # a ring of L sites differs from the infinite chain by O(1/L^2): this removes the first term
+    assert np.allclose((4 * large - small) / 3, expected, rtol=0, atol=1e-6)
 
 
 @pytest.mark.parametrize("hz", [0.5, 1.5], ids=["ordered", "disordered"])

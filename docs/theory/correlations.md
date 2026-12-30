@@ -141,3 +141,11 @@ $$
 $$
 
 A Pfaffian of size $2d$ costs $O(d^3)$ operations. The average of $\sigma^x_i = a_i K_i$, a product of $2i + 1$ Majorana operators, vanishes in every Gaussian state.
+
+The YY correlations of a state $\rho$ are the XX correlations of $\rho' = e^{i \frac{\pi}{4} \sum_k \sigma^z_k} \, \rho \, e^{-i \frac{\pi}{4} \sum_k \sigma^z_k}$, where all the spins are rotated by $\pi/2$ about $z$. In the averages of $\rho'$ the operator $\sigma^x_j$ is replaced by
+
+$$
+e^{-i \frac{\pi}{4} \sum_k \sigma^z_k} \, \sigma^x_j \, e^{i \frac{\pi}{4} \sum_k \sigma^z_k} = \sigma^y_j ,
+$$
+
+and in the same way $c_j$ by $-i c_j$. Hence $\rho'$ is Gaussian, with the same $G$ and with $-F$ in place of $F$: in the covariance matrix the operators $(a_j, b_j)$ are replaced by $(b_j, -a_j)$. The rotation commutes with $P$, so that in a [sum of Gaussian operators](gaussian-states.md#sums-of-gaussian-operators) it acts in this way on each term.
