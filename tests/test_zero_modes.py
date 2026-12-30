@@ -71,11 +71,12 @@ def equal_imaginary_parts(sign):
 def almost_cut_site():
     """A site with couplings of 1e-160, whose squares vanish in double precision."""
     H = random_hamiltonian(6, complex)
-    for matrix in (H.A, H.B):
+    A, B = H.A.copy(), H.B.copy()
+    for matrix in (A, B):
         matrix[0] *= 1e-160
         matrix[:, 0] *= 1e-160
-    H.A[0, 0] = 0
-    return FermionicHamiltonian(H.A, H.B)
+    A[0, 0] = 0
+    return FermionicHamiltonian(A, B)
 
 
 ALL = CASES | {

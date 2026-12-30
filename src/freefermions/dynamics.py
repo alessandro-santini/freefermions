@@ -177,7 +177,7 @@ def sesolve(
         Keyword arguments of the coefficients, or of `H` if it is a function. As in QuTiP, each
         function receives only those in its signature, or all of them if it has `**kwargs`.
     options : dict, optional
-        - `atol`: bound on the estimated error of Q at the last time, in the Frobenius norm, 1e-8
+        - `atol`: bound on the estimated error of Q at the last time, in the Frobenius norm, 1e-6
           by default. It holds for the whole evolution, and not for one step as the option of the
           same name in QuTiP. The error of M is at most twice as large.
         - `max_step`: longest step, by default 1/100 of the time between the first and the last
@@ -580,13 +580,13 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
     norm = np.linalg.norm(X, 2)
     slowest = -np.linalg.eigvals(X).real.max()
     eps = np.finfo(float).eps
-    not_unique = ValueError(
-        "the steady state is not unique: some modes are not damped, or so slowly that the rounding "
-        "errors hide it, and they keep the memory of the initial state. Use mesolve to evolve a "
-        "given state"
+    failure = ValueError(
+        "the steady state cannot be computed: either it is not unique, because some modes are not "
+        "damped, or some are damped so slowly that the rounding errors hide it. Use mesolve to "
+        "evolve a given state"
     )
     if slowest <= 2 * L * eps * norm:
-        raise not_unique
+        raise failure
     if eps * norm / slowest > _INPUT_TOLERANCE:
         warnings.warn(
             f"the slowest mode decays with the rate {slowest:.1e}, and the rounding errors of the "
@@ -604,7 +604,7 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
                 M0 = propagator[:, 2 * L :]
                 return (M0 - M0.T) / 2
             propagator = _join(propagator, propagator)
-        raise not_unique
+        raise failure
 
     M = limit(jumps)
     # its error grows with L, up to 90 eps |X| / r for L = 160: one correction from the residual
@@ -830,14 +830,14 @@ def _solve(
 
 # ---------- Arguments of the solvers ----------
 _OPTIONS: dict[str, Any] = {
-    "atol": 1e-8,
+    "atol": 1e-6,
     "max_step": None,  # 1/100 of the whole interval
     "store_states": None,
     "store_final_state": False,
     "progress_bar": "",
 }
 _MC_OPTIONS: dict[str, Any] = {
-    "atol": 1e-8,
+    "atol": 1e-6,
     "max_step": None,
     "store_states": None,
     "keep_runs_results": False,
@@ -923,6 +923,24 @@ def _own_args(f: Callable, args: dict[str, Any]) -> dict[str, Any]:
     return {name: value for name, value in args.items() if name in names}
 
 
+def _with_args(name: str, f: Callable, args: dict[str, Any]) -> Callable[[float], Any]:
+    """The function t -> f(t, **args), with the items of args that f accepts."""
+    own_args = _own_args(f, args)
+
+    def call(t: float) -> Any:
+        try:
+            return f(t, **own_args)
+        except TypeError as error:
+            traceback = error.__traceback__
+            if traceback is None or traceback.tb_next is not None:  # raised inside f
+                raise
+            raise TypeError(
+                f"{name} is called as f(t, **args) and the names in args are {list(args)}: {error}"
+            ) from error
+
+    return call
+
+
 def _site_and_rate(site: Any, rate: Any) -> tuple[int, float]:
     site = _site_index("site", site)
     if site < 0:
@@ -984,10 +1002,11 @@ def _jump_vectors(c_ops: list, L: int) -> np.ndarray:
                     f"u and v in each pair of c_ops must be vectors of {L} elements, got shape "
                     f"{w.shape}. With fermion_loss and fermion_gain give one rate for each site"
                 )
-            if w.dtype.kind not in "biufc" or not (abs(w) < 1e100).all():
+            if w.dtype.kind not in "biufc" or not (abs(w.astype(complex)) < 1e100).all():
                 raise ValueError(
                     f"u and v in each pair of c_ops must be numbers below 1e100, got {w!r}"
                 )
+        u, v = u.astype(complex), v.astype(complex)
         vector[0::2] = (u + v) / 2
         vector[1::2] = 0.5j * (u - v)
     return vectors
@@ -1015,17 +1034,16 @@ def _check_open_chain(c_ops: list, N: np.ndarray) -> np.ndarray:
     """N, after checking that it does not couple the two end sites if c_ops holds a spin decay."""
     if len(N) > 4 and N[:2, -2:].any() and any(isinstance(item, _SpinDecay) for item in c_ops):
         raise ValueError(
-            "spin_decay needs an open chain, but H couples the first and the last site. In a "
-            "periodic chain each decay changes the parity, and with it H, which is not supported. "
-            "If the chain is open and has a long-range coupling between its ends, use fermion_loss "
-            "on the end sites, where it is the same as spin_decay, or mcsolve with one more site at "
-            "the end of the chain, empty and not coupled to the others"
+            "spin_decay is refused because H couples the first and the last site, as in a periodic "
+            "chain, where each decay changes the parity and with it H. If the chain is open, use "
+            "fermion_loss on the two end sites, and mcsolve with one more site at the end, empty "
+            "and not coupled, for the others"
         )
     return N
 
 
-def _coefficient(f: Callable, t: float, args: dict[str, Any]) -> float:
-    value = f(t, **args)
+def _coefficient(f: Callable[[float], Any], t: float) -> float:
+    value = f(t)
     array = np.asarray(value)
     if array.ndim or array.dtype.kind not in "biuf" or not np.isfinite(array):
         raise ValueError(
@@ -1042,10 +1060,10 @@ def _prepare_hamiltonian(
         _check_same_size(state0, H, "state0 and all the terms of H")
         return H
     if callable(H):
-        own_args = _own_args(H, args)
+        function = _with_args("the function H", H, args)
 
         def generator(t: float) -> np.ndarray:
-            value = H(t, **own_args)
+            value = function(t)
             if not isinstance(value, FermionicHamiltonian):
                 raise TypeError(
                     f"the function H must return a FermionicHamiltonian, got {type(value).__name__}"
@@ -1069,12 +1087,13 @@ def _prepare_hamiltonian(
                 raise TypeError(
                     f"a coefficient of H must be a function f(t, **args), got {term[1]!r}"
                 )
-            driven.append((_generator(term[0], state0), term[1], _own_args(term[1], args)))
+            coefficient = _with_args("a coefficient of H", term[1], args)
+            driven.append((_generator(term[0], state0), coefficient))
         else:
             constant += _generator(term, state0)
     if not driven:
         return FermionicHamiltonian(sum(term.A for term in H), sum(term.B for term in H))
-    return lambda t: sum((_coefficient(f, t, own) * N for N, f, own in driven), start=constant)
+    return lambda t: sum((_coefficient(f, t) * N for N, f in driven), start=constant)
 
 
 # ---------- Integrator ----------
