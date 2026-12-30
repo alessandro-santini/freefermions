@@ -34,15 +34,18 @@ nav:
           - Quantum trajectories: theory/quantum-trajectories.md
           - "Monitoring: measurements": theory/measurements.md
   - Examples:
-      - Annealing and Landau-Zener: example/annealing.md
-      - Critical exponents: example/critical_ground_state.md
-      - Entropy after a quench: example/entropy_quench.md
-      - Current in an open chain: example/open_chain_current.md
-      - Kicked chain and time crystal: example/kicked_ising.md
-      - Periodic drive: example/periodic_drive.md
-      - Monitored chain: example/monitored_chain.md
-      - Correlations after a quench: example/quench_correlations.md
+      - Correlations:
+          - Critical exponents: example/critical_ground_state.md
+          - Correlations after a quench: example/quench_correlations.md
       - Thermal state of a ring: example/thermal_ring.md
+      - Entropy after a quench: example/entropy_quench.md
+      - Dynamics:
+          - Annealing and Landau-Zener: example/annealing.md
+          - Periodic drive: example/periodic_drive.md
+          - Kicked chain and time crystal: example/kicked_ising.md
+      - Open systems:
+          - Current in an open chain: example/open_chain_current.md
+          - Monitored chain: example/monitored_chain.md
   - Coming from QuTiP: example/coming_from_qutip.md
   - Validation: example/validation.md
   - Performance: performance.md
