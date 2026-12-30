@@ -325,9 +325,6 @@ def test_invalid_arguments():
             quantum_fisher_information(state, derivative=wrong)
 
 
-@pytest.mark.skipif(
-    not hasattr(FermionicHamiltonian, "parity"), reason="the sectors have no parity here"
-)
 def test_a_sector_needs_a_state_of_its_parity():
     ring = IsingChain(L=4, J=1.0, h=0.5, pbc=True)
     state = GaussianState.ground(random_hamiltonian(4), 0)

@@ -11,7 +11,6 @@ probability (1 - λ_q) / 2.
 import math
 import warnings
 from collections.abc import Iterable
-from typing import Any
 
 import numpy as np
 
@@ -29,7 +28,7 @@ from .states import (
     _check_hamiltonian,
     _check_same_size,
     _check_type,
-    _definite_parity,
+    _hamiltonian_of_parity,
     _integer,
     _majorana_components,
     _real,
@@ -682,9 +681,7 @@ def quantum_fisher_information(
     if generator is not None:
         _check_hamiltonian("generator", generator)
         _check_same_size(state, generator, "state and generator")
-        H: Any = generator
-        if isinstance(H, PeriodicSpinChain) or getattr(H, "parity", None) is not None:
-            H = H._sector(_definite_parity(state))
+        H = _hamiltonian_of_parity(state, generator)
         # dΓ/dθ = [N, Γ], with N the matrix of the evolution with G
         N = _majorana_components(_majorana_components(H.bdg_matrix).conj().T).imag
         elements = (vectors.conj().T @ N @ vectors) * (g - g[:, None])
