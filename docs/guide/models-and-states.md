@@ -77,7 +77,7 @@ E[1] - E[0]  # 1.0000
 
 For $h > J$ there is one ground state, and the gap is $2 (h - J)$, one excitation. Both methods work with any Hamiltonian, and `parity=0` or `parity=1` keeps only the states of that parity. Without `eigvals` you get all the $2^L$ levels, up to 20 sites, or all the states, up to 14 sites. A degenerate level is repeated.
 
-You can also choose the excitations. `modes` holds their indices in `excitation_energies`, and an empty list is the ground state of an open chain:
+You can also choose the excitations, with a list of their indices in `excitation_energies`. An empty list gives the ground state of an open chain:
 
 ```python
 H = ising(1.5)
