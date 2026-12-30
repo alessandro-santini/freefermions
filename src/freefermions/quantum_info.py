@@ -251,9 +251,14 @@ def entropy_relative(state1: GaussianState, state2: GaussianState, base: float =
     If σ has a mode that is empty with certainty, λ_q = 1, and this mode is occupied in ρ, the result
     is infinite, as in QuTiP. So a pure σ gives infinity, unless ρ is the same state. Within the
     rounding errors, a mode of σ is taken as empty if λ_q > 1 - 1e-13, and as occupied in ρ if
-    n_q > 1e-10, the tolerance of `GaussianState.is_pure`. The modes of a cold thermal state with
-    2 beta ε_k > 30.6, and most of the modes of a long block of a ground state, are above the first
-    limit: with such a σ the result can be infinite where the exact value is finite and large.
+    n_q > 1e-10, the tolerance of `GaussianState.is_pure`.
+
+    If σ is the reduced state of a ground state, the exact value is finite, and can be small also
+    where the result is infinite. From about 5 or 6 sites on some modes of a critical chain have
+    λ_q > 1 - 1e-13, and double precision cannot tell them from pure ones: the same holds for the
+    modes of a cold thermal state with 2 beta ε_k > 30.6. If σ has other modes that are mixed, a
+    warning gives a lower bound of the exact value. For such blocks compare the states with `fidelity`,
+    or use thermal states.
 
     For a block of neighboring sites, anywhere in the chain, it is also the relative entropy of the
     spins. For sites that are not neighbors it is that of the fermions of these sites, which differs in
@@ -271,6 +276,12 @@ def entropy_relative(state1: GaussianState, state2: GaussianState, base: float =
     rel_ent : float
         The relative entropy, 0 or larger, and possibly `inf`. A negative rounding error is set
         to 0, as in QuTiP.
+
+    Warns
+    -----
+    RuntimeWarning
+        If the result is infinite and only some modes of σ are pure within the rounding errors, as in
+        the reduced state of a ground state.
 
     Examples
     --------
@@ -291,11 +302,22 @@ def entropy_relative(state1: GaussianState, state2: GaussianState, base: float =
     x, y, lam = _normal_modes(state2)
     occupations = (1 - (x * (state1.covariance @ y)).sum(axis=0)) / 2
     mixed = lam <= 1 - _ROUNDING
-    if occupations[~mixed].max(initial=0) > _PURITY_TOLERANCE:
-        return math.inf
     n, p = occupations[mixed], (1 - lam[mixed]) / 2
     cross_entropy = -float(((1 - n) * np.log1p(-p) + n * np.log(p)).sum())
-    return max(cross_entropy / math.log(base) - entropy, 0.0)
+    pure = occupations[~mixed]
+    if pure.max(initial=0) <= _PURITY_TOLERANCE:
+        return max(cross_entropy / math.log(base) - entropy, 0.0)
+    if mixed.any():
+        z = math.log(2 / _ROUNDING)
+        bound = (cross_entropy + z * float(pure.sum())) / math.log(base) - entropy
+        warnings.warn(
+            f"{len(pure)} of the {state2.L} modes of state2, with energies z_q above {z:.1f}, cannot be told "
+            "from pure ones in double precision, and they are not empty in state1: the result is inf, "
+            f"but the exact value can be finite, and it is at least {bound:.4g}",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+    return math.inf
 
 
 def entropy_profile(state: GaussianState) -> np.ndarray:
@@ -402,6 +424,9 @@ def entanglement_hamiltonian(state: GaussianState) -> FermionicHamiltonian:
     within 10 %. The warning appears for blocks of 5 to 20 sites or longer. See the theory page on
     quantum information.
 
+    A pure state with errors above 1e-13, after many calls of `GaussianState.evolve` or saved with few
+    decimals, counts as mixed, and its H_E has no meaning. `state.is_pure` is True up to 1e-10.
+
     For a block of neighboring sites, anywhere in the chain, H_E is also the entanglement Hamiltonian
     of the spins of the block. For sites that are not neighbors it is that of the fermions of these
     sites, which differs in general from that of the spins; there is no warning.
@@ -443,9 +468,9 @@ def entanglement_hamiltonian(state: GaussianState) -> FermionicHamiltonian:
     z = 2 * np.arctanh(np.minimum(lam, 1 - _ROUNDING))
     if pure:
         warnings.warn(
-            f"{pure} of the {state.L} modes are pure within the rounding errors: their entanglement "
-            f"energies z_q are set to {z.max():.1f}, and the couplings of the sites where these modes "
-            "are, far from the cut in the block of a ground state, are not the exact ones",
+            f"{pure} of the {state.L} modes cannot be told from pure ones in double precision, and their "
+            f"energies z_q are set to {z.max():.1f}. In a block of a ground state only the couplings of the first "
+            "two or three sites from the cut can be trusted: see the docstring",
             RuntimeWarning,
             stacklevel=2,
         )

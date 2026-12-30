@@ -22,10 +22,11 @@ def couplings(state):
     field = H_E.A.diagonal().real[::-1][: len(sites)]
     coupling = -(H_E.A + H_E.B).diagonal(1).real[::-1][: len(sites)]
     r = np.append(sites - 0.5, sites)
-    return np.sort(r), np.append(field, coupling)[np.argsort(r)]
+    return np.array([r, np.append(field, coupling)])[:, np.argsort(r)]
 
 
 ground, thermal = couplings(GaussianState.ground(H)), couplings(GaussianState.thermal(H, beta))
+good = ground[0] <= 2  # within 1 % of the exact values: see the theory page
 r = np.linspace(0, 5.2, 200)
 
 for theme, ink, colors in themes():
@@ -35,7 +36,9 @@ for theme, ink, colors in themes():
     ax.plot(
         r, beta * (1 - np.exp(-np.pi * r / beta)), "--", color=ink, label="field theory, $T > 0$"
     )
-    ax.plot(*ground, "o", color=colors["olive"], markersize=5, label="ground state")
+    olive = {"color": colors["olive"], "markersize": 5}
+    ax.plot(*ground[:, good], "o", **olive, label="ground state")
+    ax.plot(*ground[:, ~good], "o", **olive, markerfacecolor="none", label="lost to rounding")
     ax.plot(*thermal, "s", color=colors["purple"], markersize=5, label=r"$\beta = 5$")
     ax.set_xlabel("distance from the cut, $r$")
     ax.set_ylabel("field and coupling")

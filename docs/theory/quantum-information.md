@@ -168,7 +168,7 @@ $$
 
 where the site $j = 1$ is the last one before the cut. From the matrices $A$ and $B$ the field is $A_{ii}$ and the coupling of two neighbors is $-(A_{i,i+1} + B_{i,i+1})$. For an open chain of finite length $L$ cut in the middle, field theory gives $(2 L / v) \sin (\pi r / L)$ in place of $2 \pi r / v$ [3, 4].
 
-We compared the results with a calculation with 200 digits, for the open chain of 80 sites cut in the middle. The exact couplings are below $\pi r$ by 0.005 % for $r = 1/2$, by 0.1 % for $r = 5/2$ and by 1.4 % for $r = 19/2$. Those of the library have the errors
+We compared the results with a calculation with 200 digits, for the open chain of 80 sites cut in the middle. The exact couplings are below $\pi r$ by 0.005 % for $r = 1/2$, by 0.1 % for $r = 5/2$ and by 1.4 % for $r = 19/2$, where the formula with the sine is below it by 2.3 %. The formula is not exact on a lattice: the exact $H_E$ also couples sites that are not neighbors, with elements of $A$ up to 2.0 for this chain. The couplings of the library have the errors
 
 | $r$ | 1/2 | 1 | 3/2 | 2 | 5/2 | 3 | 7/2 |
 |---|---|---|---|---|---|---|---|
@@ -274,6 +274,17 @@ $$
 </details>
 
 The second form holds also if some modes of $\rho_2$ are pure, $p_q = 1$. If such a mode is empty in $\rho_1$ too, $n_q = 0$, it does not contribute. If not, the support of $\rho_1$ is not contained in that of $\rho_2$, and the relative entropy is infinite. With rounding errors the two cases need a tolerance: the library takes a mode of $\rho_2$ as pure for $\lambda_q > 1 - 10^{-13}$, and gives an infinite result if one of these modes has $n_q > 10^{-10}$. Smaller occupations are left out, and a mode with $z_q = 50$, for example, would contribute with less than $5 \cdot 10^{-9}$. A negative result, which can only come from rounding errors, is set to zero.
+
+If $\rho_2$ is the reduced state of a ground state, its $z_q$ are finite, but those above 30.6 cannot be told from infinity in double precision. If one of these modes is not empty in $\rho_1$ the result is infinite, while the exact value can be small. For the first $\ell$ sites of open Ising chains with $L = 24$, $J = 1$ and the fields $h = 1$ in $\rho_1$ and $h'$ in $\rho_2$, a calculation with 80 digits gives
+
+| $h'$, $\ell$ | largest $z_q$ of $\rho_2$ | exact value | library | lower bound |
+|---|---|---|---|---|
+| 1.01, 5 | 29.0 | 0.0010497 | 0.0010497 | |
+| 1.01, 6 | 36.5 | 0.0015709 | $\infty$ | 0.0015629 |
+| 1.1, 6 | 37.2 | 0.13371 | $\infty$ | 0.13288 |
+| 1.1, 12 | 98.6 | 0.66727 | $\infty$ | 0.60109 |
+
+The lower bound is the same sum with $z_q = 30.6$ for these modes, since each term grows with $z_q$ if $n_q > 1 / (1 + e^{z_q})$. If $\rho_2$ has both pure and mixed modes, a warning gives this value. To compare such blocks use the [fidelity](#fidelity), in which no term diverges.
 
 With $\rho_2 = \rho_{\mathcal{A}} \rho_{\mathcal{B}}$, whose covariance matrix has the blocks $M_{\mathcal{A}}$ and $M_{\mathcal{B}}$, the relative entropy of $\rho_{\mathcal{A} \cup \mathcal{B}}$ is the [mutual information](#mutual-information).
 

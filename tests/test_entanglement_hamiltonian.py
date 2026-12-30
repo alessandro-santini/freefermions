@@ -1,5 +1,8 @@
 """Relative entropy and entanglement Hamiltonian against exact density matrices of small chains."""
 
+import re
+import warnings
+
 import exact
 import numpy as np
 import pytest
@@ -106,12 +109,48 @@ def test_relative_entropy_with_pure_modes_in_the_second_state():
     assert close(qi.entropy_relative(first, second), expected)
     rho1, rho2 = (exact.gaussian_state(state.covariance) for state in (first, second))
     assert close(qt.entropy_relative(rho1, rho2), expected, 1e-10)
-    assert qi.entropy_relative(rotated_state([0.999, 1, 0.3, 0.5]), second) == np.inf
+    with pytest.warns(RuntimeWarning, match="2 of the 4 modes of state2"):
+        assert qi.entropy_relative(rotated_state([0.999, 1, 0.3, 0.5]), second) == np.inf
+
+
+@pytest.mark.parametrize(
+    "h, ell, expected",  # computed with 80 digits
+    [(1.01, 6, 0.00157089692539), (1.1, 6, 0.133709135364), (1.1, 12, 0.667274104779)],
+)
+def test_infinite_relative_entropy_of_blocks_warns_with_a_lower_bound(h, ell, expected):
+    block, other = (
+        GaussianState.ground(IsingChain(24, 1.0, field)).ptrace(range(ell)) for field in (1.0, h)
+    )
+    for base in (np.e, 2):
+        with pytest.warns(RuntimeWarning, match="at least") as record:
+            assert qi.entropy_relative(block, other, base) == np.inf
+        bound = float(re.search(r"at least (\S+)$", str(record[0].message)).group(1))
+        assert 0.9 * expected < bound * np.log(base) < expected
+
+
+def test_the_infinite_relative_entropy_is_the_only_one_with_a_warning():
+    ground = GaussianState.ground(IsingChain(24, 1.0, 1.0))
+    block, other = (
+        GaussianState.ground(IsingChain(24, 1.0, h)).ptrace(range(5)) for h in (1.0, 1.01)
+    )
+    partly_pure = rotated_state([1, 1, 0.3, 0.5])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        # no pure mode in the second state: the value computed with 80 digits
+        assert close(qi.entropy_relative(block, other), 0.00104966745361, 1e-8)
+        assert np.isfinite(qi.entropy_relative(ground.ptrace(range(12)), ground.ptrace(range(12))))
+        assert np.isfinite(qi.entropy_relative(partly_pure, partly_pure))
+        # a pure second state: infinite also in the exact calculation
+        assert (
+            qi.entropy_relative(GaussianState.thermal(IsingChain(24, 1.0, 1.0), 1.0), ground)
+            == np.inf
+        )
 
 
 def test_occupations_at_the_level_of_the_rounding_errors_are_zero():
     pure = product_state(1, 0.5)
-    assert qi.entropy_relative(product_state(1 - 2e-9, 0.5), pure) == np.inf
+    with pytest.warns(RuntimeWarning, match="1 of the 2 modes of state2"):
+        assert qi.entropy_relative(product_state(1 - 2e-9, 0.5), pure) == np.inf
     assert close(qi.entropy_relative(product_state(1 - 2e-14, 0.5), pure), 0)
     # with the mode of occupation 1e-9 in the second state the result is -ln(1 - 1e-9)
     assert close(qi.entropy_relative(pure, product_state(1 - 2e-9, 0.5)), 1e-9, 1e-14)
@@ -174,7 +213,7 @@ def test_modes_that_are_pure_up_to_rounding_have_the_largest_energy(chain):
     state = GaussianState.ground(chain).ptrace(range(100))
     pure = np.isinf(qi.entanglement_spectrum(state)).sum()
     assert pure > 50
-    with pytest.warns(RuntimeWarning, match=f"{pure} of the 100 modes"):
+    with pytest.warns(RuntimeWarning, match=f"{pure} of the 100 modes.*first two or three sites"):
         H = qi.entanglement_hamiltonian(state)
     assert np.allclose(H.energies[-pure:], np.arctanh(1 - 1e-13), rtol=1e-2)
     assert close(GaussianState.thermal(H, 1).covariance, state.covariance, 1e-12)
