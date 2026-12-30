@@ -444,6 +444,19 @@ def test_jump_operators_in_single_precision():
     assert np.array_equal(M, expected)
 
 
+def test_a_list_of_lists_of_operators():
+    H, state0 = random_hamiltonian(3), GaussianState.random(3, rng=0)
+    loss, gain = on_all_sites(fermion_loss, 0.1, 3), on_all_sites(fermion_gain, 0.1, 3)
+    for c_ops in ([loss, gain], [loss], [loss, gain, gain], (loss, spin_raising(0, 0.1))):
+        for solve in (
+            lambda c_ops: mesolve(H, state0, [0, 1], c_ops),
+            lambda c_ops: mcsolve(H, state0, [0, 1], c_ops, ntraj=1),
+            lambda c_ops: steadystate(H, c_ops),
+        ):
+            with pytest.raises(TypeError, match=r"c_ops holds a list of operators.*with \+"):
+                solve(c_ops)
+
+
 U2 = np.array([1.0, 2.0j])
 
 

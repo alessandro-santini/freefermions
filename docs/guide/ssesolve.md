@@ -57,7 +57,7 @@ The solver runs `ntraj` trajectories. In the result
 
 - `expect[k]` is the average of the item `k` of `e_ops`, and `standard_error[k]` its statistical error, which decreases as $1 / \sqrt{\mathtt{ntraj}}$;
 - `runs_expect[k][n]` are the values in the trajectory `n`, with the option `keep_runs_results`;
-- `measurement[n][j]` is the current $dY_j / dt$ of the operator `j`, averaged between two times of `tlist`, with the option `store_measurement`. QuTiP has the same quantity with the same name.
+- `measurement[n][j]` is the current $dY_j / dt$ of the operator `j`, averaged between two times of `tlist`, with the option `store_measurement`. In QuTiP it has the same name, shape and noise, but $\langle n_j \rangle$ is taken at one or two times of each interval.
 
 ## One trajectory and the average
 

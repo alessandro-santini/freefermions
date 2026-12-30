@@ -54,7 +54,7 @@ H0 = IsingChain(L=200, J=1.0, h=0.5)
 magnetization_x(H0)[100]  # 0.0
 ```
 
-The chain is ordered, and still the result is zero. An ordered chain can point in two opposite directions, and its ground state does not know which one: it has a definite parity, and the average of $\sigma^x_i$ or $\sigma^y_i$ is zero in it. A `RuntimeWarning` says that a small field on the last site would change this value a lot. Give this field, which chooses the direction:
+The chain is ordered, and still the result is zero. An ordered chain can point in two opposite directions, and its ground state does not know which one: it has a definite parity, and the average of $\sigma^x_i$ or $\sigma^y_i$ is zero in it. A `RuntimeWarning` says that the chain looks ordered, because a small field on the last site would change this value a lot. Give this field, which chooses the direction:
 
 ```python
 mx = magnetization_x(H0, edge_hx=0.1)  # ground state, with a field 0.1 along x on the last site

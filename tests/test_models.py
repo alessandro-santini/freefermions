@@ -295,6 +295,13 @@ def test_a_hamiltonian_without_sites_raises_an_error():
         FermionicHamiltonian(np.zeros((0, 0)), np.zeros((0, 0)))
 
 
+def test_a_matrix_that_is_not_square_raises_an_error():
+    for A in (np.array([1.0, 2.0, 3.0]), np.ones((2, 3)), np.array(1.0), np.ones((1, 2, 2))):
+        for B in (None, np.zeros_like(A)):
+            with pytest.raises(ValueError, match="A must be a square matrix, got shape"):
+                FermionicHamiltonian(A, B)
+
+
 @pytest.mark.parametrize("unit", [1e-5, 1.0, 1e9])
 def test_the_symmetry_of_the_matrices_is_checked_in_the_units_of_the_hamiltonian(unit):
     A, B = np.eye(2), np.array([[0.0, 1.0], [-1.0, 0.0]])

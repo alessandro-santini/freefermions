@@ -208,6 +208,8 @@ class FermionicHamiltonian:
         """Validate that A is Hermitian and B is antisymmetric."""
         if A.size == 0:
             raise ValueError("A and B must have at least one site")
+        if A.ndim != 2 or A.shape[0] != A.shape[1]:
+            raise ValueError(f"A must be a square matrix, got shape {A.shape}")
         if not (np.isfinite(A).all() and np.isfinite(B).all()):
             raise ValueError("the elements of A and B must be finite")
         # Relative to the largest element, so that the units of H do not matter. The rounding errors

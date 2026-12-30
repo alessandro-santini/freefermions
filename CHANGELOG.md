@@ -147,7 +147,7 @@ Other changes that can break a program:
 - `correlators.magnetization_x` and `magnetization_y`, the magnetization of an open
   chain whose direction is chosen by a field on the last site, `edge_hx` and `edge_hy`,
   in its ground state and during the evolution with any Hamiltonian that `sesolve`
-  accepts. Without the field they are zero, with a warning if the chain is ordered.
+  accepts. Without the field they are zero, with a warning if the chain looks ordered.
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
   information, entanglement spectrum, fidelity, and the entropies of the first l
   sites.

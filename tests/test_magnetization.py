@@ -150,7 +150,7 @@ ORDERED = {  # the function, its field, and a chain ordered in that direction
     "x, 100 sites": (magnetization_x, "edge_hx", IsingChain(100, 1.0, 0.8)),
     "x, large units": (magnetization_x, "edge_hx", IsingChain(16, 1e9, 0.5e9)),
     "x, degenerate": (magnetization_x, "edge_hx", IsingChain(12, 1.0, 0.0)),
-    "x, antiferromagnet": (magnetization_x, "edge_hx", IsingChain(30, -1.0, 0.5)),
+    "x, antiferromagnet": (magnetization_x, "edge_hx", IsingChain(31, -1.0, 0.5)),  # -0.96
     "y, 12 sites": (magnetization_y, "edge_hy", XYChain(12, 0.2, 1.0, 0.5)),
 }
 
@@ -164,7 +164,7 @@ def test_without_a_field_an_ordered_chain_gives_zeros_and_a_warning(case):
         ({"H": [H0, [H0, np.cos]], "tlist": [0.0, 1.0]}, (2, H0.L)),
         ({"H": lambda t: H0, "tlist": [0.0]}, (1, H0.L)),
     ):
-        with pytest.warns(RuntimeWarning, match="the chain is ordered") as record:
+        with pytest.warns(RuntimeWarning, match="the chain looks ordered") as record:
             value = function(H0, **evolution)
         assert np.array_equal(value, np.zeros(shape)) and value.dtype == float
         assert len(record) == 1 and record[0].filename == __file__
@@ -177,7 +177,42 @@ def test_without_a_field_an_ordered_chain_gives_zeros_and_a_warning(case):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         m = function(H0, **{name: float(field)})[H0.L // 2]
-    assert abs(m) > 0.55 and close(m, float(middle), 0.006)
+    assert abs(m) > 0.55 and close(abs(m), float(middle), 0.006)
+
+
+def test_the_warning_does_not_depend_on_the_component():
+    # the state is ordered along x, and the evolution turns it towards y
+    H0, field = IsingChain(8, 1.0, 0.3), IsingChain(8, 0.0, 1.0)
+    evolution = {"H": field, "tlist": [0.0, 0.5]}
+    for function in (magnetization_x, magnetization_y):
+        with pytest.warns(RuntimeWarning, match="looks ordered.* along x .*Give edge_hx") as record:
+            assert np.array_equal(function(H0, **evolution), np.zeros((2, 8)))
+        assert len(record) == 1
+    assert magnetization_y(H0, **evolution, edge_hx=0.05)[1, 4] < -0.8
+    # with 200 sites the field along y does not choose a direction, and only the other one does
+    with pytest.warns(RuntimeWarning, match="Give edge_hx"):
+        magnetization_y(IsingChain(200, 1.0, 0.5))
+    with pytest.warns(RuntimeWarning, match="Give edge_hy"):
+        magnetization_x(XYChain(200, 0.2, 1.0, 0.5))
+
+
+@pytest.mark.parametrize(
+    "angle, name", [(0.6, "edge_hx"), (np.pi / 3, "edge_hy"), (2.5, "edge_hx")]
+)
+def test_the_warning_for_an_order_between_x_and_y(angle, name):
+    # a rotation of the spins about z takes c_j to exp(i angle) c_j, and changes the phase of B
+    ising = IsingChain(12, 1.0, 0.2)
+    for sign in (1, -1):
+        H0 = FermionicHamiltonian(ising.A, ising.B * np.exp(2j * sign * angle))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            mx, my = (f(H0, edge_hx=0.1)[6] for f in (magnetization_x, magnetization_y))
+        assert close(np.hypot(mx, my), 0.995, 1e-3) and close(
+            abs(my / mx), abs(np.tan(angle)), 1e-3
+        )
+        for function in (magnetization_x, magnetization_y):
+            with pytest.warns(RuntimeWarning, match=rf"from 0 to 0\.99\. Give {name}"):
+                assert not function(H0).any()
 
 
 def test_without_a_field_there_is_no_warning_if_the_chain_is_not_ordered():
@@ -190,10 +225,6 @@ def test_without_a_field_there_is_no_warning_if_the_chain_is_not_ordered():
         for H0 in chains:
             for function in (magnetization_x, magnetization_y):
                 assert np.array_equal(function(H0), np.zeros(H0.L))
-        # the order is along the other axis: with 12 sites the trial has no effect, with 200 it fails
-        for L in (12, 200):
-            assert not magnetization_y(IsingChain(L, 1.0, 0.5)).any()
-            assert not magnetization_x(XYChain(L, 0.2, 1.0, 0.5)).any()
         quench = {"H": IsingChain(10, 1.0, 0.5), "tlist": TIMES}
         assert np.array_equal(
             magnetization_x(IsingChain(10, 1.0, 2.0), **quench), np.zeros((2, 10))

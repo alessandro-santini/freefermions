@@ -1269,6 +1269,11 @@ def _list_of_operators(c_ops: Any, name: str = "c_ops") -> list:
         return [c_ops]
     if not isinstance(c_ops, list | tuple | np.ndarray):
         raise TypeError(f"{name} must be a list of jump operators, got {type(c_ops).__name__}")
+    for item in c_ops:
+        if isinstance(item, list | tuple) and any(isinstance(x, _OneSite) for x in item):
+            raise TypeError(
+                f"{name} holds a list of operators: join the lists with +, as loss + gain"
+            )
     # in a list of pairs the items hold vectors, and in a single pair (u, v) they hold numbers
     if len(c_ops) == 2 and all(is_vector(w) for w in c_ops):
         return [c_ops]

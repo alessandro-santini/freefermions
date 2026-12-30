@@ -87,7 +87,7 @@ J(t) = \frac{dY}{dt} = 2 \sqrt{\gamma} \, \langle n_j \rangle + \xi(t) ,
 \qquad \gamma = \theta^2 \dot{N} ,
 $$
 
-where $\xi$ is white noise. `ssesolve` with the operator `dephasing(j, gamma)` returns this current in `measurement`, averaged between two times of `tlist`, as QuTiP does.
+where $\xi$ is white noise. `ssesolve` with the operator `dephasing(j, gamma)` returns this current in `measurement`, averaged between two times of `tlist`.
 
 Another detector can count the photons that an occupied site scatters. It clicks at random times, at the rate $\gamma \langle n_j \rangle$. This is `mcsolve` with the same operator.
 
