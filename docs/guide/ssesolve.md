@@ -171,8 +171,8 @@ plt.show()
 
 </details>
 
-![Entropy of half a monitored chain against time, for three rates and without monitoring](../images/guide/ssesolve-2-light.svg#only-light)
-![Entropy of half a monitored chain against time, for three rates and without monitoring](../images/guide/ssesolve-2-dark.svg#only-dark)
+![Entropy of half a monitored chain against time: without monitoring, for three rates with ssesolve, and for the smallest rate also with mcsolve, whose points are higher](../images/guide/ssesolve-2-light.svg#only-light)
+![Entropy of half a monitored chain against time: without monitoring, for three rates with ssesolve, and for the smallest rate also with mcsolve, whose points are higher](../images/guide/ssesolve-2-dark.svg#only-dark)
 
 Without monitoring the entropy grows with time. The measurements stop its growth, and a larger rate leaves less entropy.
 

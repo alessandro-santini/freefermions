@@ -1,6 +1,6 @@
 # Open systems: which solver
 
-A chain is open when something outside acts on it: fermions enter or leave, spins decay, or an instrument observes the sites. This page tells you which function to use, and shows three examples: a current between two ends, one site observed by two detectors, and a chain where every site is observed.
+A chain is open when something outside acts on it: fermions enter or leave, spins decay, or an instrument observes the sites. This page tells you which function to use, and shows three examples: a current between two ends, one site observed in two ways, and a chain where every site is observed.
 
 ## The equation
 
@@ -90,7 +90,7 @@ where $\xi$ is white noise. This is the record of `ssesolve` with the operator `
 
 Another detector can count the photons that an occupied site scatters. It clicks at random times, at the rate $\gamma \langle n_j \rangle$. This is `mcsolve` with the same operator.
 
-Here a fermion hops between two sites, and the first one is observed in the two ways.
+Here a fermion hops between two sites, and the first one is observed in the two ways, in two separate runs.
 
 ```python
 from freefermions.dynamics import dephasing, mcsolve, ssesolve
@@ -104,7 +104,7 @@ def average_current(result, gamma, window):
     """Average of each current in windows of time, divided by 2 sqrt(gamma)."""
     dY, dt = result.measurement[0], result.measurement_times[1]
     steps = round(window / dt)
-    return dY.reshape(len(dY), -1, steps).sum(axis=2) / (2 * np.sqrt(gamma) * window)
+    return dY.reshape(len(dY), -1, steps).mean(axis=2) / (2 * np.sqrt(gamma) * dt)
 
 
 gamma = 10.0
@@ -162,7 +162,7 @@ plt.show()
 
 In both cases the site is almost always full or empty, and the fermion comes and goes at random times. The strip below each occupation is what the detector gives. The clicks come close together when the site is full, and stop when it is empty.
 
-The strip of the homodyne detection shows the average of the current over windows of 0.2, divided by $2 \sqrt{\gamma}$ so that it follows the occupation: a stronger color is a larger current. The noise of this average has the variance $1 / (4 \gamma \times \text{window}) = 0.125$. A shorter window gives more noise, and a longer one hides the short visits.
+The strip of the homodyne detection shows the average of the current over windows of 0.2, divided by $2 \sqrt{\gamma}$ so that it follows the occupation: a stronger color is a larger current, and an average below zero has no color, as zero. The number of steps of the run must be a multiple of that of a window. The noise of this average has the variance $1 / (4 \gamma \times \text{window}) = 0.125$. A shorter window gives more noise, and a longer one hides the short visits.
 
 Over many trajectories the two detectors give the same average occupation. Quantities that are not linear in the state, as the entropy of a block, have [different averages](../theory/measurements.md#the-entropy-depends-on-the-measurement).
 

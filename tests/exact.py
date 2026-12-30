@@ -226,3 +226,14 @@ def thermodynamics(levels, beta):
     gap = p @ gaps
     heat = (beta * np.sqrt(p @ (gaps - gap) ** 2)) ** 2
     return log_z - beta * lowest, lowest + gap, log_z + beta * gap, heat
+
+
+def pauli_averages(rho, L):
+    """The averages of the 4^L products of Pauli matrices, in the order I, X, Y, Z of each site."""
+    paulis = np.array([op.full() for op in (qt.qeye(2), qt.sigmax(), qt.sigmay(), qt.sigmaz())])
+    averages = rho.full()[None]
+    for _ in range(L):  # one site less in the matrices, and four times more of them
+        D = averages.shape[1] // 2
+        averages = np.einsum("kji,niajb->nkab", paulis, averages.reshape(-1, 2, D, 2, D))
+        averages = averages.reshape(-1, D, D)
+    return averages.ravel().real

@@ -9,7 +9,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace, and the sums of Gaussian operators, as the thermal state of a periodic chain.
 - [Correlations](correlations.md): Wick's theorem and spin correlations.
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
-- [Quantum information](quantum-information.md): entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
+- [Quantum information](quantum-information.md): entanglement entropy, spectrum and Hamiltonian, Rényi entropies, mutual information, relative entropy, fidelity and stabilizer entropy.
 - [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, and Hamiltonians that depend on time.
 - [Periodic drives](periodic-drives.md): quasienergies and modes of one period, and evolution over many periods.
 - [Lindblad equation](open-systems.md): loss and gain of fermions, the solution and the steady state, and the decay of a spin.
@@ -90,10 +90,15 @@ The library computes the ground states and the thermal states of spin chains tha
 | $p_q$ | probability that the mode $q$ is empty, $(1 + \lambda_q)/2$ | [Quantum information](quantum-information.md#entanglement-entropy) |
 | $\rho_\ell$, $W_\ell$ | reduced density matrix of the block, and the matrix that defines it | [Quantum information](quantum-information.md#reduced-density-matrix) |
 | $i_0$, $\tilde{c}_i$ | first site of a block, and fermions of the block alone | [Quantum information](quantum-information.md#other-blocks-and-the-string) |
+| $H_E$ | entanglement Hamiltonian, $-\ln \rho$ without its constant | [Quantum information](quantum-information.md#entanglement-hamiltonian) |
+| $r$, $v$ | distance from the cut, and velocity of the excitations | [Quantum information](quantum-information.md#a-critical-chain-cut-in-two) |
 | $S_\alpha$ | Rényi entropy of order $\alpha$ | [Quantum information](quantum-information.md#renyi-entropies) |
 | $x_q$ | ratio of the two probabilities of the mode $q$, $(1 - p_q)/p_q$ | [Quantum information](quantum-information.md#renyi-entropies) |
 | $\mathcal{A}$, $\mathcal{B}$ | two sets of sites | [Quantum information](quantum-information.md#mutual-information) |
+| $S(\rho_1 \Vert \rho_2)$, $n_q$ | relative entropy of two states, and occupations in $\rho_1$ of the modes of $\rho_2$ | [Quantum information](quantum-information.md#relative-entropy) |
 | $f$, $\mathcal{N}$, $\sigma_j$ | fidelity of two states, the matrix that gives it, and its singular values | [Quantum information](quantum-information.md#fidelity) |
+| $S^{\mathrm{stab}}_\alpha$, $p_I$ | stabilizer entropy of order $\alpha$, and probability of the string $\gamma_I$ | [Quantum information](quantum-information.md#stabilizer-entropy) |
+| $\mathcal{K}$ | matrix that gives the probabilities of the strings, $M (1 + M)^{-1}$ | [Quantum information](quantum-information.md#sampling-of-the-strings) |
 | $H_0$, $H_1$ | Hamiltonians before and after a quench, or at the ends of a ramp | [Time evolution](time-evolution.md) |
 | $T$, $s(t)$ | duration and schedule of a ramp | [Time evolution](time-evolution.md#ramp) |
 | $\mathcal{U}(t)$ | propagator | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
@@ -134,16 +139,16 @@ The library computes the ground states and the thermal states of spin chains tha
 
 Some letters have more than one meaning:
 
-- $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi entropy.
+- $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi or stabilizer entropy.
 - $\sigma$ with an upper index is a Pauli matrix, and $\sigma_j$ is a singular value of $\mathcal{N}$.
-- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](quantum-trajectories.md#solution-without-jumps). $p_q$, with the index of a mode, is a probability too.
+- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](quantum-trajectories.md#solution-without-jumps). $p_q$, with the index of a mode, and $p_I$, with a set of indices, are probabilities too.
 - $\xi$ is the random number that gives the time of a [jump](quantum-trajectories.md#time-of-the-jumps), and the noise in the record of a [site that is monitored](measurements.md#measurement-for-a-time-dt).
 - $s$ is the schedule of a ramp, the strength of a [weak measurement](measurements.md#weak-measurements), an index in the page on the [correlations](correlations.md), and an auxiliary variable in the section on the [product of Gaussian states](quantum-information.md#product-of-gaussian-states).
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
 - $X$ is the generator of an open system, $X_0$ and $X_\pi$ are Cayley transforms of $Q_T$, and $X(u)$ is a matrix with a free element in the page on the [measurements](measurements.md#state-after-a-measurement).
 - $f$ is the fidelity of two states, and a mode of the environment in the page on the [Lindblad equation](open-systems.md#the-state-stays-gaussian). $f_k$ and $g_k$ are singular vectors, and $z$ is an eigenvector, in the section on [computing the modes](hamiltonians.md#computing-the-modes).
 - $g$ is a rate in the pages on the [Lindblad equation](open-systems.md) and on the [measurements](measurements.md#continuous-monitoring), and a coupling in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). In the page on the [thermodynamics](thermodynamics.md#projection-on-a-sector) $g_k = e^{-2 \beta e_k}$, where $e_k$ can be negative. In the section on the [low temperature](gaussian-states.md#low-temperature) of a sum $g_k = e^{-2 \beta \varepsilon_k}$, and $g$ is the sum of the $g_k$.
-- $r$ is the smallest decay rate of an open system, the vector of a reflection in the section on [computing the modes](hamiltonians.md#computing-the-modes), the number of indices of a set $I$, and the rotation of one site in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). $r_\pm$ and $r_a$ have an index.
+- $r$ is the smallest decay rate of an open system, the distance from the cut of a [critical chain](quantum-information.md#a-critical-chain-cut-in-two), the vector of a reflection in the section on [computing the modes](hamiltonians.md#computing-the-modes), the number of indices of a set $I$, and the rotation of one site in the [driven Ising chain](periodic-drives.md#modes-at-0-and-at-pit). $r_\pm$ and $r_a$ have an index.
 - $T$ is the duration of a ramp or of an evolution, the period of a drive, a function of $\theta$ in the section on the [low temperature](gaussian-states.md#low-temperature) of a sum, and a matrix in the section on the [state after a measurement](measurements.md#state-after-a-measurement).
 - $u$ and $v$ are the halves of a vector $w$. $u_{kj}$ and $v_{kj}$ are the components of a jump operator, $u_a$ and $v_a$ the average and the variance of the energy, and in $X(u)$ they are an element and a block. In the page on the [measurements](measurements.md#precision) $v$ is also a small deviation.
 - $w$ is an eigenvector of $\mathcal{H}$, of $W$ and, in the section on the [modes that are not damped](open-systems.md#modes-that-are-not-damped), of $X$.
