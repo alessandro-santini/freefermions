@@ -784,8 +784,9 @@ class GaussianSum:
         of a sector hold one quasiparticle, the two operators of the sector would cancel almost
         completely, and the state of the sector is written with eight operators instead of two. The
         relative weights of the energy levels have an error of about beta times the rounding error
-        of the energies, and two levels whose distance is close to this error are taken as
-        degenerate, as in the functions `projected_*` of `thermodynamics`. The cost is O(L^3).
+        of the energies. Levels closer to the lowest one than this rounding error are taken as
+        degenerate with it, as in the functions `projected_*` of `thermodynamics`. The cost is
+        O(L^3).
 
         With open boundaries the two Hamiltonians are the same, and the result is the state of
         `GaussianState.thermal`.
@@ -958,9 +959,10 @@ class GaussianSum:
         """
         Reduced state of some sites, the partial trace over all the others.
 
-        This is the partial trace of the fermions, as in `GaussianState.ptrace`. For a block of
-        neighboring sites it is also that of the spins, and for sites that are not neighbors it
-        differs in general from it, since the string of the sites in between is lost.
+        This is the partial trace of the fermions, as in `GaussianState.ptrace`. For consecutive sites
+        i, i+1, ..., j it is also that of the spins. For other sites it differs in general from it,
+        since the string of the sites in between is lost: on a ring this holds also for the sites L-1
+        and 0.
 
         The correlations of a reduced thermal state still need the covariance matrices of the whole
         chain, and cost as much as those of the whole state.

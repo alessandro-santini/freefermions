@@ -534,7 +534,7 @@ and the trace of the sector, its probability in the thermal state, is computed [
 | 25 | $1.3 \cdot 10^{-15}$ | 0.4 | $1 \cdot 10^{-14}$ |
 | 100 | $3.2 \cdot 10^{-61}$ | | $1 \cdot 10^{-14}$ |
 
-The last column does not grow with $\beta$. At very large $\beta$ the relative weights of two levels have an error of about $\beta$ times the rounding error of the energies. This error would also decide which of the lowest states of a sector is occupied when their energies are equal, as those of the quasiparticles with the momenta $k$ and $-k$. The $\varepsilon_k$ that differ from the lowest one by less than $4L$ times the machine precision times the largest $\varepsilon_k$ are therefore taken as equal to it. If $q$ is the lowest mode, the distance of the two levels is $2 (\varepsilon_k - \varepsilon_q)$, so that this is the rule of the [thermodynamics](thermodynamics.md#degenerate-levels).
+The last column does not grow with $\beta$. At very large $\beta$ the relative weights of two levels have an error of about $\beta$ times the rounding error of the energies. This error would also decide which of the lowest states of a sector is occupied when their energies are equal, as those of the quasiparticles with the momenta $k$ and $-k$. The $\varepsilon_k$ that differ from the lowest one by less than $4L$ times the machine precision times the largest $\varepsilon_k$ are therefore taken as equal to it. If $q$ is the lowest mode, the distance of the two levels is $2 (\varepsilon_k - \varepsilon_q)$, so that for two levels this is the rule of the [thermodynamics](thermodynamics.md#degenerate-levels).
 
 ### Evolution and partial trace
 
