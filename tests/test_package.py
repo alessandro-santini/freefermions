@@ -25,6 +25,29 @@ def test_public_api():
     assert not hasattr(freefermions, "version")  # importlib helper must not leak
 
 
+@pytest.mark.parametrize(
+    "name, replacement",
+    [
+        ("CorrelationFunctions", "GaussianState.ground"),
+        ("SuddenQuench", "GaussianState.evolve"),
+        ("RampEvolution", "dynamics.sesolve"),
+    ],
+)
+def test_the_error_for_a_removed_class_names_its_replacement(name, replacement):
+    message = f"^{name} was removed: use {replacement}.*CHANGELOG"
+    with pytest.raises(ImportError, match=message):
+        exec(f"from freefermions import {name}")
+    with pytest.raises(AttributeError, match=message):
+        getattr(freefermions, name)
+
+
+def test_the_error_for_a_name_that_never_existed():
+    with pytest.raises(ImportError, match=r"^cannot import name 'Unknown' from 'freefermions'"):
+        exec("from freefermions import Unknown")
+    with pytest.raises(AttributeError, match=r"^module 'freefermions' has no attribute 'Unknown'$"):
+        freefermions.Unknown  # noqa: B018
+
+
 @pytest.mark.parametrize("name", ["HAVE_NUMBA", "pfaffian"])
 def test_public_names_of_the_kernels(name):
     assert getattr(correlators, name) is getattr(_kernels, name)

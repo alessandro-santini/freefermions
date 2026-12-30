@@ -17,9 +17,9 @@ from .dynamics import (
     _check_options,
     _expm,
     _generator,
-    _own_args,
     _prepare_hamiltonian,
     _propagators,
+    _with_args,
 )
 from .states import GaussianState, _check_same_size, _check_type, _integer, _read_only, _real
 
@@ -47,8 +47,9 @@ class Floquet:
     states of the spin chain are those with the parity of the sector, which is the property
     `parity_expectation` of a `GaussianState`. Filling one more mode changes it.
 
-    H(t) is computed only between t0 and t0 + T: that it is periodic is not checked. The cost is
-    O(L^3) for each step in the period, as in `sesolve`.
+    H(t) is computed only between t0 and t0 + T: that it is periodic is not checked. To give the same
+    H to `sesolve` for several periods, write it as a function of `t % T`. The cost is O(L^3) for each
+    step in the period, as in `sesolve`.
 
     Parameters
     ----------
@@ -62,7 +63,8 @@ class Floquet:
         Times between t0 and t0 + T where H(t) is not continuous, or where a short pulse begins and
         ends, as the points of `tlist` in `sesolve`. A pulse shorter than about 0.002 T that is not
         given here can be skipped without a message. If H is constant between the jumps there is no
-        time-step error, and `options={"max_step": T}` avoids the 100 steps of the default.
+        time-step error, and `options={"max_step": T}` avoids the 100 steps of the default. A jump at
+        t0 or at t0 + T, between two periods, is not to be given.
     args : dict, optional
         Keyword arguments of the coefficients, or of `H` if it is a function, as in `sesolve`.
     options : dict, optional
@@ -141,7 +143,7 @@ class Floquet:
         settings = _check_options(options, {name: _OPTIONS[name] for name in ("atol", "max_step")})
 
         args = args or {}
-        term: Any = H(self.t0, **_own_args(H, args)) if callable(H) else H
+        term: Any = _with_args("the function H", H, args)(self.t0) if callable(H) else H
         while isinstance(term, list | tuple) and term:
             term = term[0]
         self.L = int(getattr(term, "L", 1))  # if it is not a Hamiltonian there is an error below
@@ -162,8 +164,9 @@ class Floquet:
 
         It is computed from the eigenvectors of the propagator, in O(L^3) for any n. A pure state
         stays pure for any n. The error grows with n: it is about 1e-15 n if H is constant between
-        the `jumps`, and otherwise up to about 2 n times the option `atol`. Above n of about 1e15
-        the phases are lost, and the result is a valid state with no meaning.
+        the `jumps`, and otherwise up to about 2 n times the option `atol`: for many periods give
+        a smaller `atol`. Above n of about 1e15 the phases are lost, and the result is a valid state
+        with no meaning.
 
         Parameters
         ----------
