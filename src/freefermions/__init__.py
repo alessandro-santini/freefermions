@@ -7,7 +7,7 @@ size L or 2L, where L is the number of sites.
 
 Modules:
 - core: FermionicHamiltonian, a general quadratic Hamiltonian
-- models: XY (Ising) and long-range Kitaev chains
+- models: XY, Ising and long-range Kitaev chains
 - states: GaussianState, a Gaussian state, pure or mixed, and GaussianSum, a weighted sum of them
 - correlators: XX and ZZ correlations, magnetization, expectation values
 - quantum_info: entropies, entanglement spectrum and fidelity
@@ -18,9 +18,9 @@ Modules:
 - visualization: colors for the plots
 
 Example:
-    from freefermions import GaussianState, XYHamiltonian, correlators, expect, quantum_info
+    from freefermions import GaussianState, IsingChain, correlators, expect, quantum_info
 
-    H = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=0.5, pbc=False)
+    H = IsingChain(L=100, J=1.0, h=0.5, pbc=False)
     state = GaussianState.ground(H)
     energy = expect(H, state)
     xx = correlators.xx(state)
@@ -36,8 +36,9 @@ from .core import FermionicHamiltonian
 from .correlators import expect
 from .floquet import Floquet
 from .models import (
-    LongRangeKitaevHamiltonian,
-    XYHamiltonian,
+    IsingChain,
+    KitaevChain,
+    XYChain,
     ground_state_energy_and_parity,
     parity_sector_hamiltonians,
 )
@@ -46,19 +47,22 @@ from .states import GaussianState, GaussianSum
 __version__ = _version("freefermions")
 
 _REMOVED = {
-    "CorrelationFunctions": "GaussianState.ground, with the functions of correlators and quantum_info",
-    "SuddenQuench": "GaussianState.evolve or dynamics.sesolve",
-    "RampEvolution": "dynamics.sesolve",
+    "CorrelationFunctions": "removed: use GaussianState.ground, with the functions of correlators and "
+    "quantum_info",
+    "SuddenQuench": "removed: use GaussianState.evolve or dynamics.sesolve",
+    "RampEvolution": "removed: use dynamics.sesolve",
+    "XYHamiltonian": "renamed: use XYChain",
+    "LongRangeKitaevHamiltonian": "renamed: use KitaevChain",
 }
 
 if not _typing.TYPE_CHECKING:  # a type checker would accept any name
 
     def __getattr__(name):
-        """Error for a name that is not in the module, with the replacement of the removed classes."""
+        """Error for a name that is not in the module, with the replacement of the old names."""
         if name not in _REMOVED:
             raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
         message = (
-            f"{name} was removed: use {_REMOVED[name]}. See "
+            f"{name} was {_REMOVED[name]}. See "
             "https://github.com/alessandro-santini/freefermions/blob/main/CHANGELOG.md"
         )
         # Python hides an AttributeError from "from freefermions import name", which looks for the
@@ -73,8 +77,9 @@ __all__ = [
     "Floquet",
     "GaussianState",
     "GaussianSum",
-    "LongRangeKitaevHamiltonian",
-    "XYHamiltonian",
+    "IsingChain",
+    "KitaevChain",
+    "XYChain",
     "correlators",
     "dynamics",
     "expect",

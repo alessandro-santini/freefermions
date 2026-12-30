@@ -7,12 +7,12 @@ You can compute the correlations $\langle \sigma^x_i \sigma^x_j \rangle$ and $\l
 `xx` returns the correlation of two sites:
 
 ```python
-from freefermions import GaussianState, XYHamiltonian
+from freefermions import GaussianState, IsingChain
 from freefermions.correlators import xx
 
 
 def ground(h, L=200):
-    H = XYHamiltonian(L=L, Jx=1.0, Jy=0.0, hz=h, parity=0)
+    H = IsingChain(L=L, J=1.0, h=h, parity=0)
     return GaussianState.ground(H, parity=0)
 
 
@@ -57,7 +57,7 @@ def from_the_middle(t, state):
     return connected(state)[50]
 
 
-H1 = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=1.0, parity=0)
+H1 = IsingChain(L=100, J=1.0, h=1.0, parity=0)
 times = np.linspace(0, 10, 101)
 result = sesolve(H1, ground(3.0, L=100), times, e_ops=from_the_middle)
 C = result.expect[0]  # C[n, j]: sites 50 and j at times[n]
@@ -68,7 +68,7 @@ The field jumps from 3 to 1. The correlation of two sites at distance $d$ stays 
 ## Correlations at finite temperature
 
 ```python
-H = XYHamiltonian(L=200, Jx=1.0, Jy=0.0, hz=1.0, pbc=False)
+H = IsingChain(L=200, J=1.0, h=1.0, pbc=False)
 thermal = GaussianState.thermal(H, beta=5.0)  # beta = 1/T
 xx(thermal, 80, 120)  # 0.0246
 ```

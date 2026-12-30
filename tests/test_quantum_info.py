@@ -12,7 +12,7 @@ from test_states import close, exact_hamiltonian, random_hamiltonian, some_state
 from freefermions import (
     FermionicHamiltonian,
     GaussianState,
-    XYHamiltonian,
+    XYChain,
     thermodynamics,
 )
 from freefermions import quantum_info as qi
@@ -80,7 +80,7 @@ def test_renyi_entropy_at_special_values():
 
 
 def test_zero_modes_carry_the_entropy_ln_2():
-    state = GaussianState.thermal(XYHamiltonian(6, 1.0, 1.0, 0.0), np.inf)  # two zero modes
+    state = GaussianState.thermal(XYChain(6, 1.0, 1.0, 0.0), np.inf)  # two zero modes
     for alpha in ALPHAS:
         assert close(qi.entropy_renyi(state, alpha), 2 * np.log(2))
 
@@ -134,7 +134,7 @@ def test_a_mode_that_is_pure_up_to_rounding_is_pure(distance):
 
 def test_cold_thermal_state_of_a_long_chain():
     # is_pure is True, and z_k = 2 beta e_k goes from 24 to 48
-    H = XYHamiltonian(400, 1.0, 0.0, 3.0, pbc=False)
+    H = XYChain(400, 1.0, 0.0, 3.0, pbc=False)
     beta1, beta2 = 5.99, 0.5
     cold, warm = GaussianState.thermal(H, beta1), GaussianState.thermal(H, beta2)
     assert cold.is_pure
@@ -152,7 +152,7 @@ def test_cold_thermal_state_of_a_long_chain():
 
 @pytest.mark.parametrize("L", [4, 400])
 def test_pure_states_have_no_entropy(L):
-    H, H1 = (XYHamiltonian(L, 1.0, 0.0, h, pbc=False) for h in (1.0, 0.4))
+    H, H1 = (XYChain(L, 1.0, 0.0, h, pbc=False) for h in (1.0, 0.4))
     state = GaussianState.ground(H)
     for pure in (state, state.evolve(H1, 3.0)):
         for alpha in ALPHAS:
@@ -164,7 +164,7 @@ def test_pure_states_have_no_entropy(L):
 def test_a_ground_state_with_a_mode_of_small_energy_is_pure(seed, parity):
     # The lowest energy is 4e-6 and 1e-6 of the largest one. In the first state its quasiparticle is
     # exchanged with the hole. The vector of this mode is orthogonal to the others within 1e-12.
-    H = XYHamiltonian(60, *np.random.default_rng([60, seed]).uniform(size=(3, 60)), pbc=False)
+    H = XYChain(60, *np.random.default_rng([60, seed]).uniform(size=(3, 60)), pbc=False)
     states = [GaussianState.ground(H, parity), GaussianState.thermal(H, np.inf)]
     warm = GaussianState.thermal(H, 0.5)
     for state in states:
@@ -254,7 +254,7 @@ def test_mutual_information_rejects_invalid_sites(selA, selB, message):
 # ---------- Entropy profile ----------
 @pytest.mark.parametrize("parity", [None, 0, 1])
 def test_profile_of_pure_states_holds_the_entropies_of_the_blocks(parity):
-    for H in (random_hamiltonian(9), XYHamiltonian(24, 1.0, 0.0, 1.0, parity=parity or 0)):
+    for H in (random_hamiltonian(9), XYChain(24, 1.0, 0.0, 1.0, parity=parity or 0)):
         ground = GaussianState.ground(H, parity)
         for state in (ground, ground.evolve(random_hamiltonian(H.L, seed=1), 0.7)):
             profile = qi.entropy_profile(state)
@@ -294,9 +294,9 @@ def test_entanglement_spectrum_of_thermal_and_pure_states():
     H = random_hamiltonian(5)
     z = qi.entanglement_spectrum(GaussianState.thermal(H, 0.3))
     assert close(z, 0.6 * np.sort(H.energies), 1e-10)
-    pure = qi.entanglement_spectrum(GaussianState.ground(XYHamiltonian(100, 1.0, 0.0, 1.0)))
+    pure = qi.entanglement_spectrum(GaussianState.ground(XYChain(100, 1.0, 0.0, 1.0)))
     assert np.array_equal(pure, np.full(100, np.inf))
-    zero_modes = GaussianState.thermal(XYHamiltonian(6, 1.0, 1.0, 0.0), np.inf)
+    zero_modes = GaussianState.thermal(XYChain(6, 1.0, 1.0, 0.0), np.inf)
     assert close(qi.entanglement_spectrum(zero_modes)[:2], 0)
     assert np.all(np.isinf(qi.entanglement_spectrum(zero_modes)[2:]))
 
@@ -340,7 +340,7 @@ def test_fidelity_of_pure_states_is_the_modulus_of_the_scalar_product():
 
 
 def test_fidelity_with_zero_modes():
-    H = XYHamiltonian(6, 1.0, 0.0, 0.0, pbc=False)
+    H = XYChain(6, 1.0, 0.0, 0.0, pbc=False)
     cold, ground = GaussianState.thermal(H, np.inf), GaussianState.ground(H)
     assert close(qi.fidelity(cold, ground), np.sqrt(0.5))
     assert close(qi.fidelity(cold, cold), 1)
@@ -360,13 +360,13 @@ def test_fidelity_of_orthogonal_states_vanishes():
 
 @pytest.mark.parametrize("beta", [0.1, 1.0, 20.0, 200.0, 1e4])
 def test_fidelity_of_a_state_with_itself_is_1(beta):
-    state = GaussianState.thermal(XYHamiltonian(100, 1.0, 0.0, 1.0, pbc=False), beta)
+    state = GaussianState.thermal(XYChain(100, 1.0, 0.0, 1.0, pbc=False), beta)
     assert abs(qi.fidelity(state, state) - 1) < 1e-11
 
 
 @functools.cache
 def long_chain():
-    return XYHamiltonian(600, 1.0, 0.3, 1.3, pbc=False)
+    return XYChain(600, 1.0, 0.3, 1.3, pbc=False)
 
 
 @pytest.mark.parametrize("beta1, beta2", [(0.0, 1e4), (0.5, 0.7), (3.0, 0.2), (1.0, 1.0)])
@@ -414,7 +414,7 @@ def test_fidelity_needs_the_same_number_of_sites():
 
 
 def test_arguments_of_the_wrong_kind_raise():
-    H, state = XYHamiltonian(2, 1.0, 0.0, 0.5), GaussianState.random(2, rng=0)
+    H, state = XYChain(2, 1.0, 0.0, 0.5), GaussianState.random(2, rng=0)
     for call in (
         lambda: qi.entropy_vn(H),
         lambda: qi.entropy_renyi(H, 2),

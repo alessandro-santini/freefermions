@@ -9,7 +9,7 @@ import qutip as qt
 from test_sesolve import ARGS
 from test_states import close, exact_hamiltonian, random_hamiltonian
 
-from freefermions import FermionicHamiltonian, Floquet, GaussianState, XYHamiltonian
+from freefermions import FermionicHamiltonian, Floquet, GaussianState, XYChain
 from freefermions.dynamics import sesolve
 from freefermions.floquet import _majorana_modes
 
@@ -88,8 +88,8 @@ def test_smooth_drive_matches_qutip(L):
 def test_periodic_spin_chain_of_one_sector(parity):
     # the eigenphases of the spins in one sector are those of the states with this parity
     L, T = 4, 1.3
-    H0 = XYHamiltonian(L, 1.0, 0.3, 0.4, parity=parity)
-    H1 = XYHamiltonian(L, 0.2, 0.0, 1.1, parity=parity)
+    H0 = XYChain(L, 1.0, 0.3, 0.4, parity=parity)
+    H1 = XYChain(L, 0.2, 0.0, 1.1, parity=parity)
     floquet = Floquet(two_pieces(H0, H1, 0.5), T, jumps=[0.5])
     H0_exact = exact.xy_hamiltonian(L, 1.0, 0.3, 0.4, pbc=True)
     H1_exact = exact.xy_hamiltonian(L, 0.2, 0.0, 1.1, pbc=True)
@@ -111,8 +111,8 @@ def test_open_ising_chain_with_edge_modes_at_zero_and_at_pi(angle):
     # The bonds rotate their two Majorana operators by pi, and the field those of a site by the
     # angle: the first and the last site give one mode at 0 and one at pi/T, the others pi - angle.
     L, T = 4, 2.0
-    bonds = XYHamiltonian(L, np.pi / 2, 0.0, 0.0, pbc=False)
-    field = XYHamiltonian(L, 0.0, 0.0, angle / 2, pbc=False)
+    bonds = XYChain(L, np.pi / 2, 0.0, 0.0, pbc=False)
+    field = XYChain(L, 0.0, 0.0, angle / 2, pbc=False)
     floquet = Floquet(two_pieces(bonds, field, 1.0), T, jumps=[1.0])
     expected = sorted([0.0, np.pi - angle, np.pi - angle, np.pi])
     assert close(T * floquet.quasienergies, expected, 1e-14)
@@ -123,8 +123,8 @@ def test_open_ising_chain_with_edge_modes_at_zero_and_at_pi(angle):
 def test_long_chain_with_edge_modes_almost_at_zero_and_at_pi():
     # inside the same phase the distances from 0 and pi are exponentially small in L
     L, T = 60, 2.0
-    bonds = XYHamiltonian(L, 1.4, 0.0, 0.0, pbc=False)
-    field = XYHamiltonian(L, 0.0, 0.0, 0.7, pbc=False)
+    bonds = XYChain(L, 1.4, 0.0, 0.0, pbc=False)
+    field = XYChain(L, 0.0, 0.0, 0.7, pbc=False)
     floquet = Floquet(two_pieces(bonds, field, 1.0), T, jumps=[1.0])
     angles = T * floquet.quasienergies
     assert angles[0] < 1e-13 and np.pi - angles[-1] < 1e-13

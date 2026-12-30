@@ -20,7 +20,7 @@ def test_public_api():
     for name in freefermions.__all__:
         assert hasattr(freefermions, name), name
     assert {"correlators", "dynamics", "quantum_info"} <= set(freefermions.__all__)
-    for name in ("CorrelationFunctions", "SuddenQuench", "RampEvolution"):  # removed
+    for name in freefermions._REMOVED:
         assert not hasattr(freefermions, name), name
     assert not hasattr(freefermions, "version")  # importlib helper must not leak
 
@@ -28,13 +28,15 @@ def test_public_api():
 @pytest.mark.parametrize(
     "name, replacement",
     [
-        ("CorrelationFunctions", "GaussianState.ground"),
-        ("SuddenQuench", "GaussianState.evolve"),
-        ("RampEvolution", "dynamics.sesolve"),
+        ("CorrelationFunctions", "removed: use GaussianState.ground"),
+        ("SuddenQuench", "removed: use GaussianState.evolve"),
+        ("RampEvolution", "removed: use dynamics.sesolve"),
+        ("XYHamiltonian", "renamed: use XYChain"),
+        ("LongRangeKitaevHamiltonian", "renamed: use KitaevChain"),
     ],
 )
-def test_the_error_for_a_removed_class_names_its_replacement(name, replacement):
-    message = f"^{name} was removed: use {replacement}.*CHANGELOG"
+def test_the_error_for_an_old_name_gives_its_replacement(name, replacement):
+    message = f"^{name} was {replacement}.*CHANGELOG"
     with pytest.raises(ImportError, match=message):
         exec(f"from freefermions import {name}")
     with pytest.raises(AttributeError, match=message):

@@ -197,8 +197,8 @@ class GaussianState:
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> from freefermions import GaussianState, IsingChain
+    >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> state = GaussianState.thermal(H, beta=2.0)
     >>> state.is_pure
     False
@@ -258,8 +258,8 @@ class GaussianState:
 
         Examples
         --------
-        >>> from freefermions import GaussianState, XYHamiltonian
-        >>> H = XYHamiltonian(6, 1.0, 0.0, 1.5, parity=1)
+        >>> from freefermions import GaussianState, IsingChain
+        >>> H = IsingChain(6, 1.0, 1.5, parity=1)
         >>> round(GaussianState.ground(H).parity_expectation, 6)
         1.0
         >>> round(GaussianState.ground(H, parity=1).parity_expectation, 6)
@@ -310,8 +310,8 @@ class GaussianState:
         In the ordered open Ising chain without field the two lowest states are degenerate:
 
         >>> import numpy as np
-        >>> from freefermions import GaussianState, XYHamiltonian
-        >>> H = XYHamiltonian(6, 1.0, 0.0, 0.0, pbc=False)
+        >>> from freefermions import GaussianState, IsingChain
+        >>> H = IsingChain(6, 1.0, 0.0, pbc=False)
         >>> round(GaussianState.thermal(H, np.inf).purity(), 6)
         0.5
         >>> round(GaussianState.ground(H).purity(), 6)
@@ -522,8 +522,8 @@ class GaussianState:
 
         Examples
         --------
-        >>> from freefermions import GaussianState, XYHamiltonian
-        >>> GaussianState.thermal(XYHamiltonian(3, 1.0, 0.0, 0.5), beta=0).purity()
+        >>> from freefermions import GaussianState, IsingChain
+        >>> GaussianState.thermal(IsingChain(3, 1.0, 0.5), beta=0).purity()
         0.125
         """
         return float(np.prod((1 + self._singular_values()[::2] ** 2) / 2))
@@ -554,9 +554,9 @@ class GaussianState:
 
         Examples
         --------
-        >>> from freefermions import GaussianState, XYHamiltonian
-        >>> state = GaussianState.ground(XYHamiltonian(8, 1.0, 0.0, 0.5))
-        >>> other = GaussianState.ground(XYHamiltonian(8, 1.0, 0.0, 0.8))
+        >>> from freefermions import GaussianState, IsingChain
+        >>> state = GaussianState.ground(IsingChain(8, 1.0, 0.5))
+        >>> other = GaussianState.ground(IsingChain(8, 1.0, 0.8))
         >>> round(state.overlap(other), 4)
         0.9073
         """
@@ -595,8 +595,8 @@ class GaussianState:
         The block of the sites 2 and 3 of a pure state is mixed, since it is entangled with the
         rest of the chain:
 
-        >>> from freefermions import GaussianState, XYHamiltonian
-        >>> state = GaussianState.ground(XYHamiltonian(6, 1.0, 0.0, 0.5))
+        >>> from freefermions import GaussianState, IsingChain
+        >>> state = GaussianState.ground(IsingChain(6, 1.0, 0.5))
         >>> state.ptrace([2, 3]).is_pure
         False
         """
@@ -634,9 +634,9 @@ class GaussianState:
         --------
         A quench of the field from 2.0 to 0.5:
 
-        >>> from freefermions import GaussianState, XYHamiltonian, expect
-        >>> H0 = XYHamiltonian(8, 1.0, 0.0, 2.0, pbc=False)
-        >>> H1 = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+        >>> from freefermions import GaussianState, IsingChain, expect
+        >>> H0 = IsingChain(8, 1.0, 2.0, pbc=False)
+        >>> H1 = IsingChain(8, 1.0, 0.5, pbc=False)
         >>> state = GaussianState.ground(H0)
         >>> later = state.evolve(H1, 1.5)
         >>> abs(expect(H1, later) - expect(H1, state)) < 1e-12
@@ -733,9 +733,9 @@ class GaussianSum:
     The correlation of two opposite spins of an Ising ring, and its value without the projection on
     the parity sectors:
 
-    >>> from freefermions import GaussianState, GaussianSum, XYHamiltonian, correlators
+    >>> from freefermions import GaussianState, GaussianSum, IsingChain, correlators
     >>> from freefermions import parity_sector_hamiltonians
-    >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+    >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
     >>> state = GaussianSum.thermal(*sectors, beta=1.0)
     >>> round(correlators.xx(state, 0, 4), 4)
     0.5125
@@ -810,9 +810,9 @@ class GaussianSum:
         --------
         The energy of the spin chain needs the Hamiltonians of both sectors, as the state does:
 
-        >>> from freefermions import GaussianSum, XYHamiltonian, expect, parity_sector_hamiltonians
+        >>> from freefermions import GaussianSum, IsingChain, expect, parity_sector_hamiltonians
         >>> from freefermions import thermodynamics as th
-        >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 1.0)
+        >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 1.0)
         >>> state = GaussianSum.thermal(*sectors, beta=0.5)
         >>> abs(expect(sectors, state) - th.projected_internal_energy(*sectors, 0.5)) < 1e-12
         True
@@ -875,9 +875,9 @@ class GaussianSum:
         The equal mixture of the lowest states of the two parity sectors of an Ising ring. In the
         ordered phase their energies are almost the same:
 
-        >>> from freefermions import GaussianState, GaussianSum, XYHamiltonian, correlators
+        >>> from freefermions import GaussianState, GaussianSum, IsingChain, correlators
         >>> from freefermions import parity_sector_hamiltonians
-        >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+        >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
         >>> ground = [GaussianState.ground(H, parity) for parity, H in enumerate(sectors)]
         >>> state = GaussianSum.mixture(ground, [0.5, 0.5])
         >>> round(correlators.xx(state, 0, 4), 4)
@@ -979,8 +979,8 @@ class GaussianSum:
 
         Examples
         --------
-        >>> from freefermions import GaussianSum, XYHamiltonian, parity_sector_hamiltonians
-        >>> sectors = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+        >>> from freefermions import GaussianSum, IsingChain, parity_sector_hamiltonians
+        >>> sectors = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
         >>> GaussianSum.thermal(*sectors, beta=1.0).ptrace([2, 3, 4])
         GaussianSum(L=3)
         """
@@ -1018,9 +1018,9 @@ class GaussianSum:
         --------
         A quench of the field of a ring from 2.0 to 0.5. The energy after the quench does not change:
 
-        >>> from freefermions import GaussianSum, XYHamiltonian, expect, parity_sector_hamiltonians
-        >>> before = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 2.0)
-        >>> after = parity_sector_hamiltonians(XYHamiltonian, 8, 1.0, 0.0, 0.5)
+        >>> from freefermions import GaussianSum, IsingChain, expect, parity_sector_hamiltonians
+        >>> before = parity_sector_hamiltonians(IsingChain, 8, 1.0, 2.0)
+        >>> after = parity_sector_hamiltonians(IsingChain, 8, 1.0, 0.5)
         >>> state = GaussianSum.thermal(*before, beta=1.0)
         >>> abs(expect(after, state.evolve(after, 1.5)) - expect(after, state)) < 1e-12
         True

@@ -209,10 +209,10 @@ def sesolve(
     conserved.
 
     >>> import numpy as np
-    >>> from freefermions import FermionicHamiltonian, GaussianState, XYHamiltonian
+    >>> from freefermions import FermionicHamiltonian, GaussianState, IsingChain
     >>> from freefermions.dynamics import sesolve
-    >>> H0 = XYHamiltonian(8, 1.0, 0.0, 2.0, pbc=False)
-    >>> H1 = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> H0 = IsingChain(8, 1.0, 2.0, pbc=False)
+    >>> H1 = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> tlist = np.linspace(0.0, 4.0, 5)
     >>> result = sesolve(H1, GaussianState.ground(H0), tlist, e_ops=[H1])
     >>> bool(np.ptp(result.expect[0]) < 1e-12)
@@ -221,7 +221,7 @@ def sesolve(
     Ramp: from H0 to H2 in a time T. The slower the ramp, the closer the final energy to that of
     the ground state of H2.
 
-    >>> H2 = XYHamiltonian(8, 1.0, 0.0, 1.5, pbc=False)
+    >>> H2 = IsingChain(8, 1.0, 1.5, pbc=False)
     >>> def excess_energy(T):
     ...     H = [[H0, lambda t: 1 - t / T], [H2, lambda t: t / T]]
     ...     result = sesolve(H, GaussianState.ground(H0), [0.0, T], e_ops=[H2])
@@ -309,9 +309,9 @@ def mesolve(
     relaxes to gain / (loss + gain):
 
     >>> import numpy as np
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, XYChain
     >>> from freefermions.dynamics import fermion_gain, fermion_loss, mesolve
-    >>> H = XYHamiltonian(8, 1.0, 1.0, 0.5, pbc=False)
+    >>> H = XYChain(8, 1.0, 1.0, 0.5, pbc=False)
     >>> c_ops = fermion_loss([0.3] * 8) + fermion_gain([0.1] * 8)
     >>> density = lambda t, state: np.trace(state.G).real / 8
     >>> result = mesolve(H, GaussianState.ground(H), [0.0, 1.0, 50.0], c_ops, e_ops=density)
@@ -407,10 +407,10 @@ def mcsolve(
     average is n(t) = L exp(-rate t) if H conserves it, as here:
 
     >>> import numpy as np
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, XYChain
     >>> from freefermions.dynamics import mcsolve, spin_decay
     >>> L = 8
-    >>> H = XYHamiltonian(L, 1.0, 1.0, 0.0, pbc=False)
+    >>> H = XYChain(L, 1.0, 1.0, 0.0, pbc=False)
     >>> down = GaussianState.from_correlations(np.eye(L), np.zeros((L, L)))
     >>> c_ops = [spin_decay(j, 0.5) for j in range(L)]
     >>> number = lambda t, state: np.trace(state.G).real
@@ -429,9 +429,9 @@ def mcsolve(
     >>> print(f"{result.expect[0][1]:.2f} +- {result.standard_error[0][1]:.2f}")
     1.36 +- 0.05
     """
-    _check_type("state0", state0, GaussianState)
-    times = _check_times(tlist)
-    settings = _check_options(options, _MC_OPTIONS)
+    times, observables, settings = _trajectory_arguments(
+        state0, tlist, e_ops, ntraj, options, _MC_OPTIONS
+    )
     evolution = _prepare_hamiltonian(H, state0, args or {})
     c_ops = _list_of_operators(c_ops)
     vectors = _jump_vectors(c_ops, state0.L)
@@ -462,7 +462,9 @@ def mcsolve(
         M = state0.covariance
         return _trajectory(M, segments, propagator, c_ops, vectors, rng, collapse)
 
-    result, events = _average("mcsolve", trajectory, state0, times, e_ops, ntraj, settings, seeds)
+    result, events = _average(
+        "mcsolve", trajectory, state0, times, observables, ntraj, settings, seeds
+    )
     result.collapse = events
     return result
 
@@ -486,12 +488,12 @@ def ssesolve(
     that is L = sqrt(g) n with n the occupation of the site and g the rate. Its measurement gives in
     each time dt a record
 
-        dY = sqrt(g) <σ^z> dt + dW,    σ^z = 1 - 2 n,
+        dY = <L + L†> dt + dW = 2 sqrt(g) <n> dt + dW,
 
     where dW is a Gaussian noise with variance dt. Given the records, the state stays Gaussian, and
     for dt -> 0 a pure one obeys
 
-        dψ = -i H ψ dt - sum_j [ sqrt(g_j) (n_j - <n_j>) dW_j + (g_j / 2) (n_j - <n_j>)^2 dt ] ψ .
+        dψ = -i H ψ dt + sum_j [ sqrt(g_j) (n_j - <n_j>) dW_j - (g_j / 2) (n_j - <n_j>)^2 dt ] ψ .
 
     The initial state can also be mixed. The state averaged over the trajectories is that of
     `mcsolve` with the same operators in `c_ops`. The averages of quantities that are not linear in
@@ -504,10 +506,14 @@ def ssesolve(
     and so is the result for H = 0. The only error is that of the division between H and the
     measurements, and on the averages it is of order dt^2. It is not controlled: compare two values
     of `max_step`. With the default it is below 0.002 on the elements of the average M, also at
-    long times, well below the statistical error of 500 trajectories.
+    long times, well below the statistical error of 500 trajectories. If H depends on time this
+    needs a drive that is slow in a step: for a period T_d shorter than 6 dt set `max_step` to
+    T_d / 6. As in `sesolve`, a short pulse that is not in `tlist` can be missed.
 
     The cost of a step is O(L^2) for each site measured, and O(L^3) for H. If H depends on time, the
-    matrices of all the steps are kept in memory, 32 L^2 bytes for each step.
+    matrices of all the steps are kept in memory, 32 L^2 bytes for each. The steps are the total time
+    divided by dt: with couplings of order one, L = 100 and the time 10, about 200 steps and 64 MB.
+    A larger `max_step` gives fewer steps, and a larger error.
 
     The operators keep the parity. With periodic boundaries H must be the Hamiltonian of the sector
     of the state.
@@ -532,9 +538,8 @@ def ssesolve(
         Keyword arguments of the coefficients, or of `H` if it is a function.
     options : dict, optional
         - `max_step`: longest step dt, by default 0.2 divided by the largest of these numbers: the
-          rates, and the energy of the fastest excitation of H, 2 max(`H.energies`). If H depends on
-          time its energy is computed at 101 equally spaced times. The rates of several operators on
-          the same site are added.
+          rates, and the energy of the fastest excitation of H, 2 max(`H.energies`), at any time if H
+          depends on time. The rates of several operators on the same site are added.
         - `store_measurement`: whether to store the records dY in `measurement`, False by default.
         - `keep_runs_results`, `store_states`, `progress_bar`: as in `mcsolve`.
         - `atol`: bound on the sum of the estimated errors of the propagators of H, 1e-6 by default.
@@ -551,8 +556,8 @@ def ssesolve(
 
     Notes
     -----
-    The `measurement` of QuTiP is the current <L + L†> + dW/dt = sqrt(g) (1 - <σ^z>) + dW/dt, with
-    the opposite sign of the noise: it corresponds to sqrt(g) - dY/dt.
+    The `measurement` of QuTiP holds the currents dY/dt. The record of a measurement of
+    σ^z = 1 - 2 n, sqrt(g) <σ^z> dt plus the noise, is sqrt(g) dt - dY, with the opposite noise.
 
     Examples
     --------
@@ -560,11 +565,11 @@ def ssesolve(
     of half of the chain is not:
 
     >>> import numpy as np
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, IsingChain, XYChain
     >>> from freefermions.dynamics import dephasing, mcsolve, ssesolve
     >>> from freefermions.quantum_info import entropy_vn
     >>> L = 8
-    >>> H = XYHamiltonian(L, 1.0, 1.0, 0.0, pbc=False)
+    >>> H = XYChain(L, 1.0, 1.0, 0.0, pbc=False)
     >>> neel = GaussianState.from_correlations(np.diag([1.0, 0.0] * (L // 2)), np.zeros((L, L)))
     >>> half = lambda t, state: entropy_vn(state.ptrace(range(L // 2)))
     >>> ops = [dephasing(j, 2.0) for j in range(L)]
@@ -574,21 +579,21 @@ def ssesolve(
     0.58 +- 0.02
     0.74 +- 0.02
 
-    The record of one site that is full and does not evolve is -sqrt(g) dt, plus the noise:
+    The record of one site that is full and does not evolve is 2 sqrt(g) dt, plus the noise:
 
     >>> options = {"store_measurement": True, "max_step": 0.1}
     >>> full = GaussianState.from_correlations(np.eye(1), np.zeros((1, 1)))
-    >>> H = XYHamiltonian(1, 0.0, 0.0, 0.0, pbc=False)
+    >>> H = IsingChain(1, 0.0, 0.0, pbc=False)
     >>> result = ssesolve(H, full, [0.0, 400.0], dephasing(0, 1.0), ntraj=1, seeds=0, options=options)
     >>> dY, dt = result.measurement[0], np.diff(result.measurement_times)
     >>> dY.shape
     (1, 4000)
     >>> print(f"{dY.sum() / dt.sum():.1f}")
-    -1.0
+    2.0
     """
-    _check_type("state0", state0, GaussianState)
-    times = _check_times(tlist)
-    settings = _check_options(options, _SSE_OPTIONS)
+    times, observables, settings = _trajectory_arguments(
+        state0, tlist, e_ops, ntraj, options, _SSE_OPTIONS
+    )
     store = settings["store_measurement"]
     if not isinstance(store, bool):
         raise ValueError(f"the option store_measurement must be True or False, got {store!r}")
@@ -616,7 +621,9 @@ def ssesolve(
         M = state0.covariance
         return _monitored_trajectory(M, steps, sites, roots, purify, rng, record if store else None)
 
-    result, records = _average("ssesolve", trajectory, state0, times, e_ops, ntraj, settings, seeds)
+    result, records = _average(
+        "ssesolve", trajectory, state0, times, observables, ntraj, settings, seeds
+    )
     result.collapse = [[] for _ in records]
     if store:
         result.measurement = [np.reshape(dY, (len(dY), len(sites))).T for dY in records]
@@ -668,10 +675,10 @@ def steadystate(H: FermionicHamiltonian, c_ops: Any = None) -> GaussianState:
     steady state the density is 1/2 on all the sites but the two at the ends:
 
     >>> import numpy as np
-    >>> from freefermions import XYHamiltonian
+    >>> from freefermions import XYChain
     >>> from freefermions.dynamics import fermion_gain, fermion_loss, steadystate
     >>> L = 20
-    >>> H = XYHamiltonian(L, 0.5, 0.5, 0.0, pbc=False)
+    >>> H = XYChain(L, 0.5, 0.5, 0.0, pbc=False)
     >>> ends = np.eye(L)[[0, -1]]
     >>> state = steadystate(H, fermion_gain(ends[0]) + fermion_loss(ends[1]))
     >>> density = np.diag(state.G).real
@@ -833,9 +840,9 @@ def spin_decay(site: int, rate: float) -> _SpinDecay:
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, IsingChain
     >>> from freefermions.dynamics import mesolve, spin_decay
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5, pbc=False)
+    >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> result = mesolve(H, GaussianState.ground(H), [0.0, 1.0], [spin_decay(0, 0.2)])
     >>> result.final_state.is_pure
     False
@@ -870,9 +877,9 @@ def dephasing(site: int, rate: float) -> _Dephasing:
 
     Examples
     --------
-    >>> from freefermions import GaussianState, XYHamiltonian
+    >>> from freefermions import GaussianState, IsingChain
     >>> from freefermions.dynamics import dephasing, mcsolve
-    >>> H = XYHamiltonian(8, 1.0, 0.0, 0.5)
+    >>> H = IsingChain(8, 1.0, 0.5)
     >>> c_ops = [dephasing(j, 0.2) for j in range(8)]
     >>> result = mcsolve(H, GaussianState.ground(H), [0.0, 1.0], c_ops, e_ops=H, ntraj=20, seeds=0)
     >>> bool(result.expect[0][1] > result.expect[0][0])
@@ -943,12 +950,32 @@ def _solve(
     return result
 
 
+def _trajectory_arguments(
+    state0: Any, tlist: Any, e_ops: Any, ntraj: Any, options: Any, defaults: dict[str, Any]
+) -> tuple[np.ndarray, dict[Any, Callable], dict[str, Any]]:
+    """The times, the items of e_ops and the options of a solver that averages over trajectories."""
+    _check_type("state0", state0, GaussianState)
+    times = _check_times(tlist)
+    observables = _observables(e_ops, state0)
+    settings = _check_options(options, defaults)
+    if _integer("ntraj", ntraj) < 1:
+        raise ValueError(f"ntraj must be at least 1, got {ntraj}")
+    if settings["store_states"] and not settings["keep_runs_results"]:
+        raise ValueError(
+            "the option store_states needs keep_runs_results: only the states of the single "
+            "trajectories can be stored, since their average is not Gaussian"
+        )
+    if settings["store_states"] is None:
+        settings["store_states"] = not observables
+    return times, observables, settings
+
+
 def _average(
     name: str,
     trajectory: Callable[[np.random.Generator, list], Iterator[np.ndarray]],
     state0: GaussianState,
     times: np.ndarray,
-    e_ops: Any,
+    observables: dict[Any, Callable],
     ntraj: int,
     settings: dict[str, Any],
     seeds: Any,
@@ -959,19 +986,7 @@ def _average(
     `trajectory(rng, events)` gives the covariance matrices at the times after the first, and adds
     to `events` what happens.
     """
-    observables = _observables(e_ops, state0)
-    ntraj = _integer("ntraj", ntraj)
-    if ntraj < 1:
-        raise ValueError(f"ntraj must be at least 1, got {ntraj}")
-    keep = settings["keep_runs_results"]
-    keep_states = settings["store_states"]
-    if keep_states and not keep:
-        raise ValueError(
-            "the option store_states needs keep_runs_results: only the states of the single "
-            "trajectories can be stored, since their average is not Gaussian"
-        )
-    if keep_states is None:
-        keep_states = not observables
+    keep, keep_states = settings["keep_runs_results"], settings["store_states"]
     if not isinstance(seeds, list):
         if not isinstance(seeds, np.random.SeedSequence):
             seeds = np.random.SeedSequence(seeds)
@@ -1601,6 +1616,35 @@ def _trajectory(
 _PURIFY = 100  # steps between two corrections of the rounding errors of a pure state
 
 
+def _largest_norm(
+    generator: Callable[[float], np.ndarray], times: np.ndarray, atol: float
+) -> float:
+    """
+    The largest norm of N(t) at the points where the integrator evaluates it.
+
+    They follow H(t): equally spaced points can be all zeros of a periodic drive.
+    """
+    largest = 0.0
+
+    def watched(t: float) -> np.ndarray:
+        nonlocal largest
+        N = generator(t)
+        if (
+            np.linalg.norm(N, 1) > largest
+        ):  # it is not smaller than the other norm, which costs more
+            largest = max(largest, float(np.linalg.norm(N, 2)))
+        return N
+
+    for _ in _steps(watched, times, atol):
+        pass
+    return largest
+
+
+def _purified(M: np.ndarray) -> np.ndarray:
+    """The matrix M of a pure state, without the first order of its deviation from M^2 = -1."""
+    return M + M @ (np.eye(len(M)) + M @ M) / 2
+
+
 def _monitoring_steps(
     generator: np.ndarray | Callable[[float], np.ndarray],
     times: np.ndarray,
@@ -1617,10 +1661,9 @@ def _monitoring_steps(
     """
     if max_step is None:
         if isinstance(generator, np.ndarray):
-            samples = [generator]
+            fastest = float(np.linalg.norm(generator, 2))
         else:
-            samples = [generator(t) for t in np.linspace(times[0], times[-1], 101).tolist()]
-        fastest = max(float(np.linalg.norm(N, 2)) for N in samples)
+            fastest = _largest_norm(generator, times, atol)
         max_step = 0.2 / max(fastest, largest_rate, 1e-300)
     # a ratio that is an integer up to the rounding errors does not need one more step
     counts = [max(1, math.ceil(dt / max_step * (1 - 1e-12))) for dt in np.diff(times)]
@@ -1669,11 +1712,11 @@ def _monitored_trajectory(
         for Q in propagators[:-1]:
             M = Q @ M @ Q.T
             uniform, normal = rng.random(len(sites)), rng.standard_normal(len(sites))
-            dY = _monitor_sites(M, sites, roots, dt, uniform, normal)
+            record_z = _monitor_sites(M, sites, roots, dt, uniform, normal)
             if record is not None:
-                record.append(dY)
+                record.append(roots * dt - record_z)  # that of L + L† = sqrt(g) (1 - σ^z)
             count += 1
             if purify and count % _PURIFY == 0:
-                M = M + M @ (np.eye(len(M)) + M @ M) / 2
+                M = _purified(M)
         M = propagators[-1] @ M @ propagators[-1].T
         yield M

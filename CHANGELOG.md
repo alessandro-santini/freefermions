@@ -8,12 +8,15 @@ rounding errors.
 
 ### Breaking changes
 
-`CorrelationFunctions`, `SuddenQuench` and `RampEvolution` are removed, without
-aliases. `correlators`, `quantum_info`, `expect` and `GaussianState` are imported
-from `freefermions`, and `sesolve` from `freefermions.dynamics`.
+`CorrelationFunctions`, `SuddenQuench` and `RampEvolution` are removed, and two
+models are renamed, without aliases. `correlators`, `quantum_info`, `expect` and
+`GaussianState` are imported from `freefermions`, and `sesolve` from
+`freefermions.dynamics`.
 
 | Removed | Use instead |
 |---|---|
+| `XYHamiltonian(L, Jx, Jy, hz, parity, pbc)` | `XYChain(L, Jx, Jy, hz, parity, pbc)` |
+| `LongRangeKitaevHamiltonian(L, hz, alpha, ...)` | `KitaevChain(L, hz, alpha, ...)` |
 | `corr = CorrelationFunctions(H, parity)`, or `CorrelationFunctions.from_hamiltonian(H, parity)` | `state = GaussianState.ground(H, parity)` |
 | `CorrelationFunctions.from_bogoliubov(U, V)` | `GaussianState.from_correlations(V.conj() @ V.T, V.conj() @ U.T)` |
 | `corr.L`, `corr.G`, `corr.F` | `state.L`, `state.G`, `state.F` |
@@ -31,10 +34,11 @@ from `freefermions`, and `sesolve` from `freefermions.dynamics`.
 | `quench.time_series(times, observables)` | `sesolve(H1, state0, times, e_ops=e_ops)`, as below |
 | `RampEvolution(H0, H1, T, schedule, parity)`, `ramp.evolve(dt, n)` | `sesolve([[H0, f0], [H1, f1]], state0, tlist)`, as below |
 
-`FermionicHamiltonian`, the models, `ground_state_energy_and_parity`,
-`parity_sector_hamiltonians` and `pfaffian` keep their names and arguments. On a
-ring the Hamiltonian and the state need the same `parity`, as before:
-`GaussianState.ground(XYHamiltonian(L, Jx, Jy, hz, parity=p), parity=p)`.
+`FermionicHamiltonian`, `ground_state_energy_and_parity`,
+`parity_sector_hamiltonians` and `pfaffian` keep their names and arguments, and
+the two renamed models keep their arguments. On a ring the Hamiltonian and the
+state need the same `parity`, as before:
+`GaussianState.ground(XYChain(L, Jx, Jy, hz, parity=p), parity=p)`.
 
 The five observables of `time_series`, and a ramp with the cosine schedule:
 
@@ -99,6 +103,8 @@ Other changes that can break a program:
 
 ### Added
 
+- `IsingChain(L, J, h, pbc=True, parity=0)`, the transverse-field Ising chain. Here
+  `pbc` comes before `parity`: give the two by name.
 - `GaussianState`, a fermionic Gaussian state, pure or mixed, described by the
   covariance matrix of its Majorana operators. The constructors are `ground`,
   `thermal`, `from_correlations`, `from_covariance` and `random`. The state has
@@ -160,7 +166,7 @@ Other changes that can break a program:
   smallest ones could be wrong, by up to 4e-13 of the largest energy.
 - On macOS the diagonalization failed for chains of about 1500 sites or more,
   and for some smaller ones where all the energies are equal, such as
-  `XYHamiltonian(640, 1.0, 0.0, 0.0)`.
+  `XYChain(640, 1.0, 0.0, 0.0)`.
 - The check that A is Hermitian and B antisymmetric accepted any matrix with
   elements of about 1e-9. The tolerance is now relative to the largest element.
 - `import freefermions` failed when numba was installed but did not load, and

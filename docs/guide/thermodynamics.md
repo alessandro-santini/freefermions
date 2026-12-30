@@ -8,11 +8,11 @@ The functions take the Hamiltonian and `beta`, which is $1/T$:
 
 ```python
 import numpy as np
-from freefermions import GaussianState, XYHamiltonian
+from freefermions import GaussianState, IsingChain
 from freefermions.thermodynamics import specific_heat
 
-critical = XYHamiltonian(L=200, Jx=1.0, Jy=0.0, hz=1.0, pbc=False)
-gapped = XYHamiltonian(L=200, Jx=1.0, Jy=0.0, hz=2.0, pbc=False)
+critical = IsingChain(L=200, J=1.0, h=1.0, pbc=False)
+gapped = IsingChain(L=200, J=1.0, h=2.0, pbc=False)
 
 T = np.linspace(0.05, 4, 80)
 C_critical = [specific_heat(critical, beta) / 200 for beta in 1 / T]
@@ -56,7 +56,7 @@ The two lines are equal, $F = E - TS$.
 from freefermions import parity_sector_hamiltonians
 from freefermions.thermodynamics import projected_specific_heat
 
-even, odd = parity_sector_hamiltonians(XYHamiltonian, L=100, Jx=1.0, Jy=0.0, hz=0.5)
+even, odd = parity_sector_hamiltonians(IsingChain, L=100, J=1.0, h=0.5)
 projected_specific_heat(even, odd, 5.0)  # 0.5161
 specific_heat(even, 5.0)  # 2.9361
 ```

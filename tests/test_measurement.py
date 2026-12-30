@@ -9,7 +9,7 @@ import pytest
 import qutip as qt
 from test_states import ZERO_MODES, close, exact_hamiltonian, random_hamiltonian, some_states
 
-from freefermions import FermionicHamiltonian, GaussianState, XYHamiltonian, _kernels, correlators
+from freefermions import FermionicHamiltonian, GaussianState, XYChain, _kernels, correlators
 from freefermions.measurement import measure_occupation, sample_occupations
 
 
@@ -339,7 +339,7 @@ def test_the_samples_are_the_same_without_numba(monkeypatch):
 
 @pytest.mark.parametrize("parity", [0, 1])
 def test_samples_of_a_long_chain(parity):
-    H = XYHamiltonian(60, 1.0, 0.3, 0.7, parity=parity)
+    H = XYChain(60, 1.0, 0.3, 0.7, parity=parity)
     state = GaussianState.ground(H, parity)
     samples = sample_occupations(state, 400, rng=parity)
     assert np.all(samples.sum(axis=1) % 2 == parity)
