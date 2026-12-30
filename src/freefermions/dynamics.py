@@ -845,13 +845,14 @@ def spin_decay(site: int, rate: float) -> _SpinDecay:
 
 def dephasing(site: int, rate: float) -> _Dephasing:
     """
-    Jump operator sqrt(rate) n_site: the dephasing of a site, for `mcsolve`.
+    Jump operator sqrt(rate) n_site: the dephasing of a site, for `mcsolve` and `ssesolve`.
 
     The occupation n_j = c†_j c_j is (1 - σ^z_j) / 2 for the spin chain. Dephasing reduces the
     correlations of the site with the others and does not change the parity, so that it can be used
     also on a periodic chain. For the averages it is the same process as the jump operator
     sqrt(rate / 4) σ^z_j. The trajectories of the two are different: here a jump is a measurement
-    of n_j that finds a fermion.
+    of n_j that finds a fermion. With `ssesolve` there are no jumps, and n_j is measured
+    continuously.
 
     `mesolve` and `steadystate` do not accept this operator: the averaged state is not Gaussian.
 
