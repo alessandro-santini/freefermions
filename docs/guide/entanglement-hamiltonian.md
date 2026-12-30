@@ -35,7 +35,7 @@ H_E.A[99, 99].real  # 1.3628
 H_E.A[50, 50].real  # 5.0000
 ```
 
-From the cut the couplings start along the same line. Far from it $H_E = \beta H$, and the field is $\beta h = 5$. The dashed line is the result of [field theory](../theory/quantum-information.md#a-critical-chain-cut-in-two), $\beta \, (1 - e^{-\pi r / \beta})$, and the couplings of the chain are above it by at most 6%.
+From the cut the couplings start along the same line. Far from it $H_E = \beta H$, and the field is $\beta h = 5$. The dashed line is the result of [field theory](../theory/quantum-information.md#a-critical-chain-cut-in-two), $\beta \, (1 - e^{-\pi r / \beta})$, and the couplings of the chain are above it by up to about 6%.
 
 ## Where the couplings can be trusted
 
