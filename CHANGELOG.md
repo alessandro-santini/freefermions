@@ -196,8 +196,9 @@ Other changes that can break a program:
 - `Floquet(H, T)`: propagator and quasienergies of a periodic drive, and its
   eigenstates `eigenstate(modes)`.
 - `freefermions.measurement`: the measurement of the occupation of a site,
-  projective or weak with the argument `strength`, and random configurations of all
-  the sites.
+  projective or weak with the argument `strength`, random configurations of all the
+  sites, and `full_counting_statistics(state, sel=None)`, the exact probabilities of the
+  number of fermions, that is of spins down, on any sites.
 - In the documentation, a guide with pages of examples for each topic, pages on
   the solvers with the equations they solve, the derivation of all the formulas, a
   page with the validation against exact results, and one for the users of QuTiP.
