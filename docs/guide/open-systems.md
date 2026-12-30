@@ -25,7 +25,7 @@ With $n_j$, or with a spin that decays in the bulk of the chain, $\rho$ does not
 | A spin decays at another site | `spin_decay` | `mcsolve` | `mcsolve` |
 | A site loses its phase, or is observed | `dephasing` | `mcsolve`, `ssesolve` | clicks: `mcsolve`, homodyne: `ssesolve` |
 
-For the limit at long times use `steadystate`, with the operators that `mesolve` accepts. For one measurement at a given time use `measure_occupation`.
+For the limit at long times use `steadystate`, with the operators that `mesolve` accepts. For one measurement at a given time use [`measure_occupation`](measurements.md).
 
 ## A current between two ends
 
