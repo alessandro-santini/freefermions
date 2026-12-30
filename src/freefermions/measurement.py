@@ -9,7 +9,7 @@ import warnings
 
 import numpy as np
 
-from ._kernels import _measure_site, _sample_sites
+from ._kernels import _measure_site, _sample_shots
 from .states import GaussianState, _check_type, _integer, _real, _site_index
 
 # A smaller probability is taken as zero: that of an impossible outcome is computed as about 1e-15,
@@ -19,6 +19,8 @@ _SMALLEST_PROBABILITY = 1e-12
 # that of M, 1e-16 or a few 1e-13 after 100 evolutions, divided by the probability: here it is
 # between 1e-10 and 1e-7.
 _UNLIKELY = 1e-6
+# Number of shots that sample_occupations draws together
+_SHOTS_AT_A_TIME = 1000
 
 
 def measure_occupation(
@@ -157,8 +159,8 @@ def sample_occupations(
     Each row is an independent measurement of all the sites of the state, with the exact joint
     probability. It is obtained by measuring one site after the other, as `measure_occupation`
     does. For each site only its two rows of the covariance matrix are computed, and the cost is
-    O(L^3) for each shot, about 0.3 ms for L = 100 with numba. The result for a given seed is the
-    same without numba.
+    O(L^3) for each shot, about 0.3 ms for L = 100 with numba, and the shots are computed in parallel.
+    The result for a given seed depends neither on the number of threads nor on numba.
 
     Parameters
     ----------
@@ -195,7 +197,11 @@ def sample_occupations(
     if shots < 1:
         raise ValueError(f"shots must be at least 1, got {shots}")
     generator = np.random.default_rng(rng)
-    samples = np.empty((shots, state.L), dtype=int)
-    for shot in range(shots):
-        samples[shot] = _sample_sites(state.covariance, generator.random(state.L))
-    return samples
+    # the shots are divided to bound the memory of the random numbers
+    parts = [
+        _sample_shots(
+            state.covariance, generator.random((min(_SHOTS_AT_A_TIME, shots - done), state.L))
+        )
+        for done in range(0, shots, _SHOTS_AT_A_TIME)
+    ]
+    return np.concatenate(parts)

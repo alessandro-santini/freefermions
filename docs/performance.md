@@ -27,7 +27,8 @@ The XX matrix needs one elimination per first site, which gives the Pfaffians of
 all its pairs, and the entropy profile the eigenvalues of one matrix per block,
 in a pure state that of the smaller of the two parts of the chain.
 The two loops are compiled with [numba](https://numba.pydata.org) and run in
-parallel. The correlation of a single pair, the parity and the measurements are
+parallel, and so do the shots of `sample_occupations` and `stabilizer_entropy`. The
+correlation of a single pair, the parity and the measurement of one site are
 compiled too. The rest is numpy.
 
 | XX matrix | numpy | numba |
