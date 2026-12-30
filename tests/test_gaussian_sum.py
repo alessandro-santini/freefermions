@@ -51,15 +51,17 @@ RINGS = {  # L, (Jx, Jy, hz)
 
 
 def spin_averages(rho, L):
-    """XX, ZZ, magnetization and covariance matrix of a density matrix."""
+    """XX, ZZ, YY, magnetization and covariance matrix of a density matrix."""
     mz = [qt.expect(Z, rho) for Z in exact.site_ops(qt.sigmaz(), L)]
-    return *exact.correlators(rho, L), np.array(mz), exact.covariance(rho, L)
+    YY = exact.yy_correlations(rho, L)
+    return *exact.correlators(rho, L), YY, np.array(mz), exact.covariance(rho, L)
 
 
 def averages(state):
     return (
         correlators.xx(state),
         correlators.zz(state),
+        correlators.yy(state),
         correlators.magnetization_z(state),
         state.covariance,
     )
@@ -96,6 +98,18 @@ def test_thermal_states_of_rings_match_exact_diagonalization(L, couplings):
         assert isinstance(energy, float)
         assert close(energy, qt.expect(H, rho), 1e-11)
         assert close(energy, th.projected_internal_energy(*sectors, beta), 1e-11)
+
+
+def test_yy_is_xx_of_the_chain_with_the_two_couplings_exchanged():
+    L, (Jx, Jy, hz) = RINGS["random, 6 sites"]
+    rho = exact.thermal_state(exact.xy_hamiltonian(L, Jx, Jy, hz, pbc=True), 0.7)
+    for thermal, pbc in ((GaussianSum.thermal, True), (GaussianState.thermal, False)):
+        state = thermal(XYChain(L, Jx, Jy, hz, pbc=pbc), 0.7)
+        exchanged = thermal(XYChain(L, Jy, Jx, hz, pbc=pbc), 0.7)
+        assert close(correlators.yy(state), correlators.xx(exchanged))
+        assert not close(correlators.yy(state), correlators.xx(state), 0.1)
+        if pbc:
+            assert close(correlators.yy(state), exact.yy_correlations(rho, L))
 
 
 @pytest.mark.parametrize("L, hz", [(5, 0.4), (6, 0.4), (6, -0.9)])
@@ -248,7 +262,7 @@ def test_a_mixture_is_the_sum_of_the_density_matrices(L):
 # ---------- Single elements ----------
 def test_single_elements_are_those_of_the_matrices():
     state = GaussianSum.thermal(*random_sectors(5), 0.4)
-    for function in (correlators.xx, correlators.zz):
+    for function in (correlators.xx, correlators.yy, correlators.zz):
         matrix = function(state)
         assert np.array_equal(matrix, matrix.T)
         for i in range(5):

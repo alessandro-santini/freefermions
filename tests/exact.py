@@ -117,6 +117,12 @@ def correlators(psi, L):
     return XX, ZZ
 
 
+def yy_correlations(psi, L):
+    """Exact <Y_i Y_j> matrix."""
+    Y = site_ops(qt.sigmay(), L)
+    return np.array([[qt.expect(Y[i] * Y[j], psi) for j in range(L)] for i in range(L)])
+
+
 def entropy(psi, ell):
     """Von Neumann entropy (natural log) of the first ell sites."""
     return qt.entropy_vn(psi.ptrace(list(range(ell))))

@@ -105,6 +105,18 @@ def _zz_with_parity(M: np.ndarray, L: int) -> np.ndarray:
     return ZZ
 
 
+def _exchange_x_and_y(state: GaussianState) -> GaussianState:
+    """
+    The state after a rotation of all the spins by π/2 about z, whose XX are the YY of `state`.
+
+    The rotation takes c_j to -i c_j: G and P do not change, and F changes sign. In M the operators
+    (a_j, b_j) become (b_j, -a_j).
+    """
+    order = np.arange(2 * state.L) ^ 1
+    signs = np.tile([1, -1], state.L)
+    return state._new(np.outer(signs, signs) * state.covariance[np.ix_(order, order)])
+
+
 # ---------- Correlations and averages ----------
 def xx(
     state: GaussianState | GaussianSum, i: int | None = None, j: int | None = None
@@ -160,6 +172,46 @@ def xx(
         block = slice(2 * pair[0] + 1, 2 * pair[1] + 1)
         return float(pfaffian(state.covariance[block, block]).real)
     return _xx_matrix(state.covariance, _fixed_permutation(state.L - 1))
+
+
+def yy(
+    state: GaussianState | GaussianSum, i: int | None = None, j: int | None = None
+) -> np.ndarray | float:
+    """
+    YY correlations `<sigma^y_i sigma^y_j>` of a Gaussian state, pure or mixed, or of a sum.
+
+    They are the XX correlations of the state with all the spins rotated by π/2 about z, which has
+    the same G and the opposite F. The formula and the cost are those of `xx`.
+
+    Parameters
+    ----------
+    state : GaussianState or GaussianSum
+        State of the chain.
+    i, j : int, optional
+        Two sites, in any order.
+
+    Returns
+    -------
+    correlation : np.ndarray or float
+        The L x L matrix with `YY[i, j] = <sigma^y_i sigma^y_j>`, or the element of the two sites
+        if they are given.
+
+    Examples
+    --------
+    >>> from freefermions import GaussianState, IsingChain, correlators
+    >>> state = GaussianState.ground(IsingChain(8, 1.0, 0.5, pbc=False))
+    >>> correlators.yy(state).shape
+    (8, 8)
+    >>> round(correlators.yy(state, 0, 1), 4)
+    -0.1277
+    """
+    if isinstance(state, GaussianSum):
+        terms = [(a, b, _exchange_x_and_y(rho)) for a, b, rho in state._terms]
+        return xx(GaussianSum._new(terms, state.L), i, j)
+    pair = _site_pair(state, i, j)
+    if pair is not None:  # only the sites from i to j matter
+        state, i, j = state.ptrace(range(pair[0], pair[1] + 1)), 0, pair[1] - pair[0]
+    return xx(_exchange_x_and_y(state), i, j)
 
 
 def zz(
