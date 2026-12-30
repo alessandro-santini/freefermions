@@ -1,6 +1,7 @@
 """Entropies, entanglement spectrum and fidelity against exact density matrices of small chains."""
 
 import functools
+import itertools
 import warnings
 
 import exact
@@ -56,6 +57,44 @@ def test_renyi_entropy_matches_exact_states(alpha):
             entropy = qi.entropy_renyi(state, alpha)
             assert isinstance(entropy, float)
             assert close(entropy, exact_renyi(rho, alpha), 1e-11)
+
+
+@pytest.mark.parametrize("L", [1, 3, 5, 6])
+def test_renyi_entropy_of_the_spins_of_any_sites(L):
+    states = [*some_states(L), *mixed_states(L)]
+    for state, rho in states if L < 6 else states[1:4]:
+        for size in range(1, L + 1):
+            for sites in itertools.combinations(range(L), size):
+                entropy = qi.entropy_renyi_spin(state, sites[::-1])
+                assert isinstance(entropy, float)
+                assert close(entropy, exact_renyi(rho.ptrace(list(sites)), 2), 1e-12)
+
+
+def test_renyi_entropy_of_the_spins_of_large_blocks():
+    # a block of neighbors, also with a purity that a float cannot hold
+    state = GaussianState.thermal(XYChain(1100, 1.0, 0.3, 0.4), 0.01)
+    for block in (range(300, 340), range(1100)):
+        expected = qi.entropy_renyi(state.ptrace(block), 2)
+        assert close(qi.entropy_renyi_spin(state, block) / expected, 1.0)
+    # far blocks are independent
+    far = [*range(100, 120), *range(900, 930)]
+    parts = qi.entropy_renyi_spin(state, far[:20]) + qi.entropy_renyi_spin(state, far[20:])
+    assert close(qi.entropy_renyi_spin(state, far), parts, 1e-11)
+    # the sites and the complementary ones have the same entropy in a pure state
+    pure = GaussianState.random(40, rng=0)
+    sites = [0, 1, 2, 3, 10, 11, 25, 26, 27]
+    others = np.setdiff1d(range(40), sites)
+    assert close(qi.entropy_renyi_spin(pure, sites), qi.entropy_renyi_spin(pure, others), 1e-11)
+
+
+def test_renyi_entropy_of_the_spins_refuses_wrong_arguments():
+    state = GaussianState.random(20, rng=0)
+    with pytest.raises(ValueError, match="alpha must be 2"):
+        qi.entropy_renyi_spin(state, [0, 2], 3)
+    with pytest.raises(ValueError, match="9 separate blocks"):
+        qi.entropy_renyi_spin(state, range(0, 18, 2))
+    with pytest.raises(ValueError, match="between 0 and 19"):
+        qi.entropy_renyi_spin(state, [0, 20])
 
 
 def test_renyi_entropy_is_smooth_at_alpha_1():
