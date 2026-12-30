@@ -116,10 +116,9 @@ The spins are up and down in turn along $z$. The matrix is $G_{ij} = \langle c^\
 
 - A spin down along $z$ is a fermion: $\sigma^z_i = 1 - 2 c^\dagger_i c_i$.
 - Couplings $\sigma^z_i \sigma^z_{i+1}$, as in the XXZ chain, or a field along $x$ on every site, are not quadratic in the fermions. The library does not have them.
-- Sites are numbered from 0. The couplings and the field can be arrays of `L` values: `J[i]` and `Jx[i]` couple the sites `i` and `i+1`.
+- Sites are numbered from 0. The couplings and the field can be arrays of `L` values: `J[i]` and `Jx[i]` couple the sites `i` and `i+1`. In an open chain the last value is not used, but it must be there.
 - The chains are open unless you pass `pbc=True`. Do not forget it in the second chain of a quench: a state of a periodic chain can also evolve with an open one, and there is no error.
-- A coupling or a field can be an array with one value for each of the L sites. `J[i]` couples the sites `i` and `i + 1`: in an open chain the last value is not used.
-- `LongRangeKitaevChain` has couplings that fall as a power of the distance. They are divided by their sum, so that the energy per site is finite for every `alpha`. For a large `alpha` it is the Ising chain with the coupling J, or J/2 with `pbc=True`: `kac_normalize=False` gives J for both. All its arguments after `L` are given by name.
+- `LongRangeKitaevChain` has couplings that fall as a power of the distance. They are divided by the sum of $1 / \text{distance}^\alpha$ from the first site to the others, so that the energy per site is finite for every `alpha`. For a large `alpha` it is the Ising chain with the coupling J, or J/2 with `pbc=True`: `kac_normalize=False` gives J for both. All its arguments after `L` are given by name, and `J` is one number.
 
 ## More
 

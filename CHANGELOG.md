@@ -94,7 +94,7 @@ What is different in the new functions:
 - A ramp has no `dt`: `sesolve` chooses the steps from the option `atol`, 1e-6 by
   default, which bounds the error at the last time. Its integrator is of fourth
   order instead of second. The results of a ramp change by the error of the old
-  steps: with `dt = 0.05`, for example, in the fifth digit.
+  steps: with `dt = 0.05` this is typically between 1e-6 and 1e-4.
 - With `e_ops` the states are not stored, as in QuTiP, and `final_state` is `None`:
   `options={"store_final_state": True}` keeps the last one. The times are in
   `result.times`.

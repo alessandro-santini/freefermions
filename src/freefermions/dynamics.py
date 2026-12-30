@@ -209,7 +209,8 @@ def sesolve(
     -------
     result : Result
         Object with `times`, `states`, `final_state`, `expect` and `e_data`. With `e_ops` the states are
-        not stored, and `final_state` is None without the option `store_final_state`.
+        not stored, and `final_state` is None, without the options `store_states` or
+        `store_final_state`.
 
     Examples
     --------
@@ -314,7 +315,8 @@ def mesolve(
     -------
     result : Result
         Object with `times`, `states`, `final_state`, `expect` and `e_data`. With `e_ops` the states are
-        not stored, and `final_state` is None without the option `store_final_state`.
+        not stored, and `final_state` is None, without the options `store_states` or
+        `store_final_state`.
 
     Examples
     --------
@@ -1358,7 +1360,9 @@ def _check_open_chain(c_ops: list, N: np.ndarray) -> np.ndarray:
         raise ValueError(
             "spin_raising is refused because H couples the first and the last site, and it cannot be told "
             "from a periodic chain, where each jump changes the parity and with it H. If the chain is "
-            "open, as a long-range one, add one more site at its end, empty, without field and couplings"
+            "open, as a long-range one, give fermion_loss in its place on the two end sites. For the "
+            "other sites use mcsolve, with one more site at the end of the chain, empty in the initial "
+            "state and without field and couplings"
         )
     return N
 

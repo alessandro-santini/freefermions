@@ -6,7 +6,8 @@ that can be mapped to free fermions via Jordan-Wigner transformation:
 
 - XY chain: H = -Jx XX - Jy YY - h Z
 - Transverse-field Ising chain: H = -J XX - h Z
-- Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i (prod_{i<k<j} Z_k) X_j - h Z
+- Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i (prod_{i<k<j} Z_k) X_j - h Z,
+  with the couplings divided by the sum of |i-j|^-α (Kac normalization), unless this is switched off
 
 With periodic boundaries the Jordan-Wigner transformation introduces a sign in the boundary term
 that depends on the fermion parity: the models return a PeriodicSpinChain, which holds the
@@ -206,8 +207,9 @@ def LongRangeKitaevChain(
 
     where d_ij is the distance of the two sites and the product is over the sites between i and
     j, along the shorter path with periodic boundaries, and half along each path if the two are equal.
-    N is the sum of d_0j^-α over the sites j > 0 (Kac normalization), or 1 with `kac_normalize=False`. In terms of the fermions each coupling is
-    quadratic, a hopping and a pairing of the same strength,
+    N is the sum of d_0j^-α over the sites j > 0 (Kac normalization), or 1 with
+    `kac_normalize=False`. In terms of the fermions each coupling is quadratic, a hopping and a pairing
+    of the same strength,
 
         X_i (prod_k Z_k) X_j = (c†_i - c_i)(c†_j + c_j)    (i < j, not across the boundary)
 
