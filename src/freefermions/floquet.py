@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from .core import FermionicHamiltonian, PeriodicSpinChain
+from .core import FermionicHamiltonian, PeriodicSpinChain, _parity_name
 from .dynamics import (
     _OPTIONS,
     _check_options,
@@ -28,6 +28,7 @@ from .states import (
     _check_same_size,
     _check_type,
     _definite_parity,
+    _hamiltonian_of_parity,
     _integer,
     _read_only,
     _real,
@@ -56,9 +57,9 @@ class Floquet:
     Periodic boundaries: if all the terms of H are built with `pbc=True`, `evolve` uses the
     Hamiltonian of the parity of the state, which must be definite. Each of the two sectors has its
     own modes: for the propagator, the quasienergies and `mode_state` give `H1.even` or `H1.odd` in
-    place of each term H1, the same parity for all of them. The states of the spin chain are then
-    those with the parity of the sector, which is the property `parity_expectation` of a
-    `GaussianState`. Filling one more mode changes it.
+    place of each term H1, the same parity for all of them. The states are then those with the parity
+    of the sector: `evolve` raises an error for the others, and so does `mode_state`, since filling one
+    more mode changes the parity.
 
     H(t) is computed only between t0 and t0 + T: that it is periodic is not checked. To give the same
     H to `sesolve` for several periods, write it as a function of `t % T`. The cost is O(L^3) for each
@@ -165,13 +166,19 @@ class Floquet:
         self.L = int(getattr(term, "L", 1))  # if it is not a Hamiltonian there is an error below
         any_state = GaussianState._new(np.zeros((2 * self.L, 2 * self.L)))
         times = np.array([self.t0, *inner, end])
+        self._term = term  # it tells on which states the drive acts
         two_sectors = isinstance(term, PeriodicSpinChain)
-        evolutions = [
-            _prepare_hamiltonian(H, any_state, args, operator.attrgetter(sector))
-            for sector in (("even", "odd") if two_sectors else ("even",))
-        ]
+        self._parities: tuple[int | None, ...] = (
+            (0, 1) if two_sectors else (getattr(term, "parity", None),)
+        )
+        evolutions = {
+            parity: _prepare_hamiltonian(
+                H, any_state, args, operator.methodcaller("_sector", parity)
+            )
+            for parity in self._parities
+        }
 
-        def period(parity: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        def period(parity: int | None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
             """The propagator, its angles θ_k and its modes."""
             evolution = evolutions[parity]
             if isinstance(evolution, FermionicHamiltonian):
@@ -180,22 +187,21 @@ class Floquet:
                 *_, Q = _propagators(evolution, times, settings["atol"], settings["max_step"])
             return _read_only(Q), *_majorana_modes(Q)
 
-        self._two_sectors = two_sectors
         self._period = functools.cache(period)  # with two, when a state of that parity needs it
         if not two_sectors:
-            self._period(0)
+            self._period(*self._parities)
 
     def __getstate__(self) -> dict[str, Any]:  # H can hold functions that cannot be pickled
-        periods = [self._period(parity) for parity in ((0, 1) if self._two_sectors else (0,))]
+        periods = {parity: self._period(parity) for parity in self._parities}
         return self.__dict__ | {"_period": periods.__getitem__}
 
     def _solution(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        if self._two_sectors:
+        if len(self._parities) == 2:
             raise ValueError(
                 "each parity sector of a periodic spin chain has its own propagator, quasienergies and "
                 "modes: build the Floquet of one sector, with H.even or H.odd in place of each term H"
             )
-        return self._period(0)
+        return self._period(*self._parities)
 
     @property
     def propagator(self) -> np.ndarray:
@@ -231,7 +237,7 @@ class Floquet:
         _check_type("state", state, GaussianState)
         _check_same_size(state, self, "the state and the drive")
         n = _integer("n", n)
-        _, angles, modes = self._period(_definite_parity(state) if self._two_sectors else 0)
+        _, angles, modes = self._period(_hamiltonian_of_parity(state, self._term).parity)
         phases = np.exp(-1j * n * angles)
         Q_n = ((modes * phases) @ modes.conj().T).real
         return GaussianState._new(Q_n @ state.covariance @ Q_n.T, state._parity)
@@ -241,6 +247,9 @@ class Floquet:
         The pure state with some modes filled and all the others empty.
 
         Every period leaves it unchanged, up to a phase. The cost is O(L^3).
+
+        If H is a sector of a periodic spin chain, a choice of the modes that gives a state of the
+        other parity raises an error.
 
         Parameters
         ----------
@@ -260,7 +269,15 @@ class Floquet:
         _, _, modes = self._solution()
         polarization = np.ones(self.L)
         polarization[indices] = -1.0
-        return GaussianState._new(((modes * polarization) @ modes.conj().T).imag)
+        state = GaussianState._new(((modes * polarization) @ modes.conj().T).imag)
+        (parity,) = self._parities
+        if parity is not None and _definite_parity(state) != parity:
+            raise ValueError(
+                f"with the modes {indices} filled the state has {_parity_name(1 - parity)} parity, and "
+                f"H is the {_parity_name(parity)} sector of a periodic spin chain: fill one mode more, "
+                "or one less"
+            )
+        return state
 
 
 # ---------- Eigenvectors in exact particle-hole pairs ----------

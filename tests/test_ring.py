@@ -14,7 +14,7 @@ from freefermions import (
     GaussianState,
     GaussianSum,
     IsingChain,
-    KitaevChain,
+    LongRangeKitaevChain,
     PeriodicSpinChain,
     XYChain,
     expect,
@@ -71,16 +71,18 @@ def check_state(state, psi, L, atol=1e-10):
 # ---------- The object and the models ----------
 def test_the_periodic_chain_holds_the_two_sectors_of_the_models():
     J, Jy, h = random_couplings(5, 0)
-    for model, args in ((XYChain, (J, Jy, h)), (IsingChain, (J, h)), (KitaevChain, (h, 1.5))):
-        chain = model(5, *args, pbc=True)
+    for model in (
+        lambda **pbc: XYChain(5, J, Jy, h, **pbc),
+        lambda **pbc: IsingChain(5, J, h, **pbc),
+        lambda **pbc: LongRangeKitaevChain(5, J=1.0, h=h, alpha=1.5, **pbc),
+    ):
+        chain = model(pbc=True)
         assert isinstance(chain, PeriodicSpinChain) and chain.L == 5
         for parity, H in enumerate((chain.even, chain.odd)):
-            expected = model(5, *args, pbc=True, parity=parity)
-            assert isinstance(expected, FermionicHamiltonian)
-            assert np.array_equal(H.bdg_matrix, expected.bdg_matrix)
-        opened = model(5, *args)
+            assert isinstance(H, FermionicHamiltonian) and H.parity == parity
+        opened = model()
         assert isinstance(opened, FermionicHamiltonian)
-        assert np.array_equal(opened.bdg_matrix, model(5, *args, pbc=False).bdg_matrix)
+        assert np.array_equal(opened.bdg_matrix, model(pbc=False).bdg_matrix)
         assert not np.allclose(opened.A, chain.even.A)
 
 
@@ -110,32 +112,6 @@ def test_wrong_sectors_raise_an_error():
         PeriodicSpinChain(H, H.A)
     with pytest.raises(ValueError, match="the same number of sites, got 4 and 5"):
         PeriodicSpinChain(H, XYChain(5, 1.0, 0.3, 0.5))
-
-
-def test_a_parity_without_periodic_boundaries_raises_an_error():
-    for parity in (0, 1, True):
-        for call in (
-            lambda p: XYChain(4, 1.0, 0.0, 0.5, parity=p),
-            lambda p: XYChain(4, 1.0, 0.0, 0.5, p),
-            lambda p: IsingChain(4, 1.0, 0.5, parity=p),
-            lambda p: IsingChain(4, 1.0, 0.5, False, p),
-            lambda p: KitaevChain(4, 0.5, 1.5, parity=p, pbc=False),
-        ):
-            with pytest.raises(
-                ValueError, match=r"parity .* give also pbc=True.* leave parity out"
-            ):
-                call(parity)
-
-
-def test_the_boundaries_of_the_models_must_be_a_boolean():
-    for call in (
-        lambda: XYChain(4, 1.0, 0.0, 0.5, True, 0),  # the order of IsingChain
-        lambda: XYChain(4, 1.0, 0.0, 0.5, pbc=None),
-        lambda: KitaevChain(4, 0.5, 1.5, 1.0, True, 1),
-        lambda: IsingChain(4, 1.0, 0.5, 0, True),  # the order of XYChain
-    ):
-        with pytest.raises(TypeError, match=r"^pbc must be True or False, got .* before parity"):
-            call()
 
 
 # ---------- Ground state ----------
@@ -180,8 +156,8 @@ def test_the_ground_state_is_even_if_the_two_sectors_have_the_same_energy():
                     assert np.isclose(even, odd, rtol=1e-14, atol=0)
                 assert np.isclose(GaussianState.ground(chain).parity_expectation, 1)
     # an odd state that is lower by about the rounding errors, and by more
-    H = IsingChain(8, 1.0, 0.0, pbc=True, parity=0)
-    odd = IsingChain(8, 1.0, 0.0, pbc=True, parity=1)
+    H = IsingChain(8, 1.0, 0.0, pbc=True).even
+    odd = IsingChain(8, 1.0, 0.0, pbc=True).odd
     for change, parity in ((1e-15, 1), (1e-13, -1)):
         chain = PeriodicSpinChain(
             H, FermionicHamiltonian((1 + change) * odd.A, (1 + change) * odd.B)
@@ -191,7 +167,7 @@ def test_the_ground_state_is_even_if_the_two_sectors_have_the_same_energy():
 
 def test_the_long_range_periodic_kitaev_chain():
     L, h, alpha = 6, 0.4, 1.3
-    chain = KitaevChain(L, h, alpha, J=-0.9, pbc=True)
+    chain = LongRangeKitaevChain(L, J=-0.9, h=h, alpha=alpha, pbc=True, kac_normalize=True)
     spins = exact.kitaev_cluster_hamiltonian(L, h, alpha, -0.9, pbc=True, kac_normalize=True)
     levels = exact.levels_by_parity(spins, L)
     assert np.allclose(chain.sector_energies(), [sector[0] for sector in levels], atol=1e-11)
@@ -386,7 +362,9 @@ EVOLUTIONS = {
 def test_a_state_without_definite_parity_raises_an_error(evolution):
     for beta in (1.0, 12.0):  # the second one is not pure by 7e-7
         mixed = GaussianState.thermal(PERIODIC.even, beta)
-        with pytest.raises(ValueError, match=r"no definite parity.*GaussianSum.*H\.even or"):
+        with pytest.raises(
+            ValueError, match=r"no definite parity.*GaussianSum.*FermionicHamiltonian\(A, B\)"
+        ):
             evolution(PERIODIC, mixed)
     with pytest.raises(ValueError, match="the same number of sites"):
         evolution(PERIODIC, GaussianState.random(5, rng=0))
@@ -424,7 +402,7 @@ def test_periodic_chains_and_single_sectors_together_raise_an_error():
             lambda H: ssesolve(H, state, [0, 1], ntraj=1),
             lambda H: Floquet(H, 1.0).evolve(state, 1),
         ):
-            with pytest.raises(ValueError, match=r"open chains or single sectors .*pbc=True"):
+            with pytest.raises(ValueError, match=r"different kinds.*pbc=True"):
                 solve(H)
     with pytest.raises(ValueError, match=r"all the terms with pbc=True"):
         Floquet([PERIODIC, [field, np.cos]], 1.0)
@@ -433,7 +411,7 @@ def test_periodic_chains_and_single_sectors_together_raise_an_error():
 def test_a_periodic_chain_is_refused_where_the_parity_changes():
     state, tlist = GaussianState.ground(PERIODIC), [0, 1]
     loss, gain = fermion_loss([0.1] * 4), fermion_gain([0.1] * 4)
-    message = r"changes the parity.*physical fermions.*H\.even or H\.odd"
+    message = r"changes the parity.*physical fermions.*FermionicHamiltonian\(A, B\)"
     for H in (PERIODIC, [PERIODIC, [PERIODIC, np.cos]], lambda t: PERIODIC):
         for solve in (
             lambda H: mesolve(H, state, tlist, loss),
@@ -443,15 +421,16 @@ def test_a_periodic_chain_is_refused_where_the_parity_changes():
         ):
             with pytest.raises(ValueError, match=message):
                 solve(H)
+    fermions = FermionicHamiltonian(PERIODIC.odd.A, PERIODIC.odd.B)
     for solve in (
         lambda: steadystate(PERIODIC, loss),
-        lambda: mesolve(PERIODIC.even, state, tlist, loss, e_ops=[PERIODIC]),
-        lambda: mcsolve(PERIODIC.even, state, tlist, loss, e_ops=[PERIODIC], ntraj=1),
+        lambda: mesolve(fermions, state, tlist, loss, e_ops=[PERIODIC]),
+        lambda: mcsolve(fermions, state, tlist, loss, e_ops=[PERIODIC], ntraj=1),
     ):
         with pytest.raises(ValueError, match=message):
             solve()
     # a closed chain of fermions
-    assert mesolve(PERIODIC.odd, state, tlist, loss).final_state.L == 4
+    assert mesolve(fermions, state, tlist, loss).final_state.L == 4
 
 
 def test_the_solver_for_a_periodic_chain_where_the_parity_is_conserved():
@@ -464,7 +443,7 @@ def test_the_solver_for_a_periodic_chain_where_the_parity_is_conserved():
         ):
             with pytest.raises(ValueError, match=rf" {solver}, which") as e:
                 solve(c_ops)
-            assert "H.even" not in str(e.value)
+            assert "FermionicHamiltonian" not in str(e.value)
 
 
 def test_the_thermal_state_of_a_periodic_chain_is_a_sum():
@@ -500,5 +479,9 @@ def test_the_two_hamiltonians_of_a_periodic_chain_in_a_tuple_raise_an_error():
         with pytest.raises(TypeError, match=r"PeriodicSpinChain\(even, odd\), .* list \[H0, H1\]"):
             solve(pair)
     both = FermionicHamiltonian(PERIODIC.even.A + PERIODIC.odd.A, PERIODIC.even.B + PERIODIC.odd.B)
-    summed = sesolve(list(pair), state, [0, 1]).final_state  # a list is a sum
+    with pytest.raises(ValueError, match="different kinds"):
+        sesolve(list(pair), state, [0, 1])
+    summed = sesolve(
+        [exact.fermions(H) for H in pair], state, [0, 1]
+    ).final_state  # a list is a sum
     assert np.allclose(summed.covariance, state.evolve(both, 1).covariance, rtol=0, atol=1e-12)

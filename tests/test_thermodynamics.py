@@ -10,7 +10,7 @@ from test_states import ZERO_MODES, exact_hamiltonian, random_hamiltonian
 from freefermions import (
     FermionicHamiltonian,
     GaussianState,
-    KitaevChain,
+    LongRangeKitaevChain,
     PeriodicSpinChain,
     XYChain,
     expect,
@@ -22,7 +22,7 @@ BETAS = [0.0, 1e-3, 0.3, 2.0, 50.0, 1e4, 1e17, np.inf]
 NAMES = ["log_partition_function", "free_energy", "internal_energy", "entropy", "specific_heat"]
 FUNCTIONS = [getattr(th, name) for name in NAMES]
 
-PERIODIC = {  # Jx, Jy, hz
+PERIODIC = {  # Jx, Jy, h
     "critical Ising, zero mode in the odd sector": (1.0, 0.0, 1.0),
     "disordered Ising, negative field": (1.0, 0.0, -1.5),
     "antiferromagnetic XY": (-1.0, 0.3, 0.4),
@@ -89,7 +89,7 @@ def test_zero_modes_keep_their_entropy_at_zero_temperature(H, modes):
 
 def test_energies_at_the_rounding_error_are_zero_and_larger_ones_are_not():
     # the largest energy is 2000, and the computed value of the two zero ones can be above 1e-14
-    H = XYChain(50, 1e3, 1e3, 0.0, parity=0, pbc=True)
+    H = XYChain(50, 1e3, 1e3, 0.0, pbc=True).even
     for beta in (1e13, 1e15, np.inf):
         assert close(th.entropy(H, beta), 2 * np.log(2))
         assert th.specific_heat(H, beta) == 0
@@ -126,7 +126,7 @@ def test_when_the_hamiltonian_vanishes_ln_z_is_finite_at_any_temperature():
     "H",
     [
         random_hamiltonian(6),
-        XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True),
+        exact.fermions(XYChain(6, 1.0, 1.0, 0.0, pbc=True).even),
         XYChain(60, 1.0, 0.2, 0.7, pbc=False),
     ],
     ids=["random", "zero modes", "long chain"],
@@ -193,7 +193,7 @@ def test_periodic_spin_chains_match_the_exact_spectrum(L, couplings):
 
 def test_periodic_kitaev_chain_matches_the_exact_spectrum():
     H = exact.kitaev_cluster_hamiltonian(6, 0.4, 1.5, 1.0, pbc=True, kac_normalize=True)
-    chain = KitaevChain(6, 0.4, 1.5, pbc=True)
+    chain = LongRangeKitaevChain(6, J=1.0, h=0.4, alpha=1.5, pbc=True, kac_normalize=True)
     for beta in BETAS:
         check(chain, np.linalg.eigvalsh(H.full()), beta)
 

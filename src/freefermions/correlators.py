@@ -26,7 +26,7 @@ from .states import (
     _check_hamiltonian,
     _check_same_size,
     _check_type,
-    _definite_parity,
+    _hamiltonian_of_parity,
     _pfaffian_cofactors,
     _read_only,
     _real,
@@ -339,7 +339,7 @@ def _with_extra_spin(H: Any, H0: FermionicHamiltonian | PeriodicSpinChain, v: co
         return H
     _check_same_size(H0, H, "H0 and all the terms of H")
     name = "H0" if H is H0 else "H"
-    if isinstance(H, PeriodicSpinChain):
+    if isinstance(H, PeriodicSpinChain) or H.parity is not None:
         raise ValueError(f"{name} must be the Hamiltonian of an open chain, not of a periodic one")
     if H.L > 2 and (H.A[0, -1] or H.B[0, -1]):
         raise ValueError(
@@ -476,8 +476,7 @@ def magnetization_x(
     ----------
     H0 : FermionicHamiltonian
         Hamiltonian of an open chain, without the edge field. A coupling between the first and the last
-        site raises an error, also that of an open `KitaevChain`. With two sites a parity sector of a
-        periodic chain cannot be recognized, and its result is not that of a spin chain.
+        site raises an error, also that of an open `LongRangeKitaevChain`.
     edge_field : float or tuple of two floats
         The field hx along x, or the pair (hx, hy). It cannot be zero.
     H : FermionicHamiltonian, list or callable, optional
@@ -578,8 +577,8 @@ def expect(
     oper : FermionicHamiltonian or PeriodicSpinChain
         Observable, with the same number of sites as the state. A `PeriodicSpinChain` is `oper.even`
         on the states with parity P = 1 and `oper.odd` on the others: a GaussianState must have a
-        definite parity. One of the two alone gives its average over the states of both parities,
-        which is not the energy of the spin chain.
+        definite parity. One of the two alone needs a GaussianState of its parity, and otherwise it
+        raises an error.
     state : GaussianState or GaussianSum
         State of the chain.
 
@@ -611,11 +610,14 @@ def expect(
     _check_hamiltonian("oper", oper)
     _check_state(state)
     _check_same_size(state, oper)
-    if isinstance(oper, PeriodicSpinChain):
-        if isinstance(state, GaussianSum):
-            even, odd = state._by_parity()
-            return expect(oper.even, even) + expect(oper.odd, odd)
-        oper = oper._sector(_definite_parity(state))
+    if isinstance(oper, PeriodicSpinChain) and isinstance(state, GaussianSum):
+        even, odd = state._by_parity()
+        return _quadratic_average(oper.even, even) + _quadratic_average(oper.odd, odd)
+    return _quadratic_average(_hamiltonian_of_parity(state, oper), state)
+
+
+def _quadratic_average(oper: FermionicHamiltonian, state: GaussianState | GaussianSum) -> float:
+    """`expect` without the checks, and for a sector the average over all the states."""
     hopping = np.sum(oper.A * (2 * state.G.T - np.eye(state.L)))
     pairing = 2 * np.sum(oper.B * state.F.conj())
     return float((hopping + pairing).real)

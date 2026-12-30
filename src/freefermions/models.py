@@ -4,9 +4,9 @@ Model Hamiltonians for free fermion systems.
 This module provides factory functions for common spin chain models
 that can be mapped to free fermions via Jordan-Wigner transformation:
 
-- XY chain: H = -Jx XX - Jy YY - hz Z
+- XY chain: H = -Jx XX - Jy YY - h Z
 - Transverse-field Ising chain: H = -J XX - h Z
-- Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i (prod_{i<k<j} Z_k) X_j - hz Z
+- Long-range Kitaev chain: H = -sum_{i<j} J/|i-j|^α X_i (prod_{i<k<j} Z_k) X_j - h Z
 
 With periodic boundaries the Jordan-Wigner transformation introduces a sign in the boundary term
 that depends on the fermion parity: the models return a PeriodicSpinChain, which holds the
@@ -18,8 +18,8 @@ from typing import Any
 
 import numpy as np
 
-from .core import FermionicHamiltonian, PeriodicSpinChain, _check_parity
-from .states import _number_of_sites
+from .core import FermionicHamiltonian, PeriodicSpinChain
+from .states import _number_of_sites, _real
 
 
 def _site_values(name: str, value: float | np.ndarray, L: int) -> np.ndarray:
@@ -37,27 +37,8 @@ def _site_values(name: str, value: float | np.ndarray, L: int) -> np.ndarray:
     return np.full(L, values, dtype=float)
 
 
-def _check_boundaries(parity: Any, pbc: Any) -> None:
-    if not isinstance(pbc, (bool, np.bool_)):  # such as the parity, if the order is confused
-        raise TypeError(
-            f"pbc must be True or False, got {pbc!r}: in IsingChain it comes before parity, and in "
-            "the other chains after it"
-        )
-    _check_parity(parity)
-    if parity is not None and not pbc:
-        raise ValueError(
-            f"parity = {parity!r} selects a sector of a periodic spin chain: give also pbc=True. For an "
-            "open chain, whose Hamiltonian is the same for both parities, leave parity out"
-        )
-
-
 def _chain(
-    A: np.ndarray,
-    B: np.ndarray,
-    A_boundary: np.ndarray,
-    B_boundary: np.ndarray,
-    parity: int | None,
-    pbc: bool,
+    A: np.ndarray, B: np.ndarray, A_boundary: np.ndarray, B_boundary: np.ndarray, pbc: bool
 ) -> FermionicHamiltonian | PeriodicSpinChain:
     """
     The Hamiltonian of a chain, from the matrices of the open chain and of the other bonds.
@@ -66,27 +47,29 @@ def _chain(
     """
     if not pbc:
         return FermionicHamiltonian(A, B)
-    if parity is None:  # each sector is diagonalized when it is used
-        return PeriodicSpinChain(
-            FermionicHamiltonian(A + A_boundary, B + B_boundary, auto_diagonalize=False),
-            FermionicHamiltonian(A - A_boundary, B - B_boundary, auto_diagonalize=False),
-        )
-    sign = (-1) ** parity
-    return FermionicHamiltonian(A + sign * A_boundary, B + sign * B_boundary)
+    return PeriodicSpinChain(  # each sector is diagonalized when it is used
+        FermionicHamiltonian(A + A_boundary, B + B_boundary, auto_diagonalize=False),
+        FermionicHamiltonian(A - A_boundary, B - B_boundary, auto_diagonalize=False),
+    )
+
+
+def _check_pbc(pbc: Any) -> None:
+    if not isinstance(pbc, (bool, np.bool_)):
+        raise TypeError(f"pbc must be True or False, got {pbc!r}")
 
 
 def XYChain(
     L: int,
     Jx: float | np.ndarray,
     Jy: float | np.ndarray,
-    hz: float | np.ndarray,
-    parity: int | None = None,
+    h: float | np.ndarray,
+    *,
     pbc: bool = False,
 ) -> FermionicHamiltonian | PeriodicSpinChain:
     """
     XY chain (the transverse-field Ising chain for Jy = 0).
 
-        H = -sum_i [Jx_i X_i X_{i+1} + Jy_i Y_i Y_{i+1}] - sum_i hz_i Z_i
+        H = -sum_i [Jx_i X_i X_{i+1} + Jy_i Y_i Y_{i+1}] - sum_i h_i Z_i
 
     After Jordan-Wigner transformation:
 
@@ -104,19 +87,16 @@ def XYChain(
         site: it must be given also for an open chain, where it is not used.
     Jy : float or np.ndarray
         YY coupling strength(s), in the same form as Jx.
-    hz : float or np.ndarray
+    h : float or np.ndarray
         Transverse field strength(s).
-    parity : int, optional
-        Only with pbc=True: return the Hamiltonian of one parity sector alone (0 = even, 1 = odd),
-        in place of the two. It gives the sign of the bond between the last and the first site.
     pbc : bool
         If True, use periodic boundaries. The default is an open chain.
 
     Returns
     -------
     H : FermionicHamiltonian or PeriodicSpinChain
-        The Hamiltonian. With pbc=True and without `parity` it is a `PeriodicSpinChain`, which holds
-        those of both sectors.
+        The Hamiltonian. With pbc=True it is a `PeriodicSpinChain`, which holds those of the two
+        parities, `even` and `odd`.
 
     Notes
     -----
@@ -134,10 +114,10 @@ def XYChain(
     - `Jx = Jy = J`: XX model (free fermion hopping)
     """
     L = _number_of_sites(L)
-    _check_boundaries(parity, pbc)
+    _check_pbc(pbc)
     Jx = _site_values("Jx", Jx, L)
     Jy = _site_values("Jy", Jy, L)
-    hz = _site_values("hz", hz, L)
+    h = _site_values("h", h, L)
 
     # J_plus = Jx + Jy (symmetric combination)
     # J_minus = Jx - Jy (antisymmetric combination)
@@ -146,7 +126,7 @@ def XYChain(
 
     # Build the A matrix (hopping)
     # H_hop = -J_+ (c†_i c_{i+1} + h.c.) corresponds to A_{i,i+1} = -J_+/2
-    A = np.diag(hz, k=0).astype(complex)
+    A = np.diag(h, k=0).astype(complex)
     A -= 0.5 * np.diag(J_plus[:-1], k=1)
     A -= 0.5 * np.diag(J_plus[:-1], k=-1)
 
@@ -162,22 +142,20 @@ def XYChain(
     A_boundary[-1, 0] += 0.5 * J_plus[-1]
     B_boundary[-1, 0] += 0.5 * J_minus[-1]
     B_boundary[0, -1] -= 0.5 * J_minus[-1]
-    return _chain(A, B, A_boundary, B_boundary, parity, pbc)
+    return _chain(A, B, A_boundary, B_boundary, pbc)
 
 
 def IsingChain(
     L: int,
     J: float | np.ndarray,
     h: float | np.ndarray,
+    *,
     pbc: bool = False,
-    parity: int | None = None,
 ) -> FermionicHamiltonian | PeriodicSpinChain:
     """
-    Transverse-field Ising chain, the `XYChain` with Jx = J, Jy = 0 and hz = h.
+    Transverse-field Ising chain, the `XYChain` with Jx = J and Jy = 0.
 
         H = -sum_i J_i X_i X_{i+1} - sum_i h_i Z_i
-
-    `pbc` comes before `parity`, unlike in the other models: give the two by name.
 
     Parameters
     ----------
@@ -192,14 +170,11 @@ def IsingChain(
     pbc : bool
         If True, use periodic boundaries, with L bonds also for one and two sites, as in `XYChain`.
         The default is an open chain.
-    parity : int, optional
-        Only with pbc=True: the Hamiltonian of one parity sector alone (0 = even, 1 = odd), as in
-        `XYChain`.
 
     Returns
     -------
     H : FermionicHamiltonian or PeriodicSpinChain
-        The Hamiltonian. With pbc=True and without `parity` it is a `PeriodicSpinChain`.
+        The Hamiltonian. With pbc=True it is a `PeriodicSpinChain`.
 
     Examples
     --------
@@ -213,75 +188,96 @@ def IsingChain(
     -10.2517
     """
     L = _number_of_sites(L)
-    _check_boundaries(parity, pbc)
-    J, h = _site_values("J", J, L), _site_values("h", h, L)
-    return XYChain(L, J, 0.0, h, parity=parity, pbc=pbc)
+    return XYChain(L, _site_values("J", J, L), 0.0, h, pbc=pbc)
 
 
-def KitaevChain(
+def LongRangeKitaevChain(
     L: int,
-    hz: float | np.ndarray,
+    *,
+    J: float,
+    h: float | np.ndarray,
     alpha: float,
-    J: float = 1.0,
-    parity: int | None = None,
     pbc: bool = False,
-    kac_normalize: bool = True,
+    kac_normalize: bool = False,
 ) -> FermionicHamiltonian | PeriodicSpinChain:
     """
-    Long-range Kitaev chain.
+    Kitaev chain with couplings that fall as a power of the distance.
 
-        H = -sum_{i<j} J_ij X_i (prod_k Z_k) X_j - sum_i hz_i Z_i,    J_ij = J / d_ij^α
+        H = -sum_{i<j} J_ij X_i (prod_k Z_k) X_j - sum_i h_i Z_i,    J_ij = J / d_ij^α
 
     where d_ij is the distance of the two sites and the product is over the sites between i and
     j, along the shorter path with periodic boundaries. In terms of the fermions each coupling is
-    quadratic,
+    quadratic, a hopping and a pairing of the same strength,
 
         X_i (prod_k Z_k) X_j = (c†_i - c_i)(c†_j + c_j)    (i < j, not across the boundary)
 
     and the results are exact for this spin chain. It is the long-range Ising chain
-    `-sum J_ij X_i X_j` with the Jordan-Wigner string between the two sites: the two coincide only
-    for nearest-neighbor couplings. See the theory page on the models.
+    `-sum J_ij X_i X_j` with the Jordan-Wigner string between the two sites, and the two are
+    different models. For large alpha only the couplings of neighbors are left: the model is then the
+    usual Kitaev chain of the fermions, and for the spins the Ising chain, `IsingChain(L, J, h)`. See
+    the theory page on the models.
+
+    All the arguments after L are given by name.
 
     Parameters
     ----------
     L : int
         Number of sites.
-    hz : float or np.ndarray
+    J : float
+        Coupling of two neighbors, one number.
+    h : float or np.ndarray
         Transverse field strength(s).
     alpha : float
-        Power-law exponent for the long-range coupling.
+        Power-law exponent for the long-range coupling, one number.
         For alpha -> infinity only nearest neighbors are coupled, and for
         alpha = 0 all the couplings are equal.
-    J : float
-        Overall coupling strength.
-    parity : int, optional
-        Only with pbc=True: return the Hamiltonian of one parity sector alone (0 = even, 1 = odd),
-        in place of the two.
     pbc : bool
         If True, use periodic boundaries. The distance is then the minimum of
         `|i-j|` and `L-|i-j|`. The default is an open chain.
     kac_normalize : bool
         If True, divide the couplings by the sum of `d_0j^-α` over the sites j > 0
-        (Kac normalization). For large alpha the coupling between neighbors is
-        then J with open boundaries. With periodic ones it is J/2, since each site has two
-        neighbors: the chain tends to the Ising chain with Jx = J/2.
+        (Kac normalization), so that the energy per site is finite in a long chain also for
+        alpha <= 1. J is then not the coupling of two neighbors. For large alpha the coupling is J
+        with open boundaries, and J/2 with periodic ones, where each site has two neighbors.
 
     Returns
     -------
     H : FermionicHamiltonian or PeriodicSpinChain
-        The Hamiltonian. With pbc=True and without `parity` it is a `PeriodicSpinChain`, which holds
-        those of both sectors.
+        The Hamiltonian. With pbc=True it is a `PeriodicSpinChain`, which holds those of the two
+        parities, `even` and `odd`.
 
     Notes
     -----
     The parity sectors arise because the Jordan-Wigner string wrapping around
     the periodic boundary gives a sign depending on total fermion number:
     couplings whose shorter path crosses the boundary are antiperiodic in the
-    even sector (parity=0) and periodic in the odd one, as in XYChain.
+    even sector and periodic in the odd one, as in XYChain.
+
+    Examples
+    --------
+    With a large exponent the energy is that of the Ising chain:
+
+    >>> from freefermions import IsingChain, LongRangeKitaevChain
+    >>> for alpha in (1.5, 3.0, 30.0):
+    ...     H = LongRangeKitaevChain(8, J=1.0, h=0.5, alpha=alpha)
+    ...     print(round(H.ground_state_energy(), 4))
+    -8.3706
+    -7.834
+    -7.6406
+    >>> round(IsingChain(8, J=1.0, h=0.5).ground_state_energy(), 4)
+    -7.6406
     """
     L = _number_of_sites(L)
-    _check_boundaries(parity, pbc)
-    hz = _site_values("hz", hz, L)
+    _check_pbc(pbc)
+    h = _site_values("h", h, L)
+    for name, value in (("J", J), ("alpha", alpha)):
+        if np.ndim(value):
+            raise ValueError(
+                f"{name} of a LongRangeKitaevChain must be one number, got shape "
+                f"{np.shape(value)}: the coupling of two sites depends only on their distance. For "
+                "other couplings write the matrices of FermionicHamiltonian(A, B)"
+            )
+    J, alpha = _real("J", J), _real("alpha", alpha)
 
     # Build the coupling matrix J_{ij}
     couplings = np.zeros((L, L), dtype=float)
@@ -317,7 +313,7 @@ def KitaevChain(
     # sector and periodic in the odd one, as in XYChain. For two sites at
     # equal distance along both paths (even L) the coupling is split equally
     # between the two bonds, which keeps the Hamiltonian translation invariant.
-    A = np.diag(hz).astype(complex)
+    A = np.diag(h).astype(complex)
     B = np.zeros((L, L), dtype=complex)
     A_boundary, B_boundary = np.zeros_like(A), np.zeros_like(B)
 
@@ -341,4 +337,4 @@ def KitaevChain(
                 pairing[left, right] -= half
                 pairing[right, left] += half
 
-    return _chain(A, B, A_boundary, B_boundary, parity, pbc)
+    return _chain(A, B, A_boundary, B_boundary, pbc)

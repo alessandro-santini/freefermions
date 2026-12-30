@@ -10,6 +10,7 @@ The Bogoliubov-de Gennes formalism is used for diagonalization. PeriodicSpinChai
 Hamiltonians of this form of a spin chain with periodic boundaries.
 """
 
+import copy
 import dis
 import sys
 from collections.abc import Callable
@@ -86,6 +87,10 @@ def _check_parity(parity: Any) -> None:
         raise ValueError(f"parity must be None, 0 (even) or 1 (odd), got {parity!r}")
 
 
+def _parity_name(parity: int) -> str:
+    return "odd" if parity else "even"
+
+
 def _getattr_of_removed_names(module: str, removed: dict[str, str]) -> Callable[[str], Any]:
     """The `__getattr__` of a module, with an error for its old names that gives the replacement."""
 
@@ -136,7 +141,15 @@ class FermionicHamiltonian:
         All 2L eigenvalues of the BdG matrix, in ascending order.
     bdg_eigenvectors : np.ndarray
         The corresponding eigenvectors, as columns (2L x 2L).
+    parity : int or None
+        For `H.even` and `H.odd` of a `PeriodicSpinChain`, the parity of the states on which they act,
+        0 (even) or 1 (odd). `GaussianState.ground` gives the lowest of these states, and a state of
+        the other parity raises an error. None for all the other Hamiltonians, which act on the states
+        of both parities. It cannot be changed: `FermionicHamiltonian(H.A, H.B)` has the same
+        matrices and no parity.
     """
+
+    _parity: int | None = None
 
     def __init__(self, A: np.ndarray, B: np.ndarray, auto_diagonalize: bool = True):
         """
@@ -181,6 +194,27 @@ class FermionicHamiltonian:
             self.diagonalize()
         assert self._solution is not None
         return self._solution
+
+    @property
+    def parity(self) -> int | None:
+        return self._parity
+
+    def _as_sector(self, parity: int) -> "FermionicHamiltonian":
+        """The same Hamiltonian, on the states of this parity alone."""
+        sector = copy.copy(self)  # the arrays are shared, they are read-only
+        sector._parity = parity
+        return sector
+
+    def _sector(self, parity: int | None) -> "FermionicHamiltonian":
+        """This Hamiltonian, if it acts on the states of this parity."""
+        if self.parity is not None and self.parity != parity:
+            name, other = _parity_name(self.parity), _parity_name(1 - self.parity)
+            raise ValueError(
+                f"this Hamiltonian is the {name} sector of a periodic spin chain, which acts only on "
+                f"the states with {name} parity, and not {other}. For the states of both parities give "
+                "the PeriodicSpinChain in its place"
+            )
+        return self
 
     @property
     def energies(self) -> np.ndarray:
@@ -273,23 +307,29 @@ class FermionicHamiltonian:
 
     def ground_state_energy(self) -> float:
         """
-        Energy of the Bogoliubov vacuum, the lowest eigenvalue of H.
+        Lowest energy of H, that of the Bogoliubov vacuum.
 
             E_0 = -sum_k ε_k
 
-        With periodic boundaries the vacuum may not belong to the parity sector of
-        H: see `PeriodicSpinChain.sector_energies`.
+        If H is a sector of a periodic spin chain it is the lowest energy of the states with the
+        parity of the sector. When the vacuum has the other parity, it is E_0 plus the lowest 2 ε_k.
 
         Returns
         -------
         E0 : float
             The energy.
         """
-        return -float(np.sum(np.abs(self.energies)))
+        energy = -float(np.sum(np.abs(self.energies)))
+        if self.parity is not None and self.parity != self.vacuum_parity():
+            energy += 2 * float(np.min(np.abs(self.energies)))
+        return energy
 
     def vacuum_parity(self) -> int:
         """
         Fermion parity of the Bogoliubov vacuum.
+
+        In a sector of a periodic spin chain it can differ from the `parity` of the sector: the lowest
+        state of the sector then holds one quasiparticle.
 
         Returns
         -------
@@ -315,8 +355,9 @@ class FermionicHamiltonian:
         Parameters
         ----------
         parity : int, optional
-            Fermion parity of the state (0 = even, 1 = odd). If None, the
-            vacuum is returned.
+            Fermion parity of the state (0 = even, 1 = odd). If None, it is that
+            of the vacuum, or that of the sector if H is a sector of a periodic
+            spin chain, where the other parity raises an error.
 
         Returns
         -------
@@ -324,6 +365,9 @@ class FermionicHamiltonian:
             Bogoliubov matrices of the state (copies).
         """
         _check_parity(parity)
+        if parity is None:
+            parity = self.parity
+        self._sector(parity)
         U, V = self.U.copy(), self.V.copy()
         if parity is not None and parity != self.vacuum_parity():
             k = np.argmin(np.abs(self.energies))
@@ -332,7 +376,7 @@ class FermionicHamiltonian:
 
     def copy(self) -> "FermionicHamiltonian":
         """Deep copy of the Hamiltonian."""
-        return FermionicHamiltonian(self.A.copy(), self.B.copy())
+        return copy.deepcopy(self)
 
 
 @dataclass(frozen=True, eq=False, repr=False)
@@ -342,7 +386,7 @@ class PeriodicSpinChain:
 
     Its fermions have one quadratic Hamiltonian on the states with an even number of fermions and
     another on those with an odd number. This object holds both, and `XYChain`, `IsingChain` and
-    `KitaevChain` return it with `pbc=True`.
+    `LongRangeKitaevChain` return it with `pbc=True`.
 
     `GaussianState.ground`, `GaussianSum.thermal` and the functions of `thermodynamics` give the exact
     results of the spin chain. `expect`, `GaussianState.evolve`, `sesolve` and `Floquet` use the
@@ -353,12 +397,14 @@ class PeriodicSpinChain:
     even, odd : FermionicHamiltonian
         Hamiltonians on the states with even and with odd parity, in this order: the class cannot
         recognize them. They have the same number of sites. They are the same for a term that does not
-        cross the boundary, such as a potential H: `PeriodicSpinChain(H, H)`.
+        cross the boundary, such as a potential H: `PeriodicSpinChain(H, H)`. It does not change
+        them: its sectors are copies that share the arrays.
 
     Attributes
     ----------
     even, odd : FermionicHamiltonian
-        The two Hamiltonians. They cannot be changed.
+        The two Hamiltonians. They cannot be changed. Each of them acts only on the states of its
+        parity, which is its attribute `parity`: with other states there is an error.
     L : int
         Number of sites.
 
@@ -367,7 +413,7 @@ class PeriodicSpinChain:
     The ground state of this chain has an odd number of fermions:
 
     >>> from freefermions import GaussianState, XYChain, expect
-    >>> H = XYChain(10, Jx=1.0, Jy=1.0, hz=0.3, pbc=True)
+    >>> H = XYChain(10, Jx=1.0, Jy=1.0, h=0.3, pbc=True)
     >>> [round(energy, 4) for energy in H.sector_energies()]
     [-12.9107, -12.9443]
     >>> state = GaussianState.ground(H)
@@ -379,9 +425,15 @@ class PeriodicSpinChain:
     odd: FermionicHamiltonian
 
     def __post_init__(self) -> None:
-        for name, H in (("even", self.even), ("odd", self.odd)):
+        for parity, (name, H) in enumerate((("even", self.even), ("odd", self.odd))):
             if not isinstance(H, FermionicHamiltonian):
                 raise TypeError(f"{name} must be a FermionicHamiltonian, got {type(H).__name__}")
+            if H.parity not in (None, parity):
+                raise ValueError(
+                    f"the argument {name} is the {_parity_name(1 - parity)} sector of a periodic spin "
+                    "chain: give even and odd in this order"
+                )
+            object.__setattr__(self, name, H._as_sector(parity))  # the class is frozen
         if self.even.L != self.odd.L:
             raise ValueError(
                 "even and odd must have the same number of sites, "
@@ -404,7 +456,9 @@ class PeriodicSpinChain:
     def L(self) -> int:
         return self.even.L
 
-    def _sector(self, parity: int) -> FermionicHamiltonian:
+    def _sector(self, parity: int | None) -> FermionicHamiltonian:
+        if parity is None:
+            raise ValueError("a periodic spin chain has a Hamiltonian only for a given parity")
         return self.odd if parity else self.even
 
     def sector_energies(self) -> tuple[float, float]:
@@ -413,18 +467,12 @@ class PeriodicSpinChain:
 
         The Hamiltonian of a sector describes the spin chain only on the states of that parity. When
         its Bogoliubov vacuum has the other parity, the lowest state of the sector holds the
-        quasiparticle of lowest energy. `GaussianState.ground(H, parity)` is that state.
+        quasiparticle of lowest energy. `GaussianState.ground(H, parity)` is that state, and
+        `ground_state_energy` of `H.even` and `H.odd` gives the same two energies.
 
         Returns
         -------
         E_even, E_odd : float
             The two energies. The smaller one is the energy of the ground state.
         """
-        energies = []
-        for parity in (0, 1):
-            H = self._sector(parity)
-            energy = H.ground_state_energy()
-            if H.vacuum_parity() != parity:
-                energy += 2 * float(np.min(np.abs(H.energies)))
-            energies.append(energy)
-        return energies[0], energies[1]
+        return self.even.ground_state_energy(), self.odd.ground_state_energy()

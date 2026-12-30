@@ -88,17 +88,23 @@ def test_smooth_drive_matches_qutip(L):
 def test_periodic_spin_chain_of_one_sector(parity):
     # the eigenphases of the spins in one sector are those of the states with this parity
     L, T = 4, 1.3
-    H0 = XYChain(L, 1.0, 0.3, 0.4, parity=parity, pbc=True)
-    H1 = XYChain(L, 0.2, 0.0, 1.1, parity=parity, pbc=True)
+    H0 = XYChain(L, 1.0, 0.3, 0.4, pbc=True)._sector(parity)
+    H1 = XYChain(L, 0.2, 0.0, 1.1, pbc=True)._sector(parity)
     floquet = Floquet(two_pieces(H0, H1, 0.5), T, jumps=[0.5])
+    H0, H1 = exact.fermions(H0), exact.fermions(H1)
+    both = Floquet(two_pieces(H0, H1, 0.5), T, jumps=[0.5])  # on the states of both parities
     H0_exact = exact.xy_hamiltonian(L, 1.0, 0.3, 0.4, pbc=True)
     H1_exact = exact.xy_hamiltonian(L, 0.2, 0.0, 1.1, pbc=True)
     U = exact_two_pieces(H0_exact, H1_exact, 0.5, 0.8)
     states = 0
     for r in range(L + 1):
         for filled in itertools.combinations(range(L), r):
-            state = floquet.mode_state(filled)
-            if state.parity_expectation * (-1) ** parity > 0:
+            state = both.mode_state(filled)
+            if state.parity_expectation * (-1) ** parity < 0:
+                with pytest.raises(ValueError, match="fill one mode more, or one less"):
+                    floquet.mode_state(filled)
+            else:
+                assert np.array_equal(floquet.mode_state(filled).covariance, state.covariance)
                 rho = exact.gaussian_state(state.covariance)
                 assert close(abs((U * rho).tr()), 1)
                 states += 1

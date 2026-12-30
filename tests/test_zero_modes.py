@@ -13,12 +13,12 @@ from freefermions import (
 from freefermions import quantum_info as qi
 
 CASES = {
-    "periodic XX chain, two zero modes": XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True),
-    "periodic XX chain, odd sector": XYChain(8, 1.0, 1.0, 0.0, parity=1, pbc=True),
+    "periodic XX chain, two zero modes": XYChain(6, 1.0, 1.0, 0.0, pbc=True).even,
+    "periodic XX chain, odd sector": XYChain(8, 1.0, 1.0, 0.0, pbc=True).odd,
     "two open Ising chains": XYChain(9, np.array([1, 1, 1, 1, 0, 1, 1, 1, 1]), 0.0, 0.0, pbc=False),
     "periodic chain with one cut bond": XYChain(
-        9, np.array([1, 1, 1, 1, 0, 1, 1, 1, 1]), 0.0, 0.0, parity=0, pbc=True
-    ),
+        9, np.array([1, 1, 1, 1, 0, 1, 1, 1, 1]), 0.0, 0.0, pbc=True
+    ).even,
     "Hamiltonian in small units": XYChain(12, 1e-8, 0.0, 1.5e-8, pbc=False),
     "H = 0": FermionicHamiltonian(np.zeros((4, 4)), np.zeros((4, 4))),
     "edge mode, energy 1e-7": XYChain(20, 1.0, 0.0, 0.5, pbc=False),
@@ -50,8 +50,8 @@ def disordered_chain():
     """An open XY chain with couplings from 1e-6 to 1e3, some of them cut."""
     rng = np.random.default_rng(2988)
     J = 10 ** rng.uniform(-6, 3, 24) * (rng.random(24) > 0.1)
-    Jy, hz = J * rng.uniform(-1, 1, 24), rng.normal(0, 5, 24) * (rng.random(24) > 0.2)
-    return XYChain(24, J, Jy, hz, pbc=False)
+    Jy, h = J * rng.uniform(-1, 1, 24), rng.normal(0, 5, 24) * (rng.random(24) > 0.2)
+    return XYChain(24, J, Jy, h, pbc=False)
 
 
 def random_hamiltonian(L, dtype):
@@ -81,9 +81,9 @@ def almost_cut_site():
 
 ALL = CASES | {
     "disordered chain": disordered_chain(),
-    "large units": XYChain(50, 1e3, 1e3, 0.0, parity=0, pbc=True),
-    "flat periodic chain": XYChain(12, 1.0, 0.0, 0.0, parity=0, pbc=True),
-    "one site": XYChain(1, 0.0, 0.0, -0.7, parity=0, pbc=True),
+    "large units": XYChain(50, 1e3, 1e3, 0.0, pbc=True).even,
+    "flat periodic chain": XYChain(12, 1.0, 0.0, 0.0, pbc=True).even,
+    "one site": XYChain(1, 0.0, 0.0, -0.7, pbc=True).even,
     "random, real": random_hamiltonian(7, float),
     "Im A = Im B": equal_imaginary_parts(1),
     "Im A = -Im B": equal_imaginary_parts(-1),
@@ -128,7 +128,7 @@ def test_small_energies_of_very_different_sizes():
 @pytest.mark.parametrize("unit", [1e3, 1.0, 1e-8, 1e-100])
 def test_the_zero_modes_do_not_depend_on_the_units(unit):
     almost = XYChain(6, unit, 0.0, 0.1 * unit, pbc=False)
-    exactly = XYChain(50, unit, unit, 0.0, parity=0, pbc=True)
+    exactly = XYChain(50, unit, unit, 0.0, pbc=True).even
     for H in (almost, with_phases(almost)):
         assert H.energies[0] / unit == pytest.approx(9.9e-7, rel=1e-3)
     for H in (exactly, with_phases(exactly)):
@@ -137,7 +137,7 @@ def test_the_zero_modes_do_not_depend_on_the_units(unit):
 
 def test_the_flat_periodic_chain_of_640_sites():
     # numpy.linalg.eigh does not converge on its complex BdG matrix on macOS
-    assert np.allclose(XYChain(640, 1.0, 0.0, 0.0, parity=0, pbc=True).energies, 1.0, atol=1e-13)
+    assert np.allclose(XYChain(640, 1.0, 0.0, 0.0, pbc=True).even.energies, 1.0, atol=1e-13)
 
 
 def test_only_the_energies_below_the_rounding_error_are_set_to_zero():
@@ -146,7 +146,7 @@ def test_only_the_energies_below_the_rounding_error_are_set_to_zero():
     for factor, expected in ((3, 0.0), (5, 5 * eps)):
         H = FermionicHamiltonian(np.diag([1.0, factor * eps]), np.zeros((2, 2)))
         assert H.energies[0] == expected
-    assert not np.signbit(XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True).bdg_eigenvalues[4:]).any()
+    assert not np.signbit(XYChain(6, 1.0, 1.0, 0.0, pbc=True).even.bdg_eigenvalues[4:]).any()
 
 
 # ---------- Matrices for which numpy.linalg.svd fails or is not accurate ----------
@@ -155,10 +155,11 @@ def very_disordered_chain(L, seed):
     rng = np.random.default_rng(seed)
     lo, hi = rng.choice([-15, -10, -6, -3]), rng.choice([0, 3, 5])
     J = 10 ** rng.uniform(lo, hi, L) * (rng.random(L) > rng.choice([0, 0.02, 0.1, 0.3]))
-    hz = 10 ** rng.uniform(lo, hi, L) * rng.choice([-1, 1], L)
-    hz *= rng.random(L) > rng.choice([0, 0.02, 0.2])
+    h = 10 ** rng.uniform(lo, hi, L) * rng.choice([-1, 1], L)
+    h *= rng.random(L) > rng.choice([0, 0.02, 0.2])
     Jy = J * rng.uniform(-1, 1, L)
-    return XYChain(L, J, Jy, hz, pbc=bool(seed % 2), parity=seed % 4 // 2 if seed % 2 else None)
+    H = XYChain(L, J, Jy, h, pbc=bool(seed % 2))
+    return exact.fermions(H._sector(seed % 4 // 2)) if seed % 2 else H
 
 
 def check_modes_and_ground_states(H):
