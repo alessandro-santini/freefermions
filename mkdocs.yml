@@ -22,6 +22,7 @@ nav:
   - Examples:
       - Annealing and Landau-Zener: example/annealing.md
       - Critical exponents: example/critical_ground_state.md
+      - Entropy after a quench: example/entropy_quench.md
       - Correlations after a quench: example/quench_correlations.md
   - Validation: example/validation.md
   - Performance: performance.md
