@@ -6,7 +6,7 @@ title: Home
 
 Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions. The states are Gaussian, or sums of a few Gaussian operators, and every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites.
 
-The guide has one page for each topic:
+The [guide](guide/index.md) begins with a table of what you can compute, and the function for it. The signs and the units are in the [conventions](guide/conventions.md). Then there is one page for each topic:
 
 - [Models and states](guide/models-and-states.md): the XY chain, your own quadratic Hamiltonian, periodic boundaries, ground states.
 - [Correlations](guide/correlations.md): XX and ZZ correlations, magnetization.
@@ -22,8 +22,10 @@ When QuTiP has the same quantity, its name and the order of its arguments are th
 ## Install
 
 ```bash
-pip install freefermions
+pip install git+https://github.com/alessandro-santini/freefermions
 ```
+
+The release on PyPI does not have the interface described here yet: this command installs from the repository.
 
 Python 3.12 or newer. The XX correlations and the entropy profiles are compiled with numba the first time they are computed, which takes a few seconds; where numba is not available, the same code runs on numpy. See [Performance](performance.md) for the timings and the number of threads.
 
@@ -49,3 +51,15 @@ xx_final = correlators.xx(result.final_state)
 More in the examples: [annealing](example/annealing.md), [critical exponents](example/critical_ground_state.md), [entropy](example/entropy_quench.md) and [correlations](example/quench_correlations.md) after a quench, the [current in an open chain](example/open_chain_current.md), a [kicked chain](example/kicked_ising.md), a [periodic drive](example/periodic_drive.md), a [monitored chain](example/monitored_chain.md), and the [validation](example/validation.md) against exact results.
 
 To report a bug or to contribute, see [CONTRIBUTING.md](https://github.com/alessandro-santini/freefermions/blob/main/CONTRIBUTING.md).
+
+## How to cite
+
+If you use `freefermions` in your research, please cite it, with the data of [CITATION.cff](https://github.com/alessandro-santini/freefermions/blob/main/CITATION.cff):
+
+```bibtex
+@software{santini_freefermions,
+  author = {Santini, Alessandro},
+  title = {freefermions},
+  url = {https://github.com/alessandro-santini/freefermions},
+}
+```

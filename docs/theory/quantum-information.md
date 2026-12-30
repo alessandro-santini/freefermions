@@ -23,7 +23,14 @@ Here the covariance matrix is the matrix $M$ [defined with the Gaussian states](
 
 ### Reduced density matrix
 
-The operators of the spins of the block are functions of the $c_i$ and $c^\dagger_i$ with $i < \ell$, and vice versa, since the string of a site of the block lies in the block. The $4^\ell$ products $\gamma_{m_1} \cdots \gamma_{m_r}$ with $m_1 < \dots < m_r < 2\ell$ are, up to phases, the $4^\ell$ products of Pauli matrices of the block, hence a basis of its operators: the reduced density matrix $\rho_\ell$ of the block is determined by the averages of these products. By [Wick's theorem](correlations.md#wicks-theorem) they are functions of $\Gamma_\ell$ only. Therefore a Gaussian state of the block with the matrix $\Gamma_\ell$ is $\rho_\ell$. We now construct it.
+<details markdown="1">
+<summary>Proof that the averages of the block are enough</summary>
+
+The operators of the spins of the block are functions of the $c_i$ and $c^\dagger_i$ with $i < \ell$, and vice versa, since the string of a site of the block lies in the block. The $4^\ell$ products $\gamma_{m_1} \cdots \gamma_{m_r}$ with $m_1 < \dots < m_r < 2\ell$ are, up to phases, the $4^\ell$ products of Pauli matrices of the block, hence a basis of its operators: the reduced density matrix $\rho_\ell$ of the block is determined by the averages of these products. By [Wick's theorem](correlations.md#wicks-theorem) they are functions of $\Gamma_\ell$ only.
+
+</details>
+
+Therefore a Gaussian state of the block with the matrix $\Gamma_\ell$ is $\rho_\ell$. We now construct it.
 
 The matrix $\Gamma_\ell$ is Hermitian and imaginary, as the matrices $W$ of the [Gaussian states](gaussian-states.md#gaussian-states). Its eigenvalues are $\pm\lambda_q$ with $\lambda_q \ge 0$ and $q = 1, \dots, \ell$, and we choose the eigenvectors $w_q$, with the eigenvalues $-\lambda_q$, and define the modes $d_q = \sum_{m < 2\ell} w_{q,m} \gamma_m / \sqrt{2}$ as we did there. In the state of the chain
 
@@ -148,6 +155,9 @@ They are between 0 and 1. If $1 - M_1 M_2$ is singular, $f = 0$. The matrix $1 +
 
 ### Product of Gaussian states
 
+<details markdown="1">
+<summary>Proof that the product is a number times a Gaussian state</summary>
+
 We take first two states with finite matrices $W_1$ and $W_2$. Let $X = \frac{1}{4} \sum_{mn} \gamma_m W_{mn} \gamma_n$ be the exponent of a state. From $\{\gamma_m, \gamma_n\} = 2 \delta_{mn}$ we have $[\gamma_a \gamma_b, \gamma_m] = 2 \delta_{bm} \gamma_a - 2 \delta_{am} \gamma_b$, and since $W$ is antisymmetric
 
 $$
@@ -163,7 +173,11 @@ $$
 = \sum_n \left( e^{W_1/2} e^{W_2} e^{W_1/2} \right)_{mn} \gamma_n .
 $$
 
-The matrix on the right is Hermitian and positive, hence it is $e^{W'}$ with $W'$ Hermitian. Since $W_1$ and $W_2$ are imaginary, its complex conjugate is $e^{-W_1/2} e^{-W_2} e^{-W_1/2}$, which is its inverse: $W'^* = -W'$, and $W'$ is antisymmetric, as the matrices that define the Gaussian states. Let $\rho'$ be the Gaussian state defined by $W'$. The operator $\rho'^{-1} \sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1}$ commutes with all the $\gamma_m$, whose products are a basis of the operators, hence it is a number. The trace gives its value:
+The matrix on the right is Hermitian and positive, hence it is $e^{W'}$ with $W'$ Hermitian. Since $W_1$ and $W_2$ are imaginary, its complex conjugate is $e^{-W_1/2} e^{-W_2} e^{-W_1/2}$, which is its inverse: $W'^* = -W'$, and $W'$ is antisymmetric, as the matrices that define the Gaussian states. Let $\rho'$ be the Gaussian state defined by $W'$. The operator $\rho'^{-1} \sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1}$ commutes with all the $\gamma_m$, whose products are a basis of the operators, hence it is a number.
+
+</details>
+
+The trace gives its value:
 
 $$
 \sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1} = \rho' \; \mathrm{Tr} \, \rho_1 \rho_2 .
@@ -178,6 +192,9 @@ f^2 = \mathrm{Tr} \, \rho_1 \rho_2 \; \prod_{q=1}^{L} \left( 1 + \sigma_q \right
 \qquad
 \sigma_q = \sqrt{1 - \lambda'^2_q} = \frac{1}{\cosh (z'_q / 2)} .
 $$
+
+<details markdown="1">
+<summary>Derivation of the singular values from the two covariance matrices</summary>
 
 We now find the $\sigma_q$ from $M_1$ and $M_2$. The matrix $\mathcal{T} = e^{W_2/2} e^{W_1/2}$ satisfies $\mathcal{T}^\dagger \mathcal{T} = e^{W'}$, so that $\mathcal{T} = \mathcal{V} e^{W'/2}$ with $\mathcal{V}$ unitary, and $(\mathcal{T}^\dagger)^{-1} = \mathcal{V} e^{-W'/2}$. Since $W_1$ and $W_2$ are imaginary, $\mathcal{T}^* = e^{-W_2/2} e^{-W_1/2} = (\mathcal{T}^\dagger)^{-1}$. The sum is
 
@@ -202,6 +219,8 @@ $$
 $$
 
 since $\Gamma_2 \Gamma_1 = -M_2 M_1$. The inverse of the transpose of this matrix is $\mathcal{N}$, because $(M_2 M_1)^T = M_1 M_2$ and $1 + M_i^2$ is symmetric: the singular values of $\mathcal{N}$ are the $\sigma_q$, each of them twice. With the [overlap](gaussian-states.md#overlap) $\mathrm{Tr} \, \rho_1 \rho_2 = \sqrt{\det [(1 - M_1 M_2)/2]}$ and $\prod_q (1 + \sigma_q) = \prod_j (1 + \sigma_j)^{1/2}$, where $j$ counts the $2L$ singular values, the expression of $f^2$ is the square of the formula above.
+
+</details>
 
 The exchange of the two states transforms $\mathcal{N}$ into its transpose and does not change the determinant: the formula is symmetric.
 

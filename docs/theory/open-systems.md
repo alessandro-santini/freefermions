@@ -34,6 +34,9 @@ $$
 H_{\text{int}} = f^\dagger L_k + L^\dagger_k f .
 $$
 
+<details markdown="1">
+<summary>Expansion for a short time</summary>
+
 Before the collision the state of the two is $\rho \, f f^\dagger$, since $f f^\dagger$ projects on the empty mode. After it,
 
 $$
@@ -50,7 +53,11 @@ H_{\text{int}}^2 = L^\dagger_k L_k \, f f^\dagger + L_k L^\dagger_k \, f^\dagger
 H_{\text{int}} \, \rho \, f f^\dagger H_{\text{int}} = f^\dagger L_k \, \rho \, L^\dagger_k f = L_k \, \rho \, L^\dagger_k \, f^\dagger f .
 $$
 
-The second formula holds because $\rho$, as every Gaussian state, is a sum of products of an even number of $\gamma_m$: so is $L_k \, \rho \, L^\dagger_k$, and both commute with $f$ and $f^\dagger$. The trace on $f$ of $f f^\dagger$ and of $f^\dagger f$ is 1, hence the collision changes the state of the chain as
+The second formula holds because $\rho$, as every Gaussian state, is a sum of products of an even number of $\gamma_m$: so is $L_k \, \rho \, L^\dagger_k$, and both commute with $f$ and $f^\dagger$.
+
+</details>
+
+The trace on $f$ of $f f^\dagger$ and of $f^\dagger f$ is 1, hence the collision changes the state of the chain as
 
 $$
 \rho \;\to\; \rho + dt \left( L_k \, \rho \, L^\dagger_k - \frac{1}{2} \{ L^\dagger_k L_k, \rho \} \right) + O(dt^2) .
@@ -59,6 +66,9 @@ $$
 For linear jump operators $H_{\text{int}}$ is a quadratic Hamiltonian, and the state before the collision, with $f$ empty, is Gaussian if $\rho$ is. The [evolution](time-evolution.md#evolution-of-the-covariance-matrix) keeps it Gaussian, and so does the [partial trace](gaussian-states.md#partial-trace) on $f$. The Lindblad evolution is the limit $dt \to 0$ of these collisions, one for each $L_k$, alternated with short evolutions with $H$, and the limit of a sequence of Gaussian states is Gaussian. This argument is that of Lemma 1 of [1]. It is therefore enough to know the evolution of $M$, whose singular values are at most 1 at all times.
 
 ## Equation for the covariance matrix
+
+<details markdown="1">
+<summary>Derivation of the commutators with the jump operators</summary>
 
 The average of an operator $O$ obeys
 
@@ -76,13 +86,20 @@ $$
 [L^\dagger_k, \gamma_m \gamma_n] = 2 \, ( l^*_{km} \gamma_n - l^*_{kn} \gamma_m ) .
 $$
 
+</details>
+
 We define the matrix
 
 $$
 \mathcal{J}_{mn} = \sum_k l_{km} \, l^*_{kn} ,
 $$
 
-which is Hermitian and positive semidefinite. Since $L^\dagger_k = \sum_p l^*_{kp} \gamma_p$, the sum over the jump operators is
+which is Hermitian and positive semidefinite.
+
+<details markdown="1">
+<summary>Derivation of the sum over the jump operators</summary>
+
+Since $L^\dagger_k = \sum_p l^*_{kp} \gamma_p$, the sum over the jump operators is
 
 $$
 \sum_p \langle \mathcal{J}_{np} \gamma_p \gamma_m - \mathcal{J}_{mp} \gamma_p \gamma_n
@@ -97,7 +114,11 @@ i \left[ (\mathcal{J} M)^T - \mathcal{J} M + (M \mathcal{J})^T - M \mathcal{J} \
 = -2 i \left( M \, \mathrm{Re} \, \mathcal{J} + \mathrm{Re} \, \mathcal{J} \, M \right) ,
 $$
 
-where we used $M^T = -M$. The left-hand side is $d \langle \gamma_m \gamma_n \rangle / dt = i \, dM_{mn}/dt$. Together with the Hamiltonian,
+where we used $M^T = -M$. The left-hand side is $d \langle \gamma_m \gamma_n \rangle / dt = i \, dM_{mn}/dt$.
+
+</details>
+
+Together with the Hamiltonian,
 
 $$
 \frac{dM}{dt} = X M + M X^T - 4 \, \mathrm{Im} \, \mathcal{J} ,
@@ -235,9 +256,14 @@ Since $Q(s)$ decreases as $e^{-r s}$ and the singular values of $M_\infty$ are a
 
 A spin down is a fermion, and the operator that turns it up is $\sigma^+_j = K_j \, c_j$. It is not linear in the fermions, because of the string $K_j = \prod_{k<j} \sigma^z_k$.
 
+<details markdown="1">
+<summary>Proof for the first site, the last one and the others</summary>
+
 - On the first site $K_0 = 1$ and $\sigma^+_0 = c_0$.
 - On the last site $K_{L-1} = P \, \sigma^z_{L-1}$, and $\sigma^z_{L-1} \, c_{L-1} = c_{L-1}$ because after $c_{L-1}$ the site is empty: hence $\sigma^+_{L-1} = P \, c_{L-1}$. In the Lindblad equation $\sigma^-_{L-1} \sigma^+_{L-1} = c^\dagger_{L-1} c_{L-1}$, and $\sigma^+_{L-1} \, \rho \, \sigma^-_{L-1} = P \, c_{L-1} \, \rho \, c^\dagger_{L-1} P$. A Gaussian state contains only products of an even number of $\gamma_m$ and commutes with $P$, and so does $c_{L-1} \, \rho \, c^\dagger_{L-1}$. The two factors $P$ cancel.
 - On the other sites take $O = \gamma_m \gamma_n$ with $\gamma_m$ on a site before $j$ and $\gamma_n$ on a site after $j$. It anticommutes with the string and commutes with $c_j$, so that $\sigma^-_j O \, \sigma^+_j - \frac{1}{2} \{ \sigma^-_j \sigma^+_j, O \} = -2 \, c^\dagger_j c_j \, O$. For the loss $c_j$ the result would be zero. The two-point functions now depend on products of four operators, and the equation for $M$ is not closed.
+
+</details>
 
 In an open chain the decay of a spin on one of the two end sites is therefore the same process as the loss of a fermion, for all the observables. `mesolve` accepts `spin_decay` there, and refuses it on the other sites, where the state does not stay Gaussian and the [quantum trajectories](quantum-trajectories.md) are needed. For example, take the ground state of an XY chain with $L = 4$, $J^x = 1$, $J^y = 0.4$ and $h = 0.3$. After a time 2 with one spin on a middle site that decays with the rate 1, the density matrix has elements that differ by 0.05 from those of the Gaussian state with the same $M$.
 
