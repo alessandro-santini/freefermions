@@ -22,7 +22,8 @@ as 2^L.
 - **Thermodynamics**: free energy, internal energy, entropy and specific heat,
   also for periodic spin chains.
 - **Correlations and entanglement**: XX and ZZ correlations, magnetization,
-  von Neumann, Rényi and stabilizer entropies, mutual information and fidelity.
+  von Neumann, Rényi, relative and stabilizer entropies, entanglement Hamiltonian,
+  mutual information and fidelity.
 - **Dynamics**: quenches, ramps and periodic drives, open systems with loss and
   gain of fermions, and quantum trajectories with spin decay and dephasing.
 - **Measurements**: of the occupation of a site, projective or weak, continuous
