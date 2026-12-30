@@ -10,6 +10,7 @@ import qutip as qt
 from test_states import close, exact_hamiltonian, random_hamiltonian, some_states
 
 from freefermions import (
+    FermionicHamiltonian,
     GaussianState,
     GaussianSum,
     LongRangeKitaevHamiltonian,
@@ -162,12 +163,19 @@ def test_the_difference_from_a_single_gaussian_state_vanishes_for_long_rings():
     assert differences[0] > 10 * differences[1] > 1000 * differences[2]
 
 
-@pytest.mark.parametrize("L", [15, 40])
-def test_low_temperature_of_a_long_frustrated_ring(L):
+@pytest.mark.parametrize(
+    "L, hz, betas",
+    [
+        (15, 0.3, (1.0, 5.0, 20.0, 1e3, 1e6, 1e17)),
+        (41, 0.3, (1.0, 5.0, 20.0, 1e3, 1e6, 1e17)),
+        (41, 0.01, (5.0, 20.0)),  # all the energies are close: states with many quasiparticles
+    ],
+)
+def test_low_temperature_of_a_long_frustrated_ring(L, hz, betas):
     # the lowest states hold one quasiparticle, and the vacuum has a lower energy
-    couplings = (-1.0, 0.0, 0.3)
-    sectors = parity_sector_hamiltonians(XYHamiltonian, L + 1 - L % 2, *couplings)
-    for beta in (1.0, 5.0, 20.0, 1e3, 1e6):
+    couplings = (-1.0, 0.0, hz)
+    sectors = parity_sector_hamiltonians(XYHamiltonian, L, *couplings)
+    for beta in betas:
         state = GaussianSum.thermal(*sectors, beta)
         energy = th.projected_internal_energy(*sectors, beta)
         assert close(expect(sectors, state), energy, 1e-12 * state.L)
@@ -188,6 +196,38 @@ def test_very_low_temperature_is_the_ground_state():
             state = GaussianSum.thermal(*sectors, beta)
             for value, expected in zip(averages(state), averages(ground), strict=True):
                 assert close(value, expected)
+
+
+@pytest.mark.parametrize("beta", [1e3, 1e9, 1e17, 1e300])
+def test_two_lowest_states_of_equal_energy_are_equally_mixed(beta):
+    # the lowest states hold a quasiparticle of momentum k or -k, whose computed energies differ
+    L, couplings = 7, (-1.0, -0.2, 0.1)
+    sectors = parity_sector_hamiltonians(XYHamiltonian, L, *couplings)
+    rho = exact.thermal_state(exact.xy_hamiltonian(L, *couplings, pbc=True), np.inf)
+    assert_same_averages(GaussianSum.thermal(*sectors, beta), rho)
+
+
+def independent_sites(energies):
+    return FermionicHamiltonian(np.diag(energies), np.zeros((len(energies), len(energies))))
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e150, 1e-150])
+def test_levels_are_equal_within_the_rounding_error_as_in_the_thermodynamics(scale):
+    # One fermion on one of 5 sites in the odd sector; the even one has a much higher energy. The
+    # distance of two levels is 2 (ε_k - ε_q), and below 8 L machine precisions they are equal.
+    eps = np.finfo(float).eps
+    even = independent_sites(scale * np.full(5, 0.1))
+    for distances, equal in (
+        ([0, 1, 2, 3, 4], 5),
+        ([0, 0, 15, 30, 30], 3),
+        ([0, 40, 40, 50, 60], 1),
+    ):
+        odd = independent_sites(scale * (1 + eps * np.array(distances)))
+        for beta in (1e18 / scale, 1e100 / scale):
+            state = GaussianSum.thermal(even, odd, beta)
+            expected = np.where(np.arange(5) < equal, 1 - 2 / equal, 1)
+            assert close(correlators.magnetization_z(state), expected)
+            assert close(th.projected_entropy(even, odd, beta), np.log(equal))
 
 
 # ---------- Mixtures ----------
@@ -305,9 +345,11 @@ def test_a_part_of_the_chain_evolves_with_its_own_hamiltonian():
     U = (-0.9j * exact_hamiltonian(H)).expm()
     rho = U * exact.fermionic_ptrace(rho, (1, 3), 4) * U.dag()
     assert_same_averages(state.evolve(H, 0.9), rho)
-    for call in (lambda: state.evolve((H, H), 0.9), lambda: expect((H, H), state)):
-        with pytest.raises(ValueError, match="one Hamiltonian"):
-            call()
+    mixture = GaussianSum.mixture([GaussianState.random(4, rng=0)], [1.0]).ptrace([1, 3])
+    for part in (state, mixture):
+        for call in (lambda s: s.evolve((H, H), 0.9), lambda s: expect((H, H), s)):
+            with pytest.raises(ValueError, match="one Hamiltonian"):
+                call(part)
 
 
 # ---------- Interface ----------
@@ -326,8 +368,8 @@ def test_sums_cannot_be_changed():
 def test_quantities_that_are_not_linear_are_refused():
     H = random_hamiltonian(3)
     state, single = GaussianSum.thermal(*random_sectors(3), 0.3), GaussianState.random(3, rng=0)
-    for name in ("is_pure", "purity", "overlap"):
-        with pytest.raises(AttributeError, match=f"GaussianSum has no {name}.*not linear"):
+    for name in ("is_pure", "purity", "overlap", "parity_expectation"):
+        with pytest.raises(AttributeError, match=f"GaussianSum has no {name}: .* GaussianState"):
             getattr(state, name)
     for call in (
         lambda: single.overlap(state),

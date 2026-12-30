@@ -662,7 +662,7 @@ def _check_same_size(first: Any, second: Any, names: str = "both arguments") -> 
 
 # ---------- Sums ----------
 # A term of the sum: the numbers a and b and the state ρ of the operator a ρ + b P ρ, where P is the
-# parity of the whole chain. The sites of the sum come first in ρ, and the traced ones, if any, after.
+# parity of the whole chain. The sites of the sum come first in ρ, and those traced out after them.
 _Term = tuple[float, float, GaussianState]
 _Sectors = tuple[FermionicHamiltonian, FermionicHamiltonian]
 
@@ -710,7 +710,7 @@ class GaussianSum:
     periodic spin chain, whose Hamiltonian depends on the fermion parity, and an ordinary mixture of
     Gaussian states. Neither is a Gaussian state: Wick's theorem holds for each term of the sum and
     not for the sum. `correlators.xx`, `zz`, `magnetization_z` and `expect` accept it and add the
-    averages of the terms, as `ptrace` and `evolve` do with the operators.
+    averages of the terms, and `ptrace` and `evolve` act on each term.
 
     The entropies, the purity, the fidelity and the overlap are not linear in the state, and the
     solvers and the measurements work on Gaussian states: they raise an error.
@@ -762,8 +762,8 @@ class GaussianSum:
 
     def __getattr__(self, name: str) -> Any:  # only for the names that do not exist
         reason = ""
-        if name in ("is_pure", "purity", "overlap"):
-            reason = ": it is not linear in the state, and is known only for a GaussianState"
+        if name in ("is_pure", "purity", "overlap", "parity_expectation"):
+            reason = ": it is computed only for a GaussianState"
         raise AttributeError(f"a GaussianSum has no {name}{reason}")
 
     # ---------- Constructors ----------
@@ -784,7 +784,8 @@ class GaussianSum:
         of a sector hold one quasiparticle, the two operators of the sector would cancel almost
         completely, and the state of the sector is written with eight operators instead of two. The
         relative weights of the energy levels have an error of about beta times the rounding error
-        of the energies, as in `thermodynamics.projected_internal_energy`. The cost is O(L^3).
+        of the energies, and two levels whose distance is close to this error are taken as
+        degenerate, as in the functions `projected_*` of `thermodynamics`. The cost is O(L^3).
 
         With open boundaries the two Hamiltonians are the same, and the result is the state of
         `GaussianState.thermal`.
@@ -836,7 +837,9 @@ class GaussianSum:
             weights = np.ones(1)
             states = [GaussianState._new(_covariance_of_modes(H.U, H.V, np.tanh(x)))]
             if p > 50 * (1 + sign * states[0].parity_expectation):  # the two operators cancel
-                weights, polarizations = _odd_quasiparticles(x)
+                # the levels, at the distance 2 (ε_k - ε_q), are equal as in thermodynamics._compare
+                equal = x - x.min() <= 2 * beta * _rounding(H)
+                weights, polarizations = _odd_quasiparticles(np.where(equal, x.min(), x))
                 states = [
                     GaussianState._new(_covariance_of_modes(H.U, H.V, polarization))
                     for polarization in polarizations
@@ -858,7 +861,8 @@ class GaussianSum:
         states : list of GaussianState
             The states ρ_n, with the same number of sites.
         probabilities : list of float
-            The probabilities p_n, one for each state: not negative, with sum 1 within 1e-8.
+            The probabilities p_n, one for each state: not negative, with sum 1 within 1e-8. They
+            are not normalized.
 
         Returns
         -------
@@ -954,9 +958,12 @@ class GaussianSum:
         """
         Reduced state of some sites, the partial trace over all the others.
 
-        It is the partial trace of the fermions, as `GaussianState.ptrace`, for each term. The terms
-        of a thermal state keep the covariance matrix of the whole chain, which their averages need:
-        the cost of the correlations of the reduced state is that of the whole chain.
+        This is the partial trace of the fermions, as in `GaussianState.ptrace`. For a block of
+        neighboring sites it is also that of the spins, and for sites that are not neighbors it
+        differs in general from it, since the string of the sites in between is lost.
+
+        The correlations of a reduced thermal state still need the covariance matrices of the whole
+        chain, and cost as much as those of the whole state.
 
         Parameters
         ----------
@@ -966,7 +973,7 @@ class GaussianSum:
         Returns
         -------
         state : GaussianSum
-            State of the sites kept, numbered from 0.
+            State of the sites kept, numbered again from 0 in ascending order.
 
         Examples
         --------
@@ -978,7 +985,7 @@ class GaussianSum:
         kept = _site_list("sel", sel, self.L)
         terms = []
         for a, b, rho in self._terms:
-            traced = [site for site in range(rho.L) if site not in kept] if b else []
+            traced = [site for site in range(rho.L) if site not in kept]
             terms.append((a, b, GaussianState._new(_block_of_sites(rho.covariance, kept + traced))))
         return self._new(terms, len(kept))
 
@@ -988,7 +995,8 @@ class GaussianSum:
 
         Every term evolves as in `GaussianState.evolve`, ρ -> exp(-i H t) ρ exp(i H t). For a
         periodic spin chain give the Hamiltonians of both sectors: each one acts on the states of
-        its parity, and P does not change. The cost is O(L^3).
+        its parity, and P does not change. A single Hamiltonian acts on the states of both parities:
+        for a ring this is not the evolution of the spin chain. The cost is O(L^3).
 
         Parameters
         ----------
