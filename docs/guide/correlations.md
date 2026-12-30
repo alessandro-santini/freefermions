@@ -1,0 +1,83 @@
+# Correlations
+
+You can compute the correlations $\langle \sigma^x_i \sigma^x_j \rangle$ and $\langle \sigma^z_i \sigma^z_j \rangle$ and the magnetization of any state, also during its evolution.
+
+## XX correlations of a ground state
+
+`xx` returns the correlation of two sites:
+
+```python
+from freefermions import GaussianState, XYHamiltonian
+from freefermions.correlators import xx
+
+
+def ground(h, L=200):
+    H = XYHamiltonian(L=L, Jx=1.0, Jy=0.0, hz=h, parity=0)
+    return GaussianState.ground(H, parity=0)
+
+
+critical, ordered = ground(1.0), ground(0.5)
+xx_critical = [xx(critical, 0, d) for d in range(1, 31)]
+xx_ordered = [xx(ordered, 0, d) for d in range(1, 31)]
+```
+
+![XX correlations of an Ising ring against the distance, at the critical field and in the ordered phase](../images/guide/correlations-light.svg#only-light)
+![XX correlations of an Ising ring against the distance, at the critical field and in the ordered phase](../images/guide/correlations-dark.svg#only-dark)
+
+For $h < 1$ the correlation tends to the constant $(1 - h^2)^{1/4}$: the chain is ordered. At the critical field it decays as $0.645 \, d^{-1/4}$. The lines are these two results for an infinite chain.
+
+The examples below use the function `ground` and the imports above.
+
+## ZZ correlations and magnetization
+
+```python
+import numpy as np
+from freefermions.correlators import magnetization_z, zz
+
+
+def connected(state):
+    m = magnetization_z(state)
+    return zz(state) - np.outer(m, m)
+
+
+connected(critical)[0, 1]  # 0.1351
+```
+
+`zz(state)[i, j]` is $\langle \sigma^z_i \sigma^z_j \rangle$. It contains the product of the two magnetizations, which `connected` subtracts.
+
+## How correlations spread after a quench
+
+```python
+from freefermions.dynamics import sesolve
+
+
+def from_the_middle(t, state):
+    return connected(state)[50]
+
+
+H1 = XYHamiltonian(L=100, Jx=1.0, Jy=0.0, hz=1.0, parity=0)
+times = np.linspace(0, 10, 101)
+result = sesolve(H1, ground(3.0, L=100), times, e_ops=from_the_middle)
+C = result.expect[0]  # C[n, j]: sites 50 and j at times[n]
+```
+
+The field jumps from 3 to 1. The correlation of two sites at distance $d$ stays small until the time $d/4$, because pairs of excitations leave each point in opposite directions with speed 2.
+
+## Correlations at finite temperature
+
+```python
+H = XYHamiltonian(L=200, Jx=1.0, Jy=0.0, hz=1.0, pbc=False)
+thermal = GaussianState.thermal(H, beta=5.0)
+xx(thermal, 80, 120)  # 0.0246
+```
+
+At any temperature above zero the XX correlation decays exponentially with the distance.
+
+## Good to know
+
+- `xx(state)` without sites returns the matrix of all the pairs. Its cost grows as $L^5$: for a long chain, ask only for the pairs you need.
+- The average of a single $\sigma^x_i$ is zero in every state of the library, also in the ordered phase. The order appears in `xx` at large distance.
+
+## More
+
+[Derivation of the formulas](../theory/correlations.md), and [all the functions](../api/correlations.md).

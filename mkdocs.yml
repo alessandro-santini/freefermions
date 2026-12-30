@@ -7,7 +7,11 @@ copyright: <a href="https://alessandrosantini.dev">Alessandro Santini</a>. <a hr
 nav:
   - Home: index.md
   - Guide:
+      - Models and states: guide/models-and-states.md
+      - Correlations: guide/correlations.md
+      - Thermodynamics: guide/thermodynamics.md
       - Quantum information: guide/quantum-information.md
+      - Dynamics: guide/dynamics.md
   - Theory:
       - Overview: theory/index.md
       - Models and states:

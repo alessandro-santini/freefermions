@@ -1,0 +1,85 @@
+# Models and states
+
+You can build a spin chain that maps to free fermions, get the energies of its excitations, and take its ground state.
+
+## Excitation energies against the field
+
+`XYHamiltonian` is the chain $H = -\sum_i \left( J_x \, \sigma^x_i \sigma^x_{i+1} + J_y \, \sigma^y_i \sigma^y_{i+1} \right) - h_z \sum_i \sigma^z_i$:
+
+```python
+import numpy as np
+from freefermions import GaussianState, XYHamiltonian
+
+
+def ising(h, L=100):
+    return XYHamiltonian(L=L, Jx=1.0, Jy=0.0, hz=h, pbc=False)
+
+
+fields = np.linspace(0, 2, 41)
+lowest = np.array([2 * ising(h).energies[:2] for h in fields])
+```
+
+![The two lowest excitation energies of an open Ising chain against the field](../images/guide/models-and-states-light.svg#only-light)
+![The two lowest excitation energies of an open Ising chain against the field](../images/guide/models-and-states-dark.svg#only-dark)
+
+One excitation costs twice its value in `energies`. The line is the gap of a long chain, $2 |1 - h|$. For $h < 1$ an open chain also has an excitation at its two ends that costs almost nothing.
+
+The examples below use the function `ising` and the imports above.
+
+## Ground state of a chain
+
+```python
+from freefermions import expect
+
+H = ising(1.0)
+state = GaussianState.ground(H)
+expect(H, state)  # -126.9619
+```
+
+`expect` gives the average of any quadratic Hamiltonian, here the energy.
+
+## Ground state of a periodic chain
+
+```python
+from freefermions import ground_state_energy_and_parity
+
+chain = {"L": 100, "Jx": 1.0, "Jy": 1.0, "hz": 0.3}
+E0, E1, parity = ground_state_energy_and_parity(XYHamiltonian, **chain)
+state = GaussianState.ground(XYHamiltonian(**chain, parity=parity), parity=parity)
+```
+
+On a ring the Hamiltonian of the fermions depends on their parity, 0 for an even number and 1 for an odd one. `E0` and `E1` are the lowest energies of the two sectors. Here the ground state is odd.
+
+## Write your own Hamiltonian
+
+This is a chain of fermions that hop in a potential $V_i$, $H = -\sum_i ( c^\dagger_i c_{i+1} + c^\dagger_{i+1} c_i ) + \sum_i V_i \, c^\dagger_i c_i$ up to a constant:
+
+```python
+from freefermions import FermionicHamiltonian
+
+L = 100
+V = 3 * np.cos(2 * np.pi * 0.618 * np.arange(L))
+hopping = -np.eye(L, k=1) - np.eye(L, k=-1)
+H = FermionicHamiltonian((hopping + np.diag(V)) / 2, np.zeros((L, L)))
+```
+
+The first matrix holds half of each coefficient, because the library writes $c^\dagger_i c_j - c_j c^\dagger_i$. The second one holds the pairing terms $c^\dagger_i c^\dagger_j$.
+
+## Start from a product state
+
+```python
+occupied = np.arange(100) % 2
+neel = GaussianState.from_correlations(np.diag(occupied), np.zeros((100, 100)))
+```
+
+The spins are up and down in turn along $z$. The first matrix is $G_{ij} = \langle c^\dagger_j c_i \rangle$, with the occupations on its diagonal, and the second one is $F_{ij} = \langle c_j c_i \rangle$.
+
+## Good to know
+
+- A spin down along $z$ is a fermion: $\sigma^z_i = 1 - 2 c^\dagger_i c_i$.
+- `Jx`, `Jy` and `hz` can be arrays of `L` values. `Jx[i]` couples the sites `i` and `i+1`.
+- `XYHamiltonian` is periodic unless you pass `pbc=False`.
+
+## More
+
+Derivations: [Hamiltonians](../theory/hamiltonians.md), [models and parity](../theory/models.md), [Gaussian states](../theory/gaussian-states.md). [All the functions](../api/models-and-states.md), with the long-range Kitaev chain.
