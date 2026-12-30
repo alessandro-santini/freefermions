@@ -13,7 +13,8 @@ The [guide](guide/index.md) begins with a table of what you can compute, and the
 - [Thermodynamics](guide/thermodynamics.md): thermal states, also of periodic chains, free energy, specific heat.
 - Quantum information: [entropies](guide/quantum-information.md) and mutual information, the [entanglement Hamiltonian](guide/entanglement-hamiltonian.md), the [distance between states](guide/distance.md), and [magic](guide/magic.md).
 - Dynamics: [quenches and ramps](guide/dynamics.md), and [periodic drives](guide/floquet.md).
-- [Open systems](guide/open-systems.md): loss and gain, spins that relax, dephasing, homodyne detection, and the solver for each of them. [Measurements](guide/measurements.md) and [continuous monitoring](guide/ssesolve.md) have pages of their own.
+- [Open systems](guide/open-systems.md): loss and gain, spins that relax, dephasing, homodyne detection, and the solver for each of them. [Loss and gain](guide/mesolve.md), [detectors that click](guide/mcsolve.md), [measurements](guide/measurements.md) and [continuous monitoring](guide/ssesolve.md) have pages of their own.
+- [Recipes](guide/recipes.md): your own couplings in a periodic spin chain, chosen momenta, two halves at different temperatures, the energy current.
 
 All the formulas are derived in the [theory](theory/index.md) pages.
 
@@ -48,7 +49,7 @@ result = sesolve(H1, state, np.linspace(0, 5, 51))
 xx_final = correlators.xx(result.final_state)
 ```
 
-More in the examples: [critical exponents](example/critical_ground_state.md), [correlations](example/quench_correlations.md) and [entropy](example/entropy_quench.md) after a quench, the [thermal state of a periodic spin chain](example/thermal_ring.md), [annealing](example/annealing.md), a [periodic drive](example/periodic_drive.md), a [kicked chain](example/kicked_ising.md), the [current in an open chain](example/open_chain_current.md), a [monitored chain](example/monitored_chain.md), and the [validation](example/validation.md) against exact results.
+More in the examples: [critical exponents](example/critical_ground_state.md), [correlations](example/quench_correlations.md) and [entropy](example/entropy_quench.md) after a quench, the [thermal state of a periodic spin chain](example/thermal_ring.md), [annealing](example/annealing.md), a [periodic drive](example/periodic_drive.md), a [kicked chain](example/kicked_ising.md), a [quasiperiodic chain](example/quasiperiodic_chain.md), the [current in an open chain](example/open_chain_current.md), a [monitored chain](example/monitored_chain.md), and the [validation](example/validation.md) against exact results.
 
 To report a bug, see [CONTRIBUTING.md](https://github.com/alessandro-santini/freefermions/blob/main/CONTRIBUTING.md).
 
