@@ -70,7 +70,7 @@ from freefermions import GaussianState, XYChain
 from freefermions.correlators import magnetization_z
 from freefermions.dynamics import dephasing, sesolve, ssesolve
 
-L, gamma, dt = 100, 1.0, 0.1
+L, gamma, dt = 100, 0.1, 0.1
 H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
 neel = GaussianState.from_correlations(np.diag(np.arange(L) % 2), np.zeros((L, L)))
 ops = [dephasing(j, gamma) for j in range(L)]
@@ -108,9 +108,9 @@ plt.show()
 ![Magnetization of one site of a monitored chain against time: one trajectory, the average of 60, and the exact average](../images/guide/ssesolve-1-light.svg#only-light)
 ![Magnetization of one site of a monitored chain against time: one trajectory, the average of 60, and the exact average](../images/guide/ssesolve-1-dark.svg#only-dark)
 
-In one trajectory the magnetization swings between values close to 1 and to $-1$, a site almost empty or almost full. The average over the trajectories goes to zero, and the points follow the exact line within their errors.
+One trajectory follows the oscillations of the average, with random deviations that are different in each run. The points, the average over the trajectories, follow the exact line within their errors. With a larger rate the deviations grow, until the site [jumps between full and empty](open-systems.md#homodyne-detection-of-a-site).
 
-The line is the average equation, without the noise, solved with the steps of the solver. It is exact within 0.002.
+The line is the average equation, without the noise, solved with the steps of the solver. It is exact within 0.0002.
 
 ## Entropy of the trajectories
 
