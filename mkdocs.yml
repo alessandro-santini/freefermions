@@ -22,6 +22,8 @@ nav:
           - Periodic drives: guide/floquet.md
       - Open systems:
           - Which solver: guide/open-systems.md
+          - Loss and gain: guide/mesolve.md
+          - Detectors that click: guide/mcsolve.md
           - Measurements: guide/measurements.md
           - Continuous monitoring: guide/ssesolve.md
       - Recipes: guide/recipes.md
