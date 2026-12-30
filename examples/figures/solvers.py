@@ -27,4 +27,5 @@ for theme, ink, olive in (("light", "black", COLORS["olive"]), ("dark", "#E0E0E0
     style = dict.fromkeys(["text.color", "axes.labelcolor", "axes.edgecolor"], ink)
     style |= {"xtick.color": ink, "ytick.color": ink, "font.size": 12, "svg.hashsalt": "guide"}
     with plt.rc_context(style | {"figure.figsize": (6.4, 3.8), "figure.autolayout": True}):
-        make_figures("ssesolve", theme, ink, olive)
+        for page in ("open-systems", "ssesolve"):
+            make_figures(page, theme, ink, olive)
