@@ -234,7 +234,7 @@ class Floquet:
         _, angles, modes = self._period(_definite_parity(state) if self._ring else 0)
         phases = np.exp(-1j * n * angles)
         Q_n = ((modes * phases) @ modes.conj().T).real
-        return GaussianState._new(Q_n @ state.covariance @ Q_n.T)
+        return GaussianState._new(Q_n @ state.covariance @ Q_n.T, state._parity)
 
     def mode_state(self, filled: Iterable[int]) -> GaussianState:
         """

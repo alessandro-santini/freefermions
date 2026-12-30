@@ -160,7 +160,7 @@ def _thermal_modes(H: FermionicHamiltonian, beta: float) -> tuple[np.ndarray, np
 
     The arguments are checked here. beta can be infinite, and then beta ε_k is 0 or infinity.
     """
-    _check_type("H", H, FermionicHamiltonian)
+    _check_hamiltonian("H", H)
     beta = _real("beta", beta)
     if not beta >= 0:
         raise ValueError(f"beta must be between 0 and infinity, got {beta}")
@@ -203,7 +203,8 @@ class GaussianState:
     parity_expectation : float
         Expectation value of the fermion parity P = prod_i Z_i, equal to the Pfaffian of M. It is
         1 or -1 for a pure state and between them for a mixed one. The argument `parity` of
-        `ground` is instead 0 or 1. Computed in O(L^3).
+        `ground` is instead 0 or 1. Computed in O(L^3), only the first time: the state keeps it, and
+        `evolve` hands it to the new state, since P does not change.
 
     Examples
     --------
@@ -217,8 +218,9 @@ class GaussianState:
     3
     """
 
-    __slots__ = ("_covariance",)
+    __slots__ = ("_covariance", "_parity")
     _covariance: np.ndarray
+    _parity: float | None  # the average of P, None until it is needed
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         raise TypeError(
@@ -227,9 +229,14 @@ class GaussianState:
         )
 
     @classmethod
-    def _new(cls, M: np.ndarray) -> "GaussianState":
-        """The state with covariance matrix M, a real matrix antisymmetric up to rounding errors."""
+    def _new(cls, M: np.ndarray, parity: float | None = None) -> "GaussianState":
+        """
+        The state with covariance matrix M, a real matrix antisymmetric up to rounding errors.
+
+        `parity` is the average of P, if it is known.
+        """
         state = object.__new__(cls)
+        state._parity = parity
         state._covariance = (M - M.T) / 2
         state._covariance.flags.writeable = False
         return state
@@ -283,6 +290,7 @@ class GaussianState:
         >>> round(GaussianState.ground(ring, parity=1).parity_expectation, 6)
         -1.0
         """
+        _check_hamiltonian("H", H)
         if isinstance(H, RingHamiltonian):
             _check_parity(parity)
             if parity is None:
@@ -290,7 +298,6 @@ class GaussianState:
                 # the same distance as in thermodynamics._compare
                 parity = int(even - odd > 4 * max(_rounding(H.even), _rounding(H.odd)))
             H = H._sector(parity)
-        _check_type("H", H, FermionicHamiltonian)
         return cls._new(_covariance_of_modes(*H.bogoliubov_matrices(parity), np.ones(H.L)))
 
     @classmethod
@@ -347,6 +354,7 @@ class GaussianState:
                 "the thermal state of a ring of spins is not Gaussian: use "
                 "GaussianSum.thermal(ring, beta)"
             )
+        _check_type("H", H, FermionicHamiltonian)
         _, beta_energies = _thermal_modes(H, beta)
         return cls._new(_covariance_of_modes(H.U, H.V, np.tanh(beta_energies)))
 
@@ -536,7 +544,9 @@ class GaussianState:
 
     @property
     def parity_expectation(self) -> float:
-        return float(pfaffian(self._covariance).real)
+        if self._parity is None:
+            self._parity = float(pfaffian(self._covariance).real)
+        return self._parity
 
     def purity(self) -> float:
         """
@@ -674,17 +684,17 @@ class GaussianState:
         >>> abs(expect(H1, later) - expect(H1, state)) < 1e-12
         True
         """
-        if isinstance(H, RingHamiltonian):
-            H = _sector_of_state(H, self)
-        _check_type("H", H, FermionicHamiltonian)
+        _check_hamiltonian("H", H)
         _check_same_size(self, H)
+        if isinstance(H, RingHamiltonian):
+            H = H._sector(_definite_parity(self))
         t = _real("t", t)
         if not math.isfinite(t):
             raise ValueError(f"t must be finite, got {t}")
         y = _majorana_components(np.vstack([H.U, H.V]))
         z = y * np.exp(-2j * H.energies * t)
         Q = z.real @ y.real.T + z.imag @ y.imag.T  # Re(z y†)
-        return self._new(Q @ self._covariance @ Q.T)
+        return self._new(Q @ self._covariance @ Q.T, self._parity)  # det(Q) = 1: P does not change
 
 
 def _check_same_size(first: Any, second: Any, names: str = "both arguments") -> None:
@@ -704,12 +714,6 @@ def _definite_parity(state: GaussianState) -> int:
             "on the states of both parities"
         )
     return int(average < 0)
-
-
-def _sector_of_state(ring: RingHamiltonian, state: GaussianState) -> FermionicHamiltonian:
-    """The Hamiltonian of a ring on the states with the parity of `state`."""
-    _check_same_size(state, ring)
-    return ring._sector(_definite_parity(state))
 
 
 # ---------- Sums ----------
