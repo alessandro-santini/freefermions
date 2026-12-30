@@ -139,20 +139,72 @@ def _fixed_permutation(n):
     return np.random.default_rng(0).permutation(n)
 
 
-@_parallel_kernel
-def _xx_matrix(M, rows, cols):
-    """
-    <sigma^x_i sigma^x_j> for the site pairs (rows[p], cols[p]), rows[p] < cols[p].
+@njit(cache=_CACHE)
+def _exchange(A, p, q):
+    """Exchange the rows p and q of A, and its columns p and q. In place."""
+    row = A[p].copy()
+    A[p] = A[q]
+    A[q] = row
+    column = A[:, p].copy()
+    A[:, p] = A[:, q]
+    A[:, q] = column
 
-    M is the covariance matrix. The rows and the columns 2i+1..2j of the block are those of the
-    operators (b_i, a_{i+1}, b_{i+1}, ..., a_j).
+
+@_parallel_kernel
+def _xx_matrix(M, order):
     """
-    XX = np.eye(M.shape[0] // 2)
-    for p in prange(rows.size):
-        i, j = rows[p], cols[p]
-        value = _pfaffian_inplace(M[2 * i + 1 : 2 * j + 1, 2 * i + 1 : 2 * j + 1].copy()).real
-        XX[i, j] = value
-        XX[j, i] = value
+    <sigma^x_i sigma^x_j> for all the pairs of sites, from the covariance matrix M.
+
+    The block of the pair (i, j) holds the rows and the columns 2i+1..2j of M, those of the
+    operators (b_i, a_{i+1}, b_{i+1}, ..., a_j). For a given i the blocks are nested, and one
+    elimination of the largest gives the Pfaffians of all of them: when the operators before the
+    two of the site j are eliminated, the product of the pivots times the element of these two is
+    the Pfaffian of the block of j. The rows i are done in the given order.
+
+    A step eliminates one of these two operators together with the other one or with one of the
+    two of the next site: the pivot is the largest of these elements, for the operator where it
+    compares better with the largest element of its row. The operator that is left out takes the
+    place of the one taken from the next site, so that the operators of the first sites are
+    still eliminated before the others. If the pivot is below a tenth of the largest element of
+    its row, the Pfaffians of the blocks left are computed one by one, with any pivot.
+    """
+    L = M.shape[0] // 2
+    XX = np.eye(L)
+    for p in prange(L - 1):
+        i = order[p]
+        A = M[2 * i + 1 : 2 * L - 1, 2 * i + 1 : 2 * L - 1].copy()
+        product = 1.0  # of the pivots, with the sign of the exchanges
+        j = i + 1
+        for k in range(0, A.shape[0], 2):
+            XX[i, j] = product * A[k, k + 1]
+            XX[j, i] = XX[i, j]
+            j += 1
+            if j == L:
+                break
+            # sizes of the elements of the two operators: the first four are those of the two sites
+            row, other = np.abs(A[k, k:]), np.abs(A[k + 1, k:])
+            if other[:4].max() * row.max() > row[:4].max() * other.max():
+                _exchange(A, k, k + 1)
+                product = -product
+                row = np.abs(A[k, k:])
+            if row.max() == 0:  # all the larger blocks are singular, and XX is zero
+                j = L
+                break
+            pivot = k + row[:4].argmax()
+            if row[pivot - k] < 0.1 * row.max():
+                break
+            if pivot != k + 1:
+                _exchange(A, k + 1, pivot)
+                product = -product
+            product *= A[k, k + 1]
+            first, second = A[k, k + 2 :] / A[k, k + 1], A[k + 1, k + 2 :].copy()
+            rest = A[k + 2 :, k + 2 :]
+            rest += np.outer(second, first)
+            rest -= np.outer(first, second)
+        for left in range(j, L):
+            block = M[2 * i + 1 : 2 * left + 1, 2 * i + 1 : 2 * left + 1].copy()
+            XX[i, left] = _pfaffian_inplace(block).real
+            XX[left, i] = XX[i, left]
     return XX
 
 
@@ -162,8 +214,9 @@ def _entropy_profile(M, sizes):
     S = np.empty(sizes.size)
     for p in prange(sizes.size):
         ell = sizes[p]
-        # the eigenvalues of iM come in pairs +-λ_q; clip to avoid log(0)
-        lam = np.linalg.eigvalsh(1j * M[: 2 * ell, : 2 * ell])[ell:]
+        # the eigenvalues of M^T M are the λ_q^2, each of them twice; clip to avoid log(0)
+        block = M[: 2 * ell, : 2 * ell].copy()
+        lam = np.sqrt(np.maximum(np.linalg.eigvalsh(block.T @ block)[::2], 0))
         occupations = np.minimum(np.maximum((1 + lam) / 2, 1e-15), 1 - 1e-15)
         S[ell - 1] = -np.sum(
             occupations * np.log(occupations) + (1 - occupations) * np.log(1 - occupations)
@@ -227,13 +280,34 @@ def _measure_site(M, j, zeta, root):
 
 @njit(cache=_CACHE)
 def _sample_sites(M, uniform):
-    """Occupations of all the sites, measured in order, from one uniform number for each site."""
-    occupations = np.empty(uniform.size, dtype=np.int64)
-    M = M.copy()
-    for j in range(uniform.size):  # M holds only the sites from j on, given the outcomes before j
-        occupations[j] = uniform[j] < (1 - M[0, 1]) / 2
-        _measure_site(M, 0, 1.0 - 2 * occupations[j], 0.0)
-        M = M[2:, 2:]
+    """
+    Occupations of all the sites, measured in order, from one uniform number for each site.
+
+    The measurement of a site adds to M the antisymmetric part of an outer product of the rows a
+    and b of that site (see `_measure_site`). Here M is not updated: the two rows of a site are
+    computed when it is measured, from the rows kept for the sites before it.
+    """
+    L = uniform.size
+    occupations = np.empty(L, dtype=np.int64)
+    rows_a = np.zeros((L, 2 * L))  # the row a of each site when it was measured ...
+    rows_b = np.zeros((L, 2 * L))  # ... and its row b times o / denominator
+    for j in range(L):
+        a, b = 2 * j, 2 * j + 1
+        before_a, before_b = rows_a[:j], rows_b[:j]
+        pair = M[a : b + 1] + before_b[:, a : b + 1].T.copy() @ before_a
+        pair -= before_a[:, a : b + 1].T.copy() @ before_b
+        row_a, row_b = pair[0], pair[1]
+        m = row_a[b]
+        occupations[j] = uniform[j] < (1 - m) / 2
+        o = 1.0 - 2 * occupations[j]
+        row_a[: b + 1] = 0  # the sites up to j have no correlations with the others
+        row_b[: b + 1] = 0
+        denominator = 1 + o * m
+        if denominator < 1:  # the bound of _measure_site
+            norms = np.cumsum(row_a**2 + row_b**2)[-1]
+            denominator = max(denominator, norms / (2 * (1 - o * m)))
+        rows_a[j] = row_a
+        rows_b[j] = row_b * (o / denominator)
     return occupations
 
 
@@ -266,6 +340,8 @@ def pfaffian(A: np.ndarray) -> complex:
 
     Parlett-Reid tridiagonalization with partial pivoting (Wimmer,
     arXiv:1102.3440): each step eliminates one 2x2 block and contributes
-    a factor A[k, k+1]; each row/column swap flips the sign.
+    a factor A[k, k+1]; each row/column swap flips the sign. A real matrix
+    is kept real, which is about three times faster.
     """
-    return _pfaffian_inplace(np.array(A, dtype=np.complex128))  # copy
+    dtype = complex if np.iscomplexobj(A) else float
+    return _pfaffian_inplace(np.array(A, dtype=dtype))  # copy

@@ -149,8 +149,13 @@ Other changes that can break a program:
   each compiled function takes up to a few seconds. The extra `fast` is empty and
   kept, so `freefermions[fast]` still installs. Without numba the same code runs
   on numpy.
-- For L = 100 and 200 the XX matrix is 1.5 to 3 times faster, depending on the
-  version of Python, and the modes of the models six or seven times.
+- The XX matrix costs O(L^4) in place of O(L^5): for each first site, one
+  elimination gives the Pfaffians of all the pairs. For L = 200 it takes 0.1 s in
+  place of 9 s. Where the pivots are too small the Pfaffians are computed one by
+  one, as before.
+- For L = 100 and 200 the modes of the models are six or seven times faster, the
+  entropy profile about twice, and the correlation of two distant sites about three
+  times.
 - If A is not exactly Hermitian, or B not exactly antisymmetric, the Hermitian
   part of A and the antisymmetric part of B are used, and no longer the lower
   triangle.
