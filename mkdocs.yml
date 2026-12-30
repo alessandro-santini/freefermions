@@ -62,6 +62,8 @@ theme:
   custom_dir: overrides
   logo: images/icon.svg
   favicon: images/icon.svg
+  features:
+    - content.code.copy
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default

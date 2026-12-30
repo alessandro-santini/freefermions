@@ -64,11 +64,10 @@ The solver runs `ntraj` trajectories. In the result
 Fermions hop on a chain of 100 sites, and all the sites are monitored. At the beginning one site is empty and the next one is full.
 
 ```python
-import matplotlib.pyplot as plt
 import numpy as np
 from freefermions import GaussianState, XYChain
 from freefermions.correlators import magnetization_z
-from freefermions.dynamics import dephasing, sesolve, ssesolve
+from freefermions.dynamics import dephasing, mcsolve, sesolve, ssesolve
 
 L, gamma, dt = 100, 0.1, 0.1
 H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
@@ -93,17 +92,28 @@ for t in times[1:]:
     state = GaussianState.from_covariance(damping * state.covariance)
     state = state.evolve(H, dt / 2)
     exact.append(middle(t, state))
+```
+
+<details class="plot-code" markdown="1">
+<summary>Code of the plot</summary>
+
+```python
+import matplotlib.pyplot as plt
+from freefermions.visualization import COLORS
 
 mean, error = result.expect[0][::3], result.standard_error[0][::3]
 one = result.runs_expect[0][0]
 plt.plot(times, exact, color="black", label="exact average")
-plt.plot(times, one, color="olive", alpha=0.6, label="one trajectory")
-plt.errorbar(times[::3], mean, error, fmt="o", color="olive", label="60 trajectories")
+plt.plot(times, one, color=COLORS["purple"], label="one trajectory")
+points = {"fmt": "o", "color": COLORS["olive"], "label": "60 trajectories"}
+plt.errorbar(times[::3], mean, error, **points)
 plt.xlabel("time, $t$")
 plt.ylabel(r"$\langle \sigma^z_{50} \rangle$")
 plt.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
 plt.show()
 ```
+
+</details>
 
 ![Magnetization of one site of a monitored chain against time: one trajectory, the average of 60, and the exact average](../images/guide/ssesolve-1-light.svg#only-light)
 ![Magnetization of one site of a monitored chain against time: one trajectory, the average of 60, and the exact average](../images/guide/ssesolve-1-dark.svg#only-dark)
@@ -114,7 +124,7 @@ The line is the average equation, without the noise, solved with the steps of th
 
 ## Entropy of the trajectories
 
-The entropy of half the chain, averaged over the trajectories, for three rates. It uses the imports above.
+The entropy of half the chain, averaged over the trajectories, for three rates, and for one of them also with `mcsolve`. It uses the imports above.
 
 ```python
 from freefermions.quantum_info import entropy_vn
@@ -129,26 +139,43 @@ def half(t, state):
     return entropy_vn(state.ptrace(range(L // 2)))
 
 
-free = sesolve(H, neel, times, e_ops=half).expect[0]
-plt.plot(times, free, color="black", label="no monitoring")
-for gamma, marker in ((0.5, "o"), (1.0, "s"), (2.0, "^")):
+def average(solver, gamma):
     ops = [dephasing(j, gamma) for j in range(L)]
-    result = ssesolve(H, neel, times, ops, e_ops=half, ntraj=50, seeds=0)
-    mean, error = result.expect[0], result.standard_error[0]
+    result = solver(H, neel, times, ops, e_ops=half, ntraj=50, seeds=0)
+    return result.expect[0], result.standard_error[0]
+
+
+free = sesolve(H, neel, times, e_ops=half).expect[0]
+monitored = {gamma: average(ssesolve, gamma) for gamma in (0.5, 1.0, 2.0)}
+clicks = average(mcsolve, 0.5)
+```
+
+<details class="plot-code" markdown="1">
+<summary>Code of the plot</summary>
+
+```python
+plt.plot(times, free, color="black", label="no monitoring")
+colors, markers = ("olive", "purple", "teal"), "os^"
+for gamma, color, marker in zip(monitored, colors, markers, strict=True):
     label = rf"$\gamma = {gamma}$"
-    plt.errorbar(times, mean, error, fmt=marker, color="olive", label=label)
+    plt.errorbar(times, *monitored[gamma], fmt=marker, color=COLORS[color], label=label)
+label = r"$\gamma = 0.5$, mcsolve"
+plt.errorbar(times, *clicks, fmt="o", mfc="none", color=COLORS["olive"], label=label)
 plt.xlabel("time, $t$")
 plt.ylabel("entropy of half the chain")
-plt.legend(frameon=False)
+plt.ylim(0, 3)
+plt.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=3)
 plt.show()
 ```
+
+</details>
 
 ![Entropy of half a monitored chain against time, for three rates and without monitoring](../images/guide/ssesolve-2-light.svg#only-light)
 ![Entropy of half a monitored chain against time, for three rates and without monitoring](../images/guide/ssesolve-2-dark.svg#only-dark)
 
 Without monitoring the entropy grows with time. The measurements stop its growth, and a larger rate leaves less entropy.
 
-This average depends on how the sites are observed, unlike that of the magnetization. `mcsolve` with the same operators describes detectors that click: the averages linear in the state are the same, and the entropy is larger. In [this comparison](../theory/measurements.md#the-entropy-depends-on-the-measurement) with $\gamma = 1$ it is 2.15 ± 0.04 instead of 1.81 ± 0.03.
+This average depends on how the sites are observed, unlike that of the magnetization. `mcsolve` with the same operators describes detectors that click: the averages linear in the state are the same, and the [entropy is larger](../theory/measurements.md#the-entropy-depends-on-the-measurement). For $\gamma = 0.5$ the open circles end at 2.28 ± 0.07, and the full ones at 1.92 ± 0.07.
 
 ## What to use for something else
 

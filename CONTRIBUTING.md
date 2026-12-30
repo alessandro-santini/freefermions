@@ -42,6 +42,11 @@ uv run jupyter nbconvert --to markdown examples/*.ipynb --output-dir docs/exampl
 uv run zensical build --strict   # or: uv run zensical serve
 ```
 
+Run these commands in the root of the repository: `nbconvert` finds there the folder `markdown/`, whose
+template puts the code of the plots in closed blocks. In a notebook give the tag `plot` to a cell that
+only draws, and import matplotlib there. In a page of the guide the plot goes in a
+`<details class="plot-code" markdown="1">`.
+
 The pages of the notebooks in `examples/` show the outputs stored in the notebooks. After a change,
 run the notebook again:
 

@@ -55,7 +55,7 @@ result = sesolve(H1, ground(3.0, L=100), np.linspace(0, 20, 41), e_ops=entropy)
 S = result.expect[0]  # one value for each time
 ```
 
-The field jumps from 3 to 1 at $t = 0$. The entropy of the block grows linearly, and then stays close to a constant proportional to its length.
+The field jumps from 3 to 1 at $t = 0$. The entropy of the block grows linearly, and then stays close to a constant proportional to its length. [This study](../example/entropy_quench.md) shows it for three blocks.
 
 ## Distance between two states
 

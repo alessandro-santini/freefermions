@@ -17,14 +17,14 @@ def ground(h, L=200):
 
 
 critical, ordered = ground(1.0), ground(0.5)
-xx_critical = [xx(critical, 0, d) for d in range(1, 31)]
-xx_ordered = [xx(ordered, 0, d) for d in range(1, 31)]
+xx_critical = [xx(critical, 0, d) for d in range(1, 101)]
+xx_ordered = [xx(ordered, 0, d) for d in range(1, 101)]
 ```
 
 ![XX correlations of an Ising ring against the distance, at the critical field and in the ordered phase](../images/guide/correlations-light.svg#only-light)
 ![XX correlations of an Ising ring against the distance, at the critical field and in the ordered phase](../images/guide/correlations-dark.svg#only-dark)
 
-For $h < 1$ the correlation tends to the constant $(1 - h^2)^{1/4}$: the chain is ordered, and its spontaneous magnetization is the square root, $(1 - h^2)^{1/8}$. At the critical field it decays as $0.645 \, d^{-1/4}$. The lines are these two results for an infinite chain.
+For $h < 1$ the correlation tends to the constant $(1 - h^2)^{1/4}$: the chain is ordered, and its spontaneous magnetization is the square root, $(1 - h^2)^{1/8}$. At the critical field it decays as $0.645 \, d^{-1/4}$. The lines are these two results for an infinite chain. The chain here is a ring of 200 sites: at the critical field the points leave the line, by 1% at $d = 32$ and by 12% at $d = 100$.
 
 The examples below use the function `ground` and the imports above.
 
@@ -81,7 +81,7 @@ result = sesolve(H1, ground(3.0, L=100), times, e_ops=from_the_middle)
 C = result.expect[0]  # C[n, j]: sites 50 and j at times[n]
 ```
 
-The field jumps from 3 to 1. The correlation of two sites at distance $d$ stays small until the time $d/4$, because pairs of excitations leave each point in opposite directions, with a speed of at most 2 for a final field $h \ge 1$.
+The field jumps from 3 to 1. The correlation of two sites at distance $d$ stays small until the time $d/4$, because pairs of excitations leave each point in opposite directions, with a speed of at most 2 for a final field $h \ge 1$. [This study](../example/quench_correlations.md) shows the light cone.
 
 ## Correlations at finite temperature
 

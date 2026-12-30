@@ -13,18 +13,18 @@ from freefermions.correlators import magnetization_z
 from freefermions.dynamics import sesolve
 
 H0 = IsingChain(L=100, J=1.0, h=2.0, pbc=False)
-H1 = IsingChain(L=100, J=1.0, h=0.5, pbc=False)
+H1 = IsingChain(L=100, J=1.0, h=0.2, pbc=False)
 state0 = GaussianState.ground(H0)
 
-times = np.linspace(0, 10, 101)
+times = np.linspace(0, 15, 151)
 result = sesolve(H1, state0, times, e_ops=lambda t, state: magnetization_z(state)[50])
 mz = result.expect[0]
 ```
 
-![Magnetization in the middle of an Ising chain after a quench of the field from 2 to 0.5](../images/guide/dynamics-light.svg#only-light)
-![Magnetization in the middle of an Ising chain after a quench of the field from 2 to 0.5](../images/guide/dynamics-dark.svg#only-dark)
+![Magnetization in the middle of an Ising chain after a quench of the field from 2 to 0.2](../images/guide/dynamics-light.svg#only-light)
+![Magnetization in the middle of an Ising chain after a quench of the field from 2 to 0.2](../images/guide/dynamics-dark.svg#only-dark)
 
-The field jumps from 2 to 0.5 at $t = 0$. The magnetization in the middle oscillates and tends to 0.517. In the ground state of $H_1$ it is 0.259. The line is the infinite chain.
+The field jumps from 2 to 0.2 at $t = 0$. The magnetization in the middle oscillates and tends to 0.476, the dotted line. In the ground state of $H_1$ it is 0.101. The black line is the infinite chain.
 
 For a single time, `state0.evolve(H1, t)` returns the state. The energy of a state is `expect(H1, state)`, with `expect` from `freefermions`.
 
@@ -45,7 +45,7 @@ defects  # 0.0472
 
 A Hamiltonian that depends on time is a list of terms. A term is a Hamiltonian, or a pair of a Hamiltonian and the function of time that multiplies it. Here the field goes from 2 to 0, and `defects` is the fraction of bonds with opposite spins along $x$.
 
-What counts is the slope of the field at the critical point, here $1/\tau$: a smaller slope leaves fewer defects. In an infinite chain their density is $1 / (2 \pi \sqrt{2 \tau})$ for large $\tau$. With 100 sites it is lower, by 6% here and by more for slower ramps.
+What counts is the slope of the field at the critical point, here $1/\tau$: a smaller slope leaves fewer defects. In an infinite chain their density is $1 / (2 \pi \sqrt{2 \tau})$ for large $\tau$. With 100 sites it is lower, by 6% here and by more for slower ramps. [This study](../example/annealing.md) shows it against $\tau$.
 
 ## Periodic drive
 
