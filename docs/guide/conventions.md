@@ -12,6 +12,7 @@ Everywhere $\hbar = k_B = 1$. $\sigma^x_i$, $\sigma^y_i$ and $\sigma^z_i$ are th
 - **Fermions.** $\sigma^z_i = 1 - 2 n_i$ with $n_i = c^\dagger_i c_i$: $\sigma^z_i = +1$ is an empty site, and a spin down is a fermion.
 - **Energies.** `H.energies` holds $\varepsilon_k \ge 0$, with $H = \sum_k \varepsilon_k (2 n_k - 1)$: one excitation costs $2 \varepsilon_k$.
 - **Parity.** `parity=0` is an even number of fermions, $\prod_i \sigma^z_i = 1$, and `parity=1` an odd one. The chains are open, unless you pass `pbc=True`: then they return a `PeriodicSpinChain`, with the Hamiltonians of the two parities. If you add `parity` they return only that one: give the same `parity` to the state.
+- **Momenta.** In a uniform periodic spin chain $c_j = \frac{1}{\sqrt{L}} \sum_k e^{i k j} c_k$, with $k = (2n + 1) \pi / L$ for an even number of fermions, $k = 2 \pi n / L$ for an odd one, and $n = 0, \dots, L - 1$: see the [theory](../theory/models.md#momenta-of-the-uniform-chain).
 - **Correlation matrices.** `state.G[i, j]` is $\langle c^\dagger_j c_i \rangle$ and `state.F[i, j]` is $\langle c_j c_i \rangle$.
 - **Entropies** use the natural logarithm.
 - **Fidelity** is $\mathrm{Tr} \sqrt{ \sqrt{\rho_1} \, \rho_2 \sqrt{\rho_1} }$, without the square: $|\langle \psi_1 | \psi_2 \rangle|$ for pure states.
