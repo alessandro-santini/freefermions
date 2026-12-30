@@ -13,10 +13,10 @@ from freefermions import (
 from freefermions import quantum_info as qi
 
 CASES = {
-    "XX ring, two zero modes": XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True),
-    "XX ring, odd sector": XYChain(8, 1.0, 1.0, 0.0, parity=1, pbc=True),
+    "periodic XX chain, two zero modes": XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True),
+    "periodic XX chain, odd sector": XYChain(8, 1.0, 1.0, 0.0, parity=1, pbc=True),
     "two open Ising chains": XYChain(9, np.array([1, 1, 1, 1, 0, 1, 1, 1, 1]), 0.0, 0.0, pbc=False),
-    "ring with one cut bond": XYChain(
+    "periodic chain with one cut bond": XYChain(
         9, np.array([1, 1, 1, 1, 0, 1, 1, 1, 1]), 0.0, 0.0, parity=0, pbc=True
     ),
     "Hamiltonian in small units": XYChain(12, 1e-8, 0.0, 1.5e-8, pbc=False),
@@ -82,7 +82,7 @@ def almost_cut_site():
 ALL = CASES | {
     "disordered chain": disordered_chain(),
     "large units": XYChain(50, 1e3, 1e3, 0.0, parity=0, pbc=True),
-    "flat ring": XYChain(12, 1.0, 0.0, 0.0, parity=0, pbc=True),
+    "flat periodic chain": XYChain(12, 1.0, 0.0, 0.0, parity=0, pbc=True),
     "one site": XYChain(1, 0.0, 0.0, -0.7, parity=0, pbc=True),
     "random, real": random_hamiltonian(7, float),
     "Im A = Im B": equal_imaginary_parts(1),
@@ -135,7 +135,7 @@ def test_the_zero_modes_do_not_depend_on_the_units(unit):
         assert np.sum(H.energies == 0) == 2
 
 
-def test_the_flat_ring_of_640_sites():
+def test_the_flat_periodic_chain_of_640_sites():
     # numpy.linalg.eigh does not converge on its complex BdG matrix on macOS
     assert np.allclose(XYChain(640, 1.0, 0.0, 0.0, parity=0, pbc=True).energies, 1.0, atol=1e-13)
 

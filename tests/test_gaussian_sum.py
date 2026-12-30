@@ -14,7 +14,7 @@ from freefermions import (
     GaussianState,
     GaussianSum,
     KitaevChain,
-    RingHamiltonian,
+    PeriodicSpinChain,
     XYChain,
     correlators,
     expect,
@@ -28,11 +28,11 @@ BETAS = [0.0, 1e-3, 0.3, 2.0, 15.0, 300.0]
 
 
 def random_couplings(L):
-    """Jx, Jy and hz of the sites of a ring."""
+    """Jx, Jy and hz of the sites of a periodic chain."""
     return tuple(np.random.default_rng(L).normal(size=(3, L)))
 
 
-RINGS = {  # L, (Jx, Jy, hz)
+PERIODIC = {  # L, (Jx, Jy, hz)
     **{f"random, {L} sites": (L, random_couplings(L)) for L in range(2, 9)},
     "critical Ising, one zero mode": (6, (1.0, 0.0, 1.0)),
     "critical Ising, negative field": (5, (1.0, 0.0, -1.0)),
@@ -74,35 +74,35 @@ def assert_same_averages(state, rho, tol=1e-12):
         assert close(value, expected, tol)
 
 
-def random_ring(L, seed=0):
-    return RingHamiltonian(random_hamiltonian(L, seed), random_hamiltonian(L, seed + 10))
+def random_periodic_chain(L, seed=0):
+    return PeriodicSpinChain(random_hamiltonian(L, seed), random_hamiltonian(L, seed + 10))
 
 
-def exact_ring(ring):
-    """The operator equal to `ring.even` on the states with P = 1 and to `ring.odd` on the others."""
-    P = qt.tensor([qt.sigmaz()] * ring.L)
-    even, odd = exact_hamiltonian(ring.even), exact_hamiltonian(ring.odd)
+def exact_periodic_chain(chain):
+    """The operator equal to `chain.even` on the states with P = 1 and to `chain.odd` on the others."""
+    P = qt.tensor([qt.sigmaz()] * chain.L)
+    even, odd = exact_hamiltonian(chain.even), exact_hamiltonian(chain.odd)
     return even * (1 + P) / 2 + odd * (1 - P) / 2
 
 
 # ---------- Thermal states ----------
-@pytest.mark.parametrize("L, couplings", RINGS.values(), ids=RINGS.keys())
-def test_thermal_states_of_rings_match_exact_diagonalization(L, couplings):
-    ring = XYChain(L, *couplings, pbc=True)
+@pytest.mark.parametrize("L, couplings", PERIODIC.values(), ids=PERIODIC.keys())
+def test_thermal_states_of_periodic_chains_match_exact_diagonalization(L, couplings):
+    chain = XYChain(L, *couplings, pbc=True)
     H = exact.xy_hamiltonian(L, *couplings, pbc=True)
     for beta in BETAS:
-        state = GaussianSum.thermal(ring, beta)
+        state = GaussianSum.thermal(chain, beta)
         rho = exact.thermal_state(H, beta)
         assert state.L == L
         assert_same_averages(state, rho)
-        energy = expect(ring, state)
+        energy = expect(chain, state)
         assert isinstance(energy, float)
         assert close(energy, qt.expect(H, rho), 1e-11)
-        assert close(energy, th.internal_energy(ring, beta), 1e-11)
+        assert close(energy, th.internal_energy(chain, beta), 1e-11)
 
 
 def test_yy_is_xx_of_the_chain_with_the_two_couplings_exchanged():
-    L, (Jx, Jy, hz) = RINGS["random, 6 sites"]
+    L, (Jx, Jy, hz) = PERIODIC["random, 6 sites"]
     rho = exact.thermal_state(exact.xy_hamiltonian(L, Jx, Jy, hz, pbc=True), 0.7)
     for thermal, pbc in ((GaussianSum.thermal, True), (GaussianState.thermal, False)):
         state = thermal(XYChain(L, Jx, Jy, hz, pbc=pbc), 0.7)
@@ -114,36 +114,36 @@ def test_yy_is_xx_of_the_chain_with_the_two_couplings_exchanged():
 
 
 @pytest.mark.parametrize("L, hz", [(5, 0.4), (6, 0.4), (6, -0.9)])
-def test_thermal_states_of_the_long_range_kitaev_ring(L, hz):
-    ring = KitaevChain(L, hz, 1.5, pbc=True)
+def test_thermal_states_of_the_long_range_periodic_kitaev_chain(L, hz):
+    chain = KitaevChain(L, hz, 1.5, pbc=True)
     H = exact.kitaev_cluster_hamiltonian(L, hz, 1.5, 1.0, pbc=True, kac_normalize=True)
     for beta in BETAS:
-        assert_same_averages(GaussianSum.thermal(ring, beta), exact.thermal_state(H, beta))
+        assert_same_averages(GaussianSum.thermal(chain, beta), exact.thermal_state(H, beta))
 
 
 @pytest.mark.parametrize("L", [1, 2, 3, 4, 5])
 def test_thermal_states_of_random_complex_sectors(L):
     for seed in range(3):
-        ring = random_ring(L, seed)
-        H = exact_ring(ring)
+        chain = random_periodic_chain(L, seed)
+        H = exact_periodic_chain(chain)
         for beta in BETAS:
-            state = GaussianSum.thermal(ring, beta)
+            state = GaussianSum.thermal(chain, beta)
             assert_same_averages(state, exact.thermal_state(H, beta))
 
 
 @pytest.mark.parametrize("L", [2, 5, 8])
 def test_the_weights_of_the_four_terms_add_up_to_the_partition_function(L):
-    for ring in (random_ring(L), XYChain(L, 1.0, 0.0, 1.0, pbc=True)):
+    for chain in (random_periodic_chain(L), XYChain(L, 1.0, 0.0, 1.0, pbc=True)):
         for beta in (0.0, 0.1, 1.0):
             weights = []
-            for sign, H in ((1, ring.even), (-1, ring.odd)):
+            for sign, H in ((1, chain.even), (-1, chain.odd)):
                 weight = np.prod(2 * np.cosh(beta * H.energies)) / 2
                 # with P the weight is (-1)^(p + p_0) times the product of the sinh
                 parity = GaussianState.thermal(H, beta).parity_expectation
                 sinh = np.prod(2 * np.sinh(beta * H.energies)) / 2
                 assert close(abs(weight * parity) / weight, sinh / weight)
                 weights += [weight, sign * weight * parity]
-            log_z = th.log_partition_function(ring, beta)
+            log_z = th.log_partition_function(chain, beta)
             assert close(np.log(np.sum(weights)), log_z)
 
 
@@ -162,17 +162,17 @@ def test_a_zero_mode_and_a_very_small_energy_give_the_same_state():
 def test_an_open_chain_gives_the_gaussian_thermal_state(beta):
     H = XYChain(12, 1.0, 0.3, 0.6, pbc=False)
     single = GaussianState.thermal(H, beta)
-    state = GaussianSum.thermal(RingHamiltonian(H, H), beta)
+    state = GaussianSum.thermal(PeriodicSpinChain(H, H), beta)
     for value, expected in zip(averages(state), averages(single), strict=True):
         assert close(value, expected)
 
 
-def test_the_difference_from_a_single_gaussian_state_vanishes_for_long_rings():
+def test_the_difference_from_a_single_gaussian_state_vanishes_for_long_chains():
     differences = []
     for L in (8, 16, 32):
-        ring = XYChain(L, 1.0, 0.0, 0.5, pbc=True)
-        exactly = correlators.xx(GaussianSum.thermal(ring, 1.0), 0, 3)
-        single = correlators.xx(GaussianState.thermal(ring.even, 1.0), 0, 3)
+        chain = XYChain(L, 1.0, 0.0, 0.5, pbc=True)
+        exactly = correlators.xx(GaussianSum.thermal(chain, 1.0), 0, 3)
+        single = correlators.xx(GaussianState.thermal(chain.even, 1.0), 0, 3)
         differences.append(abs(exactly - single))
     assert differences[0] > 1e-2
     assert differences[0] > 10 * differences[1] > 1000 * differences[2]
@@ -186,14 +186,14 @@ def test_the_difference_from_a_single_gaussian_state_vanishes_for_long_rings():
         (41, 0.01, (5.0, 20.0)),  # all the energies are close: states with many quasiparticles
     ],
 )
-def test_low_temperature_of_a_long_frustrated_ring(L, hz, betas):
+def test_low_temperature_of_a_long_frustrated_periodic_chain(L, hz, betas):
     # the lowest states hold one quasiparticle, and the vacuum has a lower energy
     couplings = (-1.0, 0.0, hz)
-    ring = XYChain(L, *couplings, pbc=True)
+    chain = XYChain(L, *couplings, pbc=True)
     for beta in betas:
-        state = GaussianSum.thermal(ring, beta)
-        energy = th.internal_energy(ring, beta)
-        assert close(expect(ring, state), energy, 1e-12 * state.L)
+        state = GaussianSum.thermal(chain, beta)
+        energy = th.internal_energy(chain, beta)
+        assert close(expect(chain, state), energy, 1e-12 * state.L)
         XX, ZZ = correlators.xx(state), correlators.zz(state)
         mz = correlators.magnetization_z(state)
         assert close(-couplings[0] * XX[0, 1] - couplings[2] * mz[0], energy / state.L)
@@ -205,10 +205,10 @@ def test_low_temperature_of_a_long_frustrated_ring(L, hz, betas):
 
 def test_very_low_temperature_is_the_ground_state():
     for couplings in ((1.0, 0.0, 1.7), (1.0, 0.3, 1.8)):  # the ground state is even
-        ring = XYChain(8, *couplings, pbc=True)
-        ground = GaussianState.ground(ring.even, 0)
+        chain = XYChain(8, *couplings, pbc=True)
+        ground = GaussianState.ground(chain.even, 0)
         for beta in (1e3, 1e8, 1e17, 1e300):
-            state = GaussianSum.thermal(ring, beta)
+            state = GaussianSum.thermal(chain, beta)
             for value, expected in zip(averages(state), averages(ground), strict=True):
                 assert close(value, expected)
 
@@ -217,9 +217,9 @@ def test_very_low_temperature_is_the_ground_state():
 def test_two_lowest_states_of_equal_energy_are_equally_mixed(beta):
     # the lowest states hold a quasiparticle of momentum k or -k, whose computed energies differ
     L, couplings = 7, (-1.0, -0.2, 0.1)
-    ring = XYChain(L, *couplings, pbc=True)
+    chain = XYChain(L, *couplings, pbc=True)
     rho = exact.thermal_state(exact.xy_hamiltonian(L, *couplings, pbc=True), np.inf)
-    assert_same_averages(GaussianSum.thermal(ring, beta), rho)
+    assert_same_averages(GaussianSum.thermal(chain, beta), rho)
 
 
 def independent_sites(energies):
@@ -238,12 +238,12 @@ def test_levels_are_equal_within_the_rounding_error_as_in_the_thermodynamics(sca
         ([0, 40, 40, 50, 60], 1),
     ):
         odd = independent_sites(scale * (1 + eps * np.array(distances)))
-        ring = RingHamiltonian(even, odd)
+        chain = PeriodicSpinChain(even, odd)
         for beta in (1e18 / scale, 1e100 / scale):
-            state = GaussianSum.thermal(ring, beta)
+            state = GaussianSum.thermal(chain, beta)
             expected = np.where(np.arange(5) < equal, 1 - 2 / equal, 1)
             assert close(correlators.magnetization_z(state), expected)
-            assert close(th.entropy(ring, beta), np.log(equal))
+            assert close(th.entropy(chain, beta), np.log(equal))
 
 
 # ---------- Mixtures ----------
@@ -263,7 +263,7 @@ def test_a_mixture_is_the_sum_of_the_density_matrices(L):
 
 # ---------- Single elements ----------
 def test_single_elements_are_those_of_the_matrices():
-    state = GaussianSum.thermal(random_ring(5), 0.4)
+    state = GaussianSum.thermal(random_periodic_chain(5), 0.4)
     for function in (correlators.xx, correlators.yy, correlators.zz):
         matrix = function(state)
         assert np.array_equal(matrix, matrix.T)
@@ -277,13 +277,13 @@ def test_single_elements_are_those_of_the_matrices():
 # ---------- Partial trace ----------
 @pytest.mark.parametrize("sites", [(1, 2), (0, 2), (4,), (0, 1, 3), (0, 1, 2, 3, 4)])
 def test_reduced_states_are_partial_traces_of_the_fermions(sites):
-    L, couplings = RINGS["random, 5 sites"]
+    L, couplings = PERIODIC["random, 5 sites"]
     spins = exact.xy_hamiltonian(L, *couplings, pbc=True)
-    ring = XYChain(L, *couplings, pbc=True)
-    pairs = [(GaussianSum.thermal(ring, b), exact.thermal_state(spins, b)) for b in (0.3, 2.0)]
-    complex_ring = random_ring(L)
-    H = exact_ring(complex_ring)
-    pairs.append((GaussianSum.thermal(complex_ring, 0.2), exact.thermal_state(H, 0.2)))
+    chain = XYChain(L, *couplings, pbc=True)
+    pairs = [(GaussianSum.thermal(chain, b), exact.thermal_state(spins, b)) for b in (0.3, 2.0)]
+    complex_chain = random_periodic_chain(L)
+    H = exact_periodic_chain(complex_chain)
+    pairs.append((GaussianSum.thermal(complex_chain, 0.2), exact.thermal_state(H, 0.2)))
     states, matrices = zip(*some_states(L), strict=True)
     pairs.append(
         (GaussianSum.mixture(states[1:3], [0.4, 0.6]), 0.4 * matrices[1] + 0.6 * matrices[2])
@@ -296,16 +296,16 @@ def test_reduced_states_are_partial_traces_of_the_fermions(sites):
 
 @pytest.mark.parametrize("L, name", [(4, "odd"), (6, "even")])
 def test_reduced_states_with_two_zero_modes(L, name):
-    ring = XYChain(L, 1.0, 1.0, 0.0, pbc=True)
-    assert np.sum(getattr(ring, name).energies < 1e-12) == 2
+    chain = XYChain(L, 1.0, 1.0, 0.0, pbc=True)
+    assert np.sum(getattr(chain, name).energies < 1e-12) == 2
     rho = exact.thermal_state(exact.xy_hamiltonian(L, 1.0, 1.0, 0.0, pbc=True), 3.0)
-    state = GaussianSum.thermal(ring, 3.0)
+    state = GaussianSum.thermal(chain, 3.0)
     for sites in ([0, 1, 2], [1, 3]):
         assert_same_averages(state.ptrace(sites), exact.fermionic_ptrace(rho, sites, L))
 
 
 def test_partial_traces_compose_and_ignore_the_order_of_the_sites():
-    state = GaussianSum.thermal(random_ring(6), 0.2)
+    state = GaussianSum.thermal(random_periodic_chain(6), 0.2)
     reduced = state.ptrace([4, 1, 2, 5])
     for same in (reduced.ptrace([1, 0, 3]), state.ptrace([1, 2, 5])):
         for value, expected in zip(averages(same), averages(state.ptrace([5, 2, 1])), strict=True):
@@ -315,7 +315,7 @@ def test_partial_traces_compose_and_ignore_the_order_of_the_sites():
 
 # ---------- Evolution ----------
 @pytest.mark.parametrize("L", [2, 4, 5])
-def test_evolution_after_a_quench_of_a_ring(L):
+def test_evolution_after_a_quench_of_a_periodic_chain(L):
     first, second = random_couplings(L), tuple(np.random.default_rng([L, 1]).normal(size=(3, L)))
     H0, H1 = (exact.xy_hamiltonian(L, *couplings, pbc=True) for couplings in (first, second))
     before, after = (XYChain(L, *c, pbc=True) for c in (first, second))
@@ -330,8 +330,8 @@ def test_evolution_after_a_quench_of_a_ring(L):
 
 @pytest.mark.parametrize("L", [2, 3, 4])
 def test_evolution_of_any_sum_with_random_complex_hamiltonians(L):
-    initial, final = random_ring(L), random_ring(L, seed=5)
-    H0, H1 = exact_ring(initial), exact_ring(final)
+    initial, final = random_periodic_chain(L), random_periodic_chain(L, seed=5)
+    H0, H1 = exact_periodic_chain(initial), exact_periodic_chain(final)
     states, matrices = zip(*some_states(L), strict=True)
     p = [0.1, 0.2, 0.3, 0.0, 0.4]
     mixed = sum(weight * matrix for weight, matrix in zip(p, matrices, strict=True))
@@ -348,21 +348,21 @@ def test_evolution_of_any_sum_with_random_complex_hamiltonians(L):
 
 
 def test_a_thermal_state_is_stationary():
-    ring = XYChain(6, 1.0, 0.2, 0.7, pbc=True)
-    state = GaussianSum.thermal(ring, 0.8)
-    for value, expected in zip(averages(state.evolve(ring, 3.0)), averages(state), strict=True):
+    chain = XYChain(6, 1.0, 0.2, 0.7, pbc=True)
+    state = GaussianSum.thermal(chain, 0.8)
+    for value, expected in zip(averages(state.evolve(chain, 3.0)), averages(state), strict=True):
         assert close(value, expected)
 
 
 def test_a_part_of_the_chain_evolves_with_its_own_hamiltonian():
     H = random_hamiltonian(2)
-    state = GaussianSum.thermal(random_ring(4), 0.2).ptrace([1, 3])
-    rho = exact.thermal_state(exact_ring(random_ring(4)), 0.2)
+    state = GaussianSum.thermal(random_periodic_chain(4), 0.2).ptrace([1, 3])
+    rho = exact.thermal_state(exact_periodic_chain(random_periodic_chain(4)), 0.2)
     U = (-0.9j * exact_hamiltonian(H)).expm()
     rho = U * exact.fermionic_ptrace(rho, (1, 3), 4) * U.dag()
     assert_same_averages(state.evolve(H, 0.9), rho)
     mixture = GaussianSum.mixture([GaussianState.random(4, rng=0)], [1.0]).ptrace([1, 3])
-    both = RingHamiltonian(H, H)
+    both = PeriodicSpinChain(H, H)
     for part in (state, mixture):
         for call in (lambda s: s.evolve(both, 0.9), lambda s: expect(both, s)):
             with pytest.raises(ValueError, match="one Hamiltonian"):
@@ -371,7 +371,7 @@ def test_a_part_of_the_chain_evolves_with_its_own_hamiltonian():
 
 # ---------- Interface ----------
 def test_sums_cannot_be_changed():
-    state = GaussianSum.thermal(random_ring(3), 0.3)
+    state = GaussianSum.thermal(random_periodic_chain(3), 0.3)
     for same in (state, copy.deepcopy(state), pickle.loads(pickle.dumps(state))):
         for name in ("covariance", "G", "F"):
             with pytest.raises(ValueError, match="read-only"):
@@ -384,7 +384,10 @@ def test_sums_cannot_be_changed():
 
 def test_quantities_that_are_not_linear_are_refused():
     H = random_hamiltonian(3)
-    state, single = GaussianSum.thermal(random_ring(3), 0.3), GaussianState.random(3, rng=0)
+    state, single = (
+        GaussianSum.thermal(random_periodic_chain(3), 0.3),
+        GaussianState.random(3, rng=0),
+    )
     for name in ("is_pure", "purity", "overlap", "parity_expectation"):
         with pytest.raises(AttributeError, match=f"GaussianSum has no {name}: .* GaussianState"):
             getattr(state, name)
@@ -408,12 +411,12 @@ def test_quantities_that_are_not_linear_are_refused():
 
 def test_wrong_arguments_are_named():
     H, state = random_hamiltonian(2), GaussianState.random(2, rng=0)
-    both = RingHamiltonian(H, H)
-    ring = GaussianSum.thermal(both, 0.3)
-    two = r"got tuple: for the two .* give RingHamiltonian\(even, odd\)"
+    both = PeriodicSpinChain(H, H)
+    chain = GaussianSum.thermal(both, 0.3)
+    two = r"got tuple: for the .* of the two parities give PeriodicSpinChain\(even, odd\)"
     calls = [
         (TypeError, lambda: GaussianSum(), "GaussianSum.thermal"),
-        (TypeError, lambda: GaussianSum.thermal((H, H), 1.0), r"tuple: .* RingHamiltonian\(even"),
+        (TypeError, lambda: GaussianSum.thermal((H, H), 1.0), r"tuple: .* PeriodicSpinChain\(even"),
         (TypeError, lambda: GaussianSum.thermal(H, 1.0), "Hamiltonian: .* GaussianState.thermal"),
         (TypeError, lambda: GaussianSum.thermal(both, 1j), "beta must be a real number"),
         (ValueError, lambda: GaussianSum.thermal(both, -1.0), "beta"),
@@ -433,23 +436,23 @@ def test_wrong_arguments_are_named():
         ),
         (
             TypeError,
-            lambda: ring.evolve(1.0, 1.0),
-            "H must be a FermionicHamiltonian or a RingHamiltonian, got float",
+            lambda: chain.evolve(1.0, 1.0),
+            "H must be a FermionicHamiltonian or a PeriodicSpinChain, got float",
         ),
-        (TypeError, lambda: ring.evolve((H, H), 1.0), two),
-        (TypeError, lambda: expect((H, H), ring), two),
-        (ValueError, lambda: ring.evolve(random_hamiltonian(3), 1.0), "same number of sites"),
-        (ValueError, lambda: ring.evolve(random_ring(3), 1.0), "same number of sites"),
-        (ValueError, lambda: ring.evolve(H, np.inf), "t must be finite"),
-        (ValueError, lambda: ring.ptrace([0, 2]), "sel"),
+        (TypeError, lambda: chain.evolve((H, H), 1.0), two),
+        (TypeError, lambda: expect((H, H), chain), two),
+        (ValueError, lambda: chain.evolve(random_hamiltonian(3), 1.0), "same number of sites"),
+        (ValueError, lambda: chain.evolve(random_periodic_chain(3), 1.0), "same number of sites"),
+        (ValueError, lambda: chain.evolve(H, np.inf), "t must be finite"),
+        (ValueError, lambda: chain.ptrace([0, 2]), "sel"),
         (
             TypeError,
-            lambda: expect(1.0, ring),
-            "oper must be a FermionicHamiltonian or a RingHamiltonian, got float",
+            lambda: expect(1.0, chain),
+            "oper must be a FermionicHamiltonian or a PeriodicSpinChain, got float",
         ),
         (TypeError, lambda: expect((H, H), state), two),
-        (ValueError, lambda: expect(random_hamiltonian(3), ring), "same number of sites"),
-        (ValueError, lambda: correlators.xx(ring, 0, 2), "not between 0 and 1"),
+        (ValueError, lambda: expect(random_hamiltonian(3), chain), "same number of sites"),
+        (ValueError, lambda: correlators.xx(chain, 0, 2), "not between 0 and 1"),
     ]
     for error, call, message in calls:
         with pytest.raises(error, match=message):
