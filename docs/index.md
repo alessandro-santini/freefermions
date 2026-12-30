@@ -6,7 +6,7 @@ title: Home
 
 Ground and thermal states, correlations, entanglement, measurements, and closed and open dynamics of spin chains that map to free fermions. The states are Gaussian, or sums of a few Gaussian operators, and every quantity follows from matrices of size $L$ or $2L$, where $L$ is the number of sites.
 
-The guide has one page for each topic:
+The [guide](guide/index.md) begins with a table of what you can compute, and the function for it. The signs and the units are in the [conventions](guide/conventions.md). Then there is one page for each topic:
 
 - [Models and states](guide/models-and-states.md): the XY chain, your own quadratic Hamiltonian, periodic boundaries, ground states.
 - [Correlations](guide/correlations.md): XX and ZZ correlations, magnetization.
