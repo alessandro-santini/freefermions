@@ -43,6 +43,7 @@ entropy_vn(state.ptrace(range(80, 120)))  # 1.0803
 ```python
 import numpy as np
 from freefermions.dynamics import sesolve
+from freefermions.quantum_info import entropy_vn
 
 
 def entropy(t, state):
@@ -74,7 +75,7 @@ Two ground states of opposite parity are always orthogonal. This is why `ground`
 from freefermions.quantum_info import entropy_mutual
 
 H = XYHamiltonian(L=200, Jx=1.0, Jy=0.0, hz=1.0, pbc=False)
-thermal = GaussianState.thermal(H, beta=5.0)
+thermal = GaussianState.thermal(H, beta=5.0)  # beta = 1/T
 entropy_mutual(thermal, range(100), range(100, 200))  # 0.5543
 ```
 
@@ -88,4 +89,4 @@ In a mixed state `entropy_vn` of a block also counts its thermal entropy. The mu
 
 ## More
 
-[Derivation of the formulas](../theory/correlations.md#entanglement-entropy), and [all the functions](../api.md#freefermions.quantum_info), with the Rényi entropies and the entanglement spectrum.
+[Derivation of the formulas](../theory/quantum-information.md), and [all the functions](../api/quantum-information.md), with the Rényi entropies and the entanglement spectrum.
