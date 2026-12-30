@@ -143,6 +143,10 @@ Other changes that can break a program:
 - `freefermions.quantum_info`: von Neumann and Rényi entropies, mutual
   information, entanglement spectrum, fidelity, and the entropies of the first l
   sites.
+- `quantum_info.stabilizer_entropy(state, alpha=1, shots=1000, rng=None)`, the
+  stabilizer Rényi entropy of order 1 or 2, a measure of the magic of a pure state.
+  It is computed by sampling, and returned with its statistical error. It accepts
+  mixed states and blocks of sites too.
 - `freefermions.thermodynamics`: partition function, free energy, internal
   energy, entropy and specific heat at any temperature, also for a ring.
 - `freefermions.dynamics`, with the interface of the solvers of QuTiP and

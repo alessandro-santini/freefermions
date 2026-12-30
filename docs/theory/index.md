@@ -9,7 +9,7 @@ The library computes the ground states and the thermal states of spin chains tha
 - [Gaussian states](gaussian-states.md): the correlation matrices, the covariance matrix and the Gaussian states, thermal states, parity, purity, overlap and partial trace, and the sums of Gaussian operators, as the thermal state of a periodic chain.
 - [Correlations](correlations.md): Wick's theorem and spin correlations.
 - [Thermodynamics](thermodynamics.md): partition function, free energy, internal energy, entropy and specific heat, also for periodic spin chains.
-- [Quantum information](quantum-information.md): entanglement entropy and spectrum, Rényi entropies, mutual information and fidelity.
+- [Quantum information](quantum-information.md): entanglement entropy and spectrum, Rényi entropies, mutual information, fidelity and stabilizer entropy.
 - [Time evolution](time-evolution.md): quenches and ramps, the evolution of the covariance matrix of any Gaussian state, and Hamiltonians that depend on time.
 - [Periodic drives](periodic-drives.md): quasienergies and modes of one period, and evolution over many periods.
 - [Lindblad equation](open-systems.md): loss and gain of fermions, the solution and the steady state, and the decay of a spin.
@@ -93,6 +93,8 @@ The library computes the ground states and the thermal states of spin chains tha
 | $x_q$ | ratio of the two probabilities of the mode $q$, $(1 - p_q)/p_q$ | [Quantum information](quantum-information.md#renyi-entropies) |
 | $\mathcal{A}$, $\mathcal{B}$ | two sets of sites | [Quantum information](quantum-information.md#mutual-information) |
 | $f$, $\mathcal{N}$, $\sigma_j$ | fidelity of two states, the matrix that gives it, and its singular values | [Quantum information](quantum-information.md#fidelity) |
+| $S^{\mathrm{stab}}_\alpha$, $p_I$ | stabilizer entropy of order $\alpha$, and probability of the string $\gamma_I$ | [Quantum information](quantum-information.md#stabilizer-entropy) |
+| $\mathcal{K}$ | matrix that gives the probabilities of the strings, $M (1 + M)^{-1}$ | [Quantum information](quantum-information.md#sampling-of-the-strings) |
 | $H_0$, $H_1$ | Hamiltonians before and after a quench, or at the ends of a ramp | [Time evolution](time-evolution.md) |
 | $T$, $s(t)$ | duration and schedule of a ramp | [Time evolution](time-evolution.md#ramp) |
 | $\mathcal{U}(t)$ | propagator | [Time evolution](time-evolution.md#evolution-of-the-quasiparticles) |
@@ -133,9 +135,9 @@ The library computes the ground states and the thermal states of spin chains tha
 
 Some letters have more than one meaning:
 
-- $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi entropy.
+- $\alpha$ is the exponent of the long-range couplings, and the order of a Rényi or stabilizer entropy.
 - $\sigma$ with an upper index is a Pauli matrix, and $\sigma_j$ is a singular value of $\mathcal{N}$.
-- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](quantum-trajectories.md#solution-without-jumps). $p_q$, with the index of a mode, is a probability too.
+- $p$ is a parity sector, and the probability of an outcome in the page on the [measurements](measurements.md#precision). $p(t)$ is the probability of no jump in an [open system](quantum-trajectories.md#solution-without-jumps). $p_q$, with the index of a mode, and $p_I$, with a set of indices, are probabilities too.
 - $\xi$ is the random number that gives the time of a [jump](quantum-trajectories.md#time-of-the-jumps), and the noise in the record of a [site that is monitored](measurements.md#measurement-for-a-time-dt).
 - $s$ is the schedule of a ramp, the strength of a [weak measurement](measurements.md#weak-measurements), an index in the page on the [correlations](correlations.md), and an auxiliary variable in the section on the [product of Gaussian states](quantum-information.md#product-of-gaussian-states).
 - $S$ is an entropy, and a symmetric matrix in the section on the [rounding errors](time-evolution.md#rounding-errors).
