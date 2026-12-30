@@ -81,10 +81,23 @@ entropy_mutual(thermal, range(100), range(100, 200))  # 0.5543
 
 In a mixed state `entropy_vn` of a block also counts its thermal entropy. The mutual information $S_A + S_B - S_{AB}$ keeps only what the two blocks share.
 
+## Magic of a state
+
+```python
+from freefermions.quantum_info import stabilizer_entropy
+
+S, error = stabilizer_entropy(ground(1.0), shots=1000, rng=0)
+S  # 77.6
+error  # 0.2
+```
+
+The stabilizer entropy is zero for the states that Clifford gates can prepare, and positive for the other pure states. The entropies of independent parts add. It is an average over random products of Pauli matrices, `shots` of them, and comes with its statistical error. Here it is largest at the critical field: it is 25.4 for $h = 0.5$ and 40.1 for $h = 1.5$.
+
 ## Good to know
 
 - Entropies use the [natural logarithm](conventions.md). Pass `base=2` to `entropy_vn` or `entropy_mutual` for bits.
 - The entropy of a block measures entanglement only if the whole chain is in a pure state.
+- `stabilizer_entropy` with `alpha=2` needs many more samples than `alpha=1` for long chains, and warns if they are not enough. For a mixed state it is not a measure of magic.
 - If the sites you keep are not neighbors, the result is the entropy of the fermions, which is in general different from that of the spins.
 
 ## More

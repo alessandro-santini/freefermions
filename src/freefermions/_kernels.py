@@ -360,6 +360,56 @@ def _sample_sites(M, uniform):
     return occupations
 
 
+@njit(cache=_CACHE)
+def _subtract_site_loops(K, a, d, e):
+    """Same operation as _subtract_site_numpy with explicit loops, for numba."""
+    for r in range(a + 2, K.shape[0]):
+        f, g = K[r, a] / d, K[r, a + 1] / e
+        for c in range(a + 2, K.shape[1]):
+            K[r, c] -= f * K[a, c] + g * K[a + 1, c]
+
+
+def _subtract_site_numpy(K, a, d, e):
+    """K[r, c] -= K[r, a] K[a, c] / d + K[r, a + 1] K[a + 1, c] / e after the row a + 1. In place."""
+    K[a + 2 :, a + 2 :] -= K[a + 2 :, a : a + 2] / np.array([d, e]) @ K[a : a + 2, a + 2 :]
+
+
+_subtract_site = _subtract_site_loops if HAVE_NUMBA else _subtract_site_numpy
+
+
+@_parallel_kernel
+def _log_probabilities(K, uniform):
+    """
+    Logarithms of the probabilities of random strings of Majorana operators, one for each row of `uniform`.
+
+    A string is a set of indices of the 2L operators, with K = M (1 + M)^-1 for the covariance matrix
+    M. The operators are taken in order: m is in the string with the probability p = K_mm, that is if
+    its uniform number, between 0 and 1, is below p. Then
+
+        K_rc -> K_rc - K_rm K_mc / d,    d = p if m is in the string, p - 1 if not
+
+    for r and c larger than m. d is never zero. The two operators of a site are taken together, with
+    one update of the other sites: this is almost twice as fast.
+    """
+    log_p = np.zeros(uniform.shape[0])
+    for shot in prange(uniform.shape[0]):
+        rest = K.copy()
+        for a in range(0, K.shape[0], 2):
+            b = a + 1
+            p = rest[a, a]
+            included = uniform[shot, a] < p
+            log_p[shot] += np.log(p if included else 1 - p)
+            d = p if included else p - 1
+            ratio = rest[a, b] / d
+            rest[b, b:] -= rest[b, a] / d * rest[a, b:]
+            rest[b + 1 :, b] -= ratio * rest[b + 1 :, a]
+            p = rest[b, b]
+            included = uniform[shot, b] < p
+            log_p[shot] += np.log(p if included else 1 - p)
+            _subtract_site(rest, a, d, p if included else p - 1)
+    return log_p
+
+
 @_parallel_kernel
 def _xx_matrix_with_parity(M, rows, cols):
     """
