@@ -65,7 +65,7 @@ S_A, S_B, S_AB = (entropy_renyi_spin(ground(1.0), sites) for sites in (A, B, A +
 S_A + S_B - S_AB  # 0.2615
 ```
 
-This difference shows how much the two blocks are correlated. For the fermions it is 0.0773. [The formula](../theory/quantum-information.md#renyi-entropy-of-separate-blocks-of-spins) has four determinants for two blocks. For other orders, and for the von Neumann entropy, the library has only the entropies of the fermions.
+This difference is zero for two independent blocks. For the fermions it is 0.0773. [The formula](../theory/quantum-information.md#renyi-entropy-of-separate-blocks-of-spins) has four determinants for two blocks. For other orders, and for the von Neumann entropy, the library has only the entropies of the fermions.
 
 ## Entropy after a quench
 

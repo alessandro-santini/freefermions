@@ -192,15 +192,16 @@ def entropy_renyi_spin(state: GaussianState, sel: int | Iterable[int], alpha: fl
     """
     Rényi entropy of order 2 of the spins of any sites, -ln Tr(ρ^2), with the natural logarithm.
 
-    Here ρ is the reduced state of the spins of the sites `sel`, such as two blocks far from each
-    other. It is not Gaussian if the sites are not neighbors, because the spin operators that act on
+    Here ρ is the reduced state of the spins of the sites `sel`, such as two separate
+    blocks. It is not Gaussian if the sites are not neighbors, because the spin operators that act on
     two blocks contain the Jordan-Wigner string of the sites in between. For this reason the function
     takes the state of the whole chain, and not a reduced state. If the sites are a block of
     neighbors the result is `entropy_renyi(state.ptrace(sel), 2)`.
 
     The purity is the sum of the squared averages of the products of Pauli matrices of the sites. For
     n blocks of neighboring sites it is a sum of 4^(n - 1) determinants, each with a cost of O(l^3) for
-    l sites, those between the blocks included. See the theory page on quantum information.
+    l sites, those between the blocks included: milliseconds for two blocks of 50 sites, several seconds
+    for 8 blocks of 15. See the theory page on quantum information.
 
     Parameters
     ----------
