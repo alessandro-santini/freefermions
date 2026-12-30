@@ -42,7 +42,7 @@ $$
 
 If $|0\rangle$ is the vacuum of the $\eta_k$, then $\eta_k \mathcal{V} |0\rangle = e^{-i \theta_k} \, \mathcal{V} \eta_k |0\rangle = 0$. The vacuum is unique, hence $\mathcal{V} |0\rangle$ is again $|0\rangle$, up to a phase. For a state with one filled mode, $\mathcal{V} \eta^\dagger_k |0\rangle = e^{-i \theta_k} \, \eta^\dagger_k \mathcal{V} |0\rangle$: each filled mode multiplies the phase by $e^{-i \theta_k} = e^{-i (2 \mu_k) T}$. The energy of one excitation is therefore $2 \mu_k$, as $2 \varepsilon_k$ for a constant Hamiltonian. It is defined only up to multiples of $2\pi/T$, and we fold it into $(-\pi/T, \pi/T]$.
 
-The attribute `quasienergies` holds these folded excitation energies $2 \mu_k = \theta_k / T$, and not $\mu_k$. The two vectors of a pair have opposite angles. We call $w_k$ the one with $\theta_k$ between 0 and $\pi$, so that the $L$ quasienergies are between 0 and $\pi / T$. If the angle is 0 or $\pi$ the two eigenvalues are the same, and the choice is arbitrary.
+The attribute `quasienergies` holds these folded excitation energies $2 \mu_k = \theta_k / T$, and not $\mu_k$: they compare with the `excitation_energies` of a constant Hamiltonian. The two vectors of a pair have opposite angles. We call $w_k$ the one with $\theta_k$ between 0 and $\pi$, so that the $L$ quasienergies are between 0 and $\pi / T$. If the angle is 0 or $\pi$ the two eigenvalues are the same, and the choice is arbitrary.
 
 ## Phase of the many-body states
 
@@ -74,7 +74,7 @@ $$
 
 None of them is singled out as a ground state: a folded energy has no lowest value, and the vacuum above depends on the convention that $\theta_k$ is between 0 and $\pi$. Consider a constant $H$ with $\pi/T < 2 \varepsilon_k < 2\pi/T$. The vector with the energy $2 \varepsilon_k$ has the angle $2 \varepsilon_k T - 2\pi$, which is negative, so that $w_k$ is its partner, with the quasienergy $2\pi/T - 2\varepsilon_k$. The ground state of $H$ has no excitation of energy $2 \varepsilon_k$, that is, this mode is filled. For this reason `mode_state(filled)` has no default. The modes can be chosen, for example, from the average of some Hamiltonian: it is linear in $M$, hence it is a constant plus one term for each filled mode.
 
-Since the $\eta^\dagger_k$ anticommute with $P$, each filled mode changes the sign of the parity $\langle P \rangle = \mathrm{Pf} \, M$. In a periodic chain, where $H(t)$ is the Hamiltonian of the sector $p$, only the states with $\langle P \rangle = (-1)^p$ are states of the spin chain, as for the [eigenstates of a constant Hamiltonian](models.md#parity-of-the-eigenstates).
+Since the $\eta^\dagger_k$ anticommute with $P$, each filled mode changes the sign of the parity $\langle P \rangle = \mathrm{Pf} \, M$. In a periodic chain, where $H(t)$ is the Hamiltonian of the sector $p$, only the states with $\langle P \rangle = (-1)^p$ are states of the spin chain, as for the [eigenstates of a constant Hamiltonian](models.md#parity-of-the-eigenstates). For the others `mode_state` raises an error.
 
 ## Modes at 0 and at $\pi/T$
 

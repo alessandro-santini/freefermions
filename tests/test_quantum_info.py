@@ -81,7 +81,7 @@ def test_renyi_entropy_at_special_values():
 
 def test_zero_modes_carry_the_entropy_ln_2():
     state = GaussianState.thermal(
-        XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True), np.inf
+        XYChain(6, 1.0, 1.0, 0.0, pbc=True).even, np.inf
     )  # two zero modes
     for alpha in ALPHAS:
         assert close(qi.entropy_renyi(state, alpha), 2 * np.log(2))
@@ -256,7 +256,7 @@ def test_mutual_information_rejects_invalid_sites(selA, selB, message):
 # ---------- Entropy profile ----------
 @pytest.mark.parametrize("parity", [None, 0, 1])
 def test_profile_of_pure_states_holds_the_entropies_of_the_blocks(parity):
-    for H in (random_hamiltonian(9), XYChain(24, 1.0, 0.0, 1.0, parity=parity or 0, pbc=True)):
+    for H in (random_hamiltonian(9), XYChain(24, 1.0, 0.0, 1.0, pbc=True)._sector(parity or 0)):
         ground = GaussianState.ground(H, parity)
         for state in (ground, ground.evolve(random_hamiltonian(H.L, seed=1), 0.7)):
             profile = qi.entropy_profile(state)
@@ -317,10 +317,10 @@ def test_entanglement_spectrum_of_thermal_and_pure_states():
     z = qi.entanglement_spectrum(GaussianState.thermal(H, 0.3))
     assert close(z, 0.6 * np.sort(H.energies), 1e-10)
     pure = qi.entanglement_spectrum(
-        GaussianState.ground(XYChain(100, 1.0, 0.0, 1.0, parity=0, pbc=True))
+        GaussianState.ground(XYChain(100, 1.0, 0.0, 1.0, pbc=True).even)
     )
     assert np.array_equal(pure, np.full(100, np.inf))
-    zero_modes = GaussianState.thermal(XYChain(6, 1.0, 1.0, 0.0, parity=0, pbc=True), np.inf)
+    zero_modes = GaussianState.thermal(XYChain(6, 1.0, 1.0, 0.0, pbc=True).even, np.inf)
     assert close(qi.entanglement_spectrum(zero_modes)[:2], 0)
     assert np.all(np.isinf(qi.entanglement_spectrum(zero_modes)[2:]))
 
@@ -438,7 +438,7 @@ def test_fidelity_needs_the_same_number_of_sites():
 
 
 def test_arguments_of_the_wrong_kind_raise():
-    H, state = XYChain(2, 1.0, 0.0, 0.5, parity=0, pbc=True), GaussianState.random(2, rng=0)
+    H, state = XYChain(2, 1.0, 0.0, 0.5, pbc=True).even, GaussianState.random(2, rng=0)
     for call in (
         lambda: qi.entropy_vn(H),
         lambda: qi.entropy_renyi(H, 2),

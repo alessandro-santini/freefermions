@@ -42,7 +42,7 @@ def density(t, state):
 
 
 L = 20
-H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
+H = XYChain(L=L, Jx=0.5, Jy=0.5, h=0.0, pbc=False)
 empty = GaussianState.from_correlations(np.zeros((L, L)), np.zeros((L, L)))
 ends = np.eye(L)[[0, -1]]
 c_ops = fermion_gain(ends[0]) + fermion_loss(ends[1])  # both with rate 1
@@ -108,7 +108,7 @@ def average_current(result, gamma, window):
 
 
 gamma = 10.0
-H = XYChain(L=2, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
+H = XYChain(L=2, Jx=0.5, Jy=0.5, h=0.0, pbc=False)
 left = GaussianState.from_correlations(np.diag([1.0, 0.0]), np.zeros((2, 2)))
 site = dephasing(0, gamma)
 times = np.linspace(0, 20, 501)
@@ -172,7 +172,7 @@ Now one fermion moves along a chain of 12 sites, and there is a detector on each
 
 ```python
 L, gamma = 12, 6.0
-H = XYChain(L=L, Jx=0.5, Jy=0.5, hz=0.0, pbc=False)
+H = XYChain(L=L, Jx=0.5, Jy=0.5, h=0.0, pbc=False)
 middle = GaussianState.from_correlations(np.diag(np.eye(L)[6]), np.zeros((L, L)))
 sites = [dephasing(j, gamma) for j in range(L)]
 times = np.linspace(0, 60, 151)

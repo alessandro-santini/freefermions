@@ -7,7 +7,8 @@ chain. With periodic boundaries the spin chain has a different Hamiltonian in ea
 for a PeriodicSpinChain the same functions count the states of the two sectors, and give the exact
 result for the spins, that of the state GaussianSum.thermal(H, beta).
 
-All the quantities are those of the whole chain, not per site, and the Boltzmann constant is 1.
+The quantities are those of the whole chain, except the specific heat, which is per site. The Boltzmann
+constant is 1.
 """
 
 import math
@@ -41,7 +42,7 @@ _Levels = tuple[float, float, float]
 # ---------- Quadratic Hamiltonians ----------
 def log_partition_function(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Logarithm of the partition function Z = Tr exp(-beta H).
+    Logarithm of the partition function of the whole chain, Z = Tr exp(-beta H).
 
         ln Z = sum_k ln(2 cosh(beta ε_k))
 
@@ -58,9 +59,11 @@ def log_partition_function(H: FermionicHamiltonian | PeriodicSpinChain, beta: fl
     where ε_k are the energies of H_p and p_0 is the parity of its vacuum. The products are not
     computed: the modes are added one at a time, without overflow and without the cancellation
     between the two products. The cost is O(L) after the diagonalizations, plus O(L^3) for the
-    parity of the vacua, and it is the same for all the functions of this module. The Hamiltonian of
-    one sector alone gives the trace over all its states, which is not the partition function of the
-    spin chain.
+    parity of the vacua, and it is the same for all the functions of this module. For one
+    sector alone, `H.even` or `H.odd`, all these functions take the trace over the states of both
+    parities. At low temperature its state is then the Bogoliubov vacuum, which can have the other
+    parity, and its energy can be below `ground_state_energy()` of the sector. For the spin chain give
+    the `PeriodicSpinChain`.
 
     Parameters
     ----------
@@ -100,16 +103,18 @@ def log_partition_function(H: FermionicHamiltonian | PeriodicSpinChain, beta: fl
 
 def free_energy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Free energy F = -ln(Z) / beta.
+    Free energy of the whole chain, F = -ln(Z) / beta.
 
         F = -sum_k ε_k - (1 / beta) sum_k ln(1 + exp(-2 beta ε_k))
 
-    The first term is the ground state energy, the value for beta = inf. For beta -> 0 the free
+    The first term is the energy of the Bogoliubov vacuum, the value for beta = inf. For beta -> 0 the free
     energy is -L ln(2) / beta, and for beta = 0 the result is minus infinity. The cost is O(L)
     after the diagonalization of H.
 
     For a periodic spin chain Z is the partition function of the spins, as explained in
     `log_partition_function`, and the value for beta = inf is the energy of its ground state.
+    For a single sector, `H.even` or `H.odd`, the trace is over the states of both parities, as explained
+    there too.
 
     Parameters
     ----------
@@ -150,16 +155,18 @@ def free_energy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> flo
 
 def internal_energy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Internal energy, the average of H in the thermal state.
+    Internal energy of the whole chain, the average of H in the thermal state.
 
         <H> = -sum_k ε_k tanh(beta ε_k)
 
     It is equal to `expect(H, GaussianState.thermal(H, beta))`, at a cost O(L) after the
-    diagonalization of H. For beta = inf it is the ground state energy.
+    diagonalization of H. For beta = inf it is the energy of the Bogoliubov vacuum.
 
     For a periodic spin chain it is `-d ln(Z) / d beta`, with the partition function of the spins,
     as explained in `log_partition_function`: the average over the states of the two parity sectors,
     each with its own Hamiltonian. It is equal to `expect(H, GaussianSum.thermal(H, beta))`.
+    For a single sector, `H.even` or `H.odd`, the average is over the states of both parities, as
+    explained there too, and `expect` refuses this state.
 
     Parameters
     ----------
@@ -197,7 +204,7 @@ def internal_energy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) ->
 
 def entropy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Entropy of the thermal state, with the natural logarithm.
+    Entropy of the whole chain in the thermal state, with the natural logarithm.
 
         S = beta (<H> - F) = sum_k [ln(1 + exp(-2 beta ε_k)) + 2 beta ε_k / (exp(2 beta ε_k) + 1)]
 
@@ -213,7 +220,8 @@ def entropy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     ln(Z) + beta <H>. For beta = inf it is the logarithm of the number of lowest states. Two levels whose
     distance is close to the rounding error are taken as degenerate, as explained in
     `specific_heat`: in a long ordered chain, where the two lowest levels are exponentially close,
-    the result is ln 2 and not 0.
+    the result is ln 2 and not 0. For a single sector, `H.even` or `H.odd`, the states are those of both
+    parities.
 
     Parameters
     ----------
@@ -252,20 +260,23 @@ def entropy(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
 
 def specific_heat(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> float:
     """
-    Specific heat of the whole chain, the derivative of <H> with respect to the temperature 1/beta.
+    Specific heat per site, the derivative of <H> / L with respect to the temperature 1/beta.
 
-        C_V = beta^2 (<H^2> - <H>^2) = sum_k [beta ε_k / cosh(beta ε_k)]^2
+        C_V / L = beta^2 (<H^2> - <H>^2) / L = (1/L) sum_k [beta ε_k / cosh(beta ε_k)]^2
+
+    where C_V is the heat capacity of the whole chain, of L sites.
 
     It vanishes for beta = 0 and for beta = inf, and zero modes do not contribute. The Boltzmann
     constant is 1. The cost is O(L) after the diagonalization of H.
 
-    For a periodic spin chain it is beta^2 times the variance of the energy over the states of the
+    For a periodic spin chain it is beta^2 / L times the variance of the energy over the states of the
     two parity sectors, each with its own Hamiltonian, as in `log_partition_function`. At very low
     temperature the result depends on distances between levels that are known only up to the
     rounding error of the energies. Two levels closer than 8L times the machine precision times the
     largest ε_k are taken as degenerate and give no specific heat, and the peak due to two levels
     just above this distance is not accurate. This is the case of the two ground states of a long
-    ordered chain: see the theory page on the thermodynamics.
+    ordered chain: see the theory page on the thermodynamics. For a single sector, `H.even` or `H.odd`,
+    the states are those of both parities, as explained in `log_partition_function`.
 
     Parameters
     ----------
@@ -277,27 +288,27 @@ def specific_heat(H: FermionicHamiltonian | PeriodicSpinChain, beta: float) -> f
     Returns
     -------
     specific_heat : float
-        The specific heat. Divide it by L for the value per site.
+        The specific heat per site.
 
     Examples
     --------
     >>> from freefermions import IsingChain, thermodynamics as th
     >>> H = IsingChain(8, 1.0, 0.5, pbc=False)
     >>> round(th.specific_heat(H, 2.0), 6)
-    1.709739
+    0.213717
 
     A periodic spin chain:
 
     >>> H = IsingChain(8, 1.0, 0.5, pbc=True)
     >>> round(th.specific_heat(H, 2.0), 6)
-    0.858515
+    0.107314
     """
     if isinstance(H, PeriodicSpinChain):
         variance = _periodic_levels(H, beta)[2]
-        return (float(beta) * math.sqrt(variance)) ** 2 if variance else 0.0
+        return (float(beta) * math.sqrt(variance)) ** 2 / H.L if variance else 0.0
     _, x = _thermal_modes(H, beta)
     x = np.minimum(x, _LARGE)
-    return float(np.sum((x / np.cosh(x)) ** 2))
+    return float(np.sum((x / np.cosh(x)) ** 2)) / H.L
 
 
 def _boltzmann_factors(x: np.ndarray) -> np.ndarray:
