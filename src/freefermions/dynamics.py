@@ -1372,6 +1372,14 @@ def _prepare_hamiltonian(
         )
     if not H:
         raise ValueError("the list of the terms of H is empty")
+    if (
+        isinstance(H, tuple)
+        and [isinstance(term, FermionicHamiltonian) for term in H] == [True] * 2
+    ):
+        raise TypeError(
+            "H is a tuple of two Hamiltonians: for those of the two parities of a ring give "
+            "RingHamiltonian(even, odd), and for their sum the list [H0, H1]"
+        )
 
     constant = np.zeros((2 * state0.L, 2 * state0.L))
     fixed, driven = [], []

@@ -10,6 +10,9 @@ The Bogoliubov-de Gennes formalism is used for diagonalization. RingHamiltonian 
 Hamiltonians of this form of a periodic spin chain.
 """
 
+import dis
+import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -81,6 +84,25 @@ def _set_read_only(*arrays: np.ndarray) -> None:
 def _check_parity(parity: Any) -> None:
     if parity not in (None, 0, 1):
         raise ValueError(f"parity must be None, 0 (even) or 1 (odd), got {parity!r}")
+
+
+def _getattr_of_removed_names(module: str, removed: dict[str, str]) -> Callable[[str], Any]:
+    """The `__getattr__` of a module, with an error for its old names that gives the replacement."""
+
+    def getattr_(name: str) -> Any:
+        if name not in removed:
+            raise AttributeError(f"module {module!r} has no attribute {name!r}")
+        message = (
+            f"{name} was {removed[name]}. See "
+            "https://github.com/alessandro-santini/freefermions/blob/main/CHANGELOG.md"
+        )
+        # "from module import name" hides the message of an AttributeError, which hasattr needs
+        frame = sys._getframe(1)
+        if dis.opname[frame.f_code.co_code[frame.f_lasti]] == "IMPORT_FROM":
+            raise ImportError(message, name=module)
+        raise AttributeError(message)
+
+    return getattr_
 
 
 class FermionicHamiltonian:

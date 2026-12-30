@@ -20,13 +20,12 @@ from .core import FermionicHamiltonian, RingHamiltonian
 from .states import (
     GaussianState,
     GaussianSum,
+    _check_hamiltonian,
     _check_same_size,
     _check_type,
     _pfaffian_cofactors,
     _sector_of_state,
-    _sector_pair,
     _site_index,
-    _type_error,
 )
 
 
@@ -289,9 +288,7 @@ def magnetization_z(state: GaussianState | GaussianSum) -> np.ndarray:
 
 
 def expect(
-    oper: FermionicHamiltonian
-    | RingHamiltonian
-    | tuple[FermionicHamiltonian, FermionicHamiltonian],
+    oper: FermionicHamiltonian | RingHamiltonian,
     state: GaussianState | GaussianSum,
 ) -> float:
     """
@@ -307,13 +304,12 @@ def expect(
 
     Parameters
     ----------
-    oper : FermionicHamiltonian, RingHamiltonian, or tuple of two
+    oper : FermionicHamiltonian or RingHamiltonian
         Observable, with the same number of sites as the state. For a ring the result is the average
         of the Hamiltonian of the periodic spin chain, which is `ring.even` on the states with parity
         P = 1 and `ring.odd` on the others: a GaussianState must have a definite parity. One of the
         two alone gives its average over the states of both parities, which is not the energy of the
-        ring. For a GaussianSum the pair (H_even, H_odd) of `parity_sector_hamiltonians` is the same
-        as the ring.
+        ring.
     state : GaussianState or GaussianSum
         State of the chain.
 
@@ -342,17 +338,14 @@ def expect(
     >>> bool(abs(expect(n_2, state) + 0.5 - state.G[2, 2].real) < 1e-12)
     True
     """
-    if isinstance(oper, RingHamiltonian):
-        _check_state(state)
-        if isinstance(state, GaussianState):
-            oper = _sector_of_state(oper, state)
-    if not isinstance(oper, FermionicHamiltonian):
-        if isinstance(state, GaussianSum):
-            pairs = zip(_sector_pair("oper", oper), state._by_parity(), strict=True)
-            return sum(expect(H, part) for H, part in pairs)
-        raise _type_error("oper", oper, FermionicHamiltonian)
+    _check_hamiltonian("oper", oper)
     _check_state(state)
     _check_same_size(state, oper)
+    if isinstance(oper, RingHamiltonian):
+        if isinstance(state, GaussianSum):
+            even, odd = state._by_parity()
+            return expect(oper.even, even) + expect(oper.odd, odd)
+        oper = _sector_of_state(oper, state)
     hopping = np.sum(oper.A * (2 * state.G.T - np.eye(state.L)))
     pairing = 2 * np.sum(oper.B * state.F.conj())
     return float((hopping + pairing).real)
