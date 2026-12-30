@@ -134,6 +134,9 @@ Other changes that can break a program:
 - In the documentation, a guide with a short page of examples for each topic, the
   derivation of all the formulas, a page with the validation against exact
   results, and one for the users of QuTiP.
+- Seven complete studies among the examples, each compared with a known result:
+  annealing, critical exponents, entropy after a quench, current in an open chain,
+  kicked chain, periodic drive and monitored chain.
 
 ### Changed
 
