@@ -156,8 +156,9 @@ def sample_occupations(
 
     Each row is an independent measurement of all the sites of the state, with the exact joint
     probability. It is obtained by measuring one site after the other, as `measure_occupation`
-    does. Only the sites still to measure are updated, and the cost is O(L^3) for each shot, about
-    1 ms for L = 100 with numba. The result for a given seed is the same without numba.
+    does. For each site only its two rows of the covariance matrix are computed, and the cost is
+    O(L^3) for each shot, about 0.3 ms for L = 100 with numba. The result for a given seed is the
+    same without numba.
 
     Parameters
     ----------
