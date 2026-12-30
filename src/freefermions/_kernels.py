@@ -214,7 +214,7 @@ def _measure_site(M, j, zeta, root):
         # that of cumsum because np.sum adds in another order with numba.
         norms = np.cumsum(column_a**2 + column_b**2)[-1]
         projective = max(projective, norms / (2 * (1 - o * M[a, b])))
-    rest = root**2 / (1 + abs(zeta))  # 1 - |ζ|
+    rest = root**2 / (1 + abs(zeta))  # 1 - |ζ|, with all its digits when it is small
     denominator = rest + abs(zeta) * projective
     update = column_b * (zeta / denominator)
     M += np.outer(update, column_a) - np.outer(column_a, update)
@@ -233,6 +233,10 @@ def _monitor_sites(M, sites, roots, dt, uniform, normal):
 
     `roots` are the square roots of the rates, and `uniform` and `normal` the random numbers, one of
     each kind for every site. It returns the records dY.
+
+    If the occupation of a site is certain, z is always its value. Only the noise can give x the
+    other sign: with g the rate, x z = g dt + sqrt(g dt) ξ is never below -ξ^2 / 4. Then |x| stays
+    far from the values, above 350, where the denominator of _measure_site vanishes.
     """
     record = np.empty(sites.size)
     for k in range(sites.size):

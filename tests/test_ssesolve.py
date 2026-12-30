@@ -307,6 +307,26 @@ def test_very_strong_and_very_weak_rates():
         assert np.array_equal(one_time.measurement_times, [0.5])
 
 
+@pytest.mark.parametrize("rate", [1e-3, 1.0, 1e2, 1e4, 1e15])
+def test_an_occupation_that_is_certain_does_not_change(rate):
+    occupations = np.array([0.0, 1.0, 1.0])
+    state0 = GaussianState.from_correlations(np.diag(occupations), np.zeros((3, 3)))
+    # the worst noise for a step: x has the opposite sign of the occupation, and |x| = xi^2 / 4
+    roots, sites = np.full(3, rate**0.5), np.arange(3)
+    for xi, dt in ((-6.0, 9 / rate), (6.0, 9 / rate), (0.0, 1.0), (6.0, 1.0), (-6.0, 1.0)):
+        for uniform in (0.0, 1 - 2**-53):
+            M = state0.covariance.copy()
+            u, normal = np.full(3, uniform), np.full(3, xi)
+            _kernels._monitor_sites(M, sites, roots, dt, u, normal)
+            assert close(M, state0.covariance)
+    H = FermionicHamiltonian(np.diag([0.3, 1.0, -2.0]), np.zeros((3, 3)))
+    c_ops = [dephasing(j, rate) for j in range(3)]
+    options = KEEP | {"max_step": 0.01}
+    result = ssesolve(H, state0, [0, 1], c_ops, ntraj=5, seeds=0, options=options)
+    for states in result.runs_states:
+        assert close(states[-1].covariance, state0.covariance)
+
+
 def test_the_states_stay_valid_after_thousands_of_steps():
     L = 12
     H = XYHamiltonian(L, 1.0, 0.4, 0.3)
