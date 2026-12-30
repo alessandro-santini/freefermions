@@ -11,25 +11,21 @@ from test_states import close
 
 import freefermions as ff
 from freefermions.correlators import magnetization_x
-from freefermions.dynamics import sesolve
 
 L = 6
 X, Y, Z = (exact.site_ops(op, L) for op in (qt.sigmax(), qt.sigmay(), qt.sigmaz()))
 
 
-def recipe(page, title, names):
-    """The names defined by the examples of a section of a page, with L sites."""
+def recipe(title, page="recipes", names=None):
+    """The names defined by a section of a page with L sites, after `names` or the first block."""
     text = (GUIDE / f"{page}.md").read_text(encoding="utf-8")
-    section = re.search(rf"^## {title}\n(.*?)^## ", text, re.M | re.S).group(1)
+    section = re.search(rf"^## {title}\n(.*?)(?=^## |\Z)", text, re.M | re.S).group(1)
+    if names is None:
+        section, names = text.split("\n## ")[0] + section, {}
     for block in re.findall(r"^```python\n(.*?)^```", section, re.M | re.S):
         exec(re.sub(r"^L = \d+$", f"L = {L}", block, flags=re.M), names)
     assert names["L"] == L
     return names
-
-
-def two_temperatures():
-    names = {**vars(ff), "np": np, "sesolve": sesolve, "times": np.linspace(0, 15, 76)}
-    return recipe("dynamics", "Two halves at different temperatures", names)
 
 
 def exact_halves(J, h):
@@ -39,7 +35,7 @@ def exact_halves(J, h):
 
 
 def test_two_halves_at_different_temperatures():
-    names = two_temperatures()
+    names = recipe("Two halves at different temperatures")
     rho = exact_halves(1.0, names["h"])
     H = exact.xy_hamiltonian(L, 1.0, 0, names["h"], pbc=False)
     assert close(names["state0"].covariance, exact.covariance(rho, L))
@@ -49,8 +45,7 @@ def test_two_halves_at_different_temperatures():
 
 
 def test_energy_current():
-    names = two_temperatures()
-    recipe("dynamics", "Energy current through a bond", names)
+    names = recipe("Energy current through a bond")
     h, i = names["h"], L // 2 - 1
     H = exact.xy_hamiltonian(L, 1.0, 0, h, pbc=False)
     right = -h * Z[L - 1] - sum(X[j] * X[j + 1] + h * Z[j] for j in range(i + 1, L - 1))
@@ -73,8 +68,7 @@ def assert_sectors(H, H_exact):
 
 
 def test_periodic_spin_chain_with_your_own_couplings():
-    title = "Periodic spin chain with your own couplings"
-    names = recipe("models-and-states", title, {**vars(ff), "np": np})
+    names = recipe("Periodic spin chain with your own couplings")
     H = 0
     for i in range(L):
         j = (i + 1) % L
@@ -84,7 +78,7 @@ def test_periodic_spin_chain_with_your_own_couplings():
 
 @pytest.mark.parametrize("term", ["xx", "yy", "xy", "yx", "z"])
 def test_table_of_the_products_of_pauli_matrices(term):
-    text = (GUIDE / "models-and-states.md").read_text(encoding="utf-8")
+    text = (GUIDE / "recipes.md").read_text(encoding="utf-8")
     second = rf" \sigma^{term[1]}_{{i+1}}" if len(term) == 2 else ""
     row = rf"| $\sigma^{term[0]}_i{second}$ | "
     entries = text.split(row)[1].split("\n")[0]
@@ -111,7 +105,7 @@ def test_table_of_the_products_of_pauli_matrices(term):
 
 def test_start_from_spins_along_x():
     names = {"IsingChain": ff.IsingChain, "magnetization_x": magnetization_x}
-    recipe("correlations", "Start from spins along x", names)
+    recipe("Start from spins along x", "correlations", names)
     H = exact.xy_hamiltonian(L, 1.0, 0, names["H"].A[0, 0].real, pbc=False)
     psi = qt.tensor([(qt.basis(2, 0) + qt.basis(2, 1)).unit()] * L)
     states = [exact.evolve(H, psi, t) for t in names["times"]]
@@ -120,7 +114,7 @@ def test_start_from_spins_along_x():
 
 
 def test_chosen_momenta():
-    names = recipe("models-and-states", "Fill chosen momenta", {**vars(ff), "np": np})
+    names = recipe("Fill chosen momenta")
     c = exact.fermion_ops(L)
     psi = qt.tensor([qt.basis(2, 0)] * L)  # no fermions
     for k in names["k"]:
