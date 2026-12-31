@@ -6,6 +6,7 @@
 </h1>
 
 [![CI](https://github.com/alessandro-santini/freefermions/actions/workflows/ci.yml/badge.svg)](https://github.com/alessandro-santini/freefermions/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25827723.svg)](https://doi.org/10.5281/zenodo.25827723)
 
 Documentation: <https://alessandrosantini.dev/freefermions/>
 
