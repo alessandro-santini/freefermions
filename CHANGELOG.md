@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The Pfaffians compiled with numba use only half of the antisymmetric matrix. `correlators.xx`
+  and `yy` are faster, up to about four times for a state after a quench, and as accurate.
+
 ## 0.5.1 - 2026-12-31
 
 ### Added

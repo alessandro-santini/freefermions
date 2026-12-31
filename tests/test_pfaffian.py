@@ -2,7 +2,13 @@ import numpy as np
 import pytest
 
 from freefermions import GaussianState, IsingChain
-from freefermions._kernels import _eliminate, _eliminate_numpy, _pfaffian_numpy
+from freefermions._kernels import (
+    _eliminate,
+    _eliminate_numpy,
+    _exchange,
+    _exchange_numpy,
+    _pfaffian_numpy,
+)
 from freefermions.correlators import pfaffian, xx
 
 
@@ -56,12 +62,15 @@ def test_compiled_and_numpy_kernels_agree(n):
 
 @pytest.mark.parametrize("n", [3, 30])
 def test_compiled_and_numpy_steps_of_the_elimination_are_identical(n):
-    A, B = np.random.default_rng(0).normal(size=(2, n, n))
-    first, second = B[:2, 2:]
+    # The compiled steps change only the upper triangle.
+    A = random_antisymmetric(n, complex_valued=False)
+    first, second = np.random.default_rng(1).normal(size=(2, n - 2))
     expected = A.copy()
+    _exchange_numpy(expected, 0, n - 1)
     _eliminate_numpy(expected, 2, first, second)
+    _exchange(A, 0, n - 1)
     _eliminate(A, 2, first, second)
-    assert np.array_equal(A, expected)
+    assert np.array_equal(np.triu(A), np.triu(expected))
 
 
 def test_type_of_the_input():
