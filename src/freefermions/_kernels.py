@@ -97,58 +97,25 @@ def _pfaffian_numpy(A):
     return pf
 
 
-@njit(cache=_CACHE)
-def _pfaffian_loops(A):
-    """Same algorithm as _pfaffian_numpy with explicit loops, for numba."""
-    n = A.shape[0]
-    if n % 2:
-        return 0j
-    pf = 1.0 + 0j
-    for k in range(0, n - 1, 2):
-        pivot = k + 1
-        for r in range(k + 2, n):
-            if abs(A[r, k]) > abs(A[pivot, k]):
-                pivot = r
-        if pivot != k + 1:
-            for idx in range(n):
-                A[k + 1, idx], A[pivot, idx] = A[pivot, idx], A[k + 1, idx]
-            for idx in range(n):
-                A[idx, k + 1], A[idx, pivot] = A[idx, pivot], A[idx, k + 1]
-            pf = -pf
-        if A[k + 1, k] == 0:
-            return 0j
-        pf *= A[k, k + 1]
-        tau = A[k, k + 2 :] / A[k, k + 1]
-        col = A[k + 2 :, k + 1].copy()
-        n_rest = n - k - 2
-        for r in range(n_rest):  # rank-2 update of the upper triangle ...
-            row = A[k + 2 + r, k + 2 :]
-            for c in range(r + 1, n_rest):
-                row[c] += tau[r] * col[c] - col[r] * tau[c]
-        for r in range(n_rest):  # ... mirrored into the lower one
-            for c in range(r + 1, n_rest):
-                A[k + 2 + c, k + 2 + r] = -A[k + 2 + r, k + 2 + c]
-    return pf
-
-
-_pfaffian_inplace = _pfaffian_loops if HAVE_NUMBA else _pfaffian_numpy
-
-
-def _fixed_permutation(n):
-    # prange hands each thread one contiguous chunk, but the cost per item grows
-    # like size^3: a fixed (seeded) shuffle spreads the expensive items over all threads.
-    return np.random.default_rng(0).permutation(n)
+def _exchange_numpy(A, p, q):
+    """Exchange the rows p < q of A, and its columns p and q. In place."""
+    A[[p, q], :] = A[[q, p], :]
+    A[:, [p, q]] = A[:, [q, p]]
 
 
 @njit(cache=_CACHE)
-def _exchange(A, p, q):
-    """Exchange the rows p and q of A, and its columns p and q. In place."""
-    row = A[p].copy()
-    A[p] = A[q]
-    A[q] = row
-    column = A[:, p].copy()
-    A[:, p] = A[:, q]
-    A[:, q] = column
+def _exchange_loops(A, p, q):
+    """The upper triangle of _exchange_numpy for an antisymmetric A, with explicit loops, for numba."""
+    for r in range(p):
+        A[r, p], A[r, q] = A[r, q], A[r, p]
+    for r in range(p + 1, q):
+        A[p, r], A[r, q] = -A[r, q], -A[p, r]
+    for c in range(q + 1, A.shape[0]):
+        A[p, c], A[q, c] = A[q, c], A[p, c]
+    A[p, q] = -A[p, q]
+
+
+_exchange = _exchange_loops if HAVE_NUMBA else _exchange_numpy
 
 
 def _eliminate_numpy(A, k, first, second):
@@ -160,14 +127,45 @@ def _eliminate_numpy(A, k, first, second):
 
 @njit(cache=_CACHE)
 def _eliminate_loops(A, k, first, second):
-    """Same operations as _eliminate_numpy with explicit loops, for numba: no temporary arrays."""
-    for r in range(first.size):
-        row = A[k + r, k:]  # contiguous, unlike the rows of A[k:, k:] for numba
-        for c in range(first.size):
-            row[c] = row[c] + second[r] * first[c] - first[r] * second[c]
+    """The upper triangle of _eliminate_numpy with explicit loops, for numba: no temporary arrays."""
+    for r in range(first.size - 1):
+        row = A[k + r, k + r + 1 :]  # contiguous, unlike the rows of A[k:, k:] for numba
+        first_r, second_r = first[r], second[r]
+        first_c, second_c = first[r + 1 :], second[r + 1 :]
+        for c in range(row.size):
+            row[c] = row[c] + second_r * first_c[c] - first_r * second_c[c]
 
 
 _eliminate = _eliminate_loops if HAVE_NUMBA else _eliminate_numpy
+
+
+@njit(cache=_CACHE)
+def _pfaffian_loops(A):
+    """Same algorithm as _pfaffian_numpy with explicit loops, for numba, on the upper triangle only."""
+    n = A.shape[0]
+    if n % 2:
+        return 0j
+    pf = 1.0 + 0j
+    for k in range(0, n - 1, 2):
+        pivot = k + 1 + np.abs(A[k, k + 1 :]).argmax()
+        if A[k, pivot] == 0:
+            return 0j
+        if pivot != k + 1:
+            _exchange_loops(A, k + 1, pivot)
+            pf = -pf
+        pf *= A[k, k + 1]
+        first, second = A[k, k + 2 :] / A[k, k + 1], A[k + 1, k + 2 :]
+        _eliminate_loops(A, k + 2, first, second)
+    return pf
+
+
+_pfaffian_inplace = _pfaffian_loops if HAVE_NUMBA else _pfaffian_numpy
+
+
+def _fixed_permutation(n):
+    # prange hands each thread one contiguous chunk, but the cost per item grows
+    # like size^3: a fixed (seeded) shuffle spreads the expensive items over all threads.
+    return np.random.default_rng(0).permutation(n)
 
 
 @_parallel_kernel
@@ -189,6 +187,8 @@ def _xx_rows(M, rows):
     place of the one taken from the next site, so that the operators of the first sites are
     still eliminated before the others. If the pivot is below a tenth of the largest element of
     its row, the Pfaffians of the blocks left are computed one by one, with any pivot.
+
+    With numba the elimination works only on the upper triangle of the block.
     """
     L = M.shape[0] // 2
     XX = np.zeros((rows.size, L))
@@ -205,6 +205,7 @@ def _xx_rows(M, rows):
                 break
             # sizes of the elements of the two operators: the first four are those of the two sites
             row, other = np.abs(A[k, k:]), np.abs(A[k + 1, k:])
+            other[0] = row[1]  # below the diagonal
             if other[:4].max() * row.max() > row[:4].max() * other.max():
                 _exchange(A, k, k + 1)
                 product = -product
