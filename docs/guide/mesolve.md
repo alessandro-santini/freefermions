@@ -1,3 +1,7 @@
+---
+description: "Fermions that leave a chain or enter it: the evolution with mesolve, and the state at long times with steadystate."
+---
+
 # Loss and gain: `mesolve` and `steadystate`
 
 Fermions can leave a chain or enter it: atoms escape from a trap, or two reservoirs are in contact with the ends of a wire. We do not observe when this happens, and the state becomes a mixture. Use `mesolve` for its evolution, and `steadystate` for its limit at long times.

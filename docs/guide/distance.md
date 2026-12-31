@@ -1,3 +1,7 @@
+---
+description: Compare two states of a spin chain, pure or mixed, with their fidelity, their relative entropy or the quantum Fisher information.
+---
+
 # Distance between states
 
 You can compare two states, pure or mixed, with their fidelity or with their relative entropy.

@@ -1,3 +1,7 @@
+---
+description: Build a spin chain that maps to free fermions, get the energies of its excitations, and take its ground state and its excited states.
+---
+
 # Models and states
 
 You can build a spin chain that maps to free fermions, get the energies of its excitations, and take its ground state and its excited states.

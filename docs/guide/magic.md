@@ -1,3 +1,7 @@
+---
+description: The stabilizer entropy of a spin chain, which measures its magic, for chains of hundreds of sites.
+---
+
 # Magic
 
 You can compute the stabilizer entropy of a state, which measures its magic, for chains of hundreds of sites.

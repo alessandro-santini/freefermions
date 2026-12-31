@@ -1,3 +1,7 @@
+---
+description: "Signs, units and names in freefermions: the Hamiltonians, the parity, the momenta, the correlation matrices and the rates of the jump operators."
+---
+
 # Conventions
 
 Everywhere $\hbar = k_B = 1$. $\sigma^x_i$, $\sigma^y_i$ and $\sigma^z_i$ are the Pauli matrices, with eigenvalues $\pm 1$ and no factors 1/2.

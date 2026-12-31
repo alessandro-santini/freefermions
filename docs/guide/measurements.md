@@ -1,3 +1,7 @@
+---
+description: Measure one site of a spin chain, draw configurations of all the sites, or get the exact distribution of the number of fermions.
+---
+
 # Measurements and counting
 
 An instrument looks at the chain at a given time. It can look at one site, and the chain then goes on from a new state, which depends on the outcome. Or it can look at all the sites at the end of an experiment, and give one string of zeros and ones. Use `measure_occupation` in the first case, and `sample_occupations` in the second. If you need only how many fermions there are, `full_counting_statistics` gives the exact probabilities, without samples.

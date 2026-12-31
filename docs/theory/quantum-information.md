@@ -1,3 +1,7 @@
+---
+description: Entanglement entropy and Hamiltonian, relative entropy, fidelity, quantum Fisher information and stabilizer entropy of Gaussian states.
+---
+
 # Quantum information
 
 Symbols defined in other pages:

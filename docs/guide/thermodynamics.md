@@ -1,3 +1,7 @@
+---
+description: Free energy, energy, entropy and specific heat of a spin chain at any temperature, open or periodic, and its thermal state.
+---
+
 # Thermodynamics
 
 You can compute the free energy, the energy, the entropy and the specific heat of a chain at any temperature, and use its thermal state as any other state.

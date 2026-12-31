@@ -1,3 +1,7 @@
+---
+description: "Quadratic Hamiltonians: the Bogoliubov transformation, zero modes, the computation of the modes, and the Jordan-Wigner transformation."
+---
+
 # Hamiltonians
 
 ## Quadratic Hamiltonians

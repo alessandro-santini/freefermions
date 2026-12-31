@@ -1,3 +1,7 @@
+---
+description: Reference of the classes and functions of freefermions, by topic.
+---
+
 # API reference
 
 - [Models and states](api/models-and-states.md): `FermionicHamiltonian`, `XYChain`, `IsingChain`, `LongRangeKitaevChain`, `PeriodicSpinChain`, `GaussianState`, `GaussianSum`.

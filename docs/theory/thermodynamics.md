@@ -1,3 +1,7 @@
+---
+description: Partition function, free energy, internal energy, entropy and specific heat of free fermions, also for periodic spin chains.
+---
+
 # Thermodynamics
 
 Symbols defined in other pages:

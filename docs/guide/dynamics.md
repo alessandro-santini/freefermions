@@ -1,3 +1,7 @@
+---
+description: Follow a closed spin chain with sesolve after a sudden change of the field, during a slow ramp or under a pulse of any shape.
+---
+
 # Closed chains: `sesolve`
 
 A closed chain exchanges nothing with the outside, and its state changes only because of its Hamiltonian. Use `sesolve` to follow the state after a sudden change of a coupling or of the field, during a slow ramp, or under a pulse of any shape. The initial state can be pure or mixed.

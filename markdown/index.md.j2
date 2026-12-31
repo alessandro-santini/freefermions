@@ -2,6 +2,16 @@
    nbconvert finds this template by the name of its folder, when it runs in the root of the repository. #}
 {% extends "nbconvert/templates/markdown/index.md.j2" %}
 
+{# The description of the page, for search engines, from the metadata of the notebook #}
+{% block header %}
+{%- if nb.metadata.description -%}
+---
+description: {{ nb.metadata.description | tojson }}
+---
+
+{% endif -%}
+{% endblock header %}
+
 {% block input %}
 {%- if "plot" in cell.metadata.tags %}
 <details class="plot-code" markdown="1">

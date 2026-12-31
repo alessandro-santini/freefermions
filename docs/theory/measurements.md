@@ -1,3 +1,7 @@
+---
+description: The state after a projective or weak measurement of a site, continuous monitoring, the sampling of all the sites and the number of fermions.
+---
+
 # Measurements
 
 Symbols defined in other pages:
@@ -410,7 +414,7 @@ $$
 \prod_{i=0}^{L-1} \frac{1 + o_i M^{(i)}_{2i, 2i+1}}{2} ,
 $$
 
-where $M^{(i)}$ is the covariance matrix after the outcomes of the sites from 0 to $i - 1$. A random configuration is therefore obtained by measuring the sites one after the other: $o_i$ is random with its conditional probability, and the matrix is updated. The $\sigma^z_i$ commute, so that the order of the sites does not change the distribution. The outcomes of the sites $j > i$ need only the block of the matrix with the rows and the columns of these sites, and its update after the measurement of the site $i$ needs only this block and the elements between it and the site $i$. `sample_occupations` updates only this block. The number of elements updated for one configuration is $\sum_i 4 (L - i)^2 \simeq 4 L^3 / 3$, instead of $4 L^3$ for the whole matrix.
+where $M^{(i)}$ is the covariance matrix after the outcomes of the sites from 0 to $i - 1$. A random configuration is therefore obtained by measuring the sites one after the other: $o_i$ is random with its conditional probability, and the matrix is updated. The $\sigma^z_i$ commute, so that the order of the sites does not change the distribution. The measurement of the site $i$ adds to the matrix an antisymmetric product of the two rows of this site, as we have seen [above](#state-after-a-measurement). `sample_occupations` does not update the matrix: it keeps the two rows of every site that it has measured, and computes those of the next site from them and from the rows of $M$. The cost of one configuration is $O(L^3)$.
 
 The same probability is the [overlap](gaussian-states.md#overlap) of $\rho$ with the pure state in which all the $\sigma^z_i$ have these values. The covariance matrix $M_o$ of this state has only the elements $(M_o)_{2i,2i+1} = -(M_o)_{2i+1,2i} = o_i$, hence
 

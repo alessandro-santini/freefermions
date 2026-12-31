@@ -1,3 +1,7 @@
+---
+description: The entropies of any block of sites and the mutual information of two blocks, for spin chains of hundreds of sites.
+---
+
 # Entropies
 
 You can compute the entropy of any block of sites, for chains of hundreds of sites.

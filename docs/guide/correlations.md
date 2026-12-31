@@ -1,3 +1,7 @@
+---
+description: XX, YY and ZZ correlations and the magnetization of a spin chain, for any state and also during its evolution.
+---
+
 # Correlations
 
 You can compute the correlations $\langle \sigma^x_i \sigma^x_j \rangle$, $\langle \sigma^y_i \sigma^y_j \rangle$ and $\langle \sigma^z_i \sigma^z_j \rangle$ and the magnetization of any state, also during its evolution.

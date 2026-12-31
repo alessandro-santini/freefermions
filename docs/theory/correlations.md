@@ -1,3 +1,7 @@
+---
+description: Wick's theorem, the spin correlations of a Gaussian state as Pfaffians, and the magnetization of an ordered chain.
+---
+
 # Correlations
 
 Symbols defined in other pages:
@@ -197,4 +201,4 @@ The operator $\sigma^x_j \sigma^x_L$ does not change the value of $\sigma^x_L$, 
 
 If $|\psi\rangle$ is degenerate there is no unique answer, and if it is almost degenerate the rounding errors are large. This happens within the rounding errors if the field is very small, or if it acts along a direction where the chain is not ordered. In a finite chain, moreover, the ground state is magnetized only if the field is much larger than the distance of the two lowest levels of $H_0$, which decreases exponentially with $L$ in an ordered chain.
 
-Since $P = 1$, $\langle \sigma^x_j \sigma^x_L \rangle$ is also the average of $P \sigma^x_j \sigma^x_L$, the Pfaffian of $M$ [without the rows and the columns](gaussian-states.md#sums-of-gaussian-operators) of the operators in $\sigma^x_j \sigma^x_L$. The library uses the smaller of the two matrices, whose size is at most $L + 1$.
+The averages $\langle \sigma^x_j \sigma^x_L \rangle$ are the row $L$ of the matrix of the XX correlations of the $L + 1$ spins. The blocks of $M$ that give them are one inside the other, and the library finds all their Pfaffians with one elimination, at the cost $O(L^3)$.

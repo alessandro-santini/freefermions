@@ -1,3 +1,7 @@
+---
+description: Compute the entanglement Hamiltonian of a block of a spin chain from its reduced state, and look at its couplings.
+---
+
 # Entanglement Hamiltonian
 
 The reduced state of a block is $\rho = e^{-H_E} / Z$, and you can compute $H_E$ and look at its couplings.

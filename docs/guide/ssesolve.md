@@ -1,3 +1,7 @@
+---
+description: "Continuous monitoring with ssesolve: an instrument watches the occupations of a chain all the time, and its signal is noisy."
+---
+
 # Continuous monitoring: `ssesolve`
 
 An instrument can watch the occupation of a site all the time, instead of measuring it once. Its signal is noisy: in a short time it says little about the site, and it changes the state only a little. The state that follows from one history of the signal is a quantum trajectory. Use `ssesolve` when you need these states: for the signal itself, for the fluctuations from one run to the next, or for the entanglement that survives the measurements.

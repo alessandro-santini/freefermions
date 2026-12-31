@@ -1,3 +1,7 @@
+---
+description: "Correlation matrices, covariance matrix and fermionic Gaussian states: thermal states, parity, purity, overlap and partial trace."
+---
+
 # Correlation matrices and Gaussian states
 
 Symbols defined in other pages:

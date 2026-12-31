@@ -58,6 +58,13 @@ uv sync --group examples
 uv run jupyter nbconvert --to notebook --execute --inplace examples/validation.ipynb
 ```
 
+Each page begins with its `description`, one sentence for the search engines and for the previews of
+the links. That of a notebook is in its metadata.
+
+The pages load MathJax and the fonts from `docs/vendor/`, and not from other sites. The files are
+those of the npm packages `mathjax`, `@fontsource-variable/inter` and
+`@fontsource-variable/jetbrains-mono`: to update them, copy the same files from a newer version.
+
 ## Conventions
 
 They are the same in the code, in the docstrings and in the

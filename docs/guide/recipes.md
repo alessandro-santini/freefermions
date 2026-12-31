@@ -1,3 +1,7 @@
+---
+description: "Short answers that need more than one function: Hamiltonians and initial states to build by hand, and what to compute with them."
+---
+
 # Recipes
 
 Short answers to questions that need more than one function: Hamiltonians and initial states to build by hand, and what to compute with them.

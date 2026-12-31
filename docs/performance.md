@@ -1,3 +1,7 @@
+---
+description: Times of the main functions for chains of 100 and 200 sites, and how freefermions uses numba, threads and processes.
+---
+
 # Performance
 
 Times with numba for an open Ising chain, on an Apple M3 with 8 cores:
