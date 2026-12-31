@@ -78,6 +78,21 @@ write code, tests and documentation. The numerical results are validated against
 diagonalization with QuTiP and against the previous version. The author reviewed the
 derivations and the public interface, and takes responsibility for the content of the package.
 
+## How to cite
+
+If you use `freefermions` in your research, please cite it:
+
+```bibtex
+@software{santini_freefermions,
+  author = {Santini, Alessandro},
+  title = {freefermions},
+  year = {2026},
+  publisher = {Zenodo},
+  doi = {10.5281/zenodo.25827723},
+  url = {https://github.com/alessandro-santini/freefermions},
+}
+```
+
 ## License
 
 MIT, see [LICENSE](https://github.com/alessandro-santini/freefermions/blob/main/LICENSE).
