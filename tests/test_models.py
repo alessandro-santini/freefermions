@@ -17,6 +17,7 @@ from freefermions import (
     expect,
 )
 from freefermions.correlators import xx, zz
+from freefermions.dynamics import sesolve
 from freefermions.quantum_info import entropy_profile
 
 
@@ -281,6 +282,34 @@ def test_a_hamiltonian_is_read_only():
     assert H.U[0].any()
 
 
+def test_the_matrices_of_a_hamiltonian_cannot_be_replaced():
+    H, other = XYChain(4, 1.0, 0.3, 0.5), XYChain(4, 1.0, 0.3, 2.0)
+    late = FermionicHamiltonian(H.A, H.B, auto_diagonalize=False)
+    for same in (H, late, copy.copy(H), copy.deepcopy(H), pickle.loads(pickle.dumps(H))):
+        for name in ("L", "A", "B", "bdg_matrix"):
+            with pytest.raises(AttributeError, match=f"^{name} cannot be changed"):
+                setattr(same, name, getattr(other, name))
+        assert np.array_equal(same.A, H.A) and np.array_equal(same.energies, H.energies)
+
+
+@pytest.mark.parametrize("dtype", [bool, np.uint8, np.uint64, np.int8, int, np.float32])
+def test_matrices_of_integers_and_booleans(dtype):
+    # numpy gives 255 for the opposite of an unsigned 1, and an error for that of a boolean
+    A = np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]])
+    exact, H = FermionicHamiltonian(A.astype(float)), FermionicHamiltonian(A.astype(dtype))
+    assert np.array_equal(H.bdg_matrix, exact.bdg_matrix)
+    state = GaussianState.from_correlations(np.diag([1.0, 0.0, 0.0]))
+    later = sesolve([[H, lambda t: 1.0]], state, [0.0, 0.5]).final_state
+    assert np.allclose(later.covariance, state.evolve(exact, 0.5).covariance, atol=1e-12)
+
+
+def test_integers_do_not_overflow():
+    H = FermionicHamiltonian(np.diag(np.array([-128, 1], dtype=np.int8)))
+    assert np.array_equal(H.bdg_matrix.diagonal(), [-128, 1, 128, -1])
+    with pytest.raises(ValueError, match="B must be antisymmetric"):
+        FermionicHamiltonian(np.eye(2), np.array([[0, 1], [255, 0]], dtype=np.uint8))
+
+
 def test_a_hamiltonian_without_sites_raises_an_error():
     with pytest.raises(ValueError, match="at least one site"):
         FermionicHamiltonian(np.zeros((0, 0)), np.zeros((0, 0)))
@@ -302,6 +331,12 @@ def test_a_matrix_that_is_not_square_raises_an_error():
                 FermionicHamiltonian(A, B)
 
 
+def test_matrices_of_different_shapes_raise_an_error():
+    for shape in ((3, 3), (2, 3), (1, 2), (1, 1), (2,), ()):
+        with pytest.raises(ValueError, match=r"same shape, got \(2, 2\) and \("):
+            FermionicHamiltonian(np.eye(2), np.zeros(shape))
+
+
 @pytest.mark.parametrize("unit", [1e-5, 1.0, 1e9])
 def test_the_symmetry_of_the_matrices_is_checked_in_the_units_of_the_hamiltonian(unit):
     A, B = np.eye(2), np.array([[0.0, 1.0], [-1.0, 0.0]])
@@ -317,6 +352,13 @@ def test_the_symmetry_of_the_matrices_is_checked_in_the_units_of_the_hamiltonian
             FermionicHamiltonian(unit * A, unit * (B + wrong * np.eye(2)))
     with pytest.raises(ValueError, match="A must be Hermitian"):
         FermionicHamiltonian(1e-9 * (A + corner), zero)
+    # the tolerance is the same where the elements are not zero
+    A = np.ones((2, 2))
+    FermionicHamiltonian(unit * (A + 1e-9 * corner), unit * (B + 1e-9 * corner))
+    with pytest.raises(ValueError, match="A must be Hermitian"):
+        FermionicHamiltonian(unit * (A + 1e-7 * corner), unit * B)
+    with pytest.raises(ValueError, match="B must be antisymmetric"):
+        FermionicHamiltonian(unit * A, unit * (B + 1e-7 * corner))
 
 
 def test_matrices_of_rounding_errors_and_zero_matrices_are_accepted():

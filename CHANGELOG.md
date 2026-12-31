@@ -1,5 +1,41 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The package holds the file `py.typed`: mypy and pyright now use its annotations when they
+  check your code.
+
+### Changed
+
+- In `mcsolve` and `ssesolve` the argument `seeds` can be any sequence with one seed for each
+  trajectory: a list, a tuple, an array or a `range`. Only a list was read in this way, and
+  all the others were one seed, without an error. For one seed made of several integers give
+  `np.random.SeedSequence((1, 2))`.
+- The oldest numpy accepted is 1.26, and the tests also run with it.
+
+### Fixed
+
+- After `H.A = A2` the energies and the modes were still those of the old matrix, without an
+  error. Now an assignment to `L`, `A`, `B` or `bdg_matrix` of a `FermionicHamiltonian` raises
+  an error: build a new Hamiltonian.
+- With matrices A and B of unsigned integers, such as an adjacency matrix of type `uint8`,
+  the energies were right, but half of `bdg_matrix` was not. The evolution with this H as a
+  term `[H, f]` or in `mesolve`, `mcsolve` and `ssesolve`, and its quantum Fisher information,
+  were wrong, without an error. A matrix of booleans raised an error of numpy, and now it is
+  read as 0 and 1.
+- In a `Floquet` the attributes `T`, `t0` and `L` could be changed, and with a new `T` the
+  `quasienergies` were wrong. Now this raises an error.
+- With numpy 2.3 or older, `args` and a function of numpy as a coefficient of H, such as
+  `np.sin`, raised an error together. With every version, so did a name in `args` that is
+  also an option of numpy, such as `order`.
+- With numpy 2.2 or older, an array of booleans given as the sites or the modes was read as a
+  list of 0 and 1. It raises an error, as with the newer versions.
+- The check that A is Hermitian and B antisymmetric accepted errors of up to 1e-5 of each
+  element. They must be smaller than 1e-8 of the largest element.
+- When A and B have different shapes the error always gives both shapes.
+
 ## 0.5.0 - 2026-12-30
 
 `GaussianState` describes all the states, pure and mixed. Functions with the

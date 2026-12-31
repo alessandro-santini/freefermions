@@ -198,8 +198,9 @@ class FermionicHamiltonian:
         H = sum_ij A_ij (c†_i c_j - c_j c†_i) + sum_ij (B_ij c†_i c†_j + B*_ij c_j c_i)
           = sum_k ε_k (2 η†_k η_k - 1)
 
-    with A Hermitian and B antisymmetric. One quasiparticle η_k costs the energy 2 ε_k. The arrays
-    are read-only: for another Hamiltonian change a copy of A or B and build a new one.
+    with A Hermitian and B antisymmetric. One quasiparticle η_k costs the energy 2 ε_k. A Hamiltonian
+    cannot be modified: the arrays are read-only, and an assignment to L, A, B or bdg_matrix raises an
+    error. For another Hamiltonian change a copy of A or B and build a new one.
 
     Attributes
     ----------
@@ -250,6 +251,8 @@ class FermionicHamiltonian:
         """
         A = np.array(A)  # a copy, also of nested lists
         B = np.zeros_like(A) if B is None else np.array(B)
+        # -A and -B would be wrong for unsigned integers, and an error for booleans
+        A, B = (X.astype(float) if X.dtype.kind in "biu" else X for X in (A, B))
         self._validate_matrices(A, B)
 
         L = A.shape[0]
@@ -270,6 +273,15 @@ class FermionicHamiltonian:
 
         if auto_diagonalize:
             self.diagonalize()
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        # the energies and the modes would still be those of the old matrices
+        if name in ("L", "A", "B", "bdg_matrix") and name in self.__dict__:
+            raise AttributeError(
+                f"{name} cannot be changed, a Hamiltonian is read-only: build a new one with "
+                "FermionicHamiltonian(A, B)"
+            )
+        super().__setattr__(name, value)
 
     def __setstate__(self, state: dict[str, Any]) -> None:
         self.__dict__.update(state)  # the arrays of copies and pickles are read-only too
@@ -336,17 +348,19 @@ class FermionicHamiltonian:
             raise ValueError("A and B must have at least one site")
         if A.ndim != 2 or A.shape[0] != A.shape[1]:
             raise ValueError(f"A must be a square matrix, got shape {A.shape}")
+        if A.shape != B.shape:
+            raise ValueError(f"A and B must have same shape, got {A.shape} and {B.shape}")
         if not (np.isfinite(A).all() and np.isfinite(B).all()):
             raise ValueError("the elements of A and B must be finite")
         # Relative to the largest element, so that the units of H do not matter. The rounding errors
         # of matrices of order one, up to 1e-14, are accepted also when these matrices cancel.
         atol = max(1e-8 * max(np.abs(A).max(), np.abs(B).max(initial=0)), 1e-14)
-        if not np.allclose(A, A.conj().T, atol=atol):
-            raise ValueError("A must be Hermitian (A = A†)")
-        if not np.allclose(B, -B.T, atol=atol):
-            raise ValueError("B must be antisymmetric (B = -B^T)")
-        if A.shape != B.shape:
-            raise ValueError(f"A and B must have same shape, got {A.shape} and {B.shape}")
+        if not np.allclose(A, A.conj().T, rtol=0, atol=atol):
+            raise ValueError("A must be Hermitian (A = A†) within 1e-8 of the largest element")
+        if not np.allclose(B, -B.T, rtol=0, atol=atol):
+            raise ValueError(
+                "B must be antisymmetric (B = -B^T) within 1e-8 of the largest element"
+            )
 
     def diagonalize(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """

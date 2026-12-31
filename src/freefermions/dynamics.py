@@ -409,9 +409,9 @@ def mcsolve(
           sum of the estimated errors of the propagators of the steps without jumps.
         - `progress_bar`: "tqdm" or True for a progress bar, "" or False for none (default).
     seeds : int, np.random.SeedSequence or list of them, optional
-        Seed from which those of the trajectories are generated, or a list with at least one seed for
-        each trajectory. The same integer, or the list `result.seeds`, gives the same result; a
-        `SeedSequence` gives new trajectories at each call. To divide the trajectories among several
+        Seed from which those of the trajectories are generated, or a list, a tuple or an array with at
+        least one seed for each trajectory. The same integer, or the list `result.seeds`, gives the same
+        result; a `SeedSequence` gives new trajectories at each call. To divide the trajectories among several
         processes give a different seed to each of them.
 
     Returns
@@ -1070,10 +1070,11 @@ def _average(
     to `events` what happens.
     """
     keep, keep_states = settings["keep_runs_results"], settings["store_states"]
-    if not isinstance(seeds, list):
+    if not np.iterable(seeds):  # one seed for all of them, or None
         if not isinstance(seeds, np.random.SeedSequence):
             seeds = np.random.SeedSequence(seeds)
         seeds = seeds.spawn(ntraj)
+    seeds = list(seeds)
     if len(seeds) < ntraj:
         raise ValueError(f"the list of seeds must hold at least {ntraj}, one for each trajectory")
     seeds = [
@@ -1246,6 +1247,8 @@ def _generator(H: FermionicHamiltonian, state0: GaussianState | FermionicHamilto
 
 def _own_args(f: Callable, args: dict[str, Any]) -> dict[str, Any]:
     """The items of args that f(t, ...) accepts: those in its signature, or all with **kwargs."""
+    if isinstance(f, np.ufunc):  # as np.sin: its signature has only options, such as `order`
+        return {}
     try:
         parameters = list(inspect.signature(f).parameters.values())[1:]
     except ValueError:  # some compiled functions have no signature
@@ -1449,7 +1452,8 @@ def _prepare_hamiltonian(
             fixed.append(quadratic(term))
             constant += _generator(fixed[-1], state0)
     if not driven:
-        A, B = sum(term.A for term in fixed), sum(term.B for term in fixed)
+        A = np.sum([term.A for term in fixed], axis=0)
+        B = np.sum([term.B for term in fixed], axis=0)
         return FermionicHamiltonian(A, B, auto_diagonalize=False)
     return lambda t: sum((_coefficient(f, t) * N for N, f in driven), start=constant)
 
@@ -1832,10 +1836,10 @@ def _monitoring_steps(
             steps.append((dt, [half] + [whole] * (n - 1) + [half]))
         return steps
 
-    nodes = [times[:1]]
+    points = [times[0]]
     for t, end, dt, n in zip(times[:-1], times[1:], lengths, counts, strict=True):
-        nodes += [t + (np.arange(n) + 0.5) * dt, [end]]
-    nodes = np.concatenate(nodes)
+        points += [*(t + (np.arange(n) + 0.5) * dt), end]
+    nodes = np.array(points)
     pieces: list[Any] = [None] * (len(nodes) - 1)
     for _, t, Q in _steps(generator, nodes, atol):
         k = int(np.searchsorted(nodes, t)) - 1

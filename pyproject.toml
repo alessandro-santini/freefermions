@@ -14,12 +14,13 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Physics",
+    "Typing :: Typed",
 ]
 requires-python = ">=3.12"
 dependencies = [
     "matplotlib",
     "numba",
-    "numpy",
+    "numpy>=1.26",  # the CI also tests this version
     "scipy",  # not used directly: the kernels compiled by numba need its LAPACK
     "tqdm",
 ]
@@ -40,6 +41,9 @@ docs = ["zensical==0.1.8", "mkdocstrings-python", "nbconvert"]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.package-data]
+freefermions = ["py.typed"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
@@ -55,7 +59,7 @@ ignore = [
     "RUF001", "RUF002", "RUF003",  # Greek letters and the dagger are intended
 ]
 
-[tool.mypy]  # not a hook: run it with `uvx mypy src`
+[tool.mypy]  # not a hook: run it with `uvx --with numpy mypy src`
 python_version = "3.12"
 ignore_missing_imports = true
 check_untyped_defs = true

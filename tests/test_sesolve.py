@@ -318,7 +318,7 @@ def test_each_function_receives_only_the_arguments_in_its_signature():
     def whole(t, w):
         return H0 if w == 2.0 else H1
 
-    args = {"w": 2.0, "a": 0.3, "unused": 7}
+    args = {"w": 2.0, "a": 0.3, "unused": 7, "order": 1.5}  # np.sin has an option `order`
     H = [[H0, everything], [H1, f], [H1, g], [H1, np.sin]]
     state = sesolve(H, state0, [0.0, 1.0], args=args).final_state
     assert received == args
@@ -441,7 +441,7 @@ def test_progress_bar(capsys):
 H2, STATE2 = random_hamiltonian(2), GaussianState.random(2, rng=0)
 H3 = random_hamiltonian(3)
 INFINITE = FermionicHamiltonian(np.eye(2), np.zeros((2, 2)))
-INFINITE.bdg_matrix = np.diag([np.inf, 1.0, -1.0, -1.0])
+INFINITE.__dict__["bdg_matrix"] = np.diag([np.inf, 1.0, -1.0, -1.0])  # no other way to get one
 
 
 @pytest.mark.parametrize(

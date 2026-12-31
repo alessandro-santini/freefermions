@@ -54,7 +54,7 @@ def _check_type(name: str, value: object, expected: type) -> None:
 def _integer(name: str, value: Any) -> int:
     """The integer given for `name`. A boolean is refused: a list of them would be a mask."""
     try:
-        if not isinstance(value, bool):
+        if not isinstance(value, (bool, np.bool_)):  # numpy < 2.3 takes np.bool_ as an index
             return operator.index(value)
     except TypeError:
         pass
@@ -959,7 +959,7 @@ class GaussianSum:
         sectors = H.even, H.odd
         beta = _real("beta", beta)
         beta_energies = [_thermal_modes(H_p, beta)[1] for H_p in sectors]
-        if not (math.isfinite(beta) and np.isfinite(beta_energies).all()):
+        if not (math.isfinite(beta) and np.isfinite(np.array(beta_energies)).all()):
             raise ValueError(
                 f"beta must be finite, got {beta}: the state at zero temperature is "
                 "GaussianState.ground(H)"

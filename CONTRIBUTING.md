@@ -22,7 +22,7 @@ uv run pre-commit install   # once: lint and format on every commit
 uv run pytest
 uv run ruff check
 uv run ruff format --check
-uvx mypy src
+uvx --with numpy mypy src   # without numpy most types are not checked
 uv run pytest --doctest-modules src/freefermions   # the examples of the docstrings
 ```
 
@@ -35,7 +35,7 @@ uv run --no-sync pytest     # without --no-sync, uv installs numba again
 uv sync                     # back to numba
 ```
 
-The CI runs both on Python 3.12 and 3.14.
+The CI runs both on Python 3.12 and 3.14, and once with numpy 1.26, the oldest version accepted.
 
 ## Documentation
 
