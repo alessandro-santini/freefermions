@@ -6,6 +6,7 @@ abstract: Ground and thermal states, correlations, entanglement, measurements, a
 authors:
   - family-names: Santini
     given-names: Alessandro
+    orcid: https://orcid.org/0000-0002-4949-7463
 repository-code: https://github.com/alessandro-santini/freefermions
 url: https://alessandrosantini.dev/freefermions/
 license: MIT
