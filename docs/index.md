@@ -61,6 +61,9 @@ If you use `freefermions` in your research, please cite it, with the data of [CI
 @software{santini_freefermions,
   author = {Santini, Alessandro},
   title = {freefermions},
+  year = {2026},
+  publisher = {Zenodo},
+  doi = {10.5281/zenodo.25827723},
   url = {https://github.com/alessandro-santini/freefermions},
 }
 ```
