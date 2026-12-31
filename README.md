@@ -6,9 +6,9 @@
 </h1>
 
 [![CI](https://github.com/alessandro-santini/freefermions/actions/workflows/ci.yml/badge.svg)](https://github.com/alessandro-santini/freefermions/actions/workflows/ci.yml)
+[![Documentation](https://img.shields.io/badge/docs-alessandrosantini.dev-blue)](https://alessandrosantini.dev/freefermions/)
+[![PyPI](https://img.shields.io/pypi/v/freefermions)](https://pypi.org/project/freefermions/)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25827723.svg)](https://doi.org/10.5281/zenodo.25827723)
-
-Documentation: <https://alessandrosantini.dev/freefermions/>
 
 Ground and thermal states, correlations, entanglement, measurements, and closed
 and open dynamics of spin chains that map to free fermions. The states are
