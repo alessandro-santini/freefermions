@@ -23,6 +23,8 @@ jobs:
         run: uv run --no-sync jupyter nbconvert --to markdown examples/*.ipynb --output-dir docs/example
       - name: Build
         run: uv run --no-sync zensical build --strict
+      - name: Write llms.txt and the pages in Markdown
+        run: uv run --no-sync python scripts/llms.py
       - name: Upload the preview
         if: contains(github.event.pull_request.labels.*.name, 'documentation')
         uses: actions/upload-artifact@v4
