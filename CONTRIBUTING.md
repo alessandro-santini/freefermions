@@ -61,6 +61,10 @@ uv run jupyter nbconvert --to notebook --execute --inplace examples/validation.i
 Each page begins with its `description`, one sentence for the search engines and for the previews of
 the links. That of a notebook is in its metadata.
 
+After the build, `uv run python scripts/llms.py` adds to `site/` the same pages in Markdown, for
+language models: `llms.txt`, `llms-full.txt` and an `index.md` for each page. Nothing in them is
+written by hand.
+
 The pages load MathJax and the fonts from `docs/vendor/`, and not from other sites. The files are
 those of the npm packages `mathjax`, `@fontsource-variable/inter` and
 `@fontsource-variable/jetbrains-mono`: to update them, copy the same files from a newer version.

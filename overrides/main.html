@@ -12,6 +12,9 @@
 {# Open Graph and Twitter tags for link previews. The 404 page has no URL and gets none. #}
 {% block extrahead %}
   {% if page.canonical_url %}
+    {# For language models: written by scripts/llms.py #}
+    <link rel="alternate" type="text/markdown" href="{{ page.canonical_url }}index.md">
+    <link rel="describedby" href="{{ config.site_url }}llms.txt">
     {% set title = config.site_name %}
     {% if page.canonical_url != config.site_url %}
       {% set title = page.title ~ " - " ~ config.site_name %}
