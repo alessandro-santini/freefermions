@@ -46,7 +46,7 @@ The first line changes also the sites far from $i$, if they are correlated with 
 | Symbol | Argument of `measure_occupation` |
 |---|---|
 | state before | `state`, a `GaussianState`, which is not modified |
-| $i$ | `i`, from 0 |
+| $i$ | `site`, from 0 |
 | $(1 - o)/2$ | `outcome`: 0 or 1 to choose it, by default random with the probability $p$ |
 | $s$ | `strength`, by default 1 |
 | random numbers | `rng`, a generator of numpy or a seed |

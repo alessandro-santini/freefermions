@@ -1147,9 +1147,12 @@ def _check_options(
     if unknown:
         raise ValueError(f"unknown options {unknown}, the options are {list(defaults)}")
     for name in ("atol", "max_step"):
-        value = options.get(name, 1.0)
+        if name not in options:
+            continue
+        value = options[name]
         if not isinstance(value, numbers.Real) or not float(value) > 0:
             raise ValueError(f"the option {name} must be a positive number, got {value!r}")
+        settings[name] = float(value)  # a np.float32 would round the times to its precision
     if settings.get("progress_bar", "") not in ("tqdm", "", True, False):
         raise ValueError(
             'the option progress_bar must be "tqdm" or True for a bar, "" or False for none, '
@@ -1590,7 +1593,8 @@ def _steps(
     for end in times[1:].tolist():
         while t < end:
             step = min(dt, max_step, end - t)
-            t_next = end if step == end - t else t + step
+            # at least the next float: a step below the rounding errors of t would never end
+            t_next = end if step == end - t else max(t + step, math.nextafter(t, math.inf))
             # t_next - t and not step: t is rounded
             Q_step, error = _step_with_error(generator, t, t_next - t, jumps)
             tolerance = max(atol * step / total, 1e-15 * len(Q_step))

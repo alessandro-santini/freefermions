@@ -144,6 +144,20 @@ def test_an_unlikely_outcome_gives_a_warning_only_if_it_is_forced():
         measure_occupation(pair_state(0.9e-6), 0, rng=0)
 
 
+@pytest.mark.parametrize("number", [np.uint8, np.uint64, np.int8, np.bool_, bool, float])
+def test_the_type_of_a_forced_outcome_does_not_change_the_result(number):
+    for occupation in (0, 1):  # the outcome is certain
+        result, _ = measure_occupation(product_state([occupation]), 0, outcome=number(occupation))
+        assert result == occupation and type(result) is int
+        with pytest.raises(ValueError, match="below 1e-12"):
+            measure_occupation(product_state([occupation]), 0, outcome=number(1 - occupation))
+    state = GaussianState.random(3, rng=0)
+    for outcome in (0, 1):
+        _, after = measure_occupation(state, 1, outcome=number(outcome), strength=0.4)
+        _, reference = measure_occupation(state, 1, outcome=outcome, strength=0.4)
+        assert np.array_equal(after.covariance, reference.covariance)
+
+
 @pytest.mark.filterwarnings("ignore:the outcome:RuntimeWarning")
 def test_an_outcome_of_almost_zero_probability_cannot_be_forced():
     for outcome in (0, 1):

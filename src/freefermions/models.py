@@ -15,6 +15,7 @@ Hamiltonians of the two parity sectors.
 """
 
 import contextlib
+import math
 from typing import Any
 
 import numpy as np
@@ -234,7 +235,7 @@ def LongRangeKitaevChain(
         Transverse field strength(s).
     alpha : float
         Power-law exponent for the long-range coupling, one number.
-        For alpha -> infinity only nearest neighbors are coupled, and for
+        For alpha = inf only nearest neighbors are coupled, and for
         alpha = 0 all the couplings are equal.
     pbc : bool
         If True, use periodic boundaries. The distance is then the minimum of
@@ -283,6 +284,10 @@ def LongRangeKitaevChain(
                 "other couplings write the matrices of FermionicHamiltonian(A, B)"
             )
     J, alpha = _real("J", J), _real("alpha", alpha)
+    if not math.isfinite(J):
+        raise ValueError(f"J must be finite, got {J}")
+    if not alpha > -math.inf:  # nan too
+        raise ValueError(f"alpha must be a finite number or infinity, got {alpha}")
 
     # Build the coupling matrix J_{ij}
     couplings = np.zeros((L, L), dtype=float)

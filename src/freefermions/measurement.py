@@ -132,6 +132,7 @@ def measure_occupation(
     if outcome is None:
         outcome = int(np.random.default_rng(rng).random() < (1 - strength * m) / 2)
     else:
+        outcome = int(outcome)  # 1 - 2 * outcome overflows with an unsigned integer
         probability = (1 + (1 - 2 * outcome) * strength * m) / 2
         if probability < _SMALLEST_PROBABILITY:
             raise ValueError(
