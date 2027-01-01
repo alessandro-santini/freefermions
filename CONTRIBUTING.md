@@ -62,8 +62,8 @@ Each page begins with its `description`, one sentence for the search engines and
 the links. That of a notebook is in its metadata.
 
 After the build, `uv run python scripts/llms.py` adds to `site/` the same pages in Markdown, for
-language models: `llms.txt`, `llms-full.txt` and an `index.md` for each page. Nothing in them is
-written by hand.
+language models: `llms.txt`, `llms-api.txt`, `llms-full.txt` and an `index.md` for each page.
+Nothing in them is written by hand.
 
 The pages load MathJax and the fonts from `docs/vendor/`, and not from other sites. The files are
 those of the npm packages `mathjax`, `@fontsource-variable/inter` and
