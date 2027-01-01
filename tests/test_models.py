@@ -239,6 +239,36 @@ def test_wrong_inputs_of_the_models_raise_an_error(model):
             model(x)
 
 
+@pytest.mark.parametrize("pbc", [False, True])
+@pytest.mark.parametrize("L", [1, 2, 3, 4])
+def test_wrong_couplings_of_the_kitaev_chain_raise_an_error(L, pbc):
+    # 1**nan is 1: with a distance of 1 only, alpha = nan gave a Hamiltonian
+    def model(J=1.0, alpha=1.5):
+        return LongRangeKitaevChain(L, J=J, h=1.0, alpha=alpha, pbc=pbc)
+
+    for x in (np.nan, -np.inf, np.float32(np.nan)):
+        with pytest.raises(ValueError, match=r"^alpha must be a finite number or infinity"):
+            model(alpha=x)
+    for x in (np.nan, np.inf, -np.inf):
+        with pytest.raises(ValueError, match=r"^J must be finite"):
+            model(J=x)
+    for x in ("1", None, 1j):
+        with pytest.raises(TypeError, match=r"^alpha must be a real number"):
+            model(alpha=x)
+    for x in (2, np.uint8(2), np.float32(2), Fraction(2)):
+        chain, same = both_sectors(model(alpha=x)), both_sectors(model(alpha=2.0))
+        assert np.array_equal(chain.even.bdg_matrix, same.even.bdg_matrix)
+        assert np.array_equal(chain.odd.bdg_matrix, same.odd.bdg_matrix)
+
+
+@pytest.mark.parametrize("pbc", [False, True])
+def test_kitaev_with_infinite_exponent_is_the_ising_chain(pbc):
+    kitaev = LongRangeKitaevChain(5, J=1.0, h=0.7, alpha=np.inf, pbc=pbc, kac_normalize=False)
+    chain, ising = both_sectors(kitaev), both_sectors(IsingChain(5, 1.0, 0.7, pbc=pbc))
+    assert np.array_equal(chain.even.bdg_matrix, ising.even.bdg_matrix)
+    assert np.array_equal(chain.odd.bdg_matrix, ising.odd.bdg_matrix)
+
+
 def test_the_parity_of_a_state_must_be_none_0_or_1():
     H = XYChain(4, 1.0, 0.3, 0.5, pbc=True).even
     for function in (H.bogoliubov_matrices, lambda parity: GaussianState.ground(H, parity)):

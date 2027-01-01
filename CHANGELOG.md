@@ -7,6 +7,18 @@
 - The Pfaffians compiled with numba use only half of the antisymmetric matrix. `correlators.xx`
   and `yy` are faster, up to about four times for a state after a quench, and as accurate.
 
+### Fixed
+
+- With a Hamiltonian that depends on time the evolution could go on forever at large times: with
+  `max_step` or `atol` given as `np.float32`, or with steps shorter than the distance between two
+  floats near t, such as the default ones between the times 1e6 and 1e6 + 1e-9.
+- In `measure_occupation` an `outcome` given as an unsigned integer, such as `np.uint8(1)`, had a
+  wrong probability: a certain outcome raised the error of an impossible one.
+- `LongRangeKitaevChain` accepted `alpha=np.nan` when all the distances between the sites are 1.
+  Now `alpha` must be a finite number or `np.inf`, and `J` must be finite, for every L.
+- In the guide of the measurements the argument of `measure_occupation` for the site is `site`,
+  and not `i`.
+
 ## 0.5.1 - 2026-12-31
 
 ### Added

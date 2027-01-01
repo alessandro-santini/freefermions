@@ -1,5 +1,7 @@
 """sesolve against QuTiP on small chains."""
 
+from fractions import Fraction
+
 import exact
 import numpy as np
 import pytest
@@ -524,6 +526,27 @@ def test_wrong_observables(e_ops, error, message):
 def test_wrong_options(options, message):
     with pytest.raises(ValueError, match=message):
         sesolve(H2, STATE2, [0.0, 1.0], options=options)
+
+
+@pytest.mark.parametrize("number", [np.float32, np.float16, Fraction])
+def test_the_type_of_the_options_does_not_change_the_result(number):
+    # in single precision 1e6 + 0.01 is 1e6, and the evolution did not end
+    H, tlist = [[H2, lambda t: np.cos(t)]], [1e6, 1e6 + 1]
+    options = {"max_step": number(0.01), "atol": number(1e-3)}
+    same = {name: float(value) for name, value in options.items()}
+    state, reference = (sesolve(H, STATE2, tlist, options=o).final_state for o in (options, same))
+    assert np.array_equal(state.covariance, reference.covariance)
+
+
+@pytest.mark.parametrize(
+    "length, options", [(1e-9, {}), (1e-9, {"max_step": 1e-11}), (1e-7, {"max_step": 1e-11})]
+)
+def test_steps_shorter_than_the_rounding_errors_of_the_time(length, options):
+    # two floats near 1e6 differ by 1.2e-10
+    H, tlist = random_hamiltonian(2), [1e6, 1e6 + length]
+    strong = 0.1 / length  # so that the state changes in this time
+    state = sesolve([[H, lambda t: strong]], STATE2, tlist, options=options).final_state
+    assert close(state.G, STATE2.evolve(H, strong * (tlist[1] - tlist[0])).G, 1e-10)
 
 
 def test_the_initial_state_must_be_a_gaussian_state():
