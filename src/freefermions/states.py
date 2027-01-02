@@ -284,6 +284,11 @@ class GaussianState:
         If the lowest energy is degenerate, the state is one of the degenerate lowest states, and
         with zero modes it depends on their choice.
 
+        In a long chain with strong disorder some energies can be below the rounding errors, and
+        `H.energies` is then exactly zero. In an open Ising chain, or an open XY chain with an even L
+        and without field, the state is accurate also in this case. In other chains, such as the
+        periodic ones, it can be another state, with other entropies, and there is no warning.
+
         For a periodic spin chain the state is the lowest one of the two parity sectors, its ground
         state, and `parity_expectation` tells its parity. If the energies of the two sectors differ
         by less than 8L times the machine precision times the largest ε_k, the rounding error of the

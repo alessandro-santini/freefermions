@@ -64,12 +64,45 @@ def _antidiagonal_blocks(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndar
     return O[:, ::2], O[:, 1::2], C
 
 
+def _bidiagonal_blocks(C: np.ndarray) -> list[tuple[list[int], list[int]]] | None:
+    """
+    Rows and columns, in order, of the upper bidiagonal blocks that C is made of, or None.
+
+    The elements of C that do not vanish join its rows and its columns. In an open Ising or XX chain,
+    with any couplings, they form open paths, and each one is a block that starts from a column.
+    """
+    columns_of = [np.flatnonzero(row).tolist() for row in C]
+    rows_of = [np.flatnonzero(column).tolist() for column in C.T]
+    if max(map(len, columns_of + rows_of)) > 2:
+        return None
+    blocks = []
+    for start in (c for c, rows in enumerate(rows_of) if len(rows) == 1):
+        rows: list[int] = []
+        columns = [start]
+        while True:
+            row = next((r for r in rows_of[columns[-1]] if r not in rows[-1:]), None)
+            if row is None:
+                return None  # more columns than rows: a zero mode
+            rows.append(row)
+            column = next((c for c in columns_of[row] if c != columns[-1]), None)
+            if column is None:
+                break
+            columns.append(column)
+        blocks.append((rows, columns))
+    # a closed path, as in a periodic chain, is in no block
+    return blocks if sum(len(rows) for rows, _ in blocks) == len(C) else None
+
+
 def _singular_vectors(C: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Singular value decomposition C = f diag(s) g^T of a real square matrix.
 
     Returns f, s (in descending order) and g. When the elements of C have very different sizes,
     numpy.linalg.svd rarely gives vectors that are orthonormal only to 1e-10, or does not converge.
+
+    Its errors are relative to the largest s. With strong disorder the lowest s of an open chain are
+    below them, and their vectors can be wrong. For an upper bidiagonal matrix the QR iteration of
+    gesvd has instead a small relative error on every s (Demmel and Kahan, 1990). It is slower.
     """
     try:
         f, s, gt = np.linalg.svd(C)
@@ -78,6 +111,20 @@ def _singular_vectors(C: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray
         Q = np.linalg.qr(np.random.default_rng(0).normal(size=C.shape))[0]
         f, s, gt = np.linalg.svd(Q @ C)
         f = Q.T @ f
+    blocks = _bidiagonal_blocks(C) if s[-1] < 1e-8 * s[0] else None
+    if blocks is not None:
+        from scipy.linalg import svd
+
+        f, s, gt = np.zeros_like(C), np.zeros(len(C)), np.zeros_like(C)
+        first = 0
+        for rows, columns in blocks:
+            last = first + len(rows)
+            f[rows, first:last], s[first:last], gt[first:last, columns] = svd(
+                C[np.ix_(rows, columns)], lapack_driver="gesvd"
+            )
+            first = last
+        order = np.argsort(-s)
+        f, s, gt = f[:, order], s[order], gt[order]
     # a step towards the closest orthogonal matrix, which makes the deviation quadratic
     f, g = (x + x @ (np.eye(len(x)) - x.T @ x) / 2 for x in (f, gt.T))
     return f, s, g
