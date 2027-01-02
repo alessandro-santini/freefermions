@@ -1848,6 +1848,8 @@ def _monitoring_steps(
     for _, t, Q in _steps(generator, nodes, atol):
         k = int(np.searchsorted(nodes, t)) - 1
         pieces[k] = Q if pieces[k] is None else Q @ pieces[k]
+    # between two times as close as two floats can be, a midpoint is equal to one of them
+    pieces = [np.eye(len(Q)) if piece is None else piece for piece in pieces]
     ends = np.cumsum([0] + [n + 1 for n in counts]).tolist()
     return [
         (dt, pieces[first:last])
