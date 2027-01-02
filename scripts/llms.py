@@ -2,8 +2,8 @@
 Write the documentation as plain Markdown for language models (https://llmstxt.org).
 
 Run it in the root of the repository after `zensical build`. In `site/` it adds `llms.txt`, a list of the
-pages, `llms-full.txt`, all of them in one file, and `index.md` next to each `index.html`. The text comes
-from `docs/` in the order of `mkdocs.yml`, and the API from the docstrings of `src/`. It stops with an
+pages, `llms-full.txt`, all of them in one file, `llms-api.txt`, the conventions and a short reference of
+the API, and `index.md` next to each `index.html`. The text comes from `docs/` in the order of `mkdocs.yml`, and the API from the docstrings of `src/`. It stops with an
 error if a link is broken, or if the API is not that of the website.
 """
 
@@ -24,6 +24,7 @@ URL = CONFIG["site_url"]
 PACKAGE = griffe.load("freefermions", search_paths=["src"], docstring_parser="numpy")
 
 CODE = re.compile(r"(^```.*?^```[^\n]*$|`[^`\n]+`)", re.M | re.S)
+FIRST_SENTENCE = re.compile(r".*?(?:\.(?=\s+[A-Z])|\Z)", re.S)
 SITE_IDS = {}  # the page of each object of the API, by its full name
 for html in sorted(SITE.glob("api/**/index.html")):
     for name in re.findall(r'<h\d[^>]* id="?(freefermions\.[\w.]+)', html.read_text("utf-8")):
@@ -50,42 +51,55 @@ def item(element, description):
     return textwrap.indent(f"{head}: {description.strip()}", "  ").replace("  ", "- ", 1)
 
 
-def docstring(obj):
+def docstring(obj, short=False):
+    """The docstring in Markdown. If short, only its first paragraph and the attributes."""
     blocks = []
     for section in obj.docstring.parsed if obj.docstring else []:
         kind, value = section.kind.value, section.value
+        if short and kind not in ("text", "attributes"):
+            continue
         if kind == "text":
-            blocks.append(value)
+            if not short:
+                blocks.append(value)
+            elif not blocks:
+                blocks.append(value.split("\n\n")[0])
         elif kind == "examples":
             code = [text if k.value == "text" else f"```python\n{text}\n```" for k, text in value]
             blocks.append("\n\n".join(["**Examples**", *code]))
         elif kind == "admonition":
             blocks.append(f"**{section.title or value.kind.title()}**\n\n{value.description}")
         elif isinstance(value, list):  # parameters, returns, attributes, raises, warns
-            lines = [item(element, element.description) for element in value]
+            lines = [
+                item(
+                    element,
+                    FIRST_SENTENCE.match(element.description)[0] if short else element.description,
+                )
+                for element in value
+            ]
             blocks.append(f"**{section.title or kind.title()}**\n\n" + "\n".join(lines))
         else:
             sys.exit(f"{obj.path}: unknown section of a docstring: {kind}")
     return "\n\n".join(blocks)
 
 
-def api(name, members, level=2):
+def api(name, members, short=False, level=2):
     """The signature and the docstring of an object, and of its public members."""
     obj = get(name)
     text = f"{'#' * level} {name}\n\n"
     if obj.is_function or obj.is_class:
-        text += f"```python\n{obj.signature()}\n```\n\n"
-    text += docstring(obj) + "\n\n"
+        decorator = "@classmethod\n" if "classmethod" in obj.labels else ""
+        text += f"```python\n{decorator}{obj.signature()}\n```\n\n"
+    text += docstring(obj, short) + "\n\n"
     for key, member in obj.members.items():
         if key in members if members else f"{name}.{key}" in SITE_IDS:
             assert not member.is_alias, member.path
-            text += api(f"{name}.{key}", None, level + 1)
+            text += api(f"{name}.{key}", None, short, level + 1)
     return text
 
 
-def directive(match):
+def directive(match, short):
     members = re.search(r"members: \[(.*)\]", match[2] or "")
-    return api(match[1], members and members[1].split(", "))
+    return api(match[1], members and members[1].split(", "), short)
 
 
 # ---------- Pages ----------
@@ -131,8 +145,8 @@ def admonition(match):
     )
 
 
-def page(path):
-    """Title, description and Markdown of a page of docs/."""
+def page(path, short=False):
+    """Title, description and Markdown of a page of docs/, with the docstrings or their short form."""
     source = (DOCS / path).read_text(encoding="utf-8")
     meta, text = {}, source
     if source.startswith("---\n"):
@@ -142,7 +156,9 @@ def page(path):
     title, text = re.match(r"\s*# ([^\n]*)\n(.*)", text, re.S).groups()
     if path == "index.md":
         title = CONFIG["site_name"]  # a logo on the website
-    text = re.sub(r"^::: (\S+)\n((?:    .*\n)*)", directive, text + "\n", flags=re.M)
+    text = re.sub(
+        r"^::: (\S+)\n((?:    .*\n)*)", lambda m: directive(m, short), text + "\n", flags=re.M
+    )
     text = outside_code(link(path), outside_code(clean, text))
     text = outside_code(lambda part: re.sub(r"\n{3,}", "\n\n", part), text).strip()
     description = meta.get("description", CONFIG["site_description"])
@@ -178,14 +194,28 @@ def main():
             line = f"- [{title}]({URL}{page_url(path)}index.md): {description}\n"
             sections[section] = sections.get(section, "") + line
             full += f"\n---\n\n{markdown}"
+    api_pages = next(list(paths([entry])) for entry in CONFIG["nav"] if "API" in entry)
+    short = head + "".join(
+        f"\n---\n\n{page(path, short=True)[2]}" for path in ["guide/conventions.md", *api_pages]
+    )
+    sections["Pages"] += (
+        f"- [llms-api.txt]({URL}llms-api.txt): The conventions, and the signature and a short description "
+        "of each class and function, in one file.\n"
+    )
     sections["Pages"] += f"- [llms-full.txt]({URL}llms-full.txt): All the pages in one file.\n"
     llms = head + "".join(f"\n## {section}\n\n{lines}" for section, lines in sections.items())
     (SITE / "llms.txt").write_text(llms, encoding="utf-8")
+    (SITE / "llms-api.txt").write_text(short, encoding="utf-8")
     (SITE / "llms-full.txt").write_text(full, encoding="utf-8")
 
-    errors = [f"not in llms-full.txt: {name}" for name in SITE_IDS if f"# {name}\n" not in full]
+    errors = [
+        f"not in {file}: {name}"
+        for file, text in {"llms-api.txt": short, "llms-full.txt": full}.items()
+        for name in SITE_IDS
+        if f"# {name}\n" not in text
+    ]
     for target, anchor in sorted(
-        set(re.findall(rf"\]\({re.escape(URL)}([^)#]*)(?:#([^)]*))?\)", llms + full))
+        set(re.findall(rf"\]\({re.escape(URL)}([^)#]*)(?:#([^)]*))?\)", llms + short + full))
     ):
         file = SITE / target / ("index.html" if target.endswith("/") or not target else "")
         if not file.is_file() or (
@@ -195,7 +225,8 @@ def main():
     if errors or not SITE_IDS:
         sys.exit("\n".join(errors) or "no API in site/: run zensical build first")
     print(
-        f"llms.txt and llms-full.txt: {len(full.encode()) // 1000} kB, {len(SITE_IDS)} objects of the API"
+        f"llms-api.txt: {len(short.encode()) // 1000} kB, llms-full.txt: {len(full.encode()) // 1000} kB, "
+        f"{len(SITE_IDS)} objects of the API"
     )
 
 
