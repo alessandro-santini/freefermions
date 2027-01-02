@@ -219,3 +219,23 @@ def test_strong_disorder(seed):
         parts.append(qi.entropy_profile(GaussianState.ground(ising)))
     state = GaussianState.ground(XYChain(L, Jx, Jy, 0.0, pbc=False))
     np.testing.assert_allclose(qi.entropy_profile(state)[1::2], parts[0] + parts[1], atol=1e-9)
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_sign_of_the_edge_mode(seed, monkeypatch):
+    """
+    One energy is below the rounding errors, and with the wrong sign the state has the other parity.
+
+    A - B is triangular, and the sign of its determinant is that of the product of the fields.
+    """
+
+    def slower_svd(*args, **kwargs):
+        raise AssertionError("not needed for a single low energy")
+
+    monkeypatch.setattr("scipy.linalg.svd", slower_svd)
+    L = 80
+    J, h = np.random.default_rng(seed).choice([-1.0, 1.0], size=(2, L)) * [[1.0], [0.4]]
+    H = IsingChain(L, J, h, pbc=False)
+    G = GaussianState.ground(H).covariance[::2, 1::2]
+    C = (H.A - H.B).real
+    assert np.sign(np.linalg.det(G)) == np.prod(np.sign(np.diag(C)))

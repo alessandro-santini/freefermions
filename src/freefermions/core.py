@@ -102,7 +102,10 @@ def _singular_vectors(C: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray
 
     Its errors are relative to the largest s. With strong disorder the lowest s of an open chain are
     below them, and their vectors can be wrong. For an upper bidiagonal matrix the QR iteration of
-    gesvd has instead a small relative error on every s (Demmel and Kahan, 1990). It is slower.
+    gesvd has instead a small relative error on every s (Demmel and Kahan, 1990). It is slower, and
+    it is not needed if only one s is low, as for the edge mode of an ordered chain: the error of
+    f g^T is then about 1e-16 over the second lowest s, apart from the sign of this mode. The sign
+    follows from the determinant of C, which for a bidiagonal matrix is the product of its diagonal.
     """
     try:
         f, s, gt = np.linalg.svd(C)
@@ -112,7 +115,12 @@ def _singular_vectors(C: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray
         f, s, gt = np.linalg.svd(Q @ C)
         f = Q.T @ f
     blocks = _bidiagonal_blocks(C) if s[-1] < 1e-8 * s[0] else None
-    if blocks is not None:
+    if blocks is not None and s[-2:][0] > 1e-4 * s[0]:
+        i = np.concatenate([rows for rows, _ in blocks])
+        j = np.concatenate([columns for _, columns in blocks])
+        if np.prod(np.sign(C[i, j])) * np.linalg.det(f[i]) * np.linalg.det(gt[:, j]) < 0:
+            f[:, -1] *= -1
+    elif blocks is not None:
         from scipy.linalg import svd
 
         f, s, gt = np.zeros_like(C), np.zeros(len(C)), np.zeros_like(C)

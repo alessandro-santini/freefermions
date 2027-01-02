@@ -12,11 +12,11 @@
 
 ### Fixed
 
-- In an open Ising chain, or an open XY chain without field, with strong disorder,
-  `GaussianState.ground` could be the wrong state, with an error up to ln 2 in the entropies: the
-  lowest energies were below the rounding errors. These modes are now accurate, except in an XY
-  chain with an odd L. The ground state of a long open chain in the ordered phase is slower, about 3
-  times for 800 sites.
+- In an open Ising chain, or an open XY chain without field, `GaussianState.ground` could be the
+  wrong state if the lowest energies were below the rounding errors. In the ordered phase, also
+  without disorder, it could be the state of the other parity, which has almost the same energy. With
+  strong disorder the error in the entropies was up to ln 2. These modes are now accurate, except in
+  an XY chain with an odd L.
 - `ssesolve` raised a `ValueError` with a Hamiltonian that depends on time if two of the `times` were
   next to each other as floats, such as 0.3 and 0.1 + 0.2.
 - With a Hamiltonian that depends on time the evolution could go on forever at large times: with
