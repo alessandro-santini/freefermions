@@ -7,6 +7,7 @@ import pytest
 from freefermions import (
     FermionicHamiltonian,
     GaussianState,
+    IsingChain,
     XYChain,
     expect,
 )
@@ -200,3 +201,21 @@ def test_when_the_singular_value_decomposition_does_not_converge(monkeypatch, dt
     assert len(calls) == 2
     np.testing.assert_allclose(again.energies, H.energies, atol=1e-14 * H.energies.max())
     check_modes_and_ground_states(again)
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_strong_disorder(seed):
+    """
+    The entropies of an open XY chain without field are the sums of those of two Ising chains.
+
+    With strong disorder the lowest energies are far below the rounding errors. See arXiv:0709.3927.
+    """
+    L = 100
+    Jx, Jy = np.random.default_rng(seed).uniform(size=(2, L)) ** 4
+    even = np.arange(L) % 2 == 0
+    parts = []
+    for J in (np.where(even, Jy, Jx), np.where(even, Jx, Jy)):
+        ising = IsingChain(L // 2, np.append(J[1 : L - 1 : 2], 0), J[: L - 1 : 2], pbc=False)
+        parts.append(qi.entropy_profile(GaussianState.ground(ising)))
+    state = GaussianState.ground(XYChain(L, Jx, Jy, 0.0, pbc=False))
+    np.testing.assert_allclose(qi.entropy_profile(state)[1::2], parts[0] + parts[1], atol=1e-9)
