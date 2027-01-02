@@ -493,6 +493,24 @@ def test_the_default_step_follows_the_hamiltonian(drive_of_H1):
     assert not close(state0.covariance, expected[-1], 0.1)
 
 
+@pytest.mark.parametrize("time", [0.3, 1.0])
+def test_two_times_next_to_each_other(time):
+    # the midpoint of their interval is rounded to one of them: up for 0.3, down for 1.0
+    after = np.nextafter(time, 2)
+    assert (time + after) / 2 == (after if time == 0.3 else time)
+    H, state0 = random_hamiltonian(3), GaussianState.random(3, rng=0)
+    tlist, c_ops = [0.0, time, after, 1.5], [dephasing(j, 0.5) for j in range(3)]
+    options = {"max_step": 0.05, "keep_runs_results": True}
+
+    def run(H):
+        result = ssesolve(H, state0, tlist, c_ops, ntraj=1, seeds=1, options=options)
+        return [state.covariance for state in result.runs_states[0]]
+
+    matrices = run([[H, lambda t: 1.0]])
+    assert close(matrices, run(H), 1e-10)
+    assert close(matrices[1], matrices[2], 1e-7)
+
+
 def test_seeds_and_results():
     H, state0, tlist = random_hamiltonian(3), GaussianState.random(3, rng=0), [0.0, 1.0, 2.0]
     c_ops = [dephasing(j, 1.0) for j in range(3)]
