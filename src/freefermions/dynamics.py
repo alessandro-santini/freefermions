@@ -148,8 +148,9 @@ def sesolve(
     - If H depends on time, Q is a product of steps of a fourth-order Magnus integrator. The length
       of the steps is chosen from their estimated error (see `atol`). Q stays orthogonal within the
       rounding errors for any number of steps, so that a pure state stays pure. The cost is O(L^3)
-      for each step. There is at least one step between two times of `tlist` and, with the default
-      `max_step`, at least 100 in all.
+      for each step, and it is lower with short-range couplings, whose products are sparse. There
+      is at least one step between two times of `tlist` and, with the default `max_step`, at least
+      100 in all.
 
     Discontinuities of H(t) should be points of `tlist`. Where H is constant the result has no
     time-step error, so that a protocol made of constant pieces is then exact. A discontinuity
@@ -1462,15 +1463,45 @@ def _prepare_hamiltonian(
 
 
 # ---------- Integrator ----------
+def _sparse(X: np.ndarray) -> Any:
+    """
+    The same matrix in sparse form if a product with it is then much faster, or None.
+
+    This is so for chains and lattices with short-range couplings: from about 40 sites in an Ising
+    chain, and from larger sizes with more elements in each row.
+    """
+    if 40 * np.count_nonzero(X) > X.size:
+        return None
+    from scipy.sparse import csr_array
+
+    return csr_array(X)
+
+
 def _expm(X: np.ndarray) -> np.ndarray:
     """
-    Exponential of a real matrix, from the Padé approximant [7/7] of exp(X / 2^s) squared s times.
+    Exponential of a matrix, from the Padé approximant [7/7] of exp(X / 2^s) squared s times.
 
     With s such that the norm is at most 1, the first neglected term, (7!)^2 / (14! 15!) X^15, is
     2e-16. For an antisymmetric X the approximant is orthogonal, and for L = 100 this is about 10
     times faster than the eigenvectors of iX.
+
+    If X is sparse and its norm is not large, the exponential is instead the product of s factors
+    exp(X / s), each from its Taylor series. The norm of X / s is at most 1, so that the terms of the
+    series do not cancel, and the result is orthogonal within the rounding errors.
     """
     norm = np.linalg.norm(X, 1)
+    sparse = _sparse(X) if norm < 8 else None
+    if sparse is not None:
+        factors = max(1, math.ceil(norm))
+        result = np.eye(len(X), dtype=X.dtype)
+        for _ in range(factors):
+            term = result
+            for n in range(1, 20):  # 1 / 19! is 8e-18
+                term = sparse @ term / (n * factors)
+                result = result + term
+                if np.abs(term).max() < 1e-18:
+                    break
+        return result
     squarings = max(0, math.ceil(math.log2(norm))) if norm > 0 else 0
     X = X / 2.0**squarings
     X2 = X @ X
@@ -1507,9 +1538,11 @@ def _open_propagator(N: np.ndarray, jumps: np.ndarray, dt: float) -> np.ndarray:
     norm = max(np.linalg.norm(X, 1), np.linalg.norm(X, np.inf))
     doublings = max(0, math.ceil(math.log2(4 * norm)))
     X, term = X / 2.0**doublings, term / 2.0**doublings
+    sparse = _sparse(X)
+    factor = X if sparse is None else sparse
     M0 = term
     for n in range(2, 15):
-        term = X @ term
+        term = factor @ term
         term = (term - term.T) / n
         M0 = M0 + term
     propagator = np.hstack([_expm(X), M0])

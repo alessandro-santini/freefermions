@@ -21,7 +21,7 @@ dependencies = [
     "matplotlib",
     "numba",
     "numpy>=1.26",  # the CI also tests this version
-    "scipy",  # not used directly: the kernels compiled by numba need its LAPACK
+    "scipy",  # also for numba: the kernels that it compiles need its LAPACK
     "tqdm",
 ]
 
