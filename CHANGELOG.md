@@ -6,6 +6,9 @@
 
 - The Pfaffians compiled with numba use only half of the antisymmetric matrix. `correlators.xx`
   and `yy` are faster, up to about four times for a state after a quench, and as accurate.
+- With a Hamiltonian that depends on time and short-range couplings `sesolve`, `mesolve`, `mcsolve`,
+  `ssesolve` and `Floquet` are faster in long chains, from about 50 sites: for 200 sites three to four
+  times, and two for `ssesolve`. The exponentials of the steps use sparse products.
 
 ### Fixed
 
